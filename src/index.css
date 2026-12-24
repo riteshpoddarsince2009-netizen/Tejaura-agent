@@ -1,1 +1,222 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-surface: var(--surface);
+  --color-surface-elev: var(--surface-elev);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --shadow-soft: 0 1px 3px rgba(42, 53, 66, 0.05), 0 8px 24px -8px rgba(42, 53, 66, 0.08);
+  --shadow-elev: 0 4px 6px rgba(42, 53, 66, 0.05), 0 20px 48px -12px rgba(42, 53, 66, 0.15);
+  --shadow-glow: 0 0 0 1px rgba(100, 245, 92, 0.35), 0 10px 30px -6px rgba(100, 245, 92, 0.4);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  --brand-ink: #2A3542;
+  --brand-green: #64F55C;
+  --brand-bg: #F2F2F2;
+
+  --background: #F4F4F6;
+  --foreground: #2A3542;
+  --ink: #2A3542;
+  --ink-soft: #5C6A79;
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --line: #E2E8F0;
+  --accent: #64F55C;
+  --accent-foreground: #2A3542;
+
+  --card: #FFFFFF;
+  --card-foreground: #2A3542;
+  --muted: #EAEBED;
+  --muted-foreground: #5C6A79;
+  --primary: #2A3542;
+  --primary-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #64F55C;
+
+  --gradient-glow: radial-gradient(60% 60% at 50% 40%, rgba(100, 245, 92, 0.22), transparent 70%);
+  --gradient-mesh: radial-gradient(40% 40% at 20% 20%, rgba(100, 245, 92, 0.12), transparent 60%),
+                   radial-gradient(50% 50% at 80% 30%, rgba(42, 53, 66, 0.06), transparent 60%);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --background: #0B0F14;
+  --foreground: #F8FAFC;
+  --ink: #F8FAFC;
+  --ink-soft: #94A3B8;
+  --surface: #121822;
+  --surface-elev: #17202D;
+  --line: #222C3C;
+  --accent: #64F55C;
+  --accent-foreground: #0B0F14;
+
+  --card: #121822;
+  --card-foreground: #F8FAFC;
+  --muted: #1A2330;
+  --muted-foreground: #94A3B8;
+  --primary: #F8FAFC;
+  --primary-foreground: #0B0F14;
+  --border: #222C3C;
+  --input: #222C3C;
+  --ring: #64F55C;
+
+  --gradient-glow: radial-gradient(60% 60% at 50% 40%, rgba(100, 245, 92, 0.16), transparent 70%);
+  --gradient-mesh: radial-gradient(40% 40% at 20% 20%, rgba(100, 245, 92, 0.08), transparent 60%),
+                   radial-gradient(50% 50% at 80% 30%, rgba(100, 245, 92, 0.04), transparent 60%);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+/* ─── Animations ───────────────────────────────────────────── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes dash-flow {
+  to { stroke-dashoffset: -200; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ─── Utility classes ───────────────────────────────────────── */
+.animate-fade-up {
+  animation: fade-up 0.65s var(--ease-out-soft) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.5s var(--ease-out-soft) both;
+}
+
+.animate-float-y {
+  animation: float-y 5s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2.2s ease-in-out infinite;
+}
+
+.animate-dash-flow {
+  animation: dash-flow 3.5s linear infinite;
+}
+
+.animate-blink {
+  animation: blink 1.1s steps(2) infinite;
+}
+
+.font-display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-tight {
+  font-family: var(--font-mono);
+  letter-spacing: -0.01em;
+}
+
+.hairline {
+  border: 1px solid var(--line);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: var(--surface);
+  transition: all 0.2s ease;
+}
+
+.dot-grid-bg {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.grid-lines-bg {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
