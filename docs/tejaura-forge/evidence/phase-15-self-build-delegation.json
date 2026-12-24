@@ -1,0 +1,68 @@
+{
+  "phase": 15,
+  "name": "self-build-delegation",
+  "verified_at": "2026-11-22",
+  "migration_head": "038_self_build_delegation",
+  "default_mode": "human_triggered",
+  "external_builder_authorized": false,
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/self-build.test.ts control-plane/tests/business-ops-routes.test.ts control-plane/tests/m1-migrations.test.ts",
+      "result": "pass",
+      "tests": 22,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "controls": [
+    "the default mode is human_triggered and makes no builder API call",
+    "external builder mode requires TEJAURA_SELF_BUILD_ALLOW_EXTERNAL_BUILDER=1 or an explicit owner option",
+    "a brief without acceptance tests is rejected",
+    "a brief without evidence, files, or a rollback plan is rejected",
+    "daily brief and job limits are enforced",
+    "one build may be in flight at a time",
+    "the operational kill switch blocks submission",
+    "only the owner can submit, cancel, or complete a job",
+    "completion requires sandbox test evidence and independent review evidence",
+    "the service has no self-merge or self-approval path",
+    "the builder token is read inside the client and never returned or stored"
+  ],
+  "routes": [
+    "GET /api/self-build/status",
+    "GET /api/self-build/briefs",
+    "POST /api/self-build/briefs",
+    "GET /api/self-build/briefs/:id",
+    "GET /api/self-build/briefs/:id/render",
+    "POST /api/self-build/briefs/:id/submit",
+    "GET /api/self-build/jobs",
+    "GET /api/self-build/jobs/:id",
+    "POST /api/self-build/jobs/:id/complete",
+    "POST /api/self-build/jobs/:id/cancel"
+  ],
+  "tables": [
+    "self_build_briefs",
+    "self_build_jobs"
+  ],
+  "limitations": [
+    "the owner still needs to choose the external builder exception, local builder, or human-triggered default",
+    "the service prepares and tracks briefs; it does not edit acceptance tests or merge code",
+    "a production deployment must provide a builder client through the BuilderClient interface"
+  ]
+}

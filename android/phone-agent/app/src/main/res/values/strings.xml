@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TEJAURA Phone Agent</string>
+    <string name="accessibility_service_label">TEJAURA Phone Agent actions</string>
+    <string name="notification_listener_label">TEJAURA Phone Agent notifications</string>
+    <string name="accessibility_description">Lets the owner-approved TEJAURA agent open apps, navigate visible UI, and capture action evidence. It cannot read SMS, contacts, the gallery, passwords, OTPs, or banking apps.</string>
+</resources>

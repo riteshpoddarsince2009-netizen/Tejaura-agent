@@ -1,0 +1,108 @@
+{
+  "phase": 21,
+  "name": "security-division",
+  "verified_at": "2026-11-22",
+  "migration_head": "045_security_division",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/security-division.test.ts control-plane/tests/security-division-routes.test.ts",
+      "result": "pass",
+      "tests": 7,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 488,
+      "passed": 477,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "pass",
+      "tests": 24,
+      "failures": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "pass",
+      "tests": 109,
+      "failures": 0
+    }
+  ],
+  "counts": {
+    "departments": 9,
+    "roles": 61,
+    "security_division_roles": 5,
+    "division_employees_per_owner": 5,
+    "security_assets_tables": 2,
+    "new_engagement_columns": 4,
+    "new_finding_columns": 10
+  },
+  "controls": [
+    "the Phase 14 security scope engine remains the only scanner and engagement validator",
+    "the division service calls SecurityScopeService.createEngagement instead of creating a second scope system",
+    "only the owner can register, authorize, revoke, scope, stop, validate, assign, fix, retest, or close",
+    "an asset needs a matching DNS, file, or registrar ownership proof",
+    "an asset starts pending and cannot be used until the owner authorizes it",
+    "wildcard and credential-bearing targets are rejected",
+    "an engagement requires an authorized asset, a valid time window, a 1-10 request/second rate limit, excluded paths, and a signed owner authorization",
+    "a production asset requires explicit owner approval for each engagement",
+    "emergency stop revokes the shared security_engagements row so Phase 14 runScan refuses further work",
+    "the five division roles are separate workforce employees with distinct employee ids, tools, and permission scopes",
+    "a finding without reproduction steps and reproduction evidence is rejected, not downgraded",
+    "only an ethical hacker, vulnerability researcher, or exploit validation specialist can validate",
+    "only a blue-team defender can be assigned a fix and mark it fixed",
+    "only a security auditor can retest and close",
+    "the implementer cannot verify or close its own fix",
+    "fix and retest evidence are mandatory",
+    "failed retests return the finding to fix_in_progress",
+    "destructive testing, denial of service, persistence, credential theft, real-user targeting, and bulk data extraction are rejected",
+    "every mutation is audited under the security resource type"
+  ],
+  "routes": [
+    "GET /api/v1/security/division/overview",
+    "GET /api/v1/security/assets",
+    "POST /api/v1/security/assets",
+    "POST /api/v1/security/assets/:id/authorize",
+    "POST /api/v1/security/assets/:id/revoke",
+    "GET /api/v1/security/engagements",
+    "POST /api/v1/security/engagements",
+    "POST /api/v1/security/engagements/:id/emergency-stop",
+    "GET /api/v1/security/findings",
+    "POST /api/v1/security/findings",
+    "POST /api/v1/security/findings/:id/validate",
+    "POST /api/v1/security/findings/:id/assign-fix",
+    "POST /api/v1/security/findings/:id/fix",
+    "POST /api/v1/security/findings/:id/retest",
+    "POST /api/v1/security/findings/:id/close"
+  ],
+  "ui": {
+    "route": "#/activity/division",
+    "component": "src/components/SecurityDivisionView.tsx",
+    "capabilities": [
+      "five-employee division roster",
+      "asset registration and authorization",
+      "engagement time window, rate limit, exclusions, production approval, and lab mode",
+      "emergency stop with a reason",
+      "finding detail with validate, assign, fix, retest, and close actions"
+    ]
+  },
+  "limitations": [
+    "no network scanner is configured by default",
+    "the owner can record validated findings through the API and UI",
+    "a full independent security audit remains owner-dependent",
+    "no paid third-party AI API is used"
+  ]
+}

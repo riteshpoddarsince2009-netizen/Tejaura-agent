@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tejaura.local/schemas/phone-action.schema.json",
+  "title": "PhoneAction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action_id",
+    "device_id",
+    "action_type",
+    "title",
+    "preview",
+    "risk",
+    "status",
+    "requires_confirmation",
+    "safe_action",
+    "requested_by",
+    "requested_at",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "action_id": { "type": "string", "pattern": "^phact_[a-zA-Z0-9_-]{4,120}$" },
+    "device_id": { "type": "string", "pattern": "^dev_[a-zA-Z0-9_-]{4,120}$" },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "open_app",
+        "navigate_ui",
+        "read_notification",
+        "fill_form",
+        "capture_screenshot",
+        "run_routine"
+      ]
+    },
+    "app_package": {
+      "type": ["string", "null"],
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$",
+      "maxLength": 200
+    },
+    "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "screenshot_required"],
+      "properties": {
+        "text": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "app_package": { "type": ["string", "null"] },
+        "steps": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 }
+        },
+        "screenshot_required": { "type": "boolean" }
+      }
+    },
+    "payload": { "type": "object" },
+    "risk": { "type": "string", "enum": ["safe", "confirm"] },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending_owner",
+        "approved",
+        "denied",
+        "dispatched",
+        "completed",
+        "failed",
+        "cancelled",
+        "expired"
+      ]
+    },
+    "requires_confirmation": { "type": "boolean" },
+    "safe_action": { "type": "boolean" },
+    "routine_id": { "type": ["string", "null"] },
+    "requested_by": { "type": "string", "minLength": 2, "maxLength": 128 },
+    "requested_at": { "type": "string", "format": "date-time" },
+    "approved_by": { "type": ["string", "null"], "maxLength": 128 },
+    "approved_at": { "type": ["string", "null"], "format": "date-time" },
+    "denied_reason": { "type": ["string", "null"], "maxLength": 1000 },
+    "dispatched_at": { "type": ["string", "null"], "format": "date-time" },
+    "completed_at": { "type": ["string", "null"], "format": "date-time" },
+    "result": { "type": ["object", "null"] },
+    "failure_code": { "type": ["string", "null"], "maxLength": 120 },
+    "expires_at": { "type": ["string", "null"], "format": "date-time" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidence_id", "kind", "sha256", "storage_ref", "captured_at"],
+        "properties": {
+          "evidence_id": { "type": "string", "minLength": 2, "maxLength": 128 },
+          "kind": { "type": "string", "enum": ["screenshot"] },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "storage_ref": { "type": "string", "minLength": 2, "maxLength": 500 },
+          "captured_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

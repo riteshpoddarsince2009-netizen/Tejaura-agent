@@ -1,0 +1,97 @@
+{
+  "phase": "7",
+  "title": "Organisation runtime health and daily brief integration",
+  "status": "REAL PARTIAL PASS",
+  "generated_at": "2026-12-22T15:02:16Z",
+  "migration_head": 51,
+  "migration_added": null,
+  "checks": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0,
+      "status": "REAL PASS"
+    },
+    "focused_tests": {
+      "command": "npx tsx --test control-plane/tests/organisation-execution.test.ts control-plane/tests/operations.test.ts",
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "status": "REAL PASS"
+    },
+    "full_suite": {
+      "command": "npm test",
+      "tests": 592,
+      "pass": 581,
+      "fail": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent tests skipped because the daemon was unavailable in this run",
+      "status": "REAL PASS"
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "status": "REAL PASS"
+    },
+    "backup_restore": {
+      "command": "npm run test:backup",
+      "exit_code": 0,
+      "status": "REAL PASS"
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 29,
+      "pass": 29,
+      "fail": 0,
+      "status": "REAL PASS",
+      "note": "The new organisation spec uses mocked API responses; this is UI contract and accessibility assurance, not a real-stack test."
+    },
+    "organisation_e2e": {
+      "command": "npx playwright test -c playwright.control-plane.config.ts tests/control-plane-e2e/organisation.spec.ts",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "status": "REAL PASS",
+      "checks": [
+        "health panel renders healthy status",
+        "chief readiness 9/9",
+        "failed dispatch count 0",
+        "specialist assignment count 2",
+        "chief assignment count 1",
+        "selected specialist label full_stack_developer",
+        "no serious or critical WCAG A/AA violations"
+      ]
+    }
+  },
+  "browser_smoke": {
+    "url": "/?v=phase7#/missions/organisation",
+    "state_dir": "/tmp/tejaura-phase5-state",
+    "port": 12000,
+    "status": "REAL PASS",
+    "observed": {
+      "health_status": "healthy",
+      "chiefs_ready": "9/9",
+      "open_dispatches": 0,
+      "failed_dispatches": 0,
+      "stale_dispatches": 0,
+      "specialist_assignments": 2,
+      "chief_assignments": 1,
+      "completed_dispatches": 2,
+      "stale_after_minutes": 15
+    }
+  },
+  "implemented": [
+    "OrganisationExecutionService.healthSnapshot()",
+    "GET /api/v1/organisation/health",
+    "DailyBriefService organisation health provider",
+    "Organisation screen runtime health panel",
+    "Playwright health and accessibility spec"
+  ],
+  "limits": [
+    "Internal organisation readiness and dispatch state only.",
+    "No external uptime, latency, error rate, deploy, backup, queue depth, support SLA, publishing, or token-expiry checks.",
+    "Health snapshots are not persisted as health_checks rows and do not open incidents by themselves.",
+    "Daily brief delivery to Telegram was not exercised.",
+    "Playwright organisation coverage uses mocked APIs, not a real authenticated stack."
+  ]
+}

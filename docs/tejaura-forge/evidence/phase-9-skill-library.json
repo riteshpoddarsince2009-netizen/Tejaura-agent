@@ -1,0 +1,85 @@
+{
+  "phase": 9,
+  "name": "Skill library",
+  "status": "complete_pending_owner_review",
+  "generated_at": "2026-11-22T00:00:00.000Z",
+  "branch": "control-panel-prototype",
+  "migration_head": "033_skill_replay_evidence",
+  "production_change_authorized": false,
+  "paid_ai_api_used": false,
+  "implementation": {
+    "service": "control-plane/skills/skill-service.ts",
+    "store": "control-plane/skills/sqlite-skill-store.ts",
+    "agent_hook": "control-plane/agent-loop/react-loop.ts",
+    "routes": "control-plane/server/business-ops-routes.ts",
+    "migration": "control-plane/db/migrations.ts",
+    "tests": [
+      "control-plane/tests/skills.test.ts",
+      "control-plane/tests/business-ops-routes.test.ts",
+      "control-plane/tests/agent-loop.test.ts",
+      "control-plane/tests/m1-migrations.test.ts"
+    ]
+  },
+  "capabilities": {
+    "learn_from_successful_trace": true,
+    "parameterised_input_schema": true,
+    "ordered_tool_steps": true,
+    "assertions": true,
+    "stored_replay_input": true,
+    "immutable_versions": true,
+    "duplicate_learning_guard": true,
+    "unhealthy_after_failed_replay": true,
+    "planner_runnable_filter": true,
+    "tool_gateway_enforcement": true,
+    "secret_like_trace_refusal": true,
+    "automatic_learning_hook": true
+  },
+  "api": [
+    "GET /api/skills",
+    "GET /api/skills/runnable",
+    "POST /api/skills",
+    "POST /api/skills/learn",
+    "GET /api/skills/:id/versions",
+    "POST /api/skills/:id/versions",
+    "POST /api/skills/:id/versions/:version/replay",
+    "POST /api/skills/:name/run",
+    "GET /api/skills/:id/runs"
+  ],
+  "verification": {
+    "typecheck": "pass",
+    "full_qa": "pass",
+    "skill_library_tests": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "skill_http_api_tests": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "agent_loop_tests": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "migration_tests": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "full_node_suite": {
+      "tests": 357,
+      "pass": 346,
+      "fail": 0,
+      "skipped": 11
+    }
+  },
+  "limitations": [
+    "Skill names are objective slugs; different tasks with the same slug share a skill.",
+    "Every primitive tool argument is parameterised and should be reviewed.",
+    "Assertions come from the final observation and may fail on dynamic values.",
+    "Learning runs synchronously in the completion hook.",
+    "The planner does not yet rank skills by semantic similarity."
+  ]
+}

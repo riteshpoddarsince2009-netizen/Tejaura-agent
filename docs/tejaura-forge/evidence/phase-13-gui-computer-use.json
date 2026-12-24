@@ -1,0 +1,65 @@
+{
+  "phase": 13,
+  "name": "gui-computer-use",
+  "verified_at": "2026-11-22",
+  "migration_head": "036_computer_use_sessions",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/computer-use.test.ts control-plane/tests/business-ops-routes.test.ts control-plane/tests/m1-migrations.test.ts",
+      "result": "pass",
+      "tests": 19,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "controls": [
+    "no display means no session",
+    "an unreachable display means no session",
+    "the default adapter fails closed",
+    "host display control requires an explicit development opt-in",
+    "at most two active sessions per owner",
+    "session access is limited to the owner and the creating actor",
+    "a destructive click requires an approved single-use owner approval",
+    "a destructive click without approval never reaches the adapter",
+    "a rejected approval blocks the click",
+    "every action writes an audit entry",
+    "every action appends to the session recording",
+    "every action captures a post-action screenshot",
+    "stopped sessions reject further actions"
+  ],
+  "routes": [
+    "GET /api/computer-use/status",
+    "GET /api/computer-use/sessions",
+    "POST /api/computer-use/sessions",
+    "GET /api/computer-use/sessions/:id",
+    "POST /api/computer-use/sessions/:id/actions",
+    "POST /api/computer-use/sessions/:id/stop"
+  ],
+  "tables": [
+    "computer_use_sessions",
+    "computer_use_actions"
+  ],
+  "limitations": [
+    "the shipped adapter drives a local X display through xdotool and ImageMagick import",
+    "production must provide an isolated container or VM behind the ComputerUseAdapter interface",
+    "actions are explicit calls; no paid vision API is used",
+    "recordings are JSONL action logs with screenshots, not video"
+  ]
+}

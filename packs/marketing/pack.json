@@ -1,0 +1,72 @@
+{
+  "id": "marketing",
+  "name": "Marketing",
+  "version": "1.0.0",
+  "departments": [
+    "marketing"
+  ],
+  "required_connections": [
+    "x",
+    "meta",
+    "email"
+  ],
+  "tools": [
+    {
+      "tool_id": "content.read",
+      "risk_level": "low",
+      "permission_scope": "content:read"
+    },
+    {
+      "tool_id": "content.draft",
+      "risk_level": "low",
+      "permission_scope": "content:draft"
+    },
+    {
+      "tool_id": "content.publish",
+      "risk_level": "high",
+      "permission_scope": "content:publish"
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "marketing.publish",
+      "action": "content:publish",
+      "requires_approval": true
+    },
+    {
+      "policy_id": "marketing.draft",
+      "action": "content:draft",
+      "requires_approval": false
+    }
+  ],
+  "playbooks": [
+    "content-calendar",
+    "campaign-report"
+  ],
+  "brief_extension": {
+    "keys": [
+      "tone_rules",
+      "channels",
+      "posting_cadence"
+    ]
+  },
+  "kpis": [
+    {
+      "metric_id": "marketing.ctr",
+      "unit": "percent",
+      "source_required": true
+    },
+    {
+      "metric_id": "marketing.conversions",
+      "unit": "count",
+      "source_required": true
+    }
+  ],
+  "views": [
+    {
+      "view_id": "marketing-overview",
+      "title": "Marketing"
+    }
+  ],
+  "migrations": []
+}

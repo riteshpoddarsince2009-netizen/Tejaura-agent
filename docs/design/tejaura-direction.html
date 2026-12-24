@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TEJAURA — Experience Direction 01</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #08090a;
+      --graphite: #0e1012;
+      --surface: #141719;
+      --surface-2: #191d20;
+      --line: rgba(236, 232, 224, 0.11);
+      --line-strong: rgba(236, 232, 224, 0.18);
+      --text: #ece8e0;
+      --muted: #90969c;
+      --quiet: #656b70;
+      --jade: #8fb9ae;
+      --amber: #c7a26b;
+      --rust: #b56a5a;
+      --serif: "Instrument Serif", Georgia, serif;
+      --sans: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--ink); color: var(--text); font-family: var(--sans); }
+    body { padding: 40px; }
+    .sheet { max-width: 1640px; margin: 0 auto; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+    .sheet-title { font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
+    .sheet-title span { color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+    .sheet-meta { color: var(--quiet); font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
+    .frames { display: grid; grid-template-columns: 1fr; gap: 36px; }
+    .frame-label { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .desktop { width: 100%; aspect-ratio: 1440 / 780; background: var(--ink); border: 1px solid var(--line); position: relative; overflow: hidden; }
+    .desktop-inner { position: absolute; inset: 0; padding: 0 54px; display: flex; flex-direction: column; }
+    .topbar { height: 74px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark { width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; position: relative; }
+    .brand-mark::before, .brand-mark::after { content: ""; position: absolute; inset: 5px; border: 1px solid var(--jade); border-radius: 50%; opacity: .6; }
+    .brand-mark::after { inset: 9px; background: var(--jade); border: 0; opacity: .9; }
+    .brand-name { font-family: var(--serif); font-size: 20px; letter-spacing: 0.12em; }
+    .nav { display: flex; align-items: center; gap: 30px; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; }
+    .nav .active { color: var(--text); }
+    .nav .active::after { content: ""; display: block; width: 16px; height: 1px; background: var(--jade); margin-top: 7px; }
+    .top-right { display: flex; align-items: center; gap: 22px; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .signal { display: flex; align-items: center; gap: 8px; }
+    .signal i { width: 5px; height: 5px; border-radius: 50%; background: var(--jade); display: inline-block; }
+    .owner { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 50%; display: grid; place-items: center; font-size: 9px; color: var(--text); }
+    .hero { flex: 1; display: grid; grid-template-columns: 1fr 330px; gap: 60px; align-items: center; }
+    .hero-main { padding-left: 48px; }
+    .presence { width: 138px; height: 138px; position: relative; margin-bottom: 44px; }
+    .presence .orbit { position: absolute; border: 1px solid var(--line-strong); border-radius: 50%; }
+    .presence .o1 { inset: 4px 26px; transform: rotate(24deg); }
+    .presence .o2 { inset: 26px 4px; transform: rotate(-34deg); border-color: rgba(143, 185, 174, .42); }
+    .presence .o3 { inset: 18px 18px; border-color: var(--line); }
+    .presence .core { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--jade); }
+    .eyebrow { color: var(--jade); font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px; }
+    h1 { font-family: var(--serif); font-size: 66px; line-height: .98; font-weight: 400; letter-spacing: -0.035em; margin: 0; max-width: 620px; }
+    .lede { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 500px; margin: 22px 0 38px; font-weight: 300; }
+    .composer { max-width: 680px; border: 1px solid var(--line-strong); background: rgba(20, 23, 25, .7); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 18px; }
+    .composer-placeholder { color: var(--quiet); font-size: 14px; font-weight: 300; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; }
+    .composer-meta { color: var(--quiet); font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+    .composer-actions { display: flex; gap: 8px; }
+    .icon-btn { width: 30px; height: 30px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
+    .send { width: 30px; height: 30px; background: var(--text); color: var(--ink); display: grid; place-items: center; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 24px; max-width: 720px; }
+    .suggestion { color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+    .suggestion:hover { color: var(--text); border-color: var(--jade); }
+    .side { border-left: 1px solid var(--line); padding-left: 28px; height: 430px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+    .side-block { border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+    .side-label { color: var(--quiet); font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 12px; }
+    .side-value { font-size: 13px; line-height: 1.55; color: var(--text); font-weight: 300; }
+    .side-value small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .status-line { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; }
+    .status-line i { width: 5px; height: 5px; border-radius: 50%; background: var(--jade); }
+    .status-line.amber i { background: var(--amber); }
+    .foot { height: 58px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; color: var(--quiet); font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+    .foot span { display: flex; gap: 22px; }
+
+    .mission { display: grid; grid-template-columns: 238px 1fr 300px; height: calc(100% - 74px); }
+    .mission-list { border-right: 1px solid var(--line); padding: 28px 20px; }
+    .list-label { color: var(--quiet); font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 18px; }
+    .mission-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .mission-item.active { border-left: 1px solid var(--jade); padding-left: 12px; margin-left: -13px; }
+    .mission-item strong { display: block; font-size: 11px; font-weight: 500; color: var(--text); }
+    .mission-item span { display: block; color: var(--quiet); font-family: var(--mono); font-size: 8px; margin-top: 5px; letter-spacing: .06em; text-transform: uppercase; }
+    .mission-main { padding: 40px 48px; overflow: hidden; }
+    .mission-kicker { color: var(--jade); font-family: var(--mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; }
+    .mission-title { font-family: var(--serif); font-size: 44px; line-height: 1; letter-spacing: -.03em; margin: 14px 0 12px; }
+    .mission-sub { color: var(--muted); font-size: 12px; line-height: 1.65; max-width: 520px; font-weight: 300; }
+    .plan { margin-top: 38px; border-top: 1px solid var(--line); }
+    .plan-row { display: grid; grid-template-columns: 18px 1fr auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; background: var(--jade); }
+    .dot.wait { background: var(--amber); }
+    .dot.idle { background: var(--quiet); }
+    .plan-row strong { display: block; font-size: 12px; font-weight: 500; }
+    .plan-row p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; font-weight: 300; }
+    .plan-status { color: var(--quiet); font-family: var(--mono); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; padding-top: 3px; }
+    .mission-side { border-left: 1px solid var(--line); padding: 40px 26px; }
+    .approval { border: 1px solid rgba(199, 162, 107, .35); padding: 16px; margin-top: 14px; }
+    .approval .label { color: var(--amber); font-family: var(--mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; }
+    .approval p { font-size: 11px; line-height: 1.6; color: var(--muted); margin: 10px 0 14px; }
+    .approval-actions { display: flex; gap: 8px; }
+    .approval-actions span { flex: 1; text-align: center; padding: 8px 0; font-size: 9px; border: 1px solid var(--line-strong); }
+    .approval-actions span:first-child { background: var(--text); color: var(--ink); }
+
+    .mobile-wrap { display: flex; align-items: flex-start; gap: 36px; }
+    .mobile { width: 390px; height: 844px; background: var(--ink); border: 1px solid var(--line); position: relative; overflow: hidden; flex: none; }
+    .mobile-inner { padding: 0 22px; height: 100%; display: flex; flex-direction: column; }
+    .mobile-top { height: 64px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .mobile-brand { font-family: var(--serif); font-size: 18px; letter-spacing: .12em; }
+    .mobile-top .menu { width: 26px; height: 26px; border: 1px solid var(--line); display: grid; place-items: center; }
+    .mobile-top .menu::before { content: ""; width: 10px; height: 1px; background: var(--muted); box-shadow: 0 3px 0 var(--muted), 0 -3px 0 var(--muted); }
+    .mobile-hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 40px; }
+    .mobile .presence { width: 92px; height: 92px; margin-bottom: 28px; }
+    .mobile h1 { font-size: 42px; }
+    .mobile .eyebrow { font-size: 9px; margin-bottom: 12px; }
+    .mobile .lede { font-size: 12px; margin: 16px 0 26px; }
+    .mobile .composer { padding: 14px; gap: 16px; }
+    .mobile .composer-placeholder { font-size: 12px; }
+    .mobile .suggestions { gap: 12px 16px; margin-top: 18px; }
+    .mobile .suggestion { font-size: 10px; }
+    .mobile-foot { height: 54px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-around; color: var(--quiet); font-size: 9px; letter-spacing: .06em; }
+    .mobile-foot .active { color: var(--text); }
+    .mobile-foot .active::before { content: ""; display: block; width: 14px; height: 1px; background: var(--jade); margin: 0 auto 6px; }
+    .caption { color: var(--quiet); font-size: 11px; line-height: 1.6; max-width: 520px; margin-top: 10px; font-weight: 300; }
+    @media (max-width: 900px) { body { padding: 18px; } .desktop { aspect-ratio: auto; height: 620px; } .hero { grid-template-columns: 1fr; } .side { display: none; } .hero-main { padding-left: 0; } h1 { font-size: 42px; } .mission { grid-template-columns: 1fr; } .mission-list, .mission-side { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="sheet-head">
+      <div class="sheet-title"><span>Review artifact · not production UI</span>TEJAURA — Experience Direction 01</div>
+      <div class="sheet-meta">Obsidian / Ivory / Jade<br />Quiet intelligence</div>
+    </header>
+
+    <div class="frames">
+      <section>
+        <div class="frame-label"><span>01 / Intelligence home · desktop</span><span>Conversation is the product</span></div>
+        <div class="desktop">
+          <div class="desktop-inner">
+            <div class="topbar">
+              <div class="brand"><div class="brand-mark"></div><div class="brand-name">TEJAURA</div></div>
+              <nav class="nav"><span class="active">Intelligence</span><span>Missions</span><span>Workspaces</span><span>Knowledge</span><span>Activity</span><span>Settings</span></nav>
+              <div class="top-right"><span class="signal"><i></i>System clear</span><span>⌘ K</span><span class="owner">OW</span></div>
+            </div>
+            <div class="hero">
+              <div class="hero-main">
+                <div class="presence" aria-label="TEJAURA presence, idle">
+                  <div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="core"></div>
+                </div>
+                <div class="eyebrow">TEJAURA is present</div>
+                <h1>What should we<br /><em>create?</em></h1>
+                <p class="lede">Speak naturally. TEJAURA will shape the mission, assemble the right agents, and show you the work as it happens.</p>
+                <div class="composer">
+                  <div class="composer-placeholder">Ask TEJAURA to build, research, design, or review…</div>
+                  <div class="composer-bottom">
+                    <span class="composer-meta">Local runtime · no paid fallback</span>
+                    <div class="composer-actions">
+                      <span class="icon-btn" aria-label="Voice">◉</span>
+                      <span class="send" aria-label="Send">↑</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="suggestions">
+                  <span class="suggestion">Build a new business</span>
+                  <span class="suggestion">Research this opportunity</span>
+                  <span class="suggestion">Design a premium website</span>
+                  <span class="suggestion">Continue yesterday’s mission</span>
+                </div>
+              </div>
+              <aside class="side">
+                <div class="side-block">
+                  <div class="side-label">Active mission</div>
+                  <div class="side-value">A private members’ travel club<br /><small>Strategy is drafting the plan · 2 agents assigned</small></div>
+                </div>
+                <div class="side-block">
+                  <div class="side-label">Owner attention</div>
+                  <div class="status-line amber"><i></i>1 decision waiting</div>
+                  <div class="status-line" style="margin-top:10px"><i></i>No failed runs</div>
+                </div>
+                <div>
+                  <div class="side-label">Environment</div>
+                  <div class="status-line"><i></i>Local · AirLLM · isolated</div>
+                </div>
+              </aside>
+            </div>
+            <div class="foot"><span><span>Conversation</span><span>Mission</span><span>Evidence</span></span><span>Owner authority · L4 reserved</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="frame-label"><span>02 / Mission · desktop</span><span>Real state, no fake progress</span></div>
+        <div class="desktop">
+          <div class="desktop-inner" style="padding:0 0 0 0">
+            <div class="topbar" style="padding:0 54px">
+              <div class="brand"><div class="brand-mark"></div><div class="brand-name">TEJAURA</div></div>
+              <nav class="nav"><span>Intelligence</span><span class="active">Missions</span><span>Workspaces</span><span>Knowledge</span><span>Activity</span><span>Settings</span></nav>
+              <div class="top-right"><span class="signal"><i></i>System clear</span><span class="owner">OW</span></div>
+            </div>
+            <div class="mission">
+              <div class="mission-list">
+                <div class="list-label">Missions</div>
+                <div class="mission-item active"><strong>Private travel club</strong><span>Planning · 2 agents</span></div>
+                <div class="mission-item"><strong>Atelier website</strong><span>Executing · 4 agents</span></div>
+                <div class="mission-item"><strong>Market scan</strong><span>Complete · evidence ready</span></div>
+                <div class="mission-item"><strong>Q1 content system</strong><span>Waiting for owner</span></div>
+              </div>
+              <div class="mission-main">
+                <div class="mission-kicker">Mission 04 · Planning</div>
+                <h2 class="mission-title">A private members’<br />travel club</h2>
+                <p class="mission-sub">Create the concept, positioning, operating model, and launch plan for a small, invitation-only travel club.</p>
+                <div class="plan">
+                  <div class="plan-row"><span class="dot"></span><div><strong>Shape the opportunity</strong><p>Strategy is defining the audience, promise, and commercial shape.</p></div><span class="plan-status">In progress</span></div>
+                  <div class="plan-row"><span class="dot wait"></span><div><strong>Review the plan</strong><p>Owner approval will be requested before any external action.</p></div><span class="plan-status">Waiting</span></div>
+                  <div class="plan-row"><span class="dot idle"></span><div><strong>Design the identity</strong><p>Design will receive the approved brief and produce a visual direction.</p></div><span class="plan-status">Queued</span></div>
+                  <div class="plan-row"><span class="dot idle"></span><div><strong>Build the launch surface</strong><p>Engineering will prepare a private preview. Production deploy remains gated.</p></div><span class="plan-status">Queued</span></div>
+                </div>
+              </div>
+              <aside class="mission-side">
+                <div class="side-label">Owner attention</div>
+                <div class="approval">
+                  <div class="label">Approval required</div>
+                  <p>Publish the mission brief to the private workspace.</p>
+                  <div class="approval-actions"><span>Approve</span><span>Reject</span></div>
+                </div>
+                <div class="side-block" style="margin-top:28px">
+                  <div class="side-label">Assigned</div>
+                  <div class="side-value">Strategy · Research<br /><small>2 agents active</small></div>
+                </div>
+                <div class="side-block">
+                  <div class="side-label">Evidence</div>
+                  <div class="side-value">4 notes<br /><small>Owner-scoped · immutable log</small></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="frame-label"><span>03 / Intelligence home · mobile</span><span>One hand, one clear action</span></div>
+        <div class="mobile-wrap">
+          <div class="mobile">
+            <div class="mobile-inner">
+              <div class="mobile-top"><div class="mobile-brand">TEJAURA</div><div class="menu"></div></div>
+              <div class="mobile-hero">
+                <div class="presence"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="core"></div></div>
+                <div class="eyebrow">TEJAURA is present</div>
+                <h1>What should<br />we create?</h1>
+                <p class="lede">Speak naturally. TEJAURA will shape the mission and show you the work.</p>
+                <div class="composer">
+                  <div class="composer-placeholder">Ask TEJAURA…</div>
+                  <div class="composer-bottom">
+                    <span class="composer-meta">Local · private</span>
+                    <div class="composer-actions"><span class="icon-btn">◉</span><span class="send">↑</span></div>
+                  </div>
+                </div>
+                <div class="suggestions">
+                  <span class="suggestion">Build a new business</span>
+                  <span class="suggestion">Research an opportunity</span>
+                  <span class="suggestion">Continue a mission</span>
+                </div>
+              </div>
+              <div class="mobile-foot"><span class="active">Intelligence</span><span>Missions</span><span>Activity</span><span>More</span></div>
+            </div>
+          </div>
+          <p class="caption">Mobile is not a shrunken dashboard. It keeps one conversational surface, a reachable composer, and three primary destinations. Mission detail opens as a full-height reading surface.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

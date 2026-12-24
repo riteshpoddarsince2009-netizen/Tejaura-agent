@@ -1,0 +1,1260 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, describe, it } from 'node:test';
+
+import systemConfig from '../../core/configuration/system.json' with { type: 'json' };
+import { ApprovalService } from '../../core/approvals/index.ts';
+import { AuditLogger, InMemoryAuditStorage } from '../../core/audit/index.ts';
+import {
+  DelegationEngine,
+  SqliteDelegationStore,
+  toDepartmentAgentDefinitions,
+  type DelegationSandboxExecutor,
+} from '../../agents/index.ts';
+import { ProjectService, SqliteProjectStore } from '../projects/index.ts';
+import { CeoRoutingService } from '../organisation/ceo-routing-service.ts';
+import { OrganisationExecutionService } from '../organisation/organisation-execution-service.ts';
+import { OrganisationService } from '../organisation/organisation-service.ts';
+import { SqliteOrganisationStore } from '../organisation/sqlite-organisation-store.ts';
+
+const OWNER = 'owner_organisation_execution';
+const NOW = () => new Date('2026-11-22T22:00:00.000Z');
+const cleanups: Array<() => void> = [];
+
+const ownerCtx = {
+  actor: {
+    id: OWNER,
+    type: 'owner' as const,
+    trusted_autonomy_level: 'L4' as const,
+    trusted_authenticated: true,
+  },
+  owner_id: OWNER,
+  correlation_id: 'corr_organisation_execution',
+};
+
+const agentCtx = {
+  actor: {
+    id: 'agent_execution_test',
+    type: 'agent' as const,
+    trusted_autonomy_level: 'L2' as const,
+    trusted_authenticated: false,
+  },
+  owner_id: OWNER,
+  correlation_id: 'corr_organisation_execution_agent',
+};
+
+const VALID_TEST_EVIDENCE = {
+  executed: true,
+  command: 'node --test',
+  exit_code: 0,
+  output: '1..1\n# pass 1\n# fail 0',
+  simulated: false,
+};
+
+class FakeSandboxExecutor implements DelegationSandboxExecutor {
+  calls = 0;
+
+  constructor(
+    private readonly testEvidence: Record<string, unknown> = VALID_TEST_EVIDENCE,
+  ) {}
+
+  async runEngineeringTask(params: { input: Record<string, unknown> }) {
+    this.calls += 1;
+    return {
+      ok: true,
+      result: {
+        changed_files: ['index.mjs', 'test.mjs'],
+        test_evidence: this.testEvidence,
+        simulated: this.testEvidence.simulated === true,
+        objective: params.input.objective,
+      },
+    };
+  }
+
+  async getCapabilities(): Promise<Record<string, unknown>> {
+    return {
+      selected_provider: 'fake_isolated_container',
+      os_isolated: true,
+      simulated: false,
+    };
+  }
+}
+
+function makeHarness(
+  options: {
+    useRoleCatalogue?: boolean;
+    sandboxExecutor?: DelegationSandboxExecutor;
+    canonicalProjectIntegration?: boolean;
+  } = {},
+) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-organisation-execution-'));
+  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dbPath = path.join(dir, 'phase4.db');
+  const auditStorage = new InMemoryAuditStorage();
+  const auditLogger = new AuditLogger({ storage: auditStorage, clock: NOW });
+  const organisationStore = new SqliteOrganisationStore({ dbPath });
+  const organisation = new OrganisationService({
+    store: organisationStore,
+    auditLogger,
+    clock: NOW,
+  });
+  const validation = organisation.ensureSeeded();
+  const delegationStore = new SqliteDelegationStore({ dbPath });
+  const approvals = new ApprovalService({
+    designatedOwnerId: OWNER,
+    auditLogger,
+    clock: NOW,
+  });
+  const sandbox = new FakeSandboxExecutor();
+  const sandboxExecutor = options.sandboxExecutor ?? sandbox;
+  const delegationEngine = new DelegationEngine({
+    store: delegationStore,
+    ...(options.useRoleCatalogue
+      ? { agentDefinitions: toDepartmentAgentDefinitions() }
+      : {}),
+    approvals,
+    auditLogger,
+    systemConfig,
+    clock: NOW,
+    sandboxExecutor,
+    maxConcurrentTasks: 2,
+    maxTotalTasksPerProject: 40,
+  });
+  let projectStore: SqliteProjectStore | null = null;
+  let projectService: ProjectService | null = null;
+  if (options.canonicalProjectIntegration) {
+    projectStore = new SqliteProjectStore({ dbPath });
+    projectService = new ProjectService({
+      store: projectStore,
+      auditLogger,
+      clock: NOW,
+      legacySources: {
+        getManagedProject: () => null,
+        getDelegationProject: (projectId) => delegationEngine.getProject(projectId),
+      },
+    });
+  }
+  const execution = new OrganisationExecutionService({
+    organisation,
+    store: organisationStore,
+    delegationEngine,
+    auditLogger,
+    clock: NOW,
+    linkDelegationProject: projectService
+      ? (projectId, delegationProjectId, ctx) => {
+          const linked = projectService!.attachDelegationProject(
+            { project_id: projectId, delegation_project_id: delegationProjectId },
+            { actor: ctx.actor, correlation_id: ctx.correlation_id },
+          );
+          return linked.ok
+            ? { ok: true, data: linked.data }
+            : { ok: false, code: linked.code, error: linked.error };
+        }
+      : undefined,
+  });
+  const ceoRouting = new CeoRoutingService({
+    organisation,
+    store: organisationStore,
+    auditLogger,
+    clock: NOW,
+    executionCheck: (agent) => {
+      const readiness = execution.checkAgent(agent.agent_id);
+      return readiness.ok
+        ? readiness.data
+        : { ready: false, blockers: [readiness.code] };
+    },
+    projectResolver: projectService
+      ? (projectId, ctx) => {
+          const checked = projectService!.validateProjectExecution(
+            projectId,
+            { actor: ctx.actor, correlation_id: ctx.correlation_id },
+            'compile',
+          );
+          return checked.ok
+            ? { ok: true, data: { project_id: checked.data.project_id } }
+            : { ok: false, code: checked.code, error: checked.error };
+        }
+      : undefined,
+  });
+  cleanups.push(() => {
+    projectStore?.close();
+    delegationStore.close();
+    organisationStore.close();
+  });
+  return {
+    projectService,
+    organisation,
+    organisationStore,
+    delegationStore,
+    delegationEngine,
+    execution,
+    ceoRouting,
+    validation,
+    sandbox,
+    auditStorage,
+  };
+}
+
+after(() => {
+  for (const cleanup of cleanups) cleanup();
+});
+
+describe('Phase 4–5 organisation execution and dispatch reconciliation', () => {
+  it('resolves every chief to a real legacy agent, concrete action and canonical permission', () => {
+    const { execution, validation } = makeHarness();
+    assert.equal(validation.valid, true, validation.errors.join('; '));
+
+    const expected: Record<string, [string, string]> = {
+      chief_intelligence_officer: ['research', 'agent:research'],
+      chief_technology_officer: ['engineering', 'agent:write_code'],
+      chief_design_officer: ['design', 'agent:design'],
+      chief_product_officer: ['analytics', 'agent:analyze'],
+      chief_marketing_officer: ['content_social', 'agent:draft_content'],
+      chief_operating_officer: ['analytics', 'agent:analyze'],
+      chief_financial_officer: ['analytics', 'agent:analyze'],
+      chief_security_officer: ['security', 'agent:security_review'],
+      chief_customer_officer: ['customer_support', 'agent:support_draft'],
+    };
+    for (const [agentId, [executionAgentId, action]] of Object.entries(expected)) {
+      const readiness = execution.checkAgent(agentId);
+      assert.equal(readiness.ok, true, agentId);
+      if (!readiness.ok) continue;
+      assert.equal(readiness.data.ready, true, `${agentId}: ${readiness.data.blockers}`);
+      assert.equal(readiness.data.execution_agent_id, executionAgentId, agentId);
+      assert.equal(readiness.data.action, action, agentId);
+    }
+
+    const ceo = execution.checkAgent('ceo');
+    assert.equal(ceo.ok, true);
+    if (ceo.ok) {
+      assert.equal(ceo.data.ready, true, ceo.data.blockers.join('; '));
+      assert.equal(ceo.data.execution_agent_id, 'ceo_strategy');
+      assert.equal(ceo.data.action, 'agent:plan');
+    }
+  });
+
+  it('keeps every chief ready with the role catalogue used by the running app', () => {
+    const { execution } = makeHarness({ useRoleCatalogue: true });
+    for (const agentId of [
+      'chief_intelligence_officer',
+      'chief_technology_officer',
+      'chief_design_officer',
+      'chief_product_officer',
+      'chief_marketing_officer',
+      'chief_operating_officer',
+      'chief_financial_officer',
+      'chief_security_officer',
+      'chief_customer_officer',
+    ]) {
+      const readiness = execution.checkAgent(agentId);
+      assert.equal(readiness.ok, true, agentId);
+      if (readiness.ok) {
+        assert.equal(
+          readiness.data.ready,
+          true,
+          `${agentId}: ${readiness.data.blockers.join('; ')}`,
+        );
+      }
+    }
+  });
+
+  it('selects a ready specialist executor and falls back to the chief', () => {
+    const { execution, ceoRouting } = makeHarness({ useRoleCatalogue: true });
+    const cases = [
+      {
+        objective: 'Build a customer onboarding website',
+        department_id: 'engineering_development',
+        executor: 'full_stack_developer',
+        execution_agent_id: 'engineering',
+        action: 'agent:write_code',
+      },
+      {
+        objective: 'Design a landing page experience',
+        department_id: 'design_experience',
+        executor: 'ux_designer',
+        execution_agent_id: 'design',
+        action: 'agent:design',
+      },
+      {
+        objective: 'Prepare a social media campaign',
+        department_id: 'marketing_growth',
+        executor: 'social_media_strategist',
+        execution_agent_id: 'content_social',
+        action: 'agent:draft_content',
+      },
+      {
+        objective: 'Automate the operations workflow',
+        department_id: 'business_operations',
+        executor: 'workflow_manager',
+        execution_agent_id: 'operations_manager',
+        action: 'agent:monitor',
+      },
+      {
+        objective: 'Review application security vulnerabilities',
+        department_id: 'security_governance',
+        executor: 'application_security',
+        execution_agent_id: 'security',
+        action: 'agent:security_review',
+      },
+      {
+        objective: 'Handle customer support tickets',
+        department_id: 'customer_intelligence_support',
+        executor: 'customer_support',
+        execution_agent_id: 'customer_support',
+        action: 'agent:support_draft',
+      },
+    ] as const;
+
+    for (const testCase of cases) {
+      const routed = ceoRouting.route(ownerCtx, {
+        objective: testCase.objective,
+        max_departments: 3,
+      });
+      assert.equal(routed.ok, true, testCase.objective);
+      if (!routed.ok) continue;
+      const planReadiness = execution.checkPlan(routed.data.plan);
+      assert.equal(planReadiness.ok, true, testCase.objective);
+      if (!planReadiness.ok) continue;
+      const assignment = planReadiness.data.assignments.find(
+        (item) => item.department_id === testCase.department_id,
+      );
+      assert.ok(assignment, `${testCase.objective}: ${testCase.department_id}`);
+      assert.equal(assignment!.executor?.kind, 'specialist', testCase.objective);
+      assert.equal(assignment!.executor?.agent_id, testCase.executor);
+      assert.equal(assignment!.executor?.execution_agent_id, testCase.execution_agent_id);
+      assert.equal(assignment!.executor?.action, testCase.action);
+
+      const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+      assert.equal(dispatch.ok, true, testCase.objective);
+      if (!dispatch.ok) continue;
+      const dispatched = dispatch.data.dispatch.assignments.find(
+        (item) => item.department_id === testCase.department_id,
+      );
+      assert.equal(dispatched?.canonical_executor_agent_id, testCase.executor);
+      assert.equal(dispatched?.executor_kind, 'specialist');
+      assert.equal(dispatched?.execution_agent_id, testCase.execution_agent_id);
+    }
+
+    const fallback = ceoRouting.route(ownerCtx, {
+      objective: 'Prepare a quarterly financial forecast',
+    });
+    assert.equal(fallback.ok, true);
+    if (!fallback.ok) return;
+    const fallbackReadiness = execution.checkPlan(fallback.data.plan);
+    assert.equal(fallbackReadiness.ok, true);
+    if (!fallbackReadiness.ok) return;
+    const finance = fallbackReadiness.data.assignments.find(
+      (item) => item.department_id === 'finance_administration',
+    );
+    assert.equal(finance?.executor?.kind, 'chief');
+    assert.equal(finance?.executor?.agent_id, 'chief_financial_officer');
+    assert.equal(finance?.executor?.execution_agent_id, 'analytics');
+  });
+
+  it('reports honest blockers for agents without an execution adapter or model policy', () => {
+    const { execution, organisation } = makeHarness();
+
+    const productManager = execution.checkAgent('product_manager');
+    assert.equal(productManager.ok, true);
+    if (productManager.ok) {
+      assert.equal(productManager.data.execution_agent_id, 'ceo_strategy');
+      assert.equal(productManager.data.action, 'agent:plan');
+      assert.equal(productManager.data.blockers.includes('NO_EXECUTION_ADAPTER'), false);
+    }
+
+    const newlyBoundAgents = [
+      'strategic_planning', 'software_architect', 'ai_ml_engineer', 'visual_designer',
+      'product_manager', 'product_strategy', 'innovation', 'product_roadmap',
+      'conversion_optimisation', 'business_automation', 'project_manager',
+      'financial_analyst', 'budget_management', 'accounting', 'administration',
+      'knowledge_management', 'customer_success', 'business_intelligence', 'seo_specialist',
+      'revenue_strategy', 'customer_research', 'feedback_analysis',
+    ];
+    for (const agentId of newlyBoundAgents) {
+      const readiness = execution.checkAgent(agentId);
+      assert.equal(readiness.ok, true, agentId);
+      if (!readiness.ok) continue;
+      assert.ok(readiness.data.execution_agent_id, `${agentId} must resolve to an executor`);
+      assert.ok(readiness.data.action, `${agentId} must resolve to a canonical action`);
+      assert.equal(
+        readiness.data.blockers.includes('NO_EXECUTION_ADAPTER'),
+        false,
+        `${agentId} must not be blocked by a missing adapter`,
+      );
+      assert.equal(
+        readiness.data.blockers.includes('CANONICAL_ACTION_NOT_PERMITTED'),
+        false,
+        `${agentId} must not be blocked by a permission/action mismatch`,
+      );
+      const record = organisation.getAgent(agentId);
+      assert.ok(record?.permission_ceiling.includes(readiness.data.action!));
+    }
+
+    const strategist = execution.checkAgent('strategic_planning');
+    assert.equal(strategist.ok, true);
+    if (strategist.ok) {
+      assert.equal(strategist.data.ready, false);
+      assert.ok(strategist.data.blockers.includes('NO_MODEL_POLICY'));
+    }
+
+    const workflowManager = execution.checkAgent('workflow_manager');
+    assert.equal(workflowManager.ok, true);
+    if (workflowManager.ok) {
+      assert.equal(workflowManager.data.ready, true, workflowManager.data.blockers.join('; '));
+      assert.equal(workflowManager.data.execution_agent_id, 'analytics');
+      assert.equal(workflowManager.data.action, 'agent:monitor');
+    }
+
+    const backendEngineer = execution.checkAgent('backend_engineer');
+    assert.equal(backendEngineer.ok, true);
+    if (backendEngineer.ok) {
+      assert.equal(backendEngineer.data.ready, false);
+      assert.equal(backendEngineer.data.execution_agent_id, 'engineering');
+      assert.equal(backendEngineer.data.action, 'agent:write_code');
+      assert.ok(backendEngineer.data.blockers.includes('NO_MODEL_POLICY'));
+      assert.equal(
+        backendEngineer.data.blockers.includes('EXECUTION_AGENT_NOT_FOUND'),
+        false,
+      );
+    }
+
+    const redTeam = execution.checkAgent('red_team_ethical_hacker');
+    assert.equal(redTeam.ok, true);
+    if (redTeam.ok) {
+      assert.equal(redTeam.data.ready, false);
+      assert.ok(redTeam.data.blockers.includes('RUNTIME_BINDING_SECURITY_DIVISION'));
+    }
+
+    const updated = organisation.updateAgentStatus(
+      ownerCtx,
+      'chief_technology_officer',
+      'retired',
+    );
+    assert.equal(updated.ok, true);
+    const retired = execution.checkAgent('chief_technology_officer');
+    assert.equal(retired.ok, true);
+    if (retired.ok) {
+      assert.equal(retired.data.ready, false);
+      assert.ok(retired.data.blockers.includes('AGENT_STATUS_RETIRED'));
+    }
+  });
+
+  it('rejects non-owner readiness, dispatch, list and process calls', () => {
+    const { execution } = makeHarness();
+    assert.equal(execution.checkAgent('chief_technology_officer').ok, true);
+
+    const dispatch = execution.dispatchPlan(agentCtx, 'plan_missing');
+    assert.equal(dispatch.ok, false);
+    if (!dispatch.ok) assert.equal(dispatch.code, 'ORGANISATION_OWNER_ONLY');
+
+    const list = execution.listDispatches(agentCtx);
+    assert.equal(list.ok, false);
+    if (!list.ok) assert.equal(list.code, 'ORGANISATION_OWNER_ONLY');
+
+    const read = execution.getDispatch(agentCtx, 'dispatch_missing');
+    assert.equal(read.ok, false);
+    if (!read.ok) assert.equal(read.code, 'ORGANISATION_OWNER_ONLY');
+  });
+
+  it('creates a dispatch for an owner-approved plan and is idempotent per plan', () => {
+    const { execution, ceoRouting, organisation } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+      priority: 70,
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    assert.equal(routed.data.plan.execution_ready, true, routed.data.plan.blockers.join('; '));
+
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    assert.equal(dispatch.data.dispatch.status, 'queued');
+    assert.equal(dispatch.data.dispatch.assignments.length, 1);
+    assert.equal(
+      dispatch.data.dispatch.assignments[0]?.canonical_chief_agent_id,
+      'chief_customer_officer',
+    );
+    assert.equal(dispatch.data.dispatch.assignments[0]?.execution_agent_id, 'customer_support');
+    assert.equal(dispatch.data.dispatch.assignments[0]?.action, 'agent:support_draft');
+    assert.ok(dispatch.data.dispatch.delegation_project_id.startsWith('dproj_'));
+    assert.ok(dispatch.data.dispatch.root_task_id.startsWith('dtask_'));
+
+    const duplicate = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(duplicate.ok, true);
+    if (duplicate.ok) {
+      assert.equal(duplicate.data.duplicate, true);
+      assert.equal(duplicate.data.dispatch.dispatch_id, dispatch.data.dispatch.dispatch_id);
+    }
+
+    const listed = execution.listDispatches(ownerCtx);
+    assert.equal(listed.ok, true);
+    if (listed.ok) assert.equal(listed.data.dispatches.length, 1);
+
+    const loaded = execution.getDispatch(ownerCtx, dispatch.data.dispatch.dispatch_id);
+    assert.equal(loaded.ok, true);
+    if (loaded.ok) assert.equal(loaded.data.dispatch.plan_id, routed.data.plan.plan_id);
+
+    const chief = organisation.getAgent('chief_customer_officer');
+    assert.ok(chief);
+  });
+
+  it('refuses to dispatch a plan whose chief is retired', () => {
+    const { execution, ceoRouting, organisation } = makeHarness();
+    const retired = organisation.updateAgentStatus(
+      ownerCtx,
+      'chief_customer_officer',
+      'retired',
+    );
+    assert.equal(retired.ok, true);
+
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    assert.equal(routed.data.plan.execution_ready, false);
+
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, false);
+    if (!dispatch.ok) assert.equal(dispatch.code, 'ORGANISATION_PLAN_BLOCKED');
+  });
+
+  it('dispatches and processes a multi-department plan', async () => {
+    const { execution, ceoRouting, delegationEngine } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and product backlog',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    assert.equal(routed.data.plan.assignments.length, 2);
+    assert.equal(routed.data.plan.execution_ready, true, routed.data.plan.blockers.join('; '));
+
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    assert.deepEqual(
+      dispatch.data.dispatch.assignments.map((assignment) => assignment.department_id),
+      ['customer_intelligence_support', 'product_innovation'],
+    );
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+    const projectTasks = (processed.data.dispatch.summary as Record<string, unknown>)
+      .project_tasks as Record<string, number>;
+    assert.equal(projectTasks.total, 5);
+    assert.equal(projectTasks.completed, 5);
+    assert.equal(projectTasks.failed, 0);
+
+    const tasks = delegationEngine.listTasks({
+      projectId: dispatch.data.dispatch.delegation_project_id,
+      limit: 10,
+    });
+    const agents = new Set(tasks.map((task) => task.agent_id));
+    assert.ok(agents.has('customer_support'));
+    assert.ok(agents.has('analytics'));
+    assert.ok(agents.has('qa_reviewer'));
+    assert.ok(tasks.every((task) => task.status === 'COMPLETED'));
+  });
+
+  it('processes specialist-executed department tasks', async () => {
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const byDepartment = new Map(
+      dispatch.data.dispatch.assignments.map((assignment) => [
+        assignment.department_id,
+        assignment,
+      ]),
+    );
+    assert.equal(
+      byDepartment.get('engineering_development')?.canonical_executor_agent_id,
+      'full_stack_developer',
+    );
+    assert.equal(
+      byDepartment.get('marketing_growth')?.canonical_executor_agent_id,
+      'social_media_strategist',
+    );
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+    const tasks = delegationEngine.listTasks({
+      projectId: dispatch.data.dispatch.delegation_project_id,
+      limit: 20,
+    });
+    const agents = new Set(tasks.map((task) => task.agent_id));
+    assert.ok(agents.has('engineering'));
+    assert.ok(agents.has('content_social'));
+    assert.ok(tasks.every((task) => task.status === 'COMPLETED'));
+  });
+
+  it('executes the workflow manager specialist after the ops monitor mapping fix', async () => {
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Automate the operations workflow',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    const assignment = dispatch.data.dispatch.assignments.find(
+      (item) => item.department_id === 'business_operations',
+    );
+    assert.equal(assignment?.canonical_executor_agent_id, 'workflow_manager');
+    assert.equal(assignment?.execution_agent_id, 'operations_manager');
+    assert.equal(assignment?.action, 'agent:monitor');
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+    const tasks = delegationEngine.listTasks({
+      projectId: dispatch.data.dispatch.delegation_project_id,
+      limit: 20,
+    });
+    const workflowTask = tasks.find((task) => task.agent_id === 'operations_manager');
+    assert.ok(workflowTask);
+    assert.equal(workflowTask!.status, 'COMPLETED');
+    assert.equal(workflowTask!.action, 'agent:monitor');
+  });
+
+  it('reports healthy organisation runtime state and executor mix', () => {
+    const { execution, ceoRouting } = makeHarness({ useRoleCatalogue: true });
+    const initial = execution.healthSnapshot(OWNER);
+    assert.equal(initial.status, 'healthy');
+    assert.equal(initial.chiefs.ready, 9);
+    assert.equal(initial.chiefs.blocked, 0);
+    assert.equal(initial.dispatches.total, 0);
+
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatched.ok, true);
+    if (!dispatched.ok) return;
+
+    const health = execution.healthSnapshot(OWNER);
+    assert.equal(health.status, 'healthy');
+    assert.equal(health.dispatches.total, 1);
+    assert.equal(health.dispatches.open, 1);
+    assert.equal(health.dispatches.stale, 0);
+    assert.equal(health.executors.specialist_assignments, 2);
+    assert.equal(health.executors.chief_assignments, 0);
+  });
+
+  it('reports stale, failed, and blocked organisation state honestly', () => {
+    const { execution, organisation, organisationStore, ceoRouting } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatched.ok, true);
+    if (!dispatched.ok) return;
+
+    organisationStore.updateDispatch(OWNER, dispatched.data.dispatch.dispatch_id, {
+      updated_at: '2026-11-22T21:00:00.000Z',
+    });
+    const stale = execution.healthSnapshot(OWNER, 15);
+    assert.equal(stale.status, 'degraded');
+    assert.equal(stale.dispatches.stale, 1);
+    assert.ok(
+      stale.blockers.some((blocker) =>
+        blocker.startsWith(`DISPATCH_STALE:${dispatched.data.dispatch.dispatch_id}`),
+      ),
+    );
+
+    organisationStore.updateDispatch(OWNER, dispatched.data.dispatch.dispatch_id, {
+      status: 'failed',
+      updated_at: '2026-11-22T21:00:00.000Z',
+    });
+    const failed = execution.healthSnapshot(OWNER, 15);
+    assert.equal(failed.status, 'unhealthy');
+    assert.equal(failed.dispatches.failed, 1);
+    assert.ok(
+      failed.blockers.some((blocker) =>
+        blocker.startsWith(`DISPATCH_FAILED:${dispatched.data.dispatch.dispatch_id}`),
+      ),
+    );
+
+    const retired = organisation.updateAgentStatus(
+      ownerCtx,
+      'chief_technology_officer',
+      'retired',
+    );
+    assert.equal(retired.ok, true);
+    const blocked = execution.healthSnapshot(OWNER, 15);
+    assert.equal(blocked.status, 'unhealthy');
+    assert.equal(blocked.chiefs.blocked, 1);
+    assert.ok(
+      blocked.blockers.some((blocker) =>
+        blocker.startsWith('CHIEF_BLOCKED:chief_technology_officer:'),
+      ),
+    );
+  });
+
+  it('reconciles a queued dispatch from the delegation project without owner polling', async () => {
+    const { execution, ceoRouting, delegationEngine, auditStorage } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    assert.equal(dispatch.data.dispatch.status, 'queued');
+
+    await delegationEngine.processQueue(10);
+
+    const reconciled = execution.reconcilePendingDispatches(OWNER);
+    assert.deepEqual(reconciled, {
+      scanned: 1,
+      updated: 1,
+      completed: 1,
+      failed: 0,
+    });
+
+    const loaded = execution.getDispatch(ownerCtx, dispatch.data.dispatch.dispatch_id);
+    assert.equal(loaded.ok, true);
+    if (!loaded.ok) return;
+    assert.equal(loaded.data.dispatch.status, 'completed');
+    const projectTasks = loaded.data.dispatch.summary.project_tasks as Record<string, number>;
+    assert.equal(projectTasks.total, 4);
+    assert.equal(projectTasks.completed, 4);
+    assert.equal(projectTasks.failed, 0);
+
+    const second = execution.reconcilePendingDispatches(OWNER);
+    assert.deepEqual(second, {
+      scanned: 0,
+      updated: 0,
+      completed: 0,
+      failed: 0,
+    });
+
+    const events = auditStorage
+      .getEvents()
+      .filter((event) => event.event_type === 'organisation.dispatch.reconciled');
+    assert.equal(events.length, 1);
+    assert.equal(events[0]?.metadata.status, 'completed');
+    assert.equal(events[0]?.actor_type, 'system');
+  });
+
+  it('processes a dispatched mission through DelegationEngine and persists task evidence', async () => {
+    const { execution, ceoRouting, delegationEngine, sandbox } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+
+    assert.equal(processed.data.dispatch.status, 'completed');
+    const summary = processed.data.dispatch.summary as Record<string, unknown>;
+    const projectTasks = summary.project_tasks as Record<string, number>;
+    assert.equal(projectTasks.total, 4);
+    assert.equal(projectTasks.completed, 4);
+    assert.equal(projectTasks.failed, 0);
+
+    const tasks = delegationEngine.listTasks({
+      projectId: dispatch.data.dispatch.delegation_project_id,
+      limit: 10,
+    });
+    assert.equal(tasks.length, 4);
+    const supportTask = tasks.find((task) => task.agent_id === 'customer_support');
+    assert.ok(supportTask);
+    assert.equal(supportTask!.status, 'COMPLETED');
+    assert.equal(supportTask!.action, 'agent:support_draft');
+    assert.equal(sandbox.calls, 0);
+
+    const duplicate = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(duplicate.ok, true);
+    if (duplicate.ok) assert.equal(duplicate.data.dispatch.status, 'completed');
+  });
+});
+
+describe('P0.1 organisation dispatch QA integrity', () => {
+  function qaSummary(dispatch: { summary: Record<string, unknown> }): Record<string, unknown> {
+    return dispatch.summary.qa as Record<string, unknown>;
+  }
+
+  function qaTask(
+    delegationEngine: ReturnType<typeof makeHarness>['delegationEngine'],
+    projectId: string,
+  ) {
+    return delegationEngine
+      .listTasks({ projectId, limit: 20 })
+      .find((task) => task.agent_id === 'qa_reviewer' && task.action === 'agent:review');
+  }
+
+  it('requires an independent QA task and accepted verdict for organisation completion', async () => {
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa, 'organisation dispatch must create a QA review task');
+    assert.equal(qa!.status, 'COMPLETED');
+    assert.ok(['pass', 'pass_with_findings'].includes(String(qa!.output?.verdict)));
+    assert.notEqual(qaSummary(processed.data.dispatch).task_id, null);
+    assert.equal(qaSummary(processed.data.dispatch).accepted, true);
+  });
+
+  it('rejects simulated engineering evidence on the organisation dispatch path', async () => {
+    const sandbox = new FakeSandboxExecutor({
+      ...VALID_TEST_EVIDENCE,
+      simulated: true,
+    });
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+      sandboxExecutor: sandbox,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'failed');
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa);
+    assert.equal(qa!.output?.verdict, 'fail');
+    const findings = (qa!.output?.findings ?? []) as Array<Record<string, unknown>>;
+    assert.ok(findings.some((finding) => finding.code === 'SIMULATED_EVIDENCE_REJECTED'));
+    assert.equal(qaSummary(processed.data.dispatch).status, 'rejected');
+    assert.equal(qaSummary(processed.data.dispatch).accepted, false);
+  });
+
+  it('rejects missing executed test evidence on the organisation dispatch path', async () => {
+    const sandbox = new FakeSandboxExecutor({
+      ...VALID_TEST_EVIDENCE,
+      executed: false,
+      exit_code: undefined,
+    });
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+      sandboxExecutor: sandbox,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'failed');
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa);
+    const findings = (qa!.output?.findings ?? []) as Array<Record<string, unknown>>;
+    assert.ok(findings.some((finding) => finding.code === 'MISSING_TEST_EVIDENCE'));
+  });
+
+  it('blocks completion when a completed QA task has no verdict', async () => {
+    const { execution, ceoRouting, delegationEngine, delegationStore, organisationStore } =
+      makeHarness({ useRoleCatalogue: true });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa);
+    const now = NOW().toISOString();
+    delegationStore.updateTask({
+      taskId: qa!.task_id,
+      output: {},
+      updatedAt: now,
+      event: {
+        event_id: `evt_test_missing_qa_verdict_${qa!.task_id}`,
+        task_id: qa!.task_id,
+        event_type: 'task.test_missing_qa_verdict',
+        from_status: qa!.status,
+        to_status: 'COMPLETED',
+        actor_id: 'test',
+        message: 'Removed QA verdict to prove the dispatch gate.',
+        metadata: {},
+        created_at: now,
+      },
+    });
+    organisationStore.updateDispatch(OWNER, dispatch.data.dispatch.dispatch_id, {
+      status: 'running',
+      updated_at: now,
+    });
+
+    const reconciled = execution.reconcilePendingDispatches(OWNER);
+    assert.equal(reconciled.scanned, 1);
+    const loaded = execution.getDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+    );
+    assert.equal(loaded.ok, true);
+    if (!loaded.ok) return;
+    assert.equal(loaded.data.dispatch.status, 'blocked');
+    assert.equal(qaSummary(loaded.data.dispatch).status, 'invalid');
+    assert.equal(
+      qaSummary(loaded.data.dispatch).reason,
+      'QA_VERDICT_MISSING_OR_INVALID',
+    );
+  });
+
+  it('blocks an organisation dispatch whose delegation project has no QA task', async () => {
+    const { execution, delegationEngine, organisationStore } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const created = delegationEngine.createObjective(
+      {
+        name: 'No QA dispatch',
+        objective: 'Create an analytics baseline report.',
+        context: {
+          mission_delegations: [
+            {
+              key: 'engineering_development',
+              target_agent_id: 'engineering',
+              title: 'Engineering report',
+              description: 'Create the analytics baseline report.',
+              action: 'agent:write_code',
+              input: {
+                objective: 'Create an analytics baseline report.',
+                deliverable: 'department_report',
+                acceptance_criteria: ['report exists'],
+              },
+            },
+          ],
+        },
+      },
+      { actor: ownerCtx.actor, correlation_id: ownerCtx.correlation_id },
+    );
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    await delegationEngine.processQueue(20);
+
+    const now = NOW().toISOString();
+    const dispatch = organisationStore.createDispatch({
+      dispatch_id: 'odisp_no_qa',
+      owner_id: OWNER,
+      plan_id: 'oplan_no_qa',
+      project_id: null,
+      delegation_project_id: created.data.project.project_id,
+      root_task_id: created.data.task.task_id,
+      status: 'queued',
+      assignments: [],
+      summary: {},
+      created_at: now,
+      updated_at: now,
+    });
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'blocked');
+    assert.equal(qaSummary(processed.data.dispatch).status, 'missing');
+    assert.equal(qaSummary(processed.data.dispatch).accepted, false);
+  });
+
+  it('propagates a failed QA task to the organisation dispatch status', async () => {
+    const { execution, ceoRouting, delegationEngine, delegationStore, organisationStore } =
+      makeHarness({ useRoleCatalogue: true });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+    const processed = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+    if (!processed.ok) return;
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa);
+    const now = NOW().toISOString();
+    delegationStore.updateTask({
+      taskId: qa!.task_id,
+      status: 'FAILED',
+      error: { code: 'QA_TEST_FAILURE', message: 'QA task failed.', retryable: false },
+      updatedAt: now,
+      event: {
+        event_id: `evt_test_failed_qa_${qa!.task_id}`,
+        task_id: qa!.task_id,
+        event_type: 'task.test_failed_qa',
+        from_status: qa!.status,
+        to_status: 'FAILED',
+        actor_id: 'test',
+        message: 'Force a failed QA task.',
+        metadata: {},
+        created_at: now,
+      },
+    });
+    organisationStore.updateDispatch(OWNER, dispatch.data.dispatch.dispatch_id, {
+      status: 'running',
+      updated_at: now,
+    });
+
+    const reconciled = execution.reconcilePendingDispatches(OWNER);
+    assert.equal(reconciled.scanned, 1);
+    const loaded = execution.getDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+    );
+    assert.equal(loaded.ok, true);
+    if (!loaded.ok) return;
+    assert.equal(loaded.data.dispatch.status, 'failed');
+    assert.equal(qaSummary(loaded.data.dispatch).status, 'failed');
+  });
+
+  it('handles owner cancellation while the QA review is pending', async () => {
+    const { execution, ceoRouting, delegationEngine } = makeHarness({
+      useRoleCatalogue: true,
+    });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const first = await execution.processDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+      1,
+    );
+    assert.equal(first.ok, true, first.ok ? '' : first.error);
+    if (!first.ok) return;
+    const queuedQa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(queuedQa);
+    assert.ok(['QUEUED', 'CREATED', 'ASSIGNED'].includes(queuedQa!.status));
+    const cancelled = delegationEngine.cancelTask(
+      queuedQa!.task_id,
+      ownerCtx,
+      'Owner cancelled the pending QA review.',
+    );
+    assert.equal(cancelled.ok, true);
+
+    await delegationEngine.processQueue(20);
+    const reconciled = execution.reconcilePendingDispatches(OWNER);
+    assert.equal(reconciled.scanned, 1);
+    const loaded = execution.getDispatch(
+      ownerCtx,
+      dispatch.data.dispatch.dispatch_id,
+    );
+    assert.equal(loaded.ok, true);
+    if (!loaded.ok) return;
+    assert.equal(loaded.data.dispatch.status, 'blocked');
+    const qa = qaTask(
+      delegationEngine,
+      dispatch.data.dispatch.delegation_project_id,
+    );
+    assert.ok(qa);
+    assert.equal(qa!.status, 'CANCELLED');
+    assert.equal(qaSummary(loaded.data.dispatch).status, 'cancelled');
+  });
+
+  it('keeps owner-only controls on the QA-gated dispatch path', async () => {
+    const { execution, ceoRouting } = makeHarness({ useRoleCatalogue: true });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a marketing website campaign',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatch.ok, true);
+    if (!dispatch.ok) return;
+
+    const agentProcess = await execution.processDispatch(
+      agentCtx,
+      dispatch.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(agentProcess.ok, false);
+    if (!agentProcess.ok) assert.equal(agentProcess.code, 'ORGANISATION_OWNER_ONLY');
+
+    const agentDispatch = execution.dispatchPlan(agentCtx, routed.data.plan.plan_id);
+    assert.equal(agentDispatch.ok, false);
+    if (!agentDispatch.ok) assert.equal(agentDispatch.code, 'ORGANISATION_OWNER_ONLY');
+  });
+});
+
+describe('P0.2 — organisation dispatch canonical project integration', () => {
+  it('routes, dispatches and links multiple delegation projects to one canonical project', async () => {
+    const h = makeHarness({ canonicalProjectIntegration: true, useRoleCatalogue: true });
+    assert.ok(h.projectService);
+    const project = h.projectService!.createProject(
+      {
+        name: 'Organisation Project',
+        description: 'Canonical project used by organisation dispatch.',
+        project_type: 'operations',
+        status: 'active',
+      },
+      { actor: ownerCtx.actor, correlation_id: ownerCtx.correlation_id },
+    );
+    assert.equal(project.ok, true);
+    if (!project.ok) return;
+
+    const first = h.ceoRouting.route(ownerCtx, {
+      objective: 'Research the customer support evidence quality',
+      project_id: project.data.project_id,
+    });
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.data.plan.project_id, project.data.project_id);
+    const firstDispatch = h.execution.dispatchPlan(ownerCtx, first.data.plan.plan_id);
+    assert.equal(firstDispatch.ok, true, firstDispatch.ok ? '' : firstDispatch.error);
+    if (!firstDispatch.ok) return;
+    assert.equal(firstDispatch.data.dispatch.project_id, project.data.project_id);
+
+    const second = h.ceoRouting.route(ownerCtx, {
+      objective: 'Analyze the operations workflow',
+      project_id: project.data.project_id,
+    });
+    assert.equal(second.ok, true);
+    if (!second.ok) return;
+    const secondDispatch = h.execution.dispatchPlan(ownerCtx, second.data.plan.plan_id);
+    assert.equal(secondDispatch.ok, true, secondDispatch.ok ? '' : secondDispatch.error);
+    if (!secondDispatch.ok) return;
+
+    const detail = h.projectService!.getProject(
+      project.data.project_id,
+      { actor: ownerCtx.actor, correlation_id: ownerCtx.correlation_id },
+    );
+    assert.equal(detail.ok, true);
+    if (!detail.ok) return;
+    assert.deepEqual(
+      [...detail.data.delegation_project_ids].sort(),
+      [
+        firstDispatch.data.dispatch.delegation_project_id,
+        secondDispatch.data.dispatch.delegation_project_id,
+      ].sort(),
+    );
+
+    const processed = await h.execution.processDispatch(
+      ownerCtx,
+      firstDispatch.data.dispatch.dispatch_id,
+      10,
+    );
+    assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
+  });
+});

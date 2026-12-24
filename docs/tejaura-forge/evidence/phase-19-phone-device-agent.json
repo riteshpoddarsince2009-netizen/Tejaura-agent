@@ -1,0 +1,135 @@
+{
+  "phase": 19,
+  "name": "phone-device-agent",
+  "verified_at": "2026-11-22",
+  "migration_head": "043_phone_device_agent",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/phone-agent.test.ts control-plane/tests/phone-routes.test.ts contracts/tests/phone-agent-schema.test.ts control-plane/tests/m1-migrations.test.ts",
+      "result": "pass",
+      "tests": 23,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 468,
+      "passed": 457,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "pass",
+      "tests": 24,
+      "failures": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "pass",
+      "tests": 109,
+      "failures": 0
+    }
+  ],
+  "controls": [
+    "the phone is a device, not the worker or model host",
+    "money, banking, payments, cards, transfers, OTPs, SMS codes, passwords, credential vaults, contacts, galleries, and silent installs are permanently forbidden",
+    "the control plane rejects forbidden actions before persistence",
+    "the Android app mirrors the forbidden policy and declares no SMS, contacts, gallery, storage, install, or overlay permission",
+    "every action has a preview and an expiry",
+    "every non-safe action needs an explicit owner approval with a reason",
+    "only the owner can list agents, read actions or health, request actions, approve, deny, grant safe actions, disable the agent, or approve routines",
+    "action preview notifications are private on the lock screen",
+    "safe actions are limited to open_app and read_notification",
+    "completed actions require screenshot evidence with a SHA-256 digest and safe relative reference",
+    "pending and approved actions expire instead of lingering",
+    "the Android app refuses to tap, fill, or capture a screen whose visible text looks sensitive",
+    "the backend rejects sensitive action results and health details",
+    "raw screenshots never leave the phone",
+    "device requests require a signed X-TEJAURA-DEVICE header with timestamp and replay nonce",
+    "one-time pairing codes are hashed, single-use, and expire after ten minutes",
+    "the Android private key stays in Android Keystore",
+    "device health reports degraded when Accessibility is unavailable",
+    "every request, approval, denial, dispatch, result, health report, and policy refusal is audited",
+    "no paid third-party AI API is used"
+  ],
+  "routes": [
+    "POST /api/v1/phone/pair",
+    "GET /api/v1/phone/agents",
+    "GET /api/v1/phone/agents/:deviceId",
+    "POST /api/v1/phone/agents/:deviceId/status",
+    "PUT /api/v1/phone/agents/:deviceId/safe-actions",
+    "GET /api/v1/phone/agents/:deviceId/health",
+    "POST /api/v1/phone/actions/preview",
+    "GET /api/v1/phone/actions",
+    "POST /api/v1/phone/actions",
+    "GET /api/v1/phone/actions/:id",
+    "GET /api/v1/phone/actions/:id/run",
+    "POST /api/v1/phone/actions/:id/approve",
+    "POST /api/v1/phone/actions/:id/deny",
+    "GET /api/v1/phone/routines",
+    "POST /api/v1/phone/routines",
+    "GET /api/v1/phone/routines/:id",
+    "POST /api/v1/phone/routines/:id/approve",
+    "POST /api/v1/phone/routines/:id/disable",
+    "POST /api/v1/phone/routines/:id/run",
+    "POST /api/v1/phone/device/health",
+    "GET /api/v1/phone/device/next",
+    "POST /api/v1/phone/device/actions/:id/result"
+  ],
+  "tables": [
+    "phone_agents",
+    "phone_actions",
+    "phone_action_evidence",
+    "phone_routines",
+    "phone_routine_runs",
+    "phone_health_checks"
+  ],
+  "assets": [
+    "contracts/phone-action.schema.json",
+    "contracts/phone-routine.schema.json",
+    "control-plane/phone/phone-types.ts",
+    "control-plane/phone/phone-policy.ts",
+    "control-plane/phone/phone-service.ts",
+    "control-plane/phone/sqlite-phone-store.ts",
+    "control-plane/server/phone-routes.ts",
+    "src/components/PhoneAgentView.tsx",
+    "android/phone-agent/README.md",
+    "android/phone-agent/app/src/main/AndroidManifest.xml",
+    "android/phone-agent/app/src/main/res/drawable/ic_launcher.xml",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/PairingStore.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/ApiClient.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/PhonePolicy.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/PhoneAccessibilityService.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/PhoneNotificationListener.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/PhoneAgentService.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/MainActivity.kt",
+    "android/phone-agent/app/src/main/java/ai/tejaura/phoneagent/BootReceiver.kt",
+    "android/phone-agent/app/build.gradle.kts",
+    "android/phone-agent/app/src/main/res/xml/accessibility_service_config.xml",
+    "android/phone-agent/app/src/main/res/xml/network_security_config.xml",
+    "android/phone-agent/app/src/test/java/ai/tejaura/phoneagent/PhonePolicyTest.kt"
+  ],
+  "limitations": [
+    "the Android APK is not built in this container because there is no JDK or Android SDK",
+    "the owner must build and sign the APK on an Android-capable machine",
+    "Accessibility automation is best-effort and can break when apps change",
+    "raw screenshot evidence stays in the phone app-private directory; the control plane stores only the digest and relative reference",
+    "screenshot evidence files accumulate in app-private storage until the owner clears app data",
+    "the phone clock must stay within five minutes of the control plane or signed requests expire",
+    "device results are reported once; a network failure can leave an action dispatched until the owner reviews it",
+    "the local preview notification needs Android notification permission; server-side preview and owner approval remain authoritative",
+    "physical Android HTTPS, battery-optimization, and selector QA remain owner-dependent",
+    "background work still stops when the host stops; deployment needs a supervisor"
+  ]
+}

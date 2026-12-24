@@ -1,8 +1,72 @@
+# Dependencies & build outputs
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
-*.log
-.env*
+.vite/
+.cache/
+*.tsbuildinfo
+
+# Environment & secrets (never commit real credentials)
+.env
+.env.*
 !.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.secret
+*.vault.json
+*.enc.json
+/secrets/
+credentials*.json
+*service-account*.json
+
+# Local runtime state, databases & audit logs
+*.sqlite
+*.sqlite3
+*.db
+.tejaura-state/
+audit-logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python / auxiliary local tooling (if used for local open-source models)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Stage 4.6 sandbox execution artifacts
+/sandbox/
+.tejaura-sandbox/
+
+# Phase 2.3 browser test artifacts
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+playwright-report-control-plane/
+.agents_tmp/
+
+# Local state backups
+backups/
+
+# Unrelated downloaded archive
+Ultron-main.zip
+
+# Local benchmark artifacts (persisted locally; summary lives in docs/)
+/artifacts/

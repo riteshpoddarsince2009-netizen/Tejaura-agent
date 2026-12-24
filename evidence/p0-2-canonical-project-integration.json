@@ -1,0 +1,63 @@
+{
+  "phase": "P0.2 canonical project integration",
+  "generated_at": "2026-11-22T08:00:00Z",
+  "overall_label": "REAL PARTIAL PASS",
+  "scope": {
+    "issue": "Canonical ProjectService projects were rejected by MissionCompiler, and organisation route plans, dispatch records, missions, context, and schedules could keep legacy managed or delegation IDs as if they were separate project identities.",
+    "gate": "A mission, route plan, dispatch, context entry, and schedule resolve to one owner-scoped canonical project ID; legacy managed/delegation IDs remain aliases only.",
+    "owner_authority": "Owner authentication and governance permissions remain required. Agents cannot read or mutate canonical projects."
+  },
+  "implementation": [
+    "control-plane/projects/project-service.ts: added legacy source resolution, implicit legacy materialisation, delegation-project linking, lifecycle validation, and alias lookup.",
+    "control-plane/projects/sqlite-project-store.ts and project-store.ts: added managed/delegation lookup, delegation-link persistence, status updates, and version checks.",
+    "control-plane/db/migrations.ts: migration 56 adds project_id to organisation route plans and dispatches, creates project_delegation_links, and backfills canonical projects plus mission/context/schedule references.",
+    "control-plane/missions/mission-compiler.ts and ceo-orchestrator.ts: resolve and validate canonical projects before compile and start, and store the canonical ID on the mission and plan.",
+    "control-plane/organisation/ceo-routing-service.ts and organisation-execution-service.ts: carry project_id through route plans and dispatch records, then link start-time delegation projects back to the canonical project.",
+    "control-plane/server/create-control-plane-app.ts and m3-routes.ts: canonical status updates stay on the existing managed project write path; project deletion archives the canonical record and blocks while active missions exist.",
+    "agents/organisation-types.ts: added project_id to route input, route plan, and dispatch records.",
+    "control-plane/tests/p0-2-project-integration.test.ts: canonical compile, legacy alias resolution, multi-link, conflict, lifecycle, and owner-scoping coverage.",
+    "control-plane/tests/m3-project-api.test.ts: compile, start, runtime execution, canonical read detail, and managed-list canonical identity coverage.",
+    "control-plane/tests/m1-migrations.test.ts: migration backfill and pre-migration snapshot rollback coverage.",
+    "src/types/controlPlane.ts and src/components/ProjectsManagementView.tsx: surface the canonical project ID and lifecycle status in the managed project UI."
+  ],
+  "verification": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "exit 0"
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/m1-migrations.test.ts control-plane/tests/m3-projects.test.ts control-plane/tests/m3-project-api.test.ts control-plane/tests/p0-2-project-integration.test.ts",
+      "result": "18 passed, 0 failed, 18 total"
+    },
+    {
+      "command": "npm test",
+      "result": "669 tests, 658 passed, 0 failed, 11 skipped, 121 suites, 142139 ms (final rerun after one unrelated transient orchestrator lesson-capture failure)"
+    },
+    {
+      "command": "npm run build",
+      "result": "exit 0; built in 664 ms with the existing chunk-size warning"
+    }
+  ],
+  "labels": {
+    "canonical_project_binding": "REAL PASS",
+    "legacy_alias_resolution": "REAL PASS",
+    "migration_backfill": "REAL PASS",
+    "migration_rollback_snapshot": "REAL PASS",
+    "mission_compile_start_execute_e2e": "REAL PASS",
+    "owner_scoping": "REAL PASS",
+    "link_uniqueness": "REAL PASS",
+    "project_api_ui_identity": "REAL PARTIAL PASS - canonical ID and status are exposed in the managed list and detail UI, but managed deploy/edit/delete controls still call managed endpoints by managed ID; the server resolves those aliases to the canonical identity.",
+    "production_readiness": "REAL UNVERIFIED - no live production deployment or live model run was performed."
+  },
+  "rollback": {
+    "strategy": "Migration 56 is additive. Restore a pre-migration SQLite snapshot if canonical backfill must be reverted.",
+    "tested": "The rollback test copies a migration-55 database, lets the application apply migration 56, restores the snapshot, and verifies the legacy managed row remains while migration version 55, an empty canonical projects table, and no delegation-link table are restored."
+  },
+  "residual_risks": [
+    "The managed project UI still uses managed IDs for deploy/edit/delete actions. Those endpoints resolve the alias server-side, so the canonical mission identity is preserved.",
+    "Delegation runtime tasks retain their delegation project_id as an execution grouping key; the canonical project_id is the durable mission/project identity.",
+    "Docker-backed real-container tests were skipped in this environment.",
+    "No live production deployment or live model execution was performed.",
+    "One earlier full-suite run hit a transient orchestrator lesson-capture assertion; the isolated test and two subsequent full runs passed, and the failure was not reproduced."
+  ]
+}

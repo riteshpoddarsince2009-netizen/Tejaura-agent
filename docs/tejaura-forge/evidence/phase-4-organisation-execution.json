@@ -1,0 +1,133 @@
+{
+  "phase": "4",
+  "name": "organisation_execution_bridge",
+  "verified_at": "2026-11-22T07:51:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "summary": "The nine department chiefs and the CEO now resolve to real DelegationEngine agents and an owner can dispatch a routing plan into a persisted delegation project. Departmental specialists, local model execution, autonomous dispatch processing, and the dispatch UI remain incomplete.",
+  "migration_head": 51,
+  "migration_name": "051_organisation_dispatch",
+  "tables": [
+    "organisation_dispatches"
+  ],
+  "chief_bridge": {
+    "chief_intelligence_officer": {
+      "execution_agent_id": "research",
+      "action": "agent:research"
+    },
+    "chief_technology_officer": {
+      "execution_agent_id": "engineering",
+      "action": "agent:write_code"
+    },
+    "chief_design_officer": {
+      "execution_agent_id": "design",
+      "action": "agent:design"
+    },
+    "chief_product_officer": {
+      "execution_agent_id": "analytics",
+      "action": "agent:analyze"
+    },
+    "chief_marketing_officer": {
+      "execution_agent_id": "content_social",
+      "action": "agent:draft_content"
+    },
+    "chief_operating_officer": {
+      "execution_agent_id": "analytics",
+      "action": "agent:analyze"
+    },
+    "chief_financial_officer": {
+      "execution_agent_id": "analytics",
+      "action": "agent:analyze"
+    },
+    "chief_security_officer": {
+      "execution_agent_id": "security",
+      "action": "agent:security_review"
+    },
+    "chief_customer_officer": {
+      "execution_agent_id": "customer_support",
+      "action": "agent:support_draft"
+    },
+    "ceo": {
+      "execution_agent_id": "ceo_strategy",
+      "action": "agent:plan"
+    }
+  },
+  "checks": {
+    "tsc_no_emit": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "organisation_execution_tests": {
+      "status": "REAL PASS",
+      "passed": 7,
+      "failed": 0
+    },
+    "organisation_registry_tests": {
+      "status": "REAL PASS",
+      "passed": 7,
+      "failed": 0
+    },
+    "migration_tests": {
+      "status": "REAL PASS",
+      "passed": 3,
+      "failed": 0
+    },
+    "full_test_suite": {
+      "status": "REAL PASS",
+      "tests": 582,
+      "passed": 571,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent container tests unavailable in this run"
+    },
+    "build": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "backup_restore": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "live_local_model_chief_execution": {
+      "status": "BLOCKED BY ENVIRONMENT",
+      "reason": "local-models.json contains no models, so agent_loop roles remain blocked"
+    },
+    "autonomous_dispatch_processing": {
+      "status": "NOT TESTED",
+      "reason": "no background worker or scheduler calls processDispatch(); execution is owner-triggered"
+    },
+    "all_61_agents_execute": {
+      "status": "REAL FAIL",
+      "reason": "only the nine chiefs and the CEO have execution adapters"
+    },
+    "dispatch_ui": {
+      "status": "NOT TESTED",
+      "reason": "API only; no frontend surface in this phase"
+    },
+    "memory_acl_enforcement": {
+      "status": "NOT TESTED",
+      "reason": "contract field exists; ContextService enforcement is later work"
+    },
+    "inter_agent_communication_allowlists": {
+      "status": "NOT TESTED",
+      "reason": "no message transport in this phase"
+    }
+  },
+  "honest_limits": [
+    "Only the nine department chiefs and the CEO are connected to DelegationEngine.",
+    "Departmental specialists without an execution adapter remain blocked with NO_EXECUTION_ADAPTER.",
+    "agent_loop roles remain blocked with NO_MODEL_POLICY because local-models.json is empty.",
+    "Dispatch processing is owner-triggered and runs the shared delegation queue; it is not a scheduler.",
+    "A dispatch is one-shot per plan; re-dispatching returns the existing record.",
+    "Deterministic handlers do not publish, send messages, spend money, or change production.",
+    "No organisation dispatch UI exists yet.",
+    "Memory ACL enforcement and inter-agent communication allowlists are still later work."
+  ],
+  "next_phase": [
+    "Add a background dispatch worker or scheduler that processes queued dispatches without owner polling.",
+    "Connect departmental specialists to execution adapters where a real handler exists.",
+    "Verify local models and enable model-backed agent_loop roles.",
+    "Enforce memory ACLs in ContextService.",
+    "Add communication allowlists and message audit.",
+    "Add an owner UI for plan readiness, dispatch, and execution evidence."
+  ]
+}

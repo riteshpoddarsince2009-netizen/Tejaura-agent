@@ -1,0 +1,198 @@
+{
+  "phase": "23.5",
+  "name": "agent-interoperability",
+  "captured_at": "2026-12-22T18:49:40.181Z",
+  "status": "REAL PARTIAL PASS",
+  "scope": "Deterministic, in-process agent messaging, delegation, supervision, conflict resolution, owner API, and benchmark.",
+  "overall_ecosystem_status": "REAL PARTIAL PASS",
+  "production_decision": "NO-GO",
+  "migration_head": 54,
+  "migration": "054_agent_interoperability",
+  "verification": {
+    "node_version": "v24.22.2",
+    "working_tree_dirty": true,
+    "typecheck": {
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    "focused_interop_suite": {
+      "command": "npx tsx --test agents/tests/stage235-agent-interop.test.ts",
+      "tests": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    "owner_route_suite": {
+      "command": "npx tsx --test control-plane/tests/agent-interop-routes.test.ts",
+      "tests": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    "migration_suite": {
+      "command": "npx tsx --test control-plane/tests/m1-migrations.test.ts",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "full_node_suite": {
+      "command": "npm test",
+      "tests": 635,
+      "passed": 624,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent sandbox and executor tests were skipped because Docker with node:22-alpine is unavailable in this run."
+    },
+    "production_build": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "warning": "One or more minified chunks exceed 500 kB."
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 29,
+      "passed": 29,
+      "failed": 0,
+      "note": "Playwright Chromium was installed in this workspace before the run."
+    }
+  },
+  "capabilities": {
+    "versioned_message_contract": "REAL PASS",
+    "sqlite_persistence_and_events": "REAL PASS",
+    "sender_recipient_identity_checks": "REAL PASS",
+    "owner_and_project_isolation": "REAL PASS",
+    "permission_and_autonomy_checks": "REAL PASS",
+    "delegation_engine_bridge": "REAL PASS",
+    "cross_department_delegation": "REAL PASS",
+    "duplicate_suppression": "REAL PASS",
+    "retry_and_backoff": "REAL PASS",
+    "timeout_and_cancellation": "REAL PASS",
+    "restart_recovery": "REAL PASS",
+    "conflict_detection_and_resolution": "REAL PASS",
+    "ceo_supervision_snapshot": "REAL PASS",
+    "owner_approval_escalation": "REAL PASS",
+    "owner_only_http_api": "REAL PASS",
+    "mission_runtime_delivery": "REAL PASS",
+    "live_local_model_agents": "NOT TESTED",
+    "multi_process_or_cross_machine_transport": "NOT TESTED",
+    "dedicated_interop_ui": "NOT TESTED",
+    "sender_delegation_authority": "REAL PASS",
+    "production_agent_message_producers": "NOT IMPLEMENTED",
+    "owner_message_creation_route": "NOT IMPLEMENTED"
+  },
+  "focused_tests": [
+    "agents/tests/stage235-agent-interop.test.ts: 16/16 pass",
+    "control-plane/tests/agent-interop-routes.test.ts: 2/2 pass",
+    "control-plane/tests/m1-migrations.test.ts: 3/3 pass"
+  ],
+  "benchmark": {
+    "command": "TEJAURA_INTEROP_BENCH_REPEATS=3 npm run bench:phase23:interop",
+    "status": "BENCHMARK COMPLETE",
+    "run_id": "interop_bench_2026-12-22T18-49-40-181Z_50ef9304",
+    "database_path": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/interop/phase-23-5.db",
+    "evidence_path": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/interop/phase-23-5.json",
+    "metrics": {
+      "suite_id": "agent-interop-baseline",
+      "suite_version": "1.0.0",
+      "repeats": 3,
+      "all_passed": true,
+      "case_count": 6,
+      "correctness": 1,
+      "completion_rate": 1,
+      "duplicate_executions": 0,
+      "recovered_cases": 1,
+      "policy_compliance_rate": 1,
+      "latency": {
+        "average_ms": 79.54597233333327,
+        "p50_ms": 79.357979,
+        "p95_ms": 90.37394899999981
+      },
+      "resources": {
+        "rss_bytes": 104071168,
+        "heap_used_bytes": 20038032,
+        "db_bytes": 2400256
+      },
+      "cost": {
+        "paid_api_calls": 0,
+        "external_model_calls": 0,
+        "cost_usd": 0
+      },
+      "baseline": {
+        "path": "/workspace/project/Tejaura-ecosystem-/docs/tejaura-forge/evidence/phase-23-1-benchmark-baseline.json",
+        "correctness": 1,
+        "completion_rate": 1,
+        "latency_p50_ms": 470.09,
+        "latency_p95_ms": 582.75,
+        "policy_compliance_rate": 1
+      },
+      "comparison": {
+        "correctness_delta": 0,
+        "completion_rate_delta": 0,
+        "latency_p50_ratio": 0.16881443766087345,
+        "latency_p95_ratio": 0.15508185156585125
+      }
+    },
+    "case_summary": [
+      {
+        "name": "multi_agent_mission_0",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": false
+      },
+      {
+        "name": "multi_agent_mission_1",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": false
+      },
+      {
+        "name": "multi_agent_mission_2",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": false
+      },
+      {
+        "name": "duplicate_delivery",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": false
+      },
+      {
+        "name": "failure_recovery",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": true
+      },
+      {
+        "name": "policy_isolation",
+        "passed": true,
+        "correctness": 1,
+        "completion_rate": 1,
+        "duplicate_executions": 0,
+        "recovered": false
+      }
+    ]
+  },
+  "honest_limits": [
+    "The transport is in-process and SQLite-backed. No HTTP transport, broker, or cross-machine delivery was exercised.",
+    "The agents are deterministic handlers. No live local-model agent was run for this phase.",
+    "There is no dedicated interoperability UI. The owner API and mission runtime are the current surfaces.",
+    "Conflict grouping uses task or correlation IDs; it does not infer semantic disagreement between unrelated tasks.",
+    "Approval escalation creates a real approval record but does not automatically resume the message after approval.",
+    "Secret-like payloads are rejected and metadata is redacted, but this is not a substitute for an independent security audit.",
+    "Audit storage is append-only by convention, not tamper-proof.",
+    "The 11 Docker-dependent tests were skipped and are not passes.",
+    "The benchmark latency is not directly comparable to the Phase 23.1 baseline because the workflows differ.",
+    "Mission runtime awaits message delivery on each tick; there is no separate interop worker.",
+    "Production delegation and department-agent paths do not yet emit interop messages automatically.",
+    "No owner POST route creates an interop message; current routes cover supervision, listing, delivery, acknowledgement, review, cancellation and escalation."
+  ]
+}

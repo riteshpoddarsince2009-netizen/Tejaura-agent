@@ -1,0 +1,41 @@
+{
+  "name": "campaign-report",
+  "description": "Summarise campaign results with evidence refs.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "campaign_id"
+    ],
+    "properties": {
+      "campaign_id": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "content.read",
+      "args": {
+        "campaign_id": "{{campaign_id}}"
+      },
+      "save_as": "results"
+    },
+    {
+      "tool": "content.draft",
+      "args": {
+        "template": "campaign-report",
+        "results": "{{results}}"
+      },
+      "save_as": "report"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "report.evidence_refs",
+      "exists": true
+    }
+  ],
+  "replay_input": {
+    "campaign_id": "cmp_example"
+  }
+}

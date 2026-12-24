@@ -1,0 +1,57 @@
+{
+  "phase": "P0.1 organisation dispatch QA integrity",
+  "generated_at": "2026-12-23T08:22:37Z",
+  "overall_label": "REAL PARTIAL PASS",
+  "scope": {
+    "issue": "Organisation dispatch could complete without an independent QA review, and QA could accept simulation or empty test evidence.",
+    "gate": "An organisation dispatch is complete only when a persisted qa_reviewer task returns pass or pass_with_findings for non-simulated engineering evidence.",
+    "owner_authority": "Owner-only dispatch/process controls remain enforced; agents are not granted owner authority."
+  },
+  "implementation": [
+    "control-plane/organisation/organisation-execution-service.ts: added the independent QA delegation, QA readiness blocker, QA-gated dispatch evaluation, persisted QA summary/audit metadata, and terminal QA cancellation/failure propagation.",
+    "agents/delegation-engine.ts: engineering output now records explicit test evidence provenance, and QA review rejects missing, simulated, failed, timed-out, mismatched, or simulation-unknown evidence.",
+    "control-plane/tests/organisation-execution.test.ts: added dispatch-level QA acceptance, rejection, missing-verdict, failure, cancellation, and owner-control tests.",
+    "control-plane/tests/m2-mission-engine.test.ts: added mission-level rejection of simulated engineering evidence.",
+    "agents/tests/stage461-audit.test.ts: marked synthetic fixtures as explicitly non-simulated so the hardened QA gate can accept valid real-evidence fixtures."
+  ],
+  "verification": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "exit 0"
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/organisation-execution.test.ts control-plane/tests/m2-mission-engine.test.ts agents/tests/stage46-delegation.test.ts agents/tests/stage461-audit.test.ts",
+      "result": "67 passed, 0 failed, 2 skipped (Docker unavailable), 69 total"
+    },
+    {
+      "command": "npm test",
+      "result": "648 passed, 0 failed, 11 skipped, 659 total, 137095 ms"
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "29 passed, 0 failed, 36.5 s"
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "109 passed, 0 failed, 1.0 m"
+    },
+    {
+      "command": "npm run build",
+      "result": "built in 629 ms (only the existing chunk-size warning)"
+    }
+  ],
+  "labels": {
+    "gate_logic": "REAL PASS",
+    "organisation_dispatch_tests": "REAL PASS",
+    "mission_qa_regression": "REAL PASS",
+    "control_plane_e2e": "REAL PASS",
+    "preview_e2e": "REAL PASS",
+    "typecheck_and_build": "REAL PASS",
+    "real_docker_evidence": "REAL PARTIAL PASS - Docker/node:22-alpine is unavailable, so 11 Docker-backed tests were skipped.",
+    "live_production_model_run": "NOT VERIFIED - out of scope and no paid third-party AI APIs are used."
+  },
+  "residual_risks": [
+    "Docker-backed real-container tests were skipped in this environment; the QA gate's real-evidence path is covered with deterministic sandbox fixtures, not a live container.",
+    "Existing completed dispatch records created before this gate are only corrected when processDispatch or reconciliation evaluates them; historical rows are not migrated in place."
+  ]
+}

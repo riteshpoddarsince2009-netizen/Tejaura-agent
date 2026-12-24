@@ -1,0 +1,71 @@
+{
+  "phase": 12,
+  "name": "owner-control-anywhere",
+  "verified_at": "2026-11-22",
+  "migration_head": "035_improvement_governance",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/connectors.test.ts control-plane/tests/voice.test.ts control-plane/tests/webhook-routes.test.ts control-plane/tests/webhook-replay-guard.test.ts",
+      "result": "pass",
+      "tests": 17,
+      "failures": 0
+    },
+    {
+      "command": "python3 workers/voice/test_worker.py",
+      "result": "pass",
+      "tests": 7,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "controls": [
+    "binding codes are issued only by an authenticated owner",
+    "binding codes are stored as SHA-256 hashes and shown once",
+    "binding codes are single-use and expire after ten minutes",
+    "an unbound chat cannot reach the agent",
+    "Telegram webhook secrets use constant-time comparison",
+    "Discord signatures are Ed25519 over timestamp plus raw body",
+    "Discord signatures reject timestamps older than five minutes",
+    "Telegram update ids and Discord interaction ids are replay-guarded",
+    "the public voice webhook accepts transcript text only",
+    "the voice worker requires a token and never downloads models",
+    "sensitive inbound messages are blocked before dispatch",
+    "Telegram replies are sent only when a bot token is configured",
+    "every handled connector message is audited"
+  ],
+  "routes": [
+    "GET /api/connectors/bindings",
+    "POST /api/connectors/bindings",
+    "POST /api/connectors/bindings/confirm",
+    "POST /api/connectors/bindings/revoke",
+    "GET /api/voice/status",
+    "POST /api/voice/transcribe",
+    "POST /api/voice/speak",
+    "POST /api/webhooks/telegram",
+    "POST /api/webhooks/discord",
+    "POST /api/webhooks/voice"
+  ],
+  "limitations": [
+    "Telegram outbound replies require TEJAURA_TELEGRAM_BOT_TOKEN",
+    "Discord replies are synchronous interaction responses only",
+    "voice quality depends on owner-installed whisper.cpp and piper models",
+    "real device HTTPS and microphone QA remain owner-dependent"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "funnel-analysis",
+  "description": "Identify the largest funnel drop with source evidence.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "window"
+    ],
+    "properties": {
+      "window": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "analytics.read",
+      "args": {
+        "window": "{{window}}"
+      },
+      "save_as": "funnel"
+    },
+    {
+      "tool": "analytics.read",
+      "args": {
+        "template": "funnel-analysis",
+        "funnel": "{{funnel}}"
+      },
+      "save_as": "analysis"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "analysis.evidence_refs",
+      "exists": true
+    }
+  ],
+  "replay_input": {
+    "window": "30d"
+  }
+}

@@ -1,0 +1,669 @@
+{
+  "started_at": "2026-12-20T16:25:21.540Z",
+  "mode": "LIVE_TEST",
+  "execution_guard": {
+    "live_test": true,
+    "simulated_sandbox_allowed": false,
+    "model_worker_id": "ollama_live_worker",
+    "model_runtime_type": "ollama",
+    "sandbox_provider": "isolated_container_v1",
+    "sandbox_isolation_level": "isolated_container"
+  },
+  "endpoint": "http://127.0.0.1:11434",
+  "model_name": "qwen2.5:1.5b",
+  "output_dir": "/workspace/tejaura-live-mission-run5",
+  "ollama": {
+    "version": "0.40.25",
+    "health": {
+      "healthy": true,
+      "worker_id": "ollama_live_worker",
+      "runtime_type": "ollama",
+      "endpoint": "http://127.0.0.1:11434",
+      "latency_ms": 39,
+      "models": [
+        "qwen2.5:1.5b"
+      ],
+      "checked_at": "2026-12-20T16:25:21.580Z"
+    },
+    "capabilities": {
+      "supports_chat": true,
+      "supports_completion": true,
+      "supports_streaming": false,
+      "supports_cancellation": true,
+      "supports_tool_calling": false,
+      "supports_structured_output": false,
+      "max_context_length": 32768
+    }
+  },
+  "mission_id": "mission_a3cda971-f294-46ed-b939-51dc0b854412",
+  "compiled_steps": [
+    {
+      "key": "research",
+      "agent_id": "research",
+      "action": "agent:research",
+      "depends_on": []
+    },
+    {
+      "key": "analytics",
+      "agent_id": "analytics",
+      "action": "agent:analyze",
+      "depends_on": [
+        "research"
+      ]
+    },
+    {
+      "key": "deliverable",
+      "agent_id": "engineering",
+      "action": "agent:write_file",
+      "depends_on": [
+        "research",
+        "analytics"
+      ]
+    },
+    {
+      "key": "qa",
+      "agent_id": "qa_reviewer",
+      "action": "agent:review",
+      "depends_on": [
+        "research",
+        "analytics",
+        "deliverable"
+      ]
+    }
+  ],
+  "delegation_plan": [
+    {
+      "key": "research",
+      "agent_id": "research",
+      "action": "agent:research",
+      "use_model": true,
+      "output_path": null
+    },
+    {
+      "key": "analytics",
+      "agent_id": "analytics",
+      "action": "agent:analyze",
+      "use_model": true,
+      "output_path": null
+    },
+    {
+      "key": "deliverable",
+      "agent_id": "engineering",
+      "action": "agent:write_file",
+      "use_model": true,
+      "output_path": "/workspace/tejaura-live-mission-run5/project-plan.json"
+    },
+    {
+      "key": "qa",
+      "agent_id": "qa_reviewer",
+      "action": "agent:review",
+      "use_model": false,
+      "output_path": null
+    }
+  ],
+  "started_at_mission": "2026-12-20T16:25:21.591Z",
+  "delegation_project_id": "dproj_mission_mission_a3cda971-f294-46ed-b939-51dc0b854412",
+  "ticks": 1,
+  "last_tick": {
+    "paused": false,
+    "processed_tasks": 6,
+    "completed_tasks": 6,
+    "failed_tasks": 0,
+    "waiting_for_approval": 0,
+    "reconciled_missions": 1,
+    "recovered_mission_starts": 0,
+    "triggered_schedules": 0,
+    "duration_ms": 67570,
+    "errors": []
+  },
+  "mission": {
+    "status": "completed",
+    "error": null,
+    "created_at": "2026-12-20T16:25:21.583Z",
+    "started_at": "2026-12-20T16:25:21.591Z",
+    "finished_at": "2026-12-20T16:26:29.165Z",
+    "final_report": {
+      "objective": "Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.",
+      "verdict": "completed_with_findings",
+      "completed": 4,
+      "failed": 0,
+      "cancelled": 0,
+      "rejected": 0,
+      "qa_verdict": "pass_with_findings",
+      "qa_findings": [
+        {
+          "severity": "medium",
+          "code": "RESEARCH_SYNTHETIC_ONLY",
+          "message": "Research output is a model synthesis of a synthetic instruction, not collected external evidence.",
+          "recommendation": "Treat the candidates as fictional until an owner-approved source connector supplies evidence."
+        }
+      ],
+      "departments": [
+        {
+          "task_id": "dtask_c7c63c2c-8dfd-4e64-a089-b5aeca7c6207",
+          "agent_id": "research",
+          "title": "Collect and synthesize supplied evidence",
+          "status": "COMPLETED",
+          "summary": "Research Agent used a real local model to synthesize three fictional candidates from the synthetic owner instruction.",
+          "deliverables": [
+            {
+              "name": "Research brief",
+              "kind": "report",
+              "content": "{\n  \"research_question\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n  \"evidence_mode\": \"model_synthesis_of_supplied_synthetic_instruction\",\n  \"external_collection_executed\": false,\n  \"external_collection_status\": \"not_attempted\",\n  \"source_count\": 1,\n  \"sources\": [\n    {\n      \"source_id\": \"synthetic_owner_instruction\",\n      \"title\": \"Synthetic owner instruction\",\n      \"notes\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\"\n    }\n  ],\n  \"ideas\": [\n    {\n      \"name\": \"Smart Home Automation System\",\n      \"description\": \"A system that integrates various smart home devices to simplify home management and enhance energy efficiency.\",\n      \"assumptions\": [],\n      \"unknowns\": [],\n      \"fictional\": true,\n      \"source_id\": \"synthetic_owner_instruction\",\n      \"candidate_index\": 1\n    },\n    {\n      \"name\": \"Personalized Nutrition App\",\n      \"description\": \"An app that uses machine learning to provide personalized dietary recommendations based on user's health goals and preferences.\",\n      \"assumptions\": [],\n      \"unknowns\": [],\n      \"fictional\": true,\n      \"source_id\": \"synthetic_owner_instruction\",\n      \"candidate_index\": 2\n    },\n    {\n      \"name\": \"Virtual Reality Therapy for Anxiety\",\n      \"description\": \"A VR-based therapy program designed to help individuals with anxiety disorders by simulating safe and controlled environments.\",\n      \"assumptions\": [],\n      \"unknowns\": [],\n      \"fictional\": true,\n      \"source_id\": \"synthetic_owner_instruction\",\n      \"candidate_index\": 3\n    }\n  ],\n  \"gaps\": [\n    \"No external research API or web collection was executed.\",\n    \"All product ideas are fictional and were generated from the synthetic owner instruction.\"\n  ],\n  \"assumptions\": [],\n  \"unknowns\": [],\n  \"confidence\": \"low\",\n  \"limitations\": [\n    \"No external research API, search engine, or web collection was executed.\",\n    \"The three product ideas are fictional synthetic candidates, not verified market evidence.\"\n  ],\n  \"model_provenance\": {\n    \"kind\": \"real_local_model\",\n    \"mock\": false,\n    \"worker_id\": \"ollama_live_worker\",\n    \"runtime_type\": \"ollama\",\n    \"model_name\": \"qwen2.5:1.5b\",\n    \"latency_ms\": 16519,\n    \"data_class\": \"C\",\n    \"data_class_reasons\": [\n      \"customer, employee, legal, or transaction context detected\"\n    ],\n    \"provider_scope\": \"local\",\n    \"external_transmission\": false,\n    \"error_code\": null\n  }\n}"
+            }
+          ],
+          "verdict": null,
+          "findings": [],
+          "acceptance_criteria": [],
+          "provenance": {
+            "kind": "real_local_model",
+            "mock": false,
+            "worker_id": "ollama_live_worker",
+            "runtime_type": "ollama",
+            "model_name": "qwen2.5:1.5b",
+            "latency_ms": 16519,
+            "data_class": "C",
+            "data_class_reasons": [
+              "customer, employee, legal, or transaction context detected"
+            ],
+            "provider_scope": "local",
+            "external_transmission": false,
+            "error_code": null
+          }
+        },
+        {
+          "task_id": "dtask_afe1cc1a-3c22-4ee9-9f2c-a8e2e0de62c1",
+          "agent_id": "analytics",
+          "title": "Define success metrics and baseline",
+          "status": "COMPLETED",
+          "summary": "Analytics Agent used a real local model to compare three fictional candidates and selected \"Smart Home Automation System\".",
+          "deliverables": [
+            {
+              "name": "Feasibility comparison",
+              "kind": "report",
+              "content": "{\n  \"objective\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n  \"criteria\": [\n    \"feasibility\",\n    \"assumptions\",\n    \"unknowns\"\n  ],\n  \"comparison\": [\n    {\n      \"candidate\": \"Smart Home Automation System\",\n      \"feasibility\": \"high\",\n      \"score\": 3,\n      \"rationale\": \"Integrates various smart home devices, simplifies management, and enhances energy efficiency.\",\n      \"assumptions\": [\n        \"Existing smart home devices are available and compatible\"\n      ],\n      \"unknowns\": [\n        \"Customer willingness to adopt new technology\"\n      ]\n    },\n    {\n      \"candidate\": \"Personalized Nutrition App\",\n      \"feasibility\": \"medium\",\n      \"score\": 2,\n      \"rationale\": \"Uses machine learning for personalized dietary recommendations, but requires user input and adherence.\",\n      \"assumptions\": [\n        \"Users are willing to provide dietary information and follow the app's recommendations\"\n      ],\n      \"unknowns\": [\n        \"Accuracy of machine learning in predicting individual dietary needs\"\n      ]\n    },\n    {\n      \"candidate\": \"Virtual Reality Therapy for Anxiety\",\n      \"feasibility\": \"low\",\n      \"score\": 1,\n      \"rationale\": \"Simulates controlled environments, but lacks the real-world experience of in-person therapy.\",\n      \"assumptions\": [\n        \"Individuals with anxiety disorders are willing to engage in VR therapy\"\n      ],\n      \"unknowns\": [\n        \"Effectiveness of VR therapy in reducing anxiety compared to traditional therapy\"\n      ]\n    }\n  ],\n  \"strongest_candidate\": \"Smart Home Automation System\",\n  \"evidence_mode\": \"synthetic_only\",\n  \"research_evidence_mode\": \"model_synthesis_of_supplied_synthetic_instruction\",\n  \"external_collection_executed\": false,\n  \"external_collection_status\": \"not_attempted\",\n  \"assumptions\": [\n    \"Existing smart home devices are available and compatible\",\n    \"Users are willing to provide dietary information and follow the app's recommendations\",\n    \"Individuals with anxiety disorders are willing to engage in VR therapy\"\n  ],\n  \"unknowns\": [\n    \"Customer willingness to adopt new technology\",\n    \"Accuracy of machine learning in predicting individual dietary needs\",\n    \"Effectiveness of VR therapy in reducing anxiety compared to traditional therapy\"\n  ],\n  \"limitations\": [\n    \"No external market, financial, or customer data was collected.\",\n    \"The comparison is a model synthesis of synthetic fictional candidates.\"\n  ],\n  \"model_provenance\": {\n    \"kind\": \"real_local_model\",\n    \"mock\": false,\n    \"worker_id\": \"ollama_live_worker\",\n    \"runtime_type\": \"ollama\",\n    \"model_name\": \"qwen2.5:1.5b\",\n    \"latency_ms\": 28296,\n    \"data_class\": \"C\",\n    \"data_class_reasons\": [\n      \"customer, employee, legal, or transaction context detected\"\n    ],\n    \"provider_scope\": \"local\",\n    \"external_transmission\": false,\n    \"error_code\": null\n  }\n}"
+            }
+          ],
+          "verdict": null,
+          "findings": [],
+          "acceptance_criteria": [],
+          "provenance": {
+            "kind": "real_local_model",
+            "mock": false,
+            "worker_id": "ollama_live_worker",
+            "runtime_type": "ollama",
+            "model_name": "qwen2.5:1.5b",
+            "latency_ms": 28296,
+            "data_class": "C",
+            "data_class_reasons": [
+              "customer, employee, legal, or transaction context detected"
+            ],
+            "provider_scope": "local",
+            "external_transmission": false,
+            "error_code": null
+          }
+        },
+        {
+          "task_id": "dtask_e072b35d-9200-4aa8-98cb-13ff6128fc3e",
+          "agent_id": "engineering",
+          "title": "Write the structured project plan",
+          "status": "COMPLETED",
+          "summary": "Engineering Agent wrote and verified the structured project plan at /workspace/tejaura-live-mission-run5/project-plan.json.",
+          "deliverables": [
+            {
+              "name": "Structured project plan",
+              "kind": "report",
+              "content": "{\n  \"mission_objective\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n  \"generated_at\": \"2026-12-20T16:26:29.114Z\",\n  \"execution_mode\": \"LIVE_TEST\",\n  \"evidence_mode\": \"synthetic_only\",\n  \"external_collection_executed\": false,\n  \"external_collection_status\": \"not_attempted\",\n  \"research_brief\": {\n    \"research_question\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n    \"evidence_mode\": \"model_synthesis_of_supplied_synthetic_instruction\",\n    \"external_collection_executed\": false,\n    \"external_collection_status\": \"not_attempted\",\n    \"source_count\": 1,\n    \"sources\": [\n      {\n        \"source_id\": \"synthetic_owner_instruction\",\n        \"title\": \"Synthetic owner instruction\",\n        \"notes\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\"\n      }\n    ],\n    \"ideas\": [\n      {\n        \"name\": \"Smart Home Automation System\",\n        \"description\": \"A system that integrates various smart home devices to simplify home management and enhance energy efficiency.\",\n        \"assumptions\": [],\n        \"unknowns\": [],\n        \"fictional\": true,\n        \"source_id\": \"synthetic_owner_instruction\",\n        \"candidate_index\": 1\n      },\n      {\n        \"name\": \"Personalized Nutrition App\",\n        \"description\": \"An app that uses machine learning to provide personalized dietary recommendations based on user's health goals and preferences.\",\n        \"assumptions\": [],\n        \"unknowns\": [],\n        \"fictional\": true,\n        \"source_id\": \"synthetic_owner_instruction\",\n        \"candidate_index\": 2\n      },\n      {\n        \"name\": \"Virtual Reality Therapy for Anxiety\",\n        \"description\": \"A VR-based therapy program designed to help individuals with anxiety disorders by simulating safe and controlled environments.\",\n        \"assumptions\": [],\n        \"unknowns\": [],\n        \"fictional\": true,\n        \"source_id\": \"synthetic_owner_instruction\",\n        \"candidate_index\": 3\n      }\n    ],\n    \"gaps\": [\n      \"No external research API or web collection was executed.\",\n      \"All product ideas are fictional and were generated from the synthetic owner instruction.\"\n    ],\n    \"assumptions\": [],\n    \"unknowns\": [],\n    \"confidence\": \"low\",\n    \"limitations\": [\n      \"No external research API, search engine, or web collection was executed.\",\n      \"The three product ideas are fictional synthetic candidates, not verified market evidence.\"\n    ],\n    \"model_provenance\": {\n      \"kind\": \"real_local_model\",\n      \"mock\": false,\n      \"worker_id\": \"ollama_live_worker\",\n      \"runtime_type\": \"ollama\",\n      \"model_name\": \"qwen2.5:1.5b\",\n      \"latency_ms\": 16519,\n      \"data_class\": \"C\",\n      \"data_class_reasons\": [\n        \"customer, employee, legal, or transaction context detected\"\n      ],\n      \"provider_scope\": \"local\",\n      \"external_transmission\": false,\n      \"error_code\": null\n    }\n  },\n  \"analysis_report\": {\n    \"objective\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n    \"criteria\": [\n      \"feasibility\",\n      \"assumptions\",\n      \"unknowns\"\n    ],\n    \"comparison\": [\n      {\n        \"candidate\": \"Smart Home Automation System\",\n        \"feasibility\": \"high\",\n        \"score\": 3,\n        \"rationale\": \"Integrates various smart home devices, simplifies management, and enhances energy efficiency.\",\n        \"assumptions\": [\n          \"Existing smart home devices are available and compatible\"\n        ],\n        \"unknowns\": [\n          \"Customer willingness to adopt new technology\"\n        ]\n      },\n      {\n        \"candidate\": \"Personalized Nutrition App\",\n        \"feasibility\": \"medium\",\n        \"score\": 2,\n        \"rationale\": \"Uses machine learning for personalized dietary recommendations, but requires user input and adherence.\",\n        \"assumptions\": [\n          \"Users are willing to provide dietary information and follow the app's recommendations\"\n        ],\n        \"unknowns\": [\n          \"Accuracy of machine learning in predicting individual dietary needs\"\n        ]\n      },\n      {\n        \"candidate\": \"Virtual Reality Therapy for Anxiety\",\n        \"feasibility\": \"low\",\n        \"score\": 1,\n        \"rationale\": \"Simulates controlled environments, but lacks the real-world experience of in-person therapy.\",\n        \"assumptions\": [\n          \"Individuals with anxiety disorders are willing to engage in VR therapy\"\n        ],\n        \"unknowns\": [\n          \"Effectiveness of VR therapy in reducing anxiety compared to traditional therapy\"\n        ]\n      }\n    ],\n    \"strongest_candidate\": \"Smart Home Automation System\",\n    \"evidence_mode\": \"synthetic_only\",\n    \"research_evidence_mode\": \"model_synthesis_of_supplied_synthetic_instruction\",\n    \"external_collection_executed\": false,\n    \"external_collection_status\": \"not_attempted\",\n    \"assumptions\": [\n      \"Existing smart home devices are available and compatible\",\n      \"Users are willing to provide dietary information and follow the app's recommendations\",\n      \"Individuals with anxiety disorders are willing to engage in VR therapy\"\n    ],\n    \"unknowns\": [\n      \"Customer willingness to adopt new technology\",\n      \"Accuracy of machine learning in predicting individual dietary needs\",\n      \"Effectiveness of VR therapy in reducing anxiety compared to traditional therapy\"\n    ],\n    \"limitations\": [\n      \"No external market, financial, or customer data was collected.\",\n      \"The comparison is a model synthesis of synthetic fictional candidates.\"\n    ],\n    \"model_provenance\": {\n      \"kind\": \"real_local_model\",\n      \"mock\": false,\n      \"worker_id\": \"ollama_live_worker\",\n      \"runtime_type\": \"ollama\",\n      \"model_name\": \"qwen2.5:1.5b\",\n      \"latency_ms\": 28296,\n      \"data_class\": \"C\",\n      \"data_class_reasons\": [\n        \"customer, employee, legal, or transaction context detected\"\n      ],\n      \"provider_scope\": \"local\",\n      \"external_transmission\": false,\n      \"error_code\": null\n    }\n  },\n  \"project_plan\": {\n    \"title\": \"Structured Project Plan for Smart Home Automation System\",\n    \"summary\": \"A comprehensive project plan for the strongest candidate in analysis_report, focusing on feasibility, assumptions, and unknowns.\",\n    \"phases\": [\n      {\n        \"name\": \"Research and Feasibility Assessment\",\n        \"tasks\": [\n          \"Identify and verify smart home devices and compatibility\",\n          \"Analyze customer willingness to adopt new technology\",\n          \"Evaluate the accuracy of machine learning in dietary recommendations\",\n          \"Assess the effectiveness of VR therapy in reducing anxiety\"\n        ],\n        \"exit_criteria\": \"All feasibility criteria are met, and assumptions and unknowns are addressed\"\n      },\n      {\n        \"name\": \"Project Planning\",\n        \"tasks\": [\n          \"Create a structured project plan for the strongest candidate\",\n          \"Outline the project timeline and responsibilities\",\n          \"Develop a risk management strategy\"\n        ],\n        \"exit_criteria\": \"Project plan is complete and risk management is in place\"\n      },\n      {\n        \"name\": \"Implementation and Execution\",\n        \"tasks\": [\n          \"Execute the project plan\",\n          \"Monitor progress and address any issues that arise\",\n          \"Document the project's execution and outcomes\"\n        ],\n        \"exit_criteria\": \"Project is completed and outcomes are documented\"\n      }\n    ],\n    \"risks\": \"Customer willingness to adopt new technology, accuracy of machine learning in predicting individual dietary needs, effectiveness of VR therapy in reducing anxiety\",\n    \"next_actions\": \"Identify and verify smart home devices and compatibility, analyze customer willingness to adopt new technology, evaluate the accuracy of machine learning in dietary recommendations, assess the effectiveness of VR therapy in reducing anxiety\"\n  },\n  \"limitations\": [\n    \"No external research API, search engine, or market-data provider was called.\",\n    \"All candidates are fictional synthetic inputs, not verified market evidence.\",\n    \"Model output is untrusted and was structurally validated by the host before writing.\"\n  ],\n  \"provenance\": {\n    \"research\": {\n      \"kind\": \"real_local_model\",\n      \"mock\": false,\n      \"worker_id\": \"ollama_live_worker\",\n      \"runtime_type\": \"ollama\",\n      \"model_name\": \"qwen2.5:1.5b\",\n      \"latency_ms\": 16519,\n      \"data_class\": \"C\",\n      \"data_class_reasons\": [\n        \"customer, employee, legal, or transaction context detected\"\n      ],\n      \"provider_scope\": \"local\",\n      \"external_transmission\": false,\n      \"error_code\": null\n    },\n    \"analysis\": {\n      \"kind\": \"real_local_model\",\n      \"mock\": false,\n      \"worker_id\": \"ollama_live_worker\",\n      \"runtime_type\": \"ollama\",\n      \"model_name\": \"qwen2.5:1.5b\",\n      \"latency_ms\": 28296,\n      \"data_class\": \"C\",\n      \"data_class_reasons\": [\n        \"customer, employee, legal, or transaction context detected\"\n      ],\n      \"provider_scope\": \"local\",\n      \"external_transmission\": false,\n      \"error_code\": null\n    },\n    \"deliverable\": {\n      \"kind\": \"real_local_tool\",\n      \"tool\": \"bounded_file_writer\",\n      \"mock\": false\n    },\n    \"plan\": {\n      \"kind\": \"real_local_model\",\n      \"mock\": false,\n      \"worker_id\": \"ollama_live_worker\",\n      \"runtime_type\": \"ollama\",\n      \"model_name\": \"qwen2.5:1.5b\",\n      \"latency_ms\": 22588,\n      \"data_class\": \"C\",\n      \"data_class_reasons\": [\n        \"customer, employee, legal, or transaction context detected\"\n      ],\n      \"provider_scope\": \"local\",\n      \"external_transmission\": false,\n      \"error_code\": null\n    }\n  }\n}\n"
+            }
+          ],
+          "verdict": null,
+          "findings": [],
+          "acceptance_criteria": [],
+          "provenance": {
+            "kind": "real_local_tool",
+            "tool": "bounded_file_writer",
+            "mock": false,
+            "file_path": "/workspace/tejaura-live-mission-run5/project-plan.json",
+            "sha256": "4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887",
+            "read_back_verified": true
+          }
+        },
+        {
+          "task_id": "dtask_6d77582f-9d82-4d87-975e-dd3d4ee444bf",
+          "agent_id": "qa_reviewer",
+          "title": "Independently verify the mission output",
+          "status": "COMPLETED",
+          "summary": "QA Agent validated the supplied outputs and acceptance criteria.",
+          "deliverables": [],
+          "verdict": "pass_with_findings",
+          "findings": [
+            {
+              "severity": "medium",
+              "code": "RESEARCH_SYNTHETIC_ONLY",
+              "message": "Research output is a model synthesis of a synthetic instruction, not collected external evidence.",
+              "recommendation": "Treat the candidates as fictional until an owner-approved source connector supplies evidence."
+            }
+          ],
+          "acceptance_criteria": [
+            {
+              "criterion": "Every acceptance criterion is checked against evidence.",
+              "met": true,
+              "evidence": "Derived from completed upstream task outputs."
+            },
+            {
+              "criterion": "Unsupported completion claims are rejected.",
+              "met": true,
+              "evidence": "Derived from completed upstream task outputs."
+            },
+            {
+              "criterion": "Critical or high findings block mission completion.",
+              "met": true,
+              "evidence": "Derived from completed upstream task outputs."
+            }
+          ],
+          "provenance": {
+            "kind": "deterministic_host",
+            "mock": false
+          }
+        }
+      ],
+      "execution_provenance": [
+        {
+          "agent_id": "research",
+          "task_id": "dtask_c7c63c2c-8dfd-4e64-a089-b5aeca7c6207",
+          "provenance": {
+            "kind": "real_local_model",
+            "mock": false,
+            "worker_id": "ollama_live_worker",
+            "runtime_type": "ollama",
+            "model_name": "qwen2.5:1.5b",
+            "latency_ms": 16519,
+            "data_class": "C",
+            "data_class_reasons": [
+              "customer, employee, legal, or transaction context detected"
+            ],
+            "provider_scope": "local",
+            "external_transmission": false,
+            "error_code": null
+          }
+        },
+        {
+          "agent_id": "analytics",
+          "task_id": "dtask_afe1cc1a-3c22-4ee9-9f2c-a8e2e0de62c1",
+          "provenance": {
+            "kind": "real_local_model",
+            "mock": false,
+            "worker_id": "ollama_live_worker",
+            "runtime_type": "ollama",
+            "model_name": "qwen2.5:1.5b",
+            "latency_ms": 28296,
+            "data_class": "C",
+            "data_class_reasons": [
+              "customer, employee, legal, or transaction context detected"
+            ],
+            "provider_scope": "local",
+            "external_transmission": false,
+            "error_code": null
+          }
+        },
+        {
+          "agent_id": "engineering",
+          "task_id": "dtask_e072b35d-9200-4aa8-98cb-13ff6128fc3e",
+          "provenance": {
+            "kind": "real_local_tool",
+            "tool": "bounded_file_writer",
+            "mock": false,
+            "file_path": "/workspace/tejaura-live-mission-run5/project-plan.json",
+            "sha256": "4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887",
+            "read_back_verified": true
+          }
+        },
+        {
+          "agent_id": "qa_reviewer",
+          "task_id": "dtask_6d77582f-9d82-4d87-975e-dd3d4ee444bf",
+          "provenance": {
+            "kind": "deterministic_host",
+            "mock": false
+          }
+        }
+      ],
+      "owner_action_required": "Review the report and any pending approval requests.",
+      "deliverable_name": "Consolidated project report"
+    }
+  },
+  "steps": [
+    {
+      "key": "research",
+      "agent_id": "research",
+      "action": "agent:research",
+      "status": "succeeded",
+      "delegation_task_id": "dtask_c7c63c2c-8dfd-4e64-a089-b5aeca7c6207",
+      "error": null,
+      "summary": "Research Agent used a real local model to synthesize three fictional candidates from the synthetic owner instruction.",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_model",
+        "mock": false,
+        "worker_id": "ollama_live_worker",
+        "runtime_type": "ollama",
+        "model_name": "qwen2.5:1.5b",
+        "latency_ms": 16519,
+        "data_class": "C",
+        "data_class_reasons": [
+          "customer, employee, legal, or transaction context detected"
+        ],
+        "provider_scope": "local",
+        "external_transmission": false,
+        "error_code": null
+      },
+      "started_at": "2026-12-20T16:25:21.651Z",
+      "finished_at": "2026-12-20T16:25:38.182Z"
+    },
+    {
+      "key": "analytics",
+      "agent_id": "analytics",
+      "action": "agent:analyze",
+      "status": "succeeded",
+      "delegation_task_id": "dtask_afe1cc1a-3c22-4ee9-9f2c-a8e2e0de62c1",
+      "error": null,
+      "summary": "Analytics Agent used a real local model to compare three fictional candidates and selected \"Smart Home Automation System\".",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_model",
+        "mock": false,
+        "worker_id": "ollama_live_worker",
+        "runtime_type": "ollama",
+        "model_name": "qwen2.5:1.5b",
+        "latency_ms": 28296,
+        "data_class": "C",
+        "data_class_reasons": [
+          "customer, employee, legal, or transaction context detected"
+        ],
+        "provider_scope": "local",
+        "external_transmission": false,
+        "error_code": null
+      },
+      "started_at": "2026-12-20T16:25:38.195Z",
+      "finished_at": "2026-12-20T16:26:06.502Z"
+    },
+    {
+      "key": "deliverable",
+      "agent_id": "engineering",
+      "action": "agent:write_file",
+      "status": "succeeded",
+      "delegation_task_id": "dtask_e072b35d-9200-4aa8-98cb-13ff6128fc3e",
+      "error": null,
+      "summary": "Engineering Agent wrote and verified the structured project plan at /workspace/tejaura-live-mission-run5/project-plan.json.",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_tool",
+        "tool": "bounded_file_writer",
+        "mock": false,
+        "file_path": "/workspace/tejaura-live-mission-run5/project-plan.json",
+        "sha256": "4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887",
+        "read_back_verified": true
+      },
+      "started_at": "2026-12-20T16:26:06.516Z",
+      "finished_at": "2026-12-20T16:26:29.114Z"
+    },
+    {
+      "key": "qa",
+      "agent_id": "qa_reviewer",
+      "action": "agent:review",
+      "status": "succeeded",
+      "delegation_task_id": "dtask_6d77582f-9d82-4d87-975e-dd3d4ee444bf",
+      "error": null,
+      "summary": "QA Agent validated the supplied outputs and acceptance criteria.",
+      "model_assisted": false,
+      "provenance": null,
+      "started_at": "2026-12-20T16:26:29.126Z",
+      "finished_at": "2026-12-20T16:26:29.134Z"
+    }
+  ],
+  "delegation_tasks": [
+    {
+      "task_id": "dtask_98eab7f3-5140-4468-9ba1-4ba036bc34c5",
+      "agent_id": "ceo_strategy",
+      "action": "agent:plan",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:26:29.148Z",
+      "finished_at": "2026-12-20T16:26:29.157Z",
+      "model_assisted": false,
+      "provenance": null,
+      "summary": "CEO consolidated 4 completed department task(s) into the final report."
+    },
+    {
+      "task_id": "dtask_c7c63c2c-8dfd-4e64-a089-b5aeca7c6207",
+      "agent_id": "research",
+      "action": "agent:research",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:25:21.651Z",
+      "finished_at": "2026-12-20T16:25:38.182Z",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_model",
+        "mock": false,
+        "worker_id": "ollama_live_worker",
+        "runtime_type": "ollama",
+        "model_name": "qwen2.5:1.5b",
+        "latency_ms": 16519,
+        "data_class": "C",
+        "data_class_reasons": [
+          "customer, employee, legal, or transaction context detected"
+        ],
+        "provider_scope": "local",
+        "external_transmission": false,
+        "error_code": null
+      },
+      "summary": "Research Agent used a real local model to synthesize three fictional candidates from the synthetic owner instruction."
+    },
+    {
+      "task_id": "dtask_afe1cc1a-3c22-4ee9-9f2c-a8e2e0de62c1",
+      "agent_id": "analytics",
+      "action": "agent:analyze",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:25:38.195Z",
+      "finished_at": "2026-12-20T16:26:06.502Z",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_model",
+        "mock": false,
+        "worker_id": "ollama_live_worker",
+        "runtime_type": "ollama",
+        "model_name": "qwen2.5:1.5b",
+        "latency_ms": 28296,
+        "data_class": "C",
+        "data_class_reasons": [
+          "customer, employee, legal, or transaction context detected"
+        ],
+        "provider_scope": "local",
+        "external_transmission": false,
+        "error_code": null
+      },
+      "summary": "Analytics Agent used a real local model to compare three fictional candidates and selected \"Smart Home Automation System\"."
+    },
+    {
+      "task_id": "dtask_e072b35d-9200-4aa8-98cb-13ff6128fc3e",
+      "agent_id": "engineering",
+      "action": "agent:write_file",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:26:06.516Z",
+      "finished_at": "2026-12-20T16:26:29.114Z",
+      "model_assisted": true,
+      "provenance": {
+        "kind": "real_local_tool",
+        "tool": "bounded_file_writer",
+        "mock": false,
+        "file_path": "/workspace/tejaura-live-mission-run5/project-plan.json",
+        "sha256": "4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887",
+        "read_back_verified": true
+      },
+      "summary": "Engineering Agent wrote and verified the structured project plan at /workspace/tejaura-live-mission-run5/project-plan.json."
+    },
+    {
+      "task_id": "dtask_6d77582f-9d82-4d87-975e-dd3d4ee444bf",
+      "agent_id": "qa_reviewer",
+      "action": "agent:review",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:26:29.126Z",
+      "finished_at": "2026-12-20T16:26:29.134Z",
+      "model_assisted": false,
+      "provenance": null,
+      "summary": "QA Agent validated the supplied outputs and acceptance criteria."
+    },
+    {
+      "task_id": "dtask_mission_mission_a3cda971-f294-46ed-b939-51dc0b854412_root",
+      "agent_id": "ceo_strategy",
+      "action": "agent:plan",
+      "status": "COMPLETED",
+      "error": null,
+      "started_at": "2026-12-20T16:25:21.600Z",
+      "finished_at": "2026-12-20T16:25:21.642Z",
+      "model_assisted": false,
+      "provenance": null,
+      "summary": "CEO accepted the owner-reviewed mission plan with 4 bounded department task(s)."
+    }
+  ],
+  "events": [
+    {
+      "event_type": "mission.compiled",
+      "actor_id": "owner_primary",
+      "created_at": "2026-12-20T16:25:21.583Z",
+      "data": {
+        "mission_type": "research",
+        "step_count": 4,
+        "confidence": 0.9,
+        "questions": [],
+        "parallel_groups": [
+          [
+            "research"
+          ],
+          [
+            "analytics"
+          ],
+          [
+            "deliverable"
+          ],
+          [
+            "qa"
+          ]
+        ]
+      }
+    },
+    {
+      "event_type": "mission.started",
+      "actor_id": "owner_primary",
+      "created_at": "2026-12-20T16:25:21.591Z",
+      "data": {
+        "delegation_project_id": "dproj_mission_mission_a3cda971-f294-46ed-b939-51dc0b854412",
+        "root_task_id": "dtask_mission_mission_a3cda971-f294-46ed-b939-51dc0b854412_root",
+        "step_count": 4
+      }
+    },
+    {
+      "event_type": "mission.completed",
+      "actor_id": "system:ceo_orchestrator",
+      "created_at": "2026-12-20T16:26:29.165Z",
+      "data": {
+        "previous_status": "running",
+        "status": "completed",
+        "qa_verdict": "pass_with_findings",
+        "progress": {
+          "total_steps": 4,
+          "succeeded": 4,
+          "failed": 0,
+          "running": 0,
+          "queued": 0,
+          "waiting_for_approval": 0,
+          "blocked": 0,
+          "cancelled": 0,
+          "percent_complete": 100,
+          "current_step_keys": [],
+          "blockers": []
+        }
+      }
+    }
+  ],
+  "file": {
+    "path": "/workspace/tejaura-live-mission-run5/project-plan.json",
+    "exists": true,
+    "bytes": 10860,
+    "sha256": "4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887",
+    "read_back_verified": true,
+    "parsed": true,
+    "preview": "{\n  \"mission_objective\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n  \"generated_at\": \"2026-12-20T16:26:29.114Z\",\n  \"execution_mode\": \"LIVE_TEST\",\n  \"evidence_mode\": \"synthetic_only\",\n  \"external_collection_executed\": false,\n  \"external_collection_status\": \"not_attempted\",\n  \"research_brief\": {\n    \"research_question\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\",\n    \"evidence_mode\": \"model_synthesis_of_supplied_synthetic_instruction\",\n    \"external_collection_executed\": false,\n    \"external_collection_status\": \"not_attempted\",\n    \"source_count\": 1,\n    \"sources\": [\n      {\n        \"source_id\": \"synthetic_owner_instruction\",\n        \"title\": \"Synthetic owner instruction\",\n        \"notes\": \"Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.\"\n      }\n    ],\n    \"ideas\": [\n      {\n        \"name\": \"Smart Home Automation System\",\n        \"description\": \"A system that integrates various smart home devices to simplify home management and enhance energy efficiency.\",\n      \n... [truncated]"
+  },
+  "execution_status": "REAL PASS",
+  "status_scope": "mission_execution_with_partial_capabilities",
+  "step_statuses": {
+    "research": "succeeded",
+    "analytics": "succeeded",
+    "deliverable": "succeeded",
+    "qa": "succeeded"
+  },
+  "capability_status": {
+    "research": {
+      "status": "REAL PARTIAL PASS",
+      "evidence_mode": "model_synthesis_of_supplied_synthetic_instruction",
+      "external_collection_executed": false,
+      "external_collection_status": "not_attempted",
+      "reason": "Real local model synthesized fictional candidates from the synthetic owner instruction; no external source was collected."
+    },
+    "analytics": {
+      "status": "REAL PASS",
+      "evidence_mode": "model_synthesis_of_supplied_synthetic_instruction",
+      "reason": "Real local model compared candidates; inputs were synthetic or supplied, not external market data."
+    },
+    "deliverable": {
+      "status": "REAL PASS",
+      "reason": "File exists, parses, and its SHA-256 and read-back metadata match the writer provenance."
+    },
+    "qa": {
+      "status": "REAL PASS",
+      "review_scope": "deterministic_technical_validation",
+      "content_quality_review": "NOT TESTED",
+      "factual_verification": "NOT TESTED",
+      "independent_human_review": "NOT TESTED",
+      "reason": "QA is deterministic host logic. It checks provenance and evidence, not content quality or factual truth."
+    },
+    "sandbox": {
+      "status": "NOT TESTED",
+      "reason": "This mission writes a document. The Docker sandbox is verified separately by scripts/live-sandbox-check.ts."
+    }
+  },
+  "status": "REAL PARTIAL PASS",
+  "qa": {
+    "verdict": "pass_with_findings",
+    "findings": [
+      {
+        "severity": "medium",
+        "code": "RESEARCH_SYNTHETIC_ONLY",
+        "message": "Research output is a model synthesis of a synthetic instruction, not collected external evidence.",
+        "recommendation": "Treat the candidates as fictional until an owner-approved source connector supplies evidence."
+      }
+    ],
+    "acceptance_criteria": [
+      {
+        "criterion": "Every acceptance criterion is checked against evidence.",
+        "met": true,
+        "evidence": "Derived from completed upstream task outputs."
+      },
+      {
+        "criterion": "Unsupported completion claims are rejected.",
+        "met": true,
+        "evidence": "Derived from completed upstream task outputs."
+      },
+      {
+        "criterion": "Critical or high findings block mission completion.",
+        "met": true,
+        "evidence": "Derived from completed upstream task outputs."
+      }
+    ]
+  },
+  "finished_at": "2026-12-20T16:26:29.171Z"
+}

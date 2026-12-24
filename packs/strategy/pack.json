@@ -1,0 +1,71 @@
+{
+  "id": "strategy",
+  "name": "Strategy",
+  "version": "1.0.0",
+  "departments": [
+    "strategy"
+  ],
+  "required_connections": [
+    "research",
+    "email"
+  ],
+  "tools": [
+    {
+      "tool_id": "strategy.read",
+      "risk_level": "low",
+      "permission_scope": "strategy:read"
+    },
+    {
+      "tool_id": "research.read",
+      "risk_level": "low",
+      "permission_scope": "research:read"
+    },
+    {
+      "tool_id": "research.fetch",
+      "risk_level": "medium",
+      "permission_scope": "research:fetch"
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "strategy.publish",
+      "action": "strategy:publish",
+      "requires_approval": true
+    },
+    {
+      "policy_id": "strategy.research",
+      "action": "strategy:research",
+      "requires_approval": false
+    }
+  ],
+  "playbooks": [
+    "quarterly-plan",
+    "decision-memo"
+  ],
+  "brief_extension": {
+    "keys": [
+      "strategic_bets",
+      "constraints",
+      "review_cadence"
+    ]
+  },
+  "kpis": [
+    {
+      "metric_id": "strategy.objective_progress",
+      "unit": "percent",
+      "source_required": true
+    },
+    {
+      "metric_id": "strategy.decisions_open",
+      "unit": "count",
+      "source_required": true
+    }
+  ],
+  "views": [
+    {
+      "view_id": "strategy-board",
+      "title": "Strategy board"
+    }
+  ],
+  "migrations": []
+}

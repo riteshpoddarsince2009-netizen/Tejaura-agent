@@ -1,0 +1,14 @@
+{
+  "name": "tejaura-desktop-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin TEJAURA desktop companion. It executes owner-approved actions and never hosts the brain.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs && node --check preload.cjs && node --check tools.cjs && node --check renderer/app.js"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

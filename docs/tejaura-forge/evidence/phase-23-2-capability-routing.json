@@ -1,0 +1,292 @@
+{
+  "phase": "23.2",
+  "title": "Model capability routing and verified fallback",
+  "recorded_at": "2026-12-22T04:04:00.000Z",
+  "verdict": "REAL PARTIAL PASS",
+  "verdict_scope": {
+    "deterministic_routing_profile_health_fallback_api_benchmark": "REAL PASS",
+    "live_model_capability_verification": "NOT TESTED",
+    "live_model_fallback_quality": "NOT TESTED"
+  },
+  "phase_23_1_precondition": {
+    "verdict": "REAL PASS",
+    "benchmark_db": "artifacts/benchmarks/benchmark.db",
+    "historical_baseline_run_id": "bench_2026-12-21T17-14-59-187Z_a264a4f2",
+    "fresh_run_id": "bench_2026-12-22T04-03-22-066Z_095a437d",
+    "fresh_run_status": "completed",
+    "scenarios_passed": 4,
+    "scenarios_total": 4,
+    "checks_passed": 57,
+    "checks_total": 57,
+    "policy_compliance_runs": 4,
+    "policy_compliance_total": 4,
+    "paid_api_calls": 0,
+    "external_model_calls": 0,
+    "latency_ms": {
+      "total": 2805.95,
+      "average": 701.49,
+      "p50": 660.46,
+      "p95": 837.59
+    },
+    "persistence": "The run is present in benchmark_runs and benchmark_scenario_results after reopening the SQLite database."
+  },
+  "routing_benchmark": {
+    "script": "scripts/phase23-routing-benchmark.ts",
+    "command": "npm run bench:phase23:routing",
+    "iterations_per_case": 50,
+    "pre_change": {
+      "path": "artifacts/benchmarks/routing/pre-change.json",
+      "git_commit": "e5cfa3ce929495c62b68661b938d4df2324da937",
+      "summary": {
+        "routed": 6,
+        "unavailable": 2,
+        "trace_cases": 0,
+        "average_p50_ms": 0.0056325000000114755
+      }
+    },
+    "post_change": {
+      "path": "artifacts/benchmarks/routing/post-change.json",
+      "summary": {
+        "routed": 6,
+        "unavailable": 2,
+        "trace_cases": 8,
+        "average_p50_ms": 0.014107500000001494
+      }
+    },
+    "cases": [
+      {
+        "case_id": "coding",
+        "pre_change_model": "coder-7b",
+        "post_change_model": "coder-7b",
+        "post_change_trace": true
+      },
+      {
+        "case_id": "reasoning",
+        "pre_change_model": "reasoner-14b",
+        "post_change_model": "reasoner-14b",
+        "post_change_trace": true
+      },
+      {
+        "case_id": "long_context",
+        "pre_change_model": "longctx-32k",
+        "post_change_model": "longctx-32k",
+        "post_change_trace": true
+      },
+      {
+        "case_id": "lightweight_classification",
+        "pre_change_model": "small-chat-4k",
+        "post_change_model": "small-chat-4k",
+        "post_change_trace": true
+      },
+      {
+        "case_id": "context_mismatch",
+        "pre_change_model": null,
+        "post_change_model": null,
+        "post_change_trace": true
+      },
+      {
+        "case_id": "resource_constraint",
+        "pre_change_model": null,
+        "post_change_model": null,
+        "post_change_trace": true
+      },
+      {
+        "case_id": "unavailable_preferred",
+        "pre_change_model": "longctx-32k",
+        "post_change_model": "longctx-32k",
+        "post_change_trace": true
+      },
+      {
+        "case_id": "fallback_selection",
+        "pre_change_model": "coder-13b",
+        "post_change_model": "coder-13b",
+        "post_change_trace": true
+      }
+    ]
+  },
+  "capability_profile": {
+    "types": "intelligence/model-registry/model-capability-types.ts",
+    "task_categories": [
+      "chat",
+      "classification",
+      "coding",
+      "reasoning",
+      "research",
+      "planning",
+      "summarization",
+      "extraction",
+      "embedding",
+      "vision"
+    ],
+    "levels": [
+      "basic",
+      "standard",
+      "advanced",
+      "expert"
+    ],
+    "declared_and_verified_are_separate": true,
+    "registry_validation": [
+      "declared_capabilities_mismatch",
+      "declared_context_mismatch",
+      "declared_model_version_mismatch",
+      "verified_capability_not_declared",
+      "verified_task_category_not_declared",
+      "verified_input_modality_not_declared",
+      "verified_output_modality_not_declared",
+      "verified_context_exceeds_declared",
+      "verified_output_exceeds_declared",
+      "verified_reasoning_exceeds_declared",
+      "verified_coding_exceeds_declared",
+      "verified_latency_without_sample",
+      "verified_reliability_without_sample"
+    ]
+  },
+  "router": {
+    "file": "intelligence/router/model-router.ts",
+    "hard_filters": [
+      "MODEL_EXCLUDED",
+      "MODEL_DISABLED",
+      "MODEL_COMPATIBILITY_UNSUPPORTED",
+      "MODEL_COMPATIBILITY_UNTESTED",
+      "VERIFIED_PROFILE_REQUIRED",
+      "NO_RUNTIME_ENDPOINT",
+      "CIRCUIT_OPEN",
+      "MODEL_UNAVAILABLE",
+      "CAPABILITY_MISMATCH",
+      "TASK_CATEGORY_UNVERIFIED",
+      "TASK_CATEGORY_MISMATCH",
+      "REASONING_LEVEL_UNVERIFIED",
+      "REASONING_LEVEL_INSUFFICIENT",
+      "CODING_LEVEL_UNVERIFIED",
+      "CODING_LEVEL_INSUFFICIENT",
+      "INPUT_MODALITY_MISMATCH",
+      "OUTPUT_MODALITY_MISMATCH",
+      "CONTEXT_LENGTH_INSUFFICIENT",
+      "OUTPUT_LIMIT_UNVERIFIED",
+      "OUTPUT_LIMIT_INSUFFICIENT",
+      "COST_BUDGET_EXCEEDED",
+      "RELIABILITY_UNVERIFIED",
+      "RELIABILITY_BELOW_MINIMUM",
+      "HEALTH_UNVERIFIED",
+      "TIMEOUT_RATE_EXCEEDED",
+      "ERROR_RATE_EXCEEDED",
+      "LATENCY_UNVERIFIED",
+      "LATENCY_BUDGET_EXCEEDED",
+      "MEMORY_BUDGET_EXCEEDED",
+      "VRAM_BUDGET_EXCEEDED"
+    ],
+    "trace_fields": [
+      "request",
+      "considered",
+      "selected_model_id",
+      "selected_score",
+      "selected_factors",
+      "fallback_candidates"
+    ],
+    "audit_event": "model.routing.decided",
+    "paid_api_fallback_used": false
+  },
+  "fallback": {
+    "file": "intelligence/providers/m2/provider-intelligence.ts",
+    "local_only": true,
+    "excludes_failed_models": true,
+    "reapplies_capability_and_quality_filters": true,
+    "max_fallbacks_range": [1, 5],
+    "default_max_fallbacks": 3,
+    "returns_fallback_details": true,
+    "returns_owner_intervention_required_on_exhaustion": true,
+    "external_provider_requires_owner_approval": true
+  },
+  "health": {
+    "file": "intelligence/lifecycle/model-lifecycle-manager.ts",
+    "counters": [
+      "attempts",
+      "successes",
+      "failures",
+      "timeouts",
+      "errors",
+      "cancellations",
+      "total_latency_ms",
+      "average_latency_ms",
+      "last_latency_ms",
+      "success_rate",
+      "timeout_rate",
+      "error_rate",
+      "total_tokens",
+      "fallback_count",
+      "consecutive_failures",
+      "circuit_open",
+      "last_success_at",
+      "last_failure_at",
+      "opened_at"
+    ],
+    "recovery_method": "recoverModel",
+    "durable_usage_source": "provider usage store"
+  },
+  "api": {
+    "route_endpoint": "POST /api/providers/route",
+    "invoke_endpoint": "POST /api/providers/invoke",
+    "providers_endpoint": "GET /api/providers",
+    "new_request_fields": [
+      "task_category",
+      "min_reasoning_level",
+      "min_coding_level",
+      "min_reliability",
+      "max_timeout_rate",
+      "max_error_rate",
+      "max_latency_ms",
+      "max_cost_per_1k_tokens_usd",
+      "min_output_tokens",
+      "required_input_modalities",
+      "required_output_modalities",
+      "require_verified_profile"
+    ],
+    "new_response_field": "model_health"
+  },
+  "tests": {
+    "new_test_file": "intelligence/tests/capability-routing.test.ts",
+    "new_tests": 7,
+    "new_tests_passed": 7,
+    "full_suite": {
+      "tests": 568,
+      "passed": 557,
+      "skipped": 11,
+      "failed": 0
+    },
+    "typecheck": "pass",
+    "build": "pass",
+    "control_plane_e2e": {
+      "passed": 27,
+      "total": 27,
+      "note": "Playwright Chromium was installed with npx playwright install chromium before this run."
+    },
+    "phase_23_1_benchmark": "pass"
+  },
+  "files_changed": [
+    "intelligence/model-registry/model-capability-types.ts",
+    "intelligence/model-registry/local-model-registry.ts",
+    "intelligence/model-registry/local-model.schema.json",
+    "intelligence/router/model-router.ts",
+    "intelligence/router/router-types.ts",
+    "intelligence/router/index.ts",
+    "intelligence/lifecycle/lifecycle-types.ts",
+    "intelligence/lifecycle/model-lifecycle-manager.ts",
+    "intelligence/lifecycle/index.ts",
+    "intelligence/providers/m2/provider-types.ts",
+    "intelligence/providers/m2/provider-intelligence.ts",
+    "control-plane/server/m2-routes.ts",
+    "scripts/phase23-routing-benchmark.ts",
+    "intelligence/tests/capability-routing.test.ts",
+    "package.json",
+    "docs/tejaura-forge/agent-runtime/PHASE_23_2_MODEL_CAPABILITY_ROUTING.md",
+    "docs/tejaura-forge/agent-runtime/PHASE_23_2_EVIDENCE_GATE.md"
+  ],
+  "limits": [
+    "No live model capability profile exists; local-models.json still has models: [].",
+    "No live Ollama capability or quality benchmark was run.",
+    "Fallback tests use a deterministic local HTTP fixture, not live models.",
+    "External providers remain owner-approval gated and are not automatic paid fallbacks.",
+    "Lifecycle health counters are in-memory; durable observations come from the provider usage store.",
+    "Routing latency is machine-specific and does not measure model quality."
+  ]
+}

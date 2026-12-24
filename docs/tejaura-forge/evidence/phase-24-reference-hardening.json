@@ -1,0 +1,114 @@
+{
+  "phase": "Phase 24 — Reference Hardening (Stage A)",
+  "date": "2026-11-22",
+  "branch": "control-panel-prototype",
+  "status": "implemented_and_verified",
+  "changes": [
+    {
+      "id": "agent-loop-guard",
+      "reference": "openjarvis/src/openjarvis/agents/loop_guard.py",
+      "files": [
+        "control-plane/agent-loop/loop-guard.ts",
+        "control-plane/agent-loop/react-loop.ts",
+        "control-plane/agent-loop/agent-loop-types.ts",
+        "control-plane/agent-loop/index.ts",
+        "control-plane/tests/agent-loop.test.ts"
+      ],
+      "behavior": {
+        "hash": "sha256(tool_name + canonical_json_args)",
+        "sequence_key": "call_hash",
+        "max_identical_calls_default": 3,
+        "ping_pong_window_default": 6,
+        "warn_before_block_default": true,
+        "blocked_status": "blocked",
+        "blocked_error_code": "LOOP_DETECTED",
+        "per_run_isolation": true,
+        "lesson_written": true
+      },
+      "tests": {
+        "command": "npx tsx --test control-plane/tests/agent-loop.test.ts",
+        "tests": 11,
+        "passed": 11,
+        "failed": 0
+      }
+    },
+    {
+      "id": "untrusted-content-fencing",
+      "reference": "openjarvis/src/openjarvis/tools/_stubs.py",
+      "files": [
+        "core/security/untrusted-content.ts",
+        "core/security/index.ts",
+        "core/tests/untrusted-content.test.ts",
+        "agents/delegation-engine.ts",
+        "agents/tests/stage46-delegation.test.ts"
+      ],
+      "behavior": {
+        "detectors": [
+          "instruction_override",
+          "system_prompt_probe",
+          "secret_exfiltration",
+          "authority_escalation",
+          "tool_hijack",
+          "hidden_instruction"
+        ],
+        "fence_markers": [
+          "[UNTRUSTED EXTERNAL CONTENT ...]",
+          "[END UNTRUSTED EXTERNAL CONTENT]"
+        ],
+        "stored_evidence_mutated": false,
+        "model_prompt_fenced": true,
+        "injection_flag_exposed_to_prompt": true
+      },
+      "tests": {
+        "untrusted_content": {
+          "command": "npx tsx --test core/tests/untrusted-content.test.ts",
+          "tests": 6,
+          "passed": 6,
+          "failed": 0
+        },
+        "delegation_integration": {
+          "command": "npx tsx --test agents/tests/stage46-delegation.test.ts",
+          "tests": 8,
+          "passed": 8,
+          "failed": 0
+        }
+      }
+    }
+  ],
+  "verification": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "full_tests": {
+      "command": "npm test",
+      "tests": 541,
+      "passed": 530,
+      "skipped": 11,
+      "failed": 0
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    "runtime_smoke": {
+      "command": "PORT=3101 TEJAURA_STATE_DIR=$(mktemp -d) npx tsx server.ts; curl http://127.0.0.1:3101/api/health",
+      "health_response": {
+        "ok": true,
+        "status": "ok",
+        "service": "tejaura-control-plane",
+        "primary_runtime": "airllm"
+      },
+      "root_status_code": 200,
+      "cleanup": "Temporary server stopped; temp state directory removed."
+    }
+  },
+  "deferred": [
+    "prompt-budgeted context index",
+    "outcome-based routing feedback",
+    "explicit delegation/QA transition graph",
+    "structured lessons with TTL/dedupe",
+    "declarative skill manifests",
+    "hash-chained audit log"
+  ]
+}

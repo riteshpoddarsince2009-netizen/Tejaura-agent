@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-20T07:12:03.918Z",
+  "endpoint": "http://127.0.0.1:11434",
+  "model_name": "qwen2.5:0.5b",
+  "provider": "local_registry",
+  "steps": [
+    {
+      "step": 1,
+      "prompt": "You are running a local-only smoke test. List exactly three steps to validate a local AI deployment. Return only a numbered list.",
+      "output": "1. Check the deployment environment: Ensure that the AI deployment environment is correctly configured and that all necessary components are installed.\n2. Verify the model: Confirm that the model is correctly trained and that it is compatible with the deployment environment.\n3. Test the model: Run a test run to validate the model's performance and accuracy.",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "model_id": "ollama-qwen2.5-0.5b",
+      "latency_ms": 2290,
+      "total_tokens": 122
+    },
+    {
+      "step": 2,
+      "prompt": "Given this plan:\n1. Check the deployment environment: Ensure that the AI deployment environment is correctly configured and that all necessary components are installed.\n2. Verify the model: Confirm that the model is correctly trained and that it is compatible with the deployment environment.\n3. Test the model: Run a test run to validate the model's performance and accuracy.\nWrite the exact shell command for step 1, assuming the service is at http://127.0.0.1:11434. Return one command only.",
+      "output": "```bash\ncurl -X POST http://127.0.0.1:11434/api/v1/models -d '{\"model_name\": \"your_model_name\", \"model_version\": \"latest\"}'\n```",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "model_id": "ollama-qwen2.5-0.5b",
+      "latency_ms": 1380,
+      "total_tokens": 186
+    },
+    {
+      "step": 3,
+      "prompt": "Given this command:\n```bash\ncurl -X POST http://127.0.0.1:11434/api/v1/models -d '{\"model_name\": \"your_model_name\", \"model_version\": \"latest\"}'\n```\nState the pass condition in one sentence. Do not add extra text.",
+      "output": "The pass condition is that the model name and version are provided in the request body.",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "model_id": "ollama-qwen2.5-0.5b",
+      "latency_ms": 610,
+      "total_tokens": 114
+    }
+  ]
+}

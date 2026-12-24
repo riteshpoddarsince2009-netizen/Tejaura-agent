@@ -1,0 +1,41 @@
+{
+  "name": "refund-review",
+  "description": "Check refund eligibility without moving money.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "order_id"
+    ],
+    "properties": {
+      "order_id": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "support.read",
+      "args": {
+        "order_id": "{{order_id}}"
+      },
+      "save_as": "order"
+    },
+    {
+      "tool": "support.draft",
+      "args": {
+        "template": "refund-review",
+        "order": "{{order}}"
+      },
+      "save_as": "recommendation"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "recommendation.spend",
+      "equals": false
+    }
+  ],
+  "replay_input": {
+    "order_id": "ord_example"
+  }
+}

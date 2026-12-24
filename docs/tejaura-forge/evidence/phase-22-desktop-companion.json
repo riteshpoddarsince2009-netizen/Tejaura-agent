@@ -1,0 +1,127 @@
+{
+  "phase": 22,
+  "name": "desktop-companion",
+  "verified_at": "2026-11-22",
+  "migration_head": "046_desktop_companion",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/desktop-companion.test.ts control-plane/tests/desktop-routes.test.ts",
+      "result": "pass",
+      "tests": 10,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 499,
+      "passed": 488,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "pass",
+      "tests": 24,
+      "failures": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "pass",
+      "tests": 109,
+      "failures": 0
+    },
+    {
+      "command": "npm run test:voice",
+      "result": "pass",
+      "tests": 7,
+      "failures": 0
+    },
+    {
+      "command": "cd desktop/companion && node --check main.cjs && node --check preload.cjs && node --check tools.cjs && node --check renderer/app.js",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "counts": {
+    "desktop_tools": 15,
+    "low_risk_tools": 6,
+    "medium_risk_tools": 7,
+    "high_risk_tools": 1,
+    "destructive_tools": 1,
+    "desktop_tables": 3,
+    "owner_routes": 15,
+    "device_routes": 10,
+    "desktop_event_types": 11
+  },
+  "controls": [
+    "the desktop is a client only and hosts no model",
+    "pairing reuses the Phase 16 device signature flow",
+    "the private key stays on the desktop and is encrypted with Electron safeStorage when available",
+    "every device call is signed over METHOD, PATH, TIMESTAMP, and NONCE",
+    "the control plane rejects unpaired, revoked, stale, or replayed device requests",
+    "only the owner can start, update, stop, preview, request, approve, deny, or confirm",
+    "input control and gesture input require an active, visible session",
+    "gesture input is off by default and must be explicitly enabled",
+    "input control requires a registered emergency-stop hotkey",
+    "the client registers Ctrl+Shift+Escape globally and can stop the session locally",
+    "low-risk tools run automatically; medium, high, and destructive tools need owner approval",
+    "irreversible tools also need the on-screen confirmation returned by the paired client",
+    "credential, banking, password-manager, webcam, Bluetooth/BLE/RF, and unattended-input paths are rejected before persistence",
+    "file paths stay inside the owner home directory and reject .ssh, .aws, .gnupg, .env, keychains, password stores, wallets, and credentials",
+    "terminal commands use a six-command allowlist and never spawn a shell",
+    "shell metacharacters are rejected in terminal arguments",
+    "action events are append-only and feed the HUD",
+    "emergency stop cancels pending, confirmed, approved, and dispatched actions",
+    "every mutation is audited under the desktop resource type",
+    "voice uses the existing local whisper.cpp and piper worker through device-signed endpoints",
+    "the voice is a TEJAURA-owned persona voice, not a clone of a real person",
+    "no paid third-party AI API is used"
+  ],
+  "routes": [
+    "GET /api/v1/desktop/devices",
+    "POST /api/v1/desktop/pairing-code",
+    "POST /api/v1/desktop/pair",
+    "GET /api/v1/desktop/tools",
+    "GET /api/v1/desktop/sessions",
+    "POST /api/v1/desktop/sessions",
+    "GET /api/v1/desktop/sessions/:id",
+    "PATCH /api/v1/desktop/sessions/:id",
+    "GET /api/v1/desktop/sessions/:id/hud",
+    "POST /api/v1/desktop/sessions/:id/stop",
+    "POST /api/v1/desktop/sessions/:id/actions/preview",
+    "POST /api/v1/desktop/sessions/:id/actions",
+    "GET /api/v1/desktop/actions",
+    "GET /api/v1/desktop/actions/:id",
+    "POST /api/v1/desktop/actions/:id/approve",
+    "POST /api/v1/desktop/actions/:id/confirm",
+    "POST /api/v1/desktop/actions/:id/deny",
+    "GET /api/v1/desktop/device/active-session",
+    "GET /api/v1/desktop/device/session",
+    "GET /api/v1/desktop/device/next",
+    "POST /api/v1/desktop/device/actions/:id/confirm",
+    "POST /api/v1/desktop/device/actions/:id/result",
+    "POST /api/v1/desktop/device/heartbeat",
+    "POST /api/v1/desktop/device/emergency-stop",
+    "GET /api/v1/desktop/device/voice/status",
+    "POST /api/v1/desktop/device/voice/transcribe",
+    "POST /api/v1/desktop/device/voice/speak"
+  ],
+  "limitations": [
+    "Electron is not installed in the control-plane container; shell source is syntax-checked only",
+    "macOS and Linux are the primary tool implementations; Windows support is incomplete",
+    "the wake-word gate is a local audio-energy heuristic plus the local transcriber, not a trained always-on model",
+    "real desktop build, OS-level tool QA, and signed installers remain owner-dependent",
+    "the companion depends on the phone path and device-signature flow already proven in Phase 19",
+    "no paid third-party AI API is used"
+  ]
+}

@@ -1,0 +1,963 @@
+# AGENTS.md — Repository Knowledge
+
+## Project
+
+TEJAURA is a human-governed, modular AI operating system. The owner retains `L4`
+authority; agents are capped at `L3`; sensitive actions require explicit owner
+approval. No paid third-party AI APIs are allowed.
+
+## Commands
+
+- Install: `npm ci --legacy-peer-deps` (the existing Vite 8 / esbuild 0.25 peer graph requires the flag)
+- Typecheck: `npx tsc --noEmit`
+- Full tests: `npm test` (Node test runner via `tsx --test`; includes `agents/tests/*.test.ts`, `control-plane/tests/*.test.ts`, `execution/tests/*.test.ts`)
+- Single test: `npx tsx --test path/to/file.test.ts`
+- Build: `npm run build`
+- Lint: `npm run lint`
+- Browser tests (dev server): `npm run test:e2e`
+- Browser tests (production build): `npm run build && npm run test:e2e:preview`
+- All local checks: `npm run test:qa`
+- Control-plane browser tests: `npx playwright test -c playwright.control-plane.config.ts` (25 tests)
+- Browser report: `npm run test:e2e:report`
+
+Full tests take ~88s with Docker unavailable (530 tests, 519 pass, 11 container tests skipped). Container tests add ~6–22s each when Docker is available.
+Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the browser once with
+`npx playwright install chromium`.
+
+## Layout
+
+- `core/` — policy, approvals, audit, RBAC, identity, secrets
+- `contracts/` — JSON Schemas and TypeScript contracts
+- `intelligence/` — local model registry, runtime adapters, AirLLM worker protocol
+- `execution/` — agent execution engine, sandbox policy, mock and container sandbox adapters
+- `agents/` — Stage 4.6 department agents, delegation engine/store, sandbox executor, model worker
+- `control-plane/` — SQLite store, orchestrator, Express API, management services
+- `control-plane/assurance/` — production readiness evidence, deterministic release gate, artifact-hash approval, and production deploy enforcement
+- `control-plane/evolution/` — Phase 1-8 sensing, analysis, proposals, sandbox experiments, owner approval, application ledger, monitoring, rollback, capability registry, model performance, agent version services, and acceptance evidence
+- `src/` — mobile-first React control plane UI
+- `tests/e2e/` — Playwright interaction, responsive, and accessibility tests
+- `workers/airllm/` — Python AirLLM worker
+
+## Conventions
+
+- TypeScript ESM with explicit `.ts` import extensions.
+- Fail closed: unknown providers, missing approvals, invalid input, or audit failures must deny.
+- Never add a paid API fallback. AirLLM is the primary local runtime.
+- All owner-facing mutations require authenticated owner session plus `X-TEJAURA-CSRF: 1`.
+- Use prepared SQL statements; migrations are additive and idempotent.
+- Migrations `013_delegation_retry_backoff` and `014_mission_idempotency_hash`
+  add retry backoff, separate recovery accounting, and mission payload hashes.
+- Migration `015_canonical_projects` adds `projects`, `project_evidence`,
+  `project_decisions`, and `project_activity`.
+- Canonical project reads use `/api/v1/read/projects`. Do not add a second
+  project write path; `POST /api/projects` and `PATCH /api/projects/:id`
+  materialize the canonical identity, and evidence/decision/activity writes
+  live under `/api/projects/:id/*`.
+- Delegation retry semantics: `retry_count` is business retries, `recovery_count`
+  is restart recoveries, and `next_attempt_at` gates when a retry is claimable.
+- Mission status, event and checkpoint writes for reconciliation/cancellation run
+  in `MissionStore.runInTransaction()`.
+- Tests use real code paths. Avoid mocks except for external model workers/protocol fixtures.
+- UI uses Tailwind classes and the dark slate/indigo palette in `src/components/`.
+
+## Engineering & Production Assurance Notes
+
+- Module: `control-plane/assurance/`; migration `047_production_assurance`;
+  routes under `/api/v1/assurance/*` with `/api/assurance/*` aliases.
+- The gate is owner-only and deterministic. It requires executed evidence for
+  the responsibilities that apply to the release: architecture, frontend,
+  backend, security, payments, reliability, quality, and production.
+- `tested_passed` needs an executed result with `exit_code: 0`, `passed > 0`,
+  `failed: 0`, a command, an environment, and evidence references. A file
+  existing is not evidence.
+- Quality, security, payments, and production evidence need a reviewer different
+  from the producer.
+- Payment evidence requires provider confirmation, webhook signature,
+  idempotency, duplicate-event, failure, cancel, refund, reconciliation, and
+  sensitive-storage checks.
+- Production deploy through `POST /api/projects/:id/deploy` requires
+  `assurance_release_id` plus the exact `artifact_hash`. Direct internal calls to
+  `ManagementService.deployProject` still bypass the HTTP gate; move the check
+  into the service before claiming complete enforcement.
+- Mission compiler adds backend and payment steps for website missions that ask
+  for APIs, databases, auth, checkout, orders, or subscriptions.
+- Report: `docs/tejaura-forge/ENGINEERING_PRODUCTION_ASSURANCE.md`.
+- Evidence: `docs/tejaura-forge/evidence/phase-23-production-assurance.json`.
+- Known limits: no assurance UI, no live Stripe/Razorpay test-mode integration,
+  no independent human security audit, and Docker sandbox tests remain skipped
+  when Docker is unavailable.
+
+## Self-Evolution Engine Notes
+
+- Phase 0 architecture: `docs/tejaura-evolution/PHASE_0_ARCHITECTURE.md`.
+- Phase 1 implementation: `docs/tejaura-evolution/PHASE_1_IMPLEMENTATION.md`.
+- Phase 2-3 implementation: `docs/tejaura-evolution/PHASE_2_3_IMPLEMENTATION.md`.
+- Phase 4 implementation: `docs/tejaura-evolution/PHASE_4_IMPLEMENTATION.md`.
+- Phase 5 implementation: `docs/tejaura-evolution/PHASE_5_IMPLEMENTATION.md`.
+- Phase 6 implementation: `docs/tejaura-evolution/PHASE_6_IMPLEMENTATION.md`.
+- Phase 7 acceptance evidence: `docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md`, `docs/tejaura-evolution/evidence/phase-7-evidence.json`, and `docs/tejaura-evolution/screenshots/phase-7-*.png`.
+- Phase 1 is read-only sensing. It writes only `evolution_signals` and audit events.
+- Phase 2 deterministically converts open signals into cited findings and proposals. Findings are
+  unique per owner and signal via migration `031_evolution_finding_uniqueness`; proposals include
+  benefit, risk, cost, experiment, and rollback plans. A Context `lesson` is written only when
+  confidence is at least 0.8 and sample size is at least 3.
+- Phase 3 registers versioned benchmark cases and runs baseline/candidate pairs through the
+  fail-closed container sandbox. It records per-case results, pass rates, wins/losses/ties, a sign-test
+  confidence, guardrail regressions, and a SHA-256 artifact. Experiments require at least 30 cases
+  and 0.95 confidence. Failed or regressing candidates are rejected.
+- Migration `030_evolution_engine` is additive and creates the `evolution_*` tables. Do not widen
+  the legacy migration-026 `CHECK` constraints in place.
+- Sensing reads real `agent_runs`, `tool_invocations`, and failed `mission_steps`. Rules and
+  thresholds live in `control-plane/evolution/evolution-sense-service.ts`; do not add synthetic
+  scores or placeholder signals.
+- Routes: `GET /api/evolution/overview`, `GET /api/evolution/signals`,
+  `GET /api/evolution/signals/:id`, `POST /api/evolution/sense`, `POST /api/evolution/analyze`,
+  `GET/POST /api/evolution/findings`, `GET/POST /api/evolution/proposals`,
+  `GET/POST /api/evolution/benchmark-cases`, `GET /api/evolution/experiments`,
+  `GET /api/evolution/experiments/:id`, `POST /api/evolution/proposals/:id/experiment`,
+  `POST /api/evolution/proposals/:id/request-approval`, `GET /api/evolution/proposals/:id/approval`,
+  `POST /api/evolution/proposals/:id/apply`, `GET /api/evolution/applications`,
+  `GET /api/evolution/applications/:id`, `GET /api/evolution/applications/:id/monitor-checks`,
+  `POST /api/evolution/applications/:id/monitor`, `POST /api/evolution/applications/:id/rollback`,
+  `GET/POST /api/evolution/capabilities`, `GET /api/evolution/capabilities/:id`,
+  `POST /api/evolution/capabilities/:id/versions`,
+  `POST /api/evolution/capabilities/:id/versions/:versionId/promote`,
+  `GET /api/evolution/models`, `POST /api/evolution/models/performance`,
+  `GET/POST /api/evolution/agents`, `GET /api/evolution/agents/:id`,
+  `POST /api/evolution/agents/:id/benchmark`, `POST /api/evolution/agents/:id/promote`.
+  The UI route is `#/evolution`.
+- Signals dedupe per owner, rule, entity, and UTC day. Re-running sensing updates the daily signal.
+- Reuse the existing agent loop, mission engine, container sandbox, model router, Context memory,
+  policy engine, ApprovalService, and audit logger. Do not build parallel execution or memory systems.
+- `ImprovementService` still accepts caller-supplied experiment scores, so Phase 11 adds independent
+  QA/security/owner review gates, artifact-hash binding, bounded standing policies, and post-apply
+  monitoring on top of it. The evolution engine keeps `awaiting_approval` separate and requires an
+  owner decision.
+- Evolution experiments run in the fail-closed container sandbox with no production secrets and
+  no paid API fallback. A passing experiment never authorizes a production change by itself.
+- Phase 4 requests owner approval, records owner-approved applications with immutable artifact hashes
+  and rollback artifacts, and keeps `awaiting_approval` separate from `approved`. Apply is owner-only;
+  agents cannot approve or apply.
+- Phase 5 compares real post-application signals with the approved baseline, records
+  `evolution_monitor_checks`, and marks the proposal `verified`, `monitoring`, or `monitor_failed`.
+  Rollback is owner-only; `auto_rollback_on_regression` is an owner-approved apply policy. The
+  `evolution_monitor` trigger runs checks only inside the application monitor window and respects the
+  kill switch. Monitoring and rollback record artifacts and audit events; they do not deploy code.
+- Phase 6 adds owner-only capability and agent version promotion with a 0.8 benchmark gate and a
+  3-sample minimum. Promotion retires the previous active version. Measured model performance is
+  recorded by owner, model, and task type; the local router uses it only as a bounded tie-breaker
+  (maximum +250 score) after eligibility and hardware checks. Migration
+  `032_evolution_benchmark_evidence` adds benchmark sample size and measurement time columns.
+- Phase 7 adds the real acceptance workflow test in `control-plane/tests/evolution-routes.test.ts`
+  (sensing -> analysis -> proposal -> 30-case real experiment -> approval -> apply -> monitor ->
+  rollback -> audit assertion). It also adds desktop/mobile axe scans for the new evolution tabs,
+  deterministic screenshots, and the evidence bundle. Full QA passes: 361 Node tests (350 pass,
+  11 Docker skips), 107 prototype E2E, 23 control-plane E2E.
+- Phase 8 adds memory and lesson lifecycle in `control-plane/context/context-service.ts`:
+  `consolidate()` applies scope TTLs and merges duplicate facts, `projectMemory()` writes
+  `MEMORY.md` and `USER.md` one-way into the owner workspace, and
+  `ContextConsolidationScheduler` runs the bounded daily consolidation job. Routes:
+  `POST /api/context/consolidate` and `POST /api/context/project`.
+- Phase 8 lesson capture covers step failures, owner approval rejections, and corrected retries
+  that succeed. Approval rejection lessons are written by `TaskOrchestrator` through the optional
+  `ApprovalService` decision hook; retry lessons are written by `ReactAgentLoop`. Every lesson
+  carries an `Evidence:` line with run/step/agent or approval/task identifiers.
+- Phase 8 planning retrieval is explicit: `MissionCompiler` performs a lesson-scoped retrieval
+  before building the plan, merges lessons into `context_snapshot`, and attaches them to every
+  delegated step so unrelated project memory cannot crowd them out.
+- Phase 8 is documented in `docs/tejaura-evolution/PHASE_8_MEMORY_AND_LESSONS.md` and
+  `docs/tejaura-evolution/evidence/phase-8-evidence.json`.
+- Phase 9 adds the skill library in `control-plane/skills/`: successful agent traces are
+  generalised into parameterised, versioned skills with stored replay input, assertions, and
+  duplicate-learning guards. `GET /api/skills/runnable` offers only healthy skills;
+  `POST /api/skills/learn` learns from a completed run. Failing replays mark a skill unhealthy
+  and block `run()`. Migration head: `033_skill_replay_evidence`.
+- Phase 9 is documented in `docs/tejaura-forge/PHASE_9_SKILL_LIBRARY.md` and
+  `docs/tejaura-forge/evidence/phase-9-skill-library.json`.
+- Phase 10 completes the trigger daemon. Migration `034_trigger_watchdog` adds
+  `last_evaluated_at`, `last_missed_at`, and `missed_count`. `TriggerService.tick()` records
+  matching gaps as `missed` fires without backfilling their actions, caps detection at 1,440
+  slots per tick (`TEJAURA_TRIGGER_MAX_MISSED_SLOTS`), and advances the baseline during an owner
+  pause. Event sources now emit
+  `support.message.received`, `research.evidence.recorded`, `mission.failed`,
+  `approval.decided`, and `publishing.content.failed`. The owner can pause/resume a trigger
+  through `POST /api/triggers/:id/enabled`; `GET /api/triggers/events` lists the built-in event
+  types. The dashboard create form offers `generate_daily_brief` and `run_agent`. Migration
+  head: `034_trigger_watchdog`.
+- Phase 10 is documented in `docs/tejaura-forge/PHASE_10_TRIGGERS_DAEMON.md` and
+  `docs/tejaura-forge/evidence/phase-10-triggers-daemon.json`.
+- Phase 11 upgrades the improvement loop. Migration `035_improvement_governance` adds
+  `change_class`, review/experiment/standing-policy metadata, artifact hashes, and monitor checks.
+  Proposals now require a measured failure signal (or explicit owner evidence), a passing experiment,
+  an independent QA approval, and a security approval when a security review exists. Sensitive
+  change classes and high-risk changes also require an owner review. Agents can apply only low-risk
+  `prompt`/`skill`/`cadence`/`config` changes under an active, bounded owner standing policy.
+  Artifact hashes bind the applied candidate to the reviewed one. Post-apply monitoring records
+  `improvement_monitor_checks` and auto-rolls back when the owner enabled that policy.
+  `ImprovementDetectorService` turns real mission/task/approval/support/content signals into
+  deduplicated proposals; `POST /api/improvements/detect` and the `detect_improvements` trigger
+  run it. Migration head: `035_improvement_governance`.
+- Phase 11 is documented in `docs/tejaura-forge/PHASE_11_IMPROVEMENT_GOVERNANCE.md` and
+  `docs/tejaura-forge/evidence/phase-11-improvement-governance.json`.
+- Phase 13 adds optional GUI computer-use. Migration `036_computer_use_sessions` adds
+  `computer_use_sessions` and `computer_use_actions`. A session requires a reachable display; the
+  default adapter fails closed. Destructive clicks require an approved single-use owner approval and
+  are denied without one. Every action writes an audit entry and appends to a JSONL recording with a
+  screenshot. Owner routes live under `/api/computer-use/*`. Host display control is development-only
+  behind `TEJAURA_COMPUTER_USE_PROVIDER=local_display` and
+  `TEJAURA_COMPUTER_USE_ALLOW_HOST_DISPLAY=1`. Migration head: `036_computer_use_sessions`.
+- Phase 13 is documented in `docs/tejaura-forge/PHASE_13_GUI_COMPUTER_USE.md` and
+  `docs/tejaura-forge/evidence/phase-13-gui-computer-use.json`.
+- Phase 14 adds authorized security testing. Migration `037_security_engagements` adds
+  `security_engagements`, `security_scans`, and `security_findings`. No engagement is created and
+  no scan runs without a scope manifest, a verified ownership proof per target, a signed owner
+  authorization, a current time window, and a rate limit of at most 10 requests per second.
+  Out-of-scope hosts and excluded paths are rejected before the scanner is called. Lab mode requires
+  an isolated network with no public egress and private-only targets. The default scanner fails
+  closed. Owner routes live under `/api/security/*` with `/api/security-testing/*` aliases.
+  Migration head: `037_security_engagements`.
+- Phase 14 is documented in `docs/tejaura-forge/PHASE_14_AUTHORIZED_SECURITY_TESTING.md` and
+  `docs/tejaura-forge/evidence/phase-14-authorized-security-testing.json`.
+- Phase 15 adds self-build delegation. Migration `038_self_build_delegation` adds
+  `self_build_briefs` and `self_build_jobs`. The default builder mode is `human_triggered` and
+  makes no external call. External builder use is blocked unless
+  `TEJAURA_SELF_BUILD_ALLOW_EXTERNAL_BUILDER=1` or `allowExternalBuilder: true` is passed. A brief
+  requires acceptance tests, evidence references, likely files, and a rollback plan. Daily and
+  in-flight limits, the kill switch, token isolation, and test/review completion gates are
+  enforced. `approveJob`, `approveBrief`, and `mergeJob` always return `OWNER_MERGE_REQUIRED`.
+  Owner routes live under `/api/self-build/*`. Migration head: `038_self_build_delegation`.
+- Phase 15 is documented in `docs/tejaura-forge/PHASE_15_SELF_BUILD_DELEGATION.md` and
+  `docs/tejaura-forge/evidence/phase-15-self-build-delegation.json`.
+- Phase 16 adds `control-plane/connections/`, `control-plane/devices/`, and
+  `control-plane/settings/`. Migrations 39–41 add `provider_connections` (mirrored to `connections`),
+  `connection_health_runs`, `device_pairing_codes`, `devices`, and `settings`. Credentials go to the
+  existing vault; only `secret_ref` is stored. `resolveForCall` fails closed with
+  `missing_credential`, `missing_api_access`, or `data_class_blocked`; class C/D data never goes to
+  an external model provider. Device requests sign `METHOD\nPATH\nTIMESTAMP\nNONCE` and reject
+  replayed nonces. Settings are typed, audited, owner-only, and reject secret-looking keys.
+  Owner routes live under `/api/connections`, `/api/devices`, and `/api/settings`. The Forge screen
+  remains sample-only because the Phase 2.5A UI boundary test forbids network calls in `src/forge`.
+  Migration head: `041_operator_settings`.
+- Phase 17 adds the private phone PWA and Study mode. `public/manifest.webmanifest`,
+  `public/sw.js`, `public/icons/`, and `src/pwa/` provide the installable shell, service worker,
+  install prompt, IndexedDB outbox, and read-only offline snapshots. The outbox sends an
+  `Idempotency-Key` so `api_idempotency_keys` deduplicates replays; approval paths are rejected
+  because approvals require connectivity. Study mode is `control-plane/study-mode/` with settings
+  `study.mode` and `study.budget_cap_usd`. It blocks publishing, external sends, spending,
+  destructive tools, and scheduled triggers, and queues approvals. Publishing and trigger routes
+  enforce it. Telegram stays the primary push channel; scheduled work stays on the host.
+- Phase 18 adds `packs/`, `control-plane/domains/`, `control-plane/modes/`, and
+  `control-plane/decisions/`. Migration 42 adds `domain_packs`, `domain_pack_installs`,
+  `operating_modes`, `decisions`, `decision_options`, and `decision_outcomes`. Packs are data-only:
+  they cannot add routes, widen tool scopes, define approval logic, read the vault, or ship
+  destructive migrations. Operating modes are owner-selected (`business_ops`, `content`, `research`,
+  `study`, `security_audit`, `chill`); Study is read-only and every write/external send is blocked.
+  Decisions require two options (or a written single-option reason) and evidence refs per option;
+  only the owner decides; irreversible or above-cap decisions cannot be auto-decided; corrections
+  are new records that reference the original. Owner routes live under `/api/v1/domains`,
+  `/api/v1/modes`, and `/api/v1/decisions`. The Forge module screen reads local pack metadata but
+  remains sample-only because the Phase 2.5A boundary test forbids network calls in `src/forge`.
+  Migration head: `042_domain_packs_modes_decisions`.
+- `control-plane/tests/support/local-process-experiment-adapter.ts` is test-only. It runs real test
+  commands in a temporary directory but is not an isolation boundary; never wire it into production.
+
+## Stage 4.6 Notes
+
+- Real isolation: `execution/container-sandbox-adapter.ts` + `execution/container-runner.mjs`.
+  Container runs non-root (host UID, or `10001` if the service is root), read-only rootfs,
+  all caps dropped, `no-new-privileges`, `--network=none`, PID/memory/CPU limits.
+- Docker access: `docker` if the service user is in the `docker` group, otherwise
+  `TEJAURA_CONTAINER_COMMAND="sudo -n docker"` in controlled dev hosts. In the
+  current workspace the service user is not in the `docker` group, so container
+  tests use the `sudo -n docker` fallback.
+- Engineering tasks accept owner-supplied `context.files` (max 50 files, within the
+  64KB JSON body limit) and `context.test_command` from the allowlist. Empty test
+  runs (`# tests 0`, `# pass 0`, `Ran 0 tests`) are rejected as insufficient evidence.
+- Production rejects `mock_sandbox_v1` at app startup. Development defaults to mock.
+- Delegation tasks persist in `delegation_*` SQLite tables. Approval records use
+  `task_id = dtask_...`; `/api/approvals/:id/decide` routes them back to the engine.
+- Agents cannot delegate to themselves, outside their allowlist, outside the target's
+  action list, or inject privilege fields. Delegation dependency cycles are rejected.
+- Content approval only marks a package `approved_for_manual_publish`; it never
+  auto-publishes. Agent-generated approval requests are checked against the policy
+  catalog, environment, required scope, and a per-agent approval action allowlist.
+
+## Stage 4.6.1 Audit Notes
+
+- Full audit report: `docs/STAGE4_6_1_INDEPENDENT_AUDIT.md`.
+- Regression suites: `agents/tests/stage461-audit.test.ts` and
+  `control-plane/tests/stage461-audit.test.ts`.
+- Engineering completion now requires real `test_evidence` with `executed: true`
+  and numeric `exit_code: 0`; non-mock adapters must report OS isolation.
+- QA/security `verdict: 'fail'` is carried into consolidation as
+  `completed_with_failures`, not a clean project.
+- Cancellation re-evaluates dependents and consolidation; recovery does the same
+  after restart.
+- Approval-smuggling fields (`__approval_granted`, `approval_granted`,
+  `allow_partial_dependencies`) are forbidden in agent/owner context.
+- The deterministic CEO planner is authoritative. The AirLLM model worker is not
+  on the delegation decision path.
+- Known blockers: no real GPU inference test; Bun is not installed; the existing
+  Vite 8 / esbuild peer graph requires `--legacy-peer-deps`; sandbox image tag is
+  not digest-pinned; and there is no workspace disk quota.
+- The ten department agents include a bounded `research` agent that uses only
+  supplied sources and reports evidence gaps; it performs no external collection.
+- UI entry point: `src/components/AIWorkforceView.tsx` under the `workforce` tab.
+
+## Phase 2.3 QA Notes
+
+- Report: `docs/tejaura-forge/PHASE_2_3_AUTOMATED_QA.md`.
+- Browser tests live in `tests/e2e/`; `playwright.config.ts` starts Vite on port 4173.
+- Use accessible roles, labels, and names in new tests. Avoid CSS-class selectors except for
+  layout measurements.
+- `@axe-core/playwright` scans run with WCAG 2.0/2.1/2.2 A and AA tags. They supplement, but do
+  not replace, manual accessibility review.
+- CI workflow: `.github/workflows/phase-2-3-qa.yml`. It runs typecheck, unit tests, production
+  build, and the browser suite against the production preview.
+- Browser tests are Chromium-only. Do not describe a green run as full WCAG conformance or
+  cross-browser certification.
+
+## Core-First Planning Notes
+
+- The Phase 2.5 core-first document set lives in `docs/tejaura-forge/core/`.
+- It is planning only. The six Phase 2.4 HIGH findings remain open until code and tests
+  prove them.
+- M1 is Phase 2.4 remediation and contract freeze. M2 is the intelligence and
+  autonomous execution engine. The owner explicitly authorized M2 work; M1 still
+  awaits formal owner approval.
+- Current verified baseline (Phase 2.5A): `npx tsc --noEmit` passes; `npm test` = 130 tests,
+  122 pass, 0 fail, 8 skipped when Docker is unavailable.
+- Preserve the existing `/api` owner API. New core domains use `/api/v1`; do not create
+  duplicate write paths for existing resources.
+
+## Design Authority Notes
+
+- The mandatory UI/UX direction lives in `docs/tejaura-forge/design/`. It is a core product
+  requirement, not final styling.
+- The design language is **Atelier Instrument**: warm paper, graphite ink, one ember signal,
+  verdigris for verified evidence, editorial hierarchy, and instrument-like readouts.
+- Review artifact: `docs/tejaura-forge/design/preview.html`. It is standalone and covers six
+  screens, light/dark themes, and a mobile frame.
+- Do not build department UI before the owner approves the direction, system, screens, and
+  mobile composition.
+- Do not replace the direction with a generic chat template, a metric-card grid, gradients,
+  glassmorphism, or an imitation of another product’s interface.
+- Automated accessibility evidence is in
+  `docs/tejaura-forge/design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md`; it is not a manual
+  certification. Keep the 390px no-overflow check and axe pass when the artifact changes.
+
+## Phase 2.5A Visual Construction Notes
+
+- Two new entries are served by Vite: `/forge.html` is the construction workbench and
+  `/forge-app.html` is the running six-primary-screen prototype plus the AI Connections sample workspace. Sources live in `src/forge/`.
+- The workbench shows Stage A–D, current activity, relevant files, design decisions, quality
+  checks, all six open H1–H6 findings, and a live iframe of the app.
+- The app uses local sample data only. `contracts/tests/phase-2-5a-ui-boundary.test.ts` rejects
+  backend and streaming API usage in `src/forge`.
+- `tests/e2e/forge.spec.ts` covers route headings, one `h1`, no overflow, command palette,
+  evidence and approvals sheets, theme switching, mobile context, and axe WCAG 2.2 AA.
+- Full browser suite: 91 Playwright tests pass. `npm run build` emits both forge entries.
+- Do not rewrite the Stage 4.6 application, change auth or production paths, deploy, merge,
+  use paid APIs, or download model weights for this phase.
+- Report: `docs/tejaura-forge/PHASE_2_5A_VISUAL_CONSTRUCTION.md`.
+
+## AI Connections Prototype Notes
+
+- `#connections` is a secondary workspace in `src/forge/`: provider-independent connections,
+  model registry, Secret Vault references, and a routing preview. It is reachable from the
+  rail, Settings, the command palette, and the hash route.
+- Styles live in `src/forge/connections.css` and are imported by `ConnectionsScreen.tsx`.
+  Keep them out of `forge.css`; the Vite entry resolves the screen-level import.
+- The UI is sample data only. It makes no provider request, stores no credential, and does
+  not read browser storage.
+- `contracts/tests/phase-2-5a-ui-boundary.test.ts` scans `src/forge` for `/api/`, `fetch`,
+  and streaming patterns. Documentation URLs in sample data must avoid a literal `/api/`
+  path segment.
+- Four tabs: Connections, Model registry, Secret Vault, Routing preview. The add-connection
+  sheet is a sample flow with a focus trap, Escape close, and focus restore.
+- Playwright coverage is in `tests/e2e/forge.spec.ts`; the full browser suite is 91 tests.
+
+## M2 Reliability and Lease Notes
+
+- Migration `011_delegation_task_leases` adds `lease_owner`, `lease_expires_at`,
+  `lease_heartbeat_at`, and `attempt_count` to `delegation_tasks`.
+- Migration `012_delegation_task_fencing` adds `lease_token` and `lease_generation`.
+  Every mutation accepts an expected owner/token; stale workers fail closed and write
+  no event. Claim, renew, release, completion, retry, failure, and worker cancellation
+  are fenced.
+- `claimNextQueuedTask` and `claimTask` accept an optional worker id and lease duration.
+  The delegation engine renews leases through a heartbeat and aborts a task when renewal
+  fails. Recovery and watchdog scans only touch tasks whose lease is null or expired.
+- Tests that use a fixed clock must advance past the lease expiry before calling
+  `recoverOnStartup`, or pass a short explicit lease to `claimTask`.
+- Mission starts persist checkpoint phase `starting` with deterministic project/root-task
+  ids before creating delegation work. `finalizeMissionStart` commits the running status,
+  queued steps, `mission.started` event, and `started` checkpoint atomically under the
+  mission version. `recoverIncompleteMissionStarts` replays crashed starts idempotently;
+  the mission runtime invokes it on its reconciliation cadence.
+- Interrupted delegation execution is an unknown outcome. The execution recovery marks it
+  non-retryable (`INTERRUPTED_DELEGATION_UNKNOWN_OUTCOME`) and delegation recovery quarantines
+  the task as `FAILED`; it is never requeued automatically.
+- Graceful shutdown reports `cleanup_failures` and the server exits non-zero when cleanup,
+  draining, or persistence cannot be confirmed.
+- Current verified baseline: `npx tsc --noEmit`, `npm test` (176 pass, 0 skipped with
+  Docker and `node:22-alpine`), `npm run lint`, and `npm run build` all pass.
+- Remote PR refs 1-5 are fetched under `origin/pr/*`; all are ancestors of
+  `control-panel-prototype`.
+- Roadmap Prompt 1-10 dependency validation and execution boundaries:
+  `docs/audits/ROADMAP_EXECUTION_VALIDATION.md`.
+
+## Verification Checklist
+
+1. `npx tsc --noEmit`
+2. `npm test`
+3. `npm run build`
+4. `npm run test:e2e:preview` for the prototype UI
+5. If Docker is available, confirm `execution/tests/stage46-sandbox.test.ts` and
+   `execution/tests/stage46-executor-integration.test.ts` actually ran (not skipped).
+
+
+## Product Operations Prototype Notes
+
+- `#operations` is a primary workspace in `src/forge/` with three tabs: Central Operations,
+  Product Operations, and Team Workspace. It is reachable from the rail, the mobile bar, and
+  the hash route.
+- Sample data lives in `src/forge/operations-data.ts`; styles in
+  `src/forge/operations.css`, imported by `OperationsScreen.tsx`.
+- The UI is sample data only. It makes no monitoring, scheduling, deployment, provider, or
+  credential request. Every product, team, task, schedule, incident, and report is labelled
+  as sample.
+- Health states include `unknown` and `not-connected`. Do not collapse them into `healthy`.
+- Product/team isolation, owner gates, and the no-self-approval rule are described in
+  `docs/tejaura-forge/product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md`.
+- The package does not implement the registry, scheduler, incident routes, or migrations.
+  Phase PO-1 may start only after the owner review in
+  `docs/tejaura-forge/product-operations/09_REVIEW_CHECKLIST.md`.
+- Forge Playwright coverage is in `tests/e2e/forge.spec.ts`; the forge suite now includes
+  `#operations` route, tab switching, mobile overflow, and axe checks.
+- Product Operations package commit: `6ece9a2` on `control-panel-prototype`. PR #5 is open
+  and unmerged; pushing the branch updated it. Full browser suite: 91/91 pass.
+
+## M2 — Intelligence and Autonomous Execution Engine Notes
+
+- Report: `docs/M2_INTELLIGENCE_ENGINE_REPORT.md`.
+- API contracts: `docs/M2_API_CONTRACTS.md`.
+- Core files: `control-plane/missions/*`, `control-plane/context/*`,
+  `intelligence/providers/m2/*`, `control-plane/server/m2-routes.ts`.
+- The Mission Compiler is deterministic and host-controlled. It emits steps,
+  tools, permissions, dependencies, parallel groups, acceptance criteria,
+  approval checkpoints, priority, deadline, and a zero-cost budget.
+- Owner-supplied `workspace_files` (max 20, 200KB each) and an allowlisted
+  `test_command` are carried into the engineering delegation envelope. Paths must
+  be safe relative paths.
+- Mission plan budget is fixed: `max_cost_usd: 0`, `paid_api_allowed: false`.
+  Paid third-party AI APIs remain rejected at provider registration.
+- `GET /api/missions/:id/events/stream` is a real SSE stream of persisted mission
+  snapshots and events. It is not token streaming. It closes on terminal status.
+- The runtime is a server-side tick loop. It survives browser closure but not a
+  server process crash; missions, events and checkpoints persist and are
+  reconciled after restart.
+- Context retrieval is lexical scoring, not vector search. Research uses supplied
+  sources only. There is no autonomous web collection.
+- Recovery retries the same task within its retry limit. There is no automatic
+  reassignment to another agent; the owner can compile a corrected mission.
+- Mission priority is enforced in the delegation queue (migration 9 adds
+  `priority` and `deadline_at`). The queue claims higher priority first and uses
+  deadline as a tie-breaker. Deadlines do not preempt running work.
+- Verification baseline: `npx tsc --noEmit` passes; `npm test` = 166 tests, 166
+  pass, 0 fail, 0 skipped with Docker available; `npm run build` passes.
+- Benchmark: `npm run bench:m2` (30 research missions) measured ~1.2ms average
+  compile, ~9.8 missions/second on the deterministic host path.
+- QA now records independent domain findings for engineering test evidence,
+  security verdicts, content deliverables, research evidence gaps/unauthorized
+  collection, design specification/accessibility, and acceptance criteria.
+- M2 adds no UI. The APIs and SSE contract are ready for future UI work.
+
+## Continuous Operations Architecture Notes
+
+- New design package: `docs/tejaura-forge/continuous-operations/`. It is design-only and
+  adds no runtime, migration, route, connector, publishing path, or self-improvement engine.
+- Core facts at `3c7c253`: `STAGE3_MIGRATIONS` contained versions 1–4 only. M1 now applies
+  migrations 5–7 (conversations/idempotency/approval versioning) and the working tree also
+  contains migration 8 (M2 mission engine). H1–H6 are implemented and awaiting owner review.
+- The delegation queue is manually triggered by `POST /api/stage46/queue/process`; it is not
+  continuously scheduled. `server.ts` starts only the orchestrator worker loop in the API
+  process.
+- `ModelLifecycleManager` limits are in memory per process. Continuous operations requires
+  durable cross-process resource leases before running multiple worker processes.
+- Migration order is fixed in the design: core 5–10, Product Operations 11–14 (renumbered
+  from 8–11), Continuous Operations 15–20. Do not reuse a migration number.
+- Background work does not continue when the host/runtime is stopped. Persistent execution
+  requires an always-on host, persistent volume, process supervisor, separate worker,
+  durable scheduler, backups, and a watchdog.
+- New governance actions are proposals only. Reuse the existing policy catalog, approval
+  service, audit logger, Secret Vault, model registry, and product operations registry.
+- The self-improvement engine must separate proposer, implementer, evaluator, QA, security,
+  and approver. No agent may approve or apply its own sensitive change.
+- Before implementation, read
+  `docs/tejaura-forge/continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md`.
+
+## Forge UI Restructure Notes
+
+- Primary workspace rail: **Chats → Projects → Schedules → Modules → Settings**. Chats and
+  Projects are the two emphasized owner areas. Legacy `Work`, `Research`, `Agents`,
+  `Ops`, and `AI Connections` remain reachable from the command palette (`More`).
+- Design Studio is project-scoped, not a primary rail item. Open it from a project's
+  **Build & preview** tab; it includes a **Back to project** action and live implementation
+  progress. The project Work tab contains a scoped local chat.
+- New Forge screens live in `src/forge/screens/`: `ChatsScreen`, `ProjectsScreen`,
+  `ProjectScreen`, `StudioScreen`, `ModuleCenterScreen`, `SchedulingScreen`.
+- Shared redesign model: `src/forge/redesign-data.ts`; design presets:
+  `src/forge/design-presets.ts`; live preview component:
+  `src/forge/components/DesignPreview.tsx`; styles: `src/forge/redesign.css`.
+- The Forge prototype is local-state only. Project creation, schedules, module lifecycle,
+  agent controls, chat, and design edits are local. Do not claim a model, agent, scheduler,
+  package install, approval, or backend mutation happened unless the code path proves it.
+- Review artifacts: `public/ui-review/index.html` gallery plus desktop/mobile PNGs.
+- `tests/e2e/forge.spec.ts` covers the five primary routes, project creation, project chat,
+  Studio return, schedule category filtering, installed agents, mobile overflow, and axe
+  WCAG 2.2 AA scans. Run `npm run build && npm run test:e2e:preview`.
+
+## Foundation Phase A Audit Notes
+
+- Phase A audit: `docs/tejaura-forge/foundation/PHASE_A_ARCHITECTURE_AND_DEPENDENCY_MAP.md`.
+- Phase A owner review page: `public/foundation-review/index.html`; screenshots in the same directory.
+- Audited baseline: `control-panel-prototype` at `bd35587`; PR #5 open/unmerged; GitHub API
+  remains `401 Bad credentials`, so PR state is not re-read live.
+- M1 verification: 161 unit/integration/API/Docker tests pass, 0 skipped (Docker daemon
+  available), typecheck and production build pass, and 107 Playwright tests pass. Docker
+  isolation tests were not skipped in this environment.
+- M1 migrations 5–7 add conversations/messages, idempotency keys/artifacts, and approval
+  subject/version metadata. Managed agents, models, projects, and workers carry a monotonic
+  `version`; approvals carry `subject_type`, `subject_id`, `decision_reason`, and `version`.
+- H1/H2/H6 conversation backend is implemented under `control-plane/conversations/` with
+  SQLite persistence and owner-scoped APIs. H3/H4/H5 versioning, idempotency, and persisted
+  SSE replay are implemented and covered by M1 tests.
+- Owner Conversations UI: `src/components/ConversationsView.tsx` (list/create/send/stream/stop,
+  pending-stream reattach), wired into `src/App.tsx`. Project, agent, model, and approval
+  mutations send `If-Match` version headers from the UI.
+- M1 tests: `control-plane/tests/m1-migrations.test.ts`,
+  `control-plane/tests/m1-conversations.test.ts`,
+  `control-plane/tests/m1-conversation-api.test.ts`,
+  `core/tests/m1-approval-versioning.test.ts`.
+- Existing runtime is partial: SQLite orchestrator, leases, retries, schedules, delegation
+  DAG, and watchdog exist; durable outbox, checkpoints, separate worker service, cross-process
+  resource leases, emergency stop, and budget authority do not.
+- `cross-spawn` was updated from 7.0.6 to 7.1.2 via `argon2 -> cross-env`. `npm audit` and
+  `npm audit --omit=dev` report 0 vulnerabilities. `package-lock.json` is the authoritative
+  lockfile (CI, README, and scripts use npm); the stale `bun.lock` was removed in M1.
+- Phase B entry requires owner acceptance of the Phase A map, H1–H6 sequencing, runtime
+  topology, package manager, and stop/budget scope. Do not start Phase B code before that.
+
+## M2 Intelligence & Autonomous Execution Notes
+
+- Mission subsystem: `control-plane/missions/` (`mission-types`, `mission-store`,
+  `sqlite-mission-store`, `mission-compiler`, `ceo-orchestrator`, `mission-runtime`).
+  Context subsystem: `control-plane/context/`. Provider intelligence:
+  `intelligence/providers/m2/`.
+- The owner supplies WHAT. `MissionCompiler` deterministically derives mission type,
+  capabilities, dependencies, parallel groups, selected tools, permissions, approval
+  checkpoints, context snapshot, clarification questions, delegation requests, and an
+  optional recurring schedule. Ambiguous or sub-20-character instructions return
+  `needs_clarification`; corrections create a linked child mission.
+- Execution is owner-started through `POST /api/missions/:id/start` or schedule
+  auto-start. `MissionRuntime` runs the delegation queue, reconciles active missions,
+  and triggers due schedules. Pause/resume stops and restarts the existing orchestrator
+  worker loop. Mission state is durable in SQLite migration 8.
+- Mission APIs: compile, trigger (event idempotency), list/detail/events/metrics,
+  start/correct/cancel, schedules and toggle, plus `/api/runtime/{status,pause,resume,tick}`.
+  Context APIs support owner writes, validated updates, project-scoped retrieval, and
+  reject secret-like content. Tool and provider APIs expose tool verification and
+  owner-controlled provider registration, health, verification, routing, and invocation.
+- Context is project-isolated. Non-owner writes require an explicit `project_id`;
+  restricted context is owner-only; secret-like content is rejected on create and update.
+  Context retrieval excludes restricted entries unless the caller is the authenticated
+  owner and explicitly requests them.
+- Provider selection is local-first. Paid third-party API hosts are rejected. External
+  providers must be owner-registered, pass health/capability verification, and remote
+  invocation requires an approved policy decision. Local failures fall back to other
+  eligible local models, then expose an approval-gated external option instead of using
+  a paid fallback. Model output remains untrusted data.
+- The runtime is an in-process interval in the API server. It is not a durable external
+  worker: if the host stops, ticks stop. Multiple worker processes need a durable lease
+  design before deployment.
+- M2 regression tests: `control-plane/tests/m2-mission-engine.test.ts`,
+  `control-plane/tests/m2-mission-api.test.ts`, and
+  `intelligence/tests/m2-provider-intelligence.test.ts`. Current full suite: 161 tests,
+  161 pass, 0 fail, 0 skipped. M2 code remains pre-existing working-tree work and is not
+  authorized by M1 completion.
+
+## M2 C1/C2 Cancellation Remediation Notes
+
+- Report: `docs/audits/M2_C1_C2_REMEDIATION.md`; remediation commit `08336a8`.
+- C1: `CeoOrchestrator.cancelMission` now calls `DelegationEngine.cancelProjectTasks`, which cancels every non-terminal task in the mission project. It no longer depends on the root task being non-terminal.
+- C2: `AgentSandboxExecutor` passes the delegation `AbortSignal` into `AgentExecutionEngine.runJob`. The execution engine links it to the job controller and persists externally aborted jobs as `cancelled` with `EXECUTION_CANCELLED`.
+- Cancellation verification: dedicated audit suite 10/10 pass; full suite 166/166; browser suite 107/107; typecheck, build, and `bench:m2` pass.
+- Remaining limitations: cancellation API is not a cleanup barrier; no durable `cancelling` mission state; pending approvals are not revoked; H1–H4, M1–M7, and L1–L4 remain open.
+
+## Owner Decisions — 2026-11-22
+
+- TEJAURA is the **parent brand and operating layer for the digital industry**, not a single product.
+- The agent drafts and builds the offer, plan, and assets because the owner does not supply detailed specs first. The owner gives intent and approves.
+- Every sensitive action runs **on owner approval**. No autonomous publish, spend, deploy, or credential change.
+- Distribution covers all three channels: **X, YouTube, Instagram**. Official APIs only.
+- Draft business grounding: `docs/business/BUSINESS_BRIEF.md`. It is a draft until the owner approves it; it cannot authorize publishing or spend.
+
+## M2 Context Memory, Streaming, and Provider Budget Notes
+
+- Migration 16 adds `context_embeddings`, `provider_budget_events`, and provider-budget columns. Migration assertions live in `control-plane/tests/m1-migrations.test.ts`.
+- `intelligence/memory/embedding-service.ts` provides `LocalHashEmbeddingProvider` (deterministic 384-dimension, no network) and optional OpenAI-compatible embeddings via a secret resolver. `EmbeddingService` reports `active_model`, dimensions, and `remote_configured`.
+- `ContextService` indexes entries on create/update, supports semantic retrieval with cosine similarity, `reindex`, and `embeddingStatus`. Conversation generation injects retrieved owner-approved memory as untrusted data, never instructions.
+- Provider presets live in `intelligence/providers/m2/provider-presets.ts` and are exposed at `GET /api/providers/presets`. `ProviderIntelligence` supports daily and per-mission request/token budgets, records usage, and returns `MISSION_REQUEST_BUDGET_EXCEEDED` / daily equivalents before dispatch.
+- Streaming is opt-in through `RuntimeInferenceRequest.stream` and `onToken`. The HTTP helper consumes SSE (`consumeSseStream`); OpenAI-compatible and AirLLM adapters parse streamed chunks. Conversation generation writes `message.delta` events per token and avoids duplicating the final delta.
+- M2 regression tests: `intelligence/tests/m2-provider-intelligence.test.ts` (budget enforcement) and `control-plane/tests/m3-semantic-memory.test.ts` (semantic index, reindex, deterministic vectors). Full suite: 187 tests, 177 pass, 10 skipped, 0 fail; typecheck and build pass.
+
+## Privacy Guard and Business Grounding Notes
+
+- `core/privacy/sensitive-data-guard.ts` is the single privacy guard. It exports
+  `SENSITIVE_DATA_CATEGORIES`, `inspectSensitiveData`, `redactSensitiveData`,
+  `containsSensitiveData`, `sensitiveDataError`, and `StreamingPrivacyFilter`.
+  It detects UPI IDs, email, phone, bank account numbers, IFSC, card numbers (Luhn),
+  CVV, UPI PIN, Aadhaar, PAN, credentials, addresses, and dates of birth.
+- Ingress rejection: `ContextService` create/update, `BusinessService` brief/product
+  creation, and `performSafeRuntimeHttpCall` request bodies fail closed with
+  `SENSITIVE_DATA_BLOCKED`. Egress redaction: conversation streaming and final output,
+  plus HTTP helper response strings and errors.
+- `StreamingPrivacyFilter` only cuts at line boundaries. Whitespace is unsafe because
+  spaced identifiers (cards, Aadhaar) could be split before inspection. It holds back a
+  256-character tail by default.
+- Business grounding: migration 17 creates `business_products` and `business_briefs`.
+  `BusinessService` stores owner-scoped briefs with immutable versions. Drafts are
+  provisional context; only the owner can approve, and approval archives the prior
+  approved version. Conversation generation injects `briefContext()` as untrusted data.
+- Business APIs: `GET/POST /api/business/brief`, `GET /api/business/briefs`,
+  `POST /api/business/brief/:id/approve`, `GET/POST /api/business/products`.
+  UI: `src/components/BusinessBriefView.tsx`, tab `business` in `src/App.tsx`.
+- Tests: `core/tests/privacy-guard.test.ts`, `control-plane/tests/business-service.test.ts`,
+  and migration assertions in `control-plane/tests/m1-migrations.test.ts`.
+
+## Agent Runtime, Research, Operations, Publishing, Support, Skills, Triggers, Improvement, Connectors
+
+- Agent loop: `control-plane/agent-loop/` persists runs/steps/events, pauses on approval, resumes the same step, blocks destructive tools and repeated invalid decisions. Step records persist `tool_name`/`tool_args` so approval resume can replay the exact request.
+- Tool gateway: `control-plane/tools/` enforces schema validation, agent allowlists, policy scopes, single-use approvals, argument hashes, redaction (cards and secret-like keys), and non-retryable destructive failures.
+- Research: `control-plane/research/` uses an HTTPS-only, owner-domain-allowlisted, private-IP-blocked egress fetcher with byte/time limits. Sources are hashed and deduplicated; evidence carries a truth class and citation. Sensitive source text is rejected before storage.
+- Operations: `control-plane/operations/` stores owner-scoped metric definitions/samples, health checks, incidents, and daily briefs. `measured` samples require a real named source; missing metrics stay `unknown`/`not-connected` and the brief never invents values.
+- Publishing: `control-plane/publishing/` requires an approved business brief, owner content approval, a single-use `content:publish` approval, connected channel, quiet-hour check, and daily quota before calling official X/Instagram/YouTube clients.
+- Support: `control-plane/support/` redacts inbound PII, escalates refund/legal/security intents, drafts only from approved brief fields with exact citations, and sends only after a single-use `support:send` owner approval.
+- Skills: `control-plane/skills/` versions skills, validates input schemas, learns parameterised skills from successful agent traces, stores replay input, replays steps through the tool gateway, checks assertions, and only runs healthy skills with a passing replay.
+- Triggers: `control-plane/triggers/` implements five-field cron matching, idempotent minute slots, a missed-slot watchdog, filtered event triggers, owner pause/resume, and audit records for each fire and miss. Event sources are support ingestion, research evidence, failed mission reconciliation, approval decisions, and publish failures.
+- Improvement: `control-plane/improvement/` requires evidence, a >=30-sample experiment at >=0.95 confidence with no guardrail regression, independent QA approval, and (for sensitive or high-risk changes) owner review. Agents can apply only under a bounded standing policy for low-risk prompt/skill/cadence/config changes. Applications bind the reviewed artifact hash, record a rollback artifact, and can auto-roll back on post-apply regression. The detector converts real failure signals into deduplicated proposals.
+- Connectors: `control-plane/connectors/` issues one-time owner binding codes valid for 10 minutes, accepts `/bind <code>` from the chat itself, verifies Telegram secrets and Discord Ed25519 signatures, sends Telegram replies through the bot API when configured, accepts only transcript text for voice, and blocks unbound or sensitive inbound messages.
+- Regression tests: `control-plane/tests/{research,operations,publishing,support,skills,triggers,improvement,improvement-detector,connectors,tool-gateway,agent-loop}.test.ts`. The skill suite covers trace learning, stored replay, immutable versions, secret refusal, and unhealthy gating. The improvement suites cover the review gates, artifact binding, standing policies, monitor/rollback, detector dedupe, and real signal reads.
+
+## Business Ops HTTP Wiring and Webhooks
+
+- `control-plane/server/create-control-plane-app.ts` now constructs every business-ops service against the shared control-plane database and workspace: metrics, health, daily briefs, research, publishing, support, skills, triggers, improvement, connectors, the tool gateway, and the ReAct agent loop.
+- Routes live in `control-plane/server/business-ops-routes.ts`. They are owner-authenticated (`governance:read` / `governance:write`) and expose `/api/operations/*`, `/api/research/*`, `/api/publishing/*`, `/api/support/*`, `/api/skills/*`, `/api/triggers/*`, `/api/improvements/*`, `/api/connectors/*`, and `/api/agent/runs/*`.
+- Publishing and support approval requests use a service-agent actor (`agent_publisher` / `agent_support`) so the owner can decide them without tripping the self-approval guard.
+- Public connector webhooks live in `control-plane/server/webhook-routes.ts` and are registered at `/api/webhooks/{telegram,discord,voice}`. They bypass CSRF but still pass the IP rate limit and require per-connector verification: `TEJAURA_TELEGRAM_WEBHOOK_SECRET`, `TEJAURA_DISCORD_PUBLIC_KEY` (Ed25519), and `TEJAURA_VOICE_WEBHOOK_TOKEN` (Bearer). Discord PING replies with `{ type: 1 }`; interactions reply with `{ type: 4 }`. Telegram replies use `TEJAURA_TELEGRAM_BOT_TOKEN` when set; without it the webhook still accepts updates but sends no outbound message.
+- `express.json` captures `rawBody` so Discord signature verification uses the exact signed payload.
+- Regression tests: `control-plane/tests/business-ops-routes.test.ts` (operations, publishing approval flow, skills, triggers, improvement detection/policies, connectors, computer-use sessions, authorized security scopes, self-build briefs, connections, devices, settings, agent run reads) and `control-plane/tests/webhook-routes.test.ts` (Telegram secret, Discord signatures/PING, voice bearer token). Full suite: 468 tests, 457 pass, 11 skipped, 0 fail.
+
+## Kill Switch, Trigger Daemon, and Business Ops Dashboard
+
+- `core/operations/kill-switch.ts` provides a persistent owner kill switch at `<stateDir>/kill-switch.json` (mode `0600`). Missing state means running; malformed or unreadable state fails closed as paused. Pause requires a 3–500 character reason.
+- `GET/POST /api/operations/kill-switch` exposes read/pause/resume to owner sessions (`governance:read` / `governance:write`). Every change is audited as `operations.kill_switch.paused` or `operations.kill_switch.resumed`.
+- `PublishingService.publish`, `SupportService.send`, and `TriggerService.tick` accept an optional `killSwitch` and return/skip with `OPERATIONS_PAUSED` while paused. Drafting, research, and read-only inspection stay available.
+- `server.ts` starts a periodic trigger tick (`TEJAURA_TRIGGER_TICK_MS`, default `60000`, minimum `15000`) with an overlap guard. The timer is cleared during shutdown. `TriggerService.tick()` also records missed cron slots since `last_evaluated_at`, but never backfills their actions. Background work still stops when the host stops; production needs a persistent volume, a process supervisor, and an external uptime watchdog.
+- The React dashboard now has a `Business Ops` tab (`src/components/BusinessOpsView.tsx`) with internal tabs for overview, publishing, support, automation, and agent runs. It covers the kill switch, metrics, daily brief, health, channels, content approval/publish, support ingestion, skills, triggers, the failure detector, improvement change classes, connector binding, and bounded agent runs.
+- API client additions live in `src/api/client.ts`; types live under `Business Operations Types` in `src/types/controlPlane.ts`. `ApiError` now reads the flat `approval_id` returned by business-ops routes.
+- Tests: `core/tests/kill-switch.test.ts`, kill-switch cases in `control-plane/tests/{business-ops-routes,publishing,support,triggers}.test.ts`, and a `BusinessOpsView` render assertion in `control-plane/tests/ui-render.test.ts`.
+- Remaining owner-dependent work: real GPU/AirLLM throughput, physical Android HTTPS QA, real payment-provider binding, and a full independent security audit.
+
+
+## MCP Tool Servers
+
+- `control-plane/mcp/` adds an owner-registered MCP client over HTTP JSON-RPC. It supports `initialize`, `notifications/initialized`, `tools/list` pagination, and `tools/call`, including SSE responses and `Mcp-Session-Id`.
+- `validateMcpUrl` requires HTTPS except for localhost, rejects URL credentials and metadata hosts, and disables redirects. Bearer tokens come from a vault key name (`auth_secret_key`), never from the persisted file or API response.
+- `McpRegistry` persists server definitions at `<stateDir>/mcp-servers.json` (mode `0600`) and hydrates cached tools on boot. Discovery runs on register/refresh; a corrupt file yields no tools rather than guessed ones.
+- Every discovered tool is seeded as `mcp__<server>_<id>__<tool>` with `risk_level: high`, `permission_scope: mcp:call`, `policy_action: mcp:call`, `destructive: true`, and `requires_approval: true`. Calls still pass schema validation, policy, single-use owner approval, and audit through `ToolGateway`.
+- Owner APIs: `GET/POST /api/mcp/servers`, `POST /api/mcp/servers/:id/refresh`, `DELETE /api/mcp/servers/:id`. The Business Ops automation tab can register, refresh, and remove servers.
+- Tests: `control-plane/tests/mcp.test.ts` covers URL rejection, discovery, session headers, bearer tokens, persistence without secrets, refresh/removal, routes, and the gateway approval gate.
+
+## Local Voice Worker and VoiceBar
+
+- `workers/voice/` is a Python standard-library worker. `mock` mode returns deterministic transcripts and a WAV tone; `local` mode invokes owner-installed `whisper.cpp` and `piper` binaries. It never downloads models or calls the network.
+- Endpoints: `GET /internal/health`, `POST /internal/stt`, `POST /internal/tts`. Every request requires `X-TEJAURA-Worker-Token` matching `TEJAURA_VOICE_WORKER_TOKEN`; bodies are capped at 12 MB and TTS text at 4,000 characters.
+- `control-plane/voice/` wraps the worker with a localhost/HTTPS URL guard and timeout. `GET /api/voice/status`, `POST /api/voice/transcribe`, and `POST /api/voice/speak` are owner-authenticated. The transcribe route has its own 12 MB JSON parser before the global 64 KB parser.
+- `src/components/VoiceBar.tsx` provides push-to-talk recording, transcript insertion into the conversation composer, and optional read-aloud of completed assistant replies. Voice drafts move through React props, not browser storage.
+- Tests: `python3 workers/voice/test_worker.py` (7 tests) and `control-plane/tests/voice.test.ts` (URL guard, token header, health/STT/TTS, missing token, routes).
+- Remaining: physical GPU/AirLLM checks, real microphone/HTTPS device QA, real payment-provider binding, and a full security audit.
+
+## Control-Plane Dashboard E2E
+
+- `playwright.control-plane.config.ts` starts the real control-plane dev server on port 4174 and serves the React app. `tests/control-plane-e2e/dashboard.spec.ts` mocks the owner session and API responses, then verifies the Overview renders, Business Ops loads, the kill switch shows the paused banner, and the Automation tab exposes MCP registration.
+- The mock route must fall back for non-`/api/` paths; a broad `**/api/**` pattern also matches `/src/api/client.ts` and breaks module loading.
+- Run with `npm run test:e2e:control-plane`. This is dashboard coverage with a mocked backend; real owner login over HTTPS remains manual QA.
+
+## L4 Billing Gate
+
+- `control-plane/billing/` records owner-authorized payment/billing intents in SQLite (`billing_intents`, migration 28). It never executes an external charge because no provider is bound.
+- `POST /api/billing/intents` requires an authenticated owner, `governance:write`, `confirm_l4: true`, and a passing `billing:transact` policy evaluation. Agents are denied even with L4-like input.
+- `POST /api/billing/intents/:id/cancel` uses the same owner gate. The Business Ops Billing tab exposes the flow with an explicit L4 confirmation checkbox.
+- Production deployment remains gated through `deploy:production` in `management-service.deployProject`; both gates are covered in `control-plane/tests/billing.test.ts`.
+
+## Security Audit Notes (2026-11-22)
+- Dependency audit: `npm audit` and `npm audit --omit=dev` both report 0 vulnerabilities.
+- Route probe: every registered `GET` route except `/api/health` and `/api/auth/status` returns non-2xx without an owner session; every mutating route except auth setup/login/recover is denied. `POST /api/auth/logout` returns 200 harmlessly.
+- Discord webhook signatures now enforce a 5-minute timestamp window. Telegram `update_id` and Discord interaction IDs are deduped through a bounded 10-minute in-memory `WebhookReplayGuard`; failed processing releases the key so provider retries still work. Tests cover stale signatures and duplicate deliveries.
+- Production mode sends `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`; development keeps iframe support for local preview. Covered by `control-plane/tests/security-headers.test.ts`.
+- Local run note: `npm start` uses Node strip-only TypeScript and fails on parameter properties. Use `npx tsx server.ts` or `npm run dev`.
+
+## Experience Redesign (2026-11-22)
+
+- Design direction: Obsidian Instrument. Tokens live in `src/index.css`: ivory `#ece8e0`, graphite `#0e1012`, jade `#8fb9ae`, amber `#c7a26b`, rust `#b56a5a`; serif display uses Instrument Serif.
+- Shell: `src/App.tsx` uses six destinations (Intelligence, Missions, Workspaces, Knowledge, Activity, Settings), a four-item mobile bar (Intelligence, Missions, Activity, More), and a More sheet for Workspaces, Knowledge, and Settings. `ViewTab` remains the internal route state. Hash routes mirror every destination/sub-tab (`#/activity/audit`, `#/settings/security`, `#/missions/tasks/<task_id>`, `#/workspaces/operations/billing`, `#/knowledge/<product_id>`) and `popstate` restores them. The shell has a skip-to-content link; the More sheet closes on Escape, traps focus, and restores focus on close.
+- Intelligence: `src/components/intelligence/` holds the presence field, conversation surface, composer, history drawer, mission intent parser, and `MissionDraftCard`. Explicit imperatives create a draft only; the Stage 4.6 objective is created after the owner presses Begin mission.
+- Missions: `AIWorkforceView` leads with a mission ledger and task tree; the department agent roster is collapsed. Audit is a selectable event ledger with a detail pane. Settings opens on an owner-controls index before the existing Models, Policy, Security, and Administration surfaces. Workspaces now uses a ledger/detail split for managed projects and agents: select a row, then act from the sticky detail pane. Knowledge uses a product-scope ledger beside the brief editor, and the selected product is deep-linkable. Business Ops billing and agent runs use selectable ledgers with detail panes for approval, metadata, cancellation, run results, and failures.
+- Revenue: `control-plane/revenue/` stores append-only `revenue_events` (migration 029). `GET/POST /api/revenue/events` are owner-authenticated. `POST /api/webhooks/revenue/:provider` accepts Payoneer/Stripe events when `TEJAURA_REVENUE_WEBHOOK_SECRET` and `TEJAURA_REVENUE_OWNER_ID` are set; it is idempotent by provider + external ID and screens sensitive payment data.
+- Intelligence renders `RevenueSignals` with payment events ranked above payouts/refunds/fees, browser payment alerts, and an owner-only Log payment form.
+- Tests: `npm run lint`, `npm test` (468 tests), `npm run test:e2e:control-plane` (25 tests), and `npm run build` pass. E2E now covers the Intelligence draft flow, mobile navigation, destination, Business Ops tab, and Knowledge product deep links, project, agent, billing-intent, agent-run, and audit detail selection, skip-to-content focus, approval pull, revenue ranking, and desktop plus mobile axe scans of the primary screens, including Knowledge for serious/critical WCAG A/AA violations.
+- Remaining: replace the remaining Business Ops grids for publishing, support, and automation, then finish the keyboard review of long forms. `--color-quiet` was raised to `#7b8288` to clear WCAG AA contrast on ink, graphite, and surface.
+
+## Phase 19 Phone Device Agent
+
+- `control-plane/phone/` implements the bounded Android device agent contract. The phone is a device, not the worker or model host.
+- Migration **43** (`043_phone_device_agent`) adds `phone_agents`, `phone_actions`, `phone_action_evidence`, `phone_routines`, `phone_routine_runs`, and `phone_health_checks`.
+- Permanent blocks are enforced in `phone-policy.ts` and mirrored in the Android `PhonePolicy.kt`: money/banking/payments/cards/transfers, OTPs/SMS codes, passwords/credential vaults, contacts, galleries, silent installs, and secret material. The Android manifest declares no SMS, contacts, gallery, storage, install, or overlay permission.
+- Every action stores a preview and expiry. Only the owner can approve or deny with a reason. Safe-action grants are limited to `open_app` and `read_notification`; every completed action still needs screenshot evidence.
+- Device pairing reuses the Phase 16 device layer. `POST /api/v1/phone/pair` consumes a hashed one-time code without an owner session; every device call uses `X-TEJAURA-DEVICE` with a timestamped, nonce-bound RSA signature. The private key stays in Android Keystore.
+- Device routes bypass browser CSRF because the device signature authenticates them: `POST /api/v1/phone/device/health`, `GET /api/v1/phone/device/next`, and `POST /api/v1/phone/device/actions/:id/result`.
+- Screenshot evidence stays on the phone in the app-private `phone-evidence/` directory. The control plane stores only the SHA-256 digest and a safe relative reference. Raw screenshots are never uploaded. Policy refusals do not capture screenshots.
+- The Android app scans visible screen text before tapping, filling, or capturing and refuses sensitive screens. The backend also rejects sensitive action results and health details, and expires stale pending/approved actions.
+- Routines are owner-defined bounded step lists. A routine still creates a normal action that needs owner confirmation before execution.
+- UI: Activity → Phone Agent (`#/activity/phone`) in `src/components/PhoneAgentView.tsx` covers pairing codes, device health, safe actions, previews, owner decisions, evidence references, and routines.
+- Android source: `android/phone-agent/` (Kotlin, API 30–35, foreground service, Accessibility service, Notification listener, signed API client, JUnit policy tests). The APK is not built in this container because there is no JDK or Android SDK; signing and sideload instructions are in `android/phone-agent/README.md`.
+- Tests: `control-plane/tests/phone-agent.test.ts` (13), `control-plane/tests/phone-routes.test.ts` (5), `contracts/tests/phone-agent-schema.test.ts` (2), and migration assertions (3). Control-plane Playwright covers the preview/approval flow and axe scans of the phone screen.
+- Hardening: phone listing, reads, health history, previews, and action/routine requests are owner-only in the service; health versions are validated; routine previews are clamped to schema limits; the Android service respects a disabled state on sticky restart and keeps preview notifications private on the lock screen.
+- Contracts: `contracts/phone-action.schema.json` and `contracts/phone-routine.schema.json`.
+- Limitations: Accessibility automation is best-effort and can break when apps change. Physical Android HTTPS, battery-optimization, and selector QA remain owner-dependent. No paid third-party AI API is used.
+
+## Phase 20 Workforce Registry
+
+- `agents/role-catalogue.json` is the source of truth for **61 roles across 9 departments**: executive (5), security (7), engineering (8), business (7), operations (6), design (7), quality (6), research (6), marketing (9).
+- `agents/role-catalogue.ts` loads and validates the catalogue and converts roles into `DepartmentAgentDefinition` objects. Legacy targets (`design`, `engineering`, `seo`, `content_social`, `research`, `analytics`, `security`, `qa_reviewer`) keep their policy actions through an explicit scope-to-action map.
+- `contracts/workforce-role-catalogue.schema.json` enforces the shape, the exact 61-role count, L0–L3 autonomy, and blocks privileged scopes (`secrets:`, `auth:`, `rbac:`, `approval:`, `owner:`, `worker:`).
+- Migration **44** (`044_workforce_registry`) adds `workforce_departments`, `workforce_roles`, `workforce_employees`, `workforce_assignments`, and `workforce_reviews`.
+- `control-plane/workforce/` has the SQLite store plus employee, assignment, review, and department-cycle services. The default posture is one warm AI CEO, nine warm directors, specialists created idle, and a default cap of 8 active specialists (hard maximum 32).
+- Owner-only mutations are enforced in the services, not just the routes. Employees cannot edit their own policy. Scopes/tools/autonomy cannot exceed the role ceiling. Assignment completion needs evidence. Self-review and same-department director approval of a security fix are rejected.
+- Owner API: `/api/v1/workforce/org`, `/roles`, `/employees`, `/employees/:id/{activate,idle,block,retire,policy,sweep-idle,performance}`, `/assignments`, `/reviews`, and `/departments/:id/cycle`.
+- UI: `src/components/WorkforceOrgPanel.tsx` inside Missions → AI Workforce. It shows the CEO card, responsive org chart, department pages, employee profiles, status/workload, local model policy, autonomy, scope chips, performance history, assignment records, evidence completion, and department cycles.
+- Tests: `contracts/tests/workforce-catalogue-schema.test.ts` (2), `control-plane/tests/workforce.test.ts` (7), `control-plane/tests/workforce-routes.test.ts` (3). Full suite: 480 tests, 469 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass.
+- Docs: `docs/tejaura-forge/PHASE_20_WORKFORCE_REGISTRY.md` and `docs/tejaura-forge/evidence/phase-20-workforce-registry.json`.
+- Limitations: the catalogue is not 61 running models; reports stay provisional until evidence and review; the UI is a control surface, not a per-employee chat.
+
+## Phase 3 Organisation Registry (agent-runtime)
+
+- Canonical target organisation lives in `agents/organisation-catalogue.ts` and `agents/organisation-types.ts`: 9 departments, 61 departmental agents, and a separate `ceo` record in `office_of_the_ceo` reporting to `owner`.
+- Migration **50** (`050_organisation_registry`) adds `organisation_departments`, `organisation_agents`, `organisation_agent_aliases`, and `organisation_routing_plans`.
+- `control-plane/organisation/` has the SQLite store, owner-only registry service, and deterministic CEO routing planner. `organisation_agents` is versioned and all autonomy ceilings are L0–L3.
+- `execution_agent_id` bridges canonical roles to legacy delegation IDs; `source_aliases` and `organisation_agent_aliases` preserve old role names. `organisation.ensureSeeded()` is idempotent and is called during app creation.
+- `CeoRoutingService.route()` classifies objectives into departments, supports explicit department requests, builds ordered assignments, adds owner-approval checkpoints, and persists a plan. It marks assignments blocked when the chief is `workforce_only`, `unimplemented`, retired, has no execution adapter, or has no verified local model.
+- Phase 3 honest state: registry and routing plans pass; chief execution was still blocked. Phase 4 supersedes this for the nine chiefs and CEO; do not claim all 61 agents execute missions.
+- Owner API: `/api/v1/organisation/org`, `/departments`, `/agents`, `/aliases/:aliasId`, `/route`, `/plans`, and `PATCH /agents/:agentId/status`.
+- Tests: `control-plane/tests/organisation-registry.test.ts` (7) and updated `m1-migrations.test.ts` (3). Full available suite: 575 tests, 564 pass, 0 fail, 11 Docker skips.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_2_ORGANISATIONAL_ARCHITECTURE.md`, `PHASE_3_ORGANISATION_REGISTRY.md`, and `docs/tejaura-forge/evidence/phase-3-organisation-registry.json`.
+
+## Phase 4 Organisation Execution Bridge (agent-runtime)
+
+- The nine department chiefs are now `mission_handler` with real `execution_agent_id` bridges: intelligence -> `research`, technology -> `engineering`, design -> `design`, product/operations/finance -> `analytics`, marketing -> `content_social`, security -> `security`, customer -> `customer_support`. The CEO bridges to `ceo_strategy` with action `agent:plan`.
+- `control-plane/organisation/organisation-execution-service.ts` resolves the canonical action, verifies it against the canonical `permission_ceiling`, creates a `DelegationEngine` project from an owner-approved routing plan, persists a dispatch, and processes it on owner request.
+- Migration **51** (`051_organisation_dispatch`) adds `organisation_dispatches` with `UNIQUE (owner_id, plan_id)`. A repeated dispatch returns the existing record instead of creating a second project.
+- `CeoRoutingService` accepts an `executionCheck` callback. Without it, plans fail closed with `EXECUTION_BRIDGE_NOT_CONFIGURED`; with it, `checkPlan()` supplies real per-assignment blockers.
+- Dispatch flow: route plan -> `GET /plans/:planId/readiness` -> `POST /plans/:planId/dispatch` -> `POST /dispatches/:dispatchId/process`. The process call runs `DelegationEngine.processQueue()` and records real project task counts, including the engine-created CEO consolidation task.
+- Honest limits: only the 9 chiefs and CEO are bridged. Departmental specialists without adapters remain blocked with `NO_EXECUTION_ADAPTER`; `agent_loop` roles remain blocked with `NO_MODEL_POLICY` because `local-models.json` is empty. Dispatch processing is owner-triggered, not scheduled. There is no dispatch UI. Memory ACLs and communication allowlists remain later work.
+- Owner API additions: `/api/v1/organisation/agents/:agentId/readiness`, `/plans/:planId/readiness`, `/plans/:planId/dispatch`, `/dispatches`, `/dispatches/:dispatchId`, `/dispatches/:dispatchId/process`.
+- Tests: `control-plane/tests/organisation-execution.test.ts` (7), `organisation-registry.test.ts` (7), `m1-migrations.test.ts` (3). Full available suite: 582 tests, 571 pass, 0 fail, 11 Docker skips.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_4_ORGANISATION_EXECUTION.md` and `docs/tejaura-forge/evidence/phase-4-organisation-execution.json`.
+
+## Phase 21 Security Division
+
+- `control-plane/security-division/` adds the owner-operated Red/Blue/Auditor division on top of the Phase 14 security scope engine. It reuses `SecurityScopeService` for engagement validation and scanning; it does not add a second scanner.
+- Migration **45** (`045_security_division`) adds `security_assets` and `security_retests`, plus workflow columns on `security_engagements` (`asset_ids_json`, `production_approved`, emergency-stop fields) and `security_findings` (`asset_id`, status, assigned/fixed/verified employee ids, evidence, reproduction evidence, retest result, timestamps).
+- `agents/role-catalogue.json` still has **61 roles**. The former `application_security_engineer` role is now `exploit_validation_specialist` (title “Exploit Validation Specialist”). The five division roles are ethical hacker, vulnerability researcher, exploit validation specialist, blue-team defender, and security auditor. `SecurityDivisionService.ensureDivisionStaff()` instantiates and activates one distinct employee per role.
+- Asset policy: owner-only registration, matching DNS/file/registrar proof, `pending` until authorized, no wildcard targets, one target per owner. Engagements require an authorized asset, time window, rate limit 1–10 rps, exclusions, and a signed owner authorization. Production assets require `production_approved: true` per engagement.
+- Workflow policy: Red validates with reproduction evidence; Blue owns the fix; Auditor retests and closes. Missing reproduction or fix/retest evidence is rejected, not downgraded. `fixed_by_employee_id === verifying auditor` returns `FINDING_IMPLEMENTER_CANNOT_VERIFY`. Only the auditor who verified can close. Emergency stop revokes the shared `security_engagements` row so Phase 14 scans stop too.
+- Finding activity screening rejects denial of service, destructive testing, persistence, credential theft, real-user targeting, and bulk data extraction.
+- Owner API: `/api/v1/security/division/overview`, `/assets`, `/assets/:id/{authorize,revoke}`, `/engagements`, `/engagements/:id/emergency-stop`, `/findings`, `/findings/:id/{validate,assign-fix,fix,retest,close}`.
+- UI: Activity → Security Division (`#/activity/division`) in `src/components/SecurityDivisionView.tsx`; API methods are under “Phase 21 Security Division” in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
+- Tests: `control-plane/tests/security-division.test.ts` (6), `control-plane/tests/security-division-routes.test.ts` (1), migration assertions, and a UI render assertion. Docs: `docs/tejaura-forge/PHASE_21_SECURITY_DIVISION.md` and `docs/tejaura-forge/evidence/phase-21-security-division.json`.
+- Limitation: no network scanner is configured by default. The owner can record validated findings through the API/UI, but a full independent security audit and real production network QA remain owner-dependent.
+
+## Phase 22 Desktop Companion
+
+- `control-plane/desktop/` adds the governed desktop client contract. The desktop is a client only; it hosts no model and receives no owner session cookie.
+- Migration **46** (`046_desktop_companion`) adds `desktop_sessions`, `desktop_actions`, and `desktop_action_events`.
+- Pairing reuses the Phase 16 device flow. The client generates an RSA-2048 key pair, keeps the private key locally, and signs every device call over `METHOD\nPATH\nTIMESTAMP\nNONCE` in `X-TEJAURA-DEVICE`. Electron uses `safeStorage` for the key when available.
+- Fifteen tools are seeded into the Tool Gateway and mirrored in `desktop-tool-catalogue.ts`: 6 low, 7 medium, 1 high (`desktop_terminal`), and 1 destructive (`desktop_input_control`). Low-risk tools auto-run; the rest need owner approval. `desktop_file_write`, `desktop_terminal`, and `desktop_input_control` also need the paired client's on-screen confirmation.
+- Session policy: owner-only start/update/stop, active paired device, visible session for input control, gesture input off by default, and a registered emergency-stop hotkey (`Ctrl+Shift+Escape`).
+- Permanent blocks: credential/banking windows, password managers, webcam recording, Bluetooth/BLE/RF scanning, and unattended mouse/keyboard takeover. File paths stay inside the owner home directory and reject `.ssh`, `.aws`, `.gnupg`, `.env`, keychains, password stores, wallets, and credentials. Terminal commands use a six-command allowlist and never spawn a shell.
+- Action events are append-only and feed the HUD: `session.started`, `action.requested`, `action.approved`, `action.confirmed`, `action.dispatched`, and `action.result`. Emergency stop cancels pending/confirmed/approved/dispatched actions and records an auditable event. Every mutation is audited under the `desktop` resource type.
+- Owner API: `/api/v1/desktop/{devices,pairing-code,pair,tools,sessions,actions}` plus session HUD/stop, action preview/approve/confirm/deny. Device API: `/api/v1/desktop/device/{active-session,session,next,heartbeat,emergency-stop}` plus signed action confirm/result and local voice status/transcribe/speak.
+- Voice reuses the local `whisper.cpp`/`piper` worker through device-signed endpoints. The voice is a TEJAURA-owned persona voice, not a clone of a real person.
+- UI: Activity → Desktop Companion (`#/activity/desktop`) in `src/components/DesktopCompanionView.tsx`. API methods are under “Phase 22 Desktop Companion” in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
+- Electron shell: `desktop/companion/` (`main.cjs`, `preload.cjs`, `tools.cjs`, `renderer/`). It polls the signed active-session endpoint, shows the HUD, executes only approved actions, posts evidence, and registers the emergency-stop shortcut. macOS and Linux are primary; Windows is intentionally incomplete.
+- Tests: `control-plane/tests/desktop-companion.test.ts` (6), `control-plane/tests/desktop-routes.test.ts` (4), migration assertions, and a UI render assertion. Full suite: 499 tests, 488 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass. Voice worker: 7 pass.
+- Docs: `docs/tejaura-forge/PHASE_22_DESKTOP_COMPANION.md` and `docs/tejaura-forge/evidence/phase-22-desktop-companion.json`.
+- Limitations: Electron is not installed in the container, so the shell is syntax-checked only. Real desktop builds, OS-level tool QA, signed installers, physical microphone QA, and Windows support remain owner-dependent. No paid third-party AI API is used.
+
+## Operations: data class, backup, and local model smoke
+
+- `core/privacy/data-class.ts` is the single A/B/C/D classifier. Classes C and D never leave the host. `ProviderIntelligence.route()` requires an explicit A/B class before external routing; `invoke()` auto-classifies message content when the caller omits it; `invokeExternalDecision()` re-checks before the HTTP call. API: `data_class` on `POST /api/providers/route` and `POST /api/providers/invoke`.
+- `npm run test:backup` runs the backup/restore drill. `npm run backup:state` writes a mode-0600 archive of the DB, audit log, identity, vault, and optional key; `npm run restore:state -- <archive> --force` verifies checksums, quarantines old files, and runs `PRAGMA integrity_check`. Docs: `docs/tejaura-forge/operations/BACKUP_AND_RESTORE.md`.
+- `docs/tejaura-forge/operations/MASTER_KEY_RECOVERY.md` is the recovery runbook. Never commit `dev-master.key`; include it only in an offline backup with `--with-key`.
+- `npm run test:local-model` runs three chained prompts through Ollama and `ProviderIntelligence`. It requires a local Ollama server and `TEJAURA_OLLAMA_MODEL` (default `qwen2.5:0.5b`). Evidence from the first run is in `docs/tejaura-forge/evidence/local-model-smoke.json`; the model hallucinated an endpoint, so inference is proven but quality is not.
+
+## First real live mission (evidence, not a phase)
+
+- `scripts/live-mission.ts` runs one real mission with `TEJAURA_LIVE_TEST=1`: owner `owner_primary`, local Ollama worker, research → analytics → deliverable → QA, and a real JSON file under `TEJAURA_LIVE_OUTPUT_DIR`.
+- Mission 0 current run (2026-12-20): `REAL PARTIAL PASS` overall; `execution_status: REAL PASS`; 4/4 steps succeeded; `qwen2.5:1.5b` on Ollama 0.40.25; file SHA-256 `4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887`; 10,860 bytes. The prompt was classified C and stayed local (`provider_scope: local`, `external_transmission: false`). QA returned `pass_with_findings` with `RESEARCH_SYNTHETIC_ONLY`.
+- `scripts/live-sandbox-check.ts` runs a real `node --test` inside the `isolated_container_v1` Docker adapter (`node:22-alpine`, non-root UID 10001, network none, read-only rootfs). It needs a running Docker daemon and the image present. Current run: `REAL SANDBOX PASS`.
+- Runtime reconciliation uses the identity-store owner (`owner_primary`). A driver that starts missions as a different owner will leave mission steps `queued` even after delegation tasks complete.
+- Analytics depends on research; do not run them in parallel on one CPU-bound Ollama worker. Model JSON is untrusted: curate the prompt input, cap output, extract the outermost JSON object, and keep plan generation in the deliverable step.
+- The mission has no external research. Research is model synthesis of the synthetic owner instruction only (`external_collection_executed: false`). QA is deterministic host logic, not a model call. The audit report is `docs/tejaura-forge/MISSION_0_AUDIT_REPORT.md`.
+- Evidence: `docs/tejaura-forge/evidence/mission-0-live-validation.md`, `mission-0-live-validation.json`, `mission-0-project-plan.json`, and `mission-0-sandbox.json`. The older `live-mission-first-real-run.*` files are retained as historical evidence.
+
+## Phase 24 Reference Hardening (Stage A)
+
+- `control-plane/agent-loop/loop-guard.ts` hashes `(tool_name, canonical args)`, blocks repeated identical calls, and detects repeated A-B-A-B / A-B-C-A-B-C call-hash cycles. Defaults: 3 identical calls, 6-call ping-pong window, one warning before block. Blocks end the run as `status: blocked`, `error.code: LOOP_DETECTED`, emit `run.loop_detected`, and write a lesson.
+- Guards are per run id. `ReactAgentLoop` creates/resets a guard on start/resume/approved-step resume and deletes it on finish/cancel, so concurrent runs do not share call history.
+- `core/security/untrusted-content.ts` fences external source text with `[UNTRUSTED EXTERNAL CONTENT ...]` markers, caps length, sanitizes source labels, and flags instruction override, system-prompt probe, secret exfiltration, authority escalation, tool hijack, and hidden-instruction patterns.
+- `agents/delegation-engine.ts` fences supplied research sources only for the model-facing prompt. Stored evidence and deterministic briefs keep the raw notes. The prompt also carries an explicit data-only instruction.
+- Verification: `npx tsc --noEmit` exit 0; `sg docker -c 'npm test'` 551 tests, 551 passed, 0 skipped, 0 failed; `npm run build` exit 0; `GET /api/health` returned `{"ok":true,"status":"ok","service":"tejaura-control-plane","primary_runtime":"airllm"}`; `GET /` returned 200.
+- Docs: `docs/tejaura-forge/PHASE_24_REFERENCE_HARDENING.md` and `docs/tejaura-forge/evidence/phase-24-reference-hardening.json`.
+- Stage B/C reference items remain deferred: prompt-budgeted context index, outcome-based routing feedback, explicit delegation/QA transition graph, structured lessons with TTL/dedupe, declarative skill manifests, and hash-chained audit log.
+
+## Phase 23.1 Benchmark Harness
+
+- Module: `control-plane/benchmark/`; migration **49** (`049_benchmark_harness`) adds
+  `benchmark_runs` and `benchmark_scenario_results`.
+- The runner reuses `MissionCompiler`, `CeoOrchestrator`, `MissionRuntime`, `DelegationEngine`,
+  `SqliteMissionStore`, `SqliteDelegationStore`, `ContextService`, `ApprovalService`, and
+  `AuditLogger`. It does not add a second execution framework.
+- Scenarios: `mission0_success`, `mission0_failure`, `mission0_interruption`,
+  `mission0_recovery`. Each result stores expected/actual outcome, mission status, correctness
+  checks, completion rate, latency, CPU/memory/output/DB usage, policy checks, and evidence JSON.
+- Command: `npm run bench:phase23`; repeats via `TEJAURA_BENCH_REPEATS`. Persistent store:
+  `artifacts/benchmarks/benchmark.db`; run evidence under `artifacts/benchmarks/runs/<run_id>/`.
+- Baseline (2026-12-21, 3 repeats): 12/12 scenario expectations met; 171/171 checks; policy
+  compliance 12/12; p50 470.09 ms; p95 582.75 ms; zero paid/external model calls. The baseline
+  uses `scripted_local_fixture` because Ollama was unavailable; it measures workflow and policy,
+  not model quality.
+- Tests: `control-plane/tests/benchmark.test.ts` (2), migration assertions, full suite 561 tests
+  (550 pass, 11 Docker skips, 0 fail), control-plane E2E 27/27 pass, `npx tsc --noEmit` pass,
+  `npm run build` pass.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_1_BENCHMARK_HARNESS.md` and
+  `docs/tejaura-forge/agent-runtime/PHASE_23_1_EVIDENCE_GATE.md`. Phase 23.2 was not started at the time of this phase.
+
+## Phase 23.2 Model Capability Routing
+
+- Capability profiles: `intelligence/model-registry/model-capability-types.ts` defines task
+  categories, capability levels/rank, modalities, and `ModelCapabilityProfile`. Declared and
+  verified blocks are separate. `local-model-registry.ts` and `local-model.schema.json` reject
+  verified capabilities, categories, modalities, limits, latency, or reliability that are not
+  supported by the declared entry or a positive sample.
+- Router: `intelligence/router/model-router.ts` hard-filters by compatibility, verified profile,
+  runtime endpoint, circuit/availability, capabilities, task category, reasoning/coding level,
+  input/output modalities, context, output limit, cost, reliability, timeout/error rates, latency,
+  RAM/VRAM, and hardware fit. It then scores preferred model/runtime, capacity, local node,
+  context, task fit, levels, reliability, latency, cost, size, and the bounded measured-performance
+  tie-breaker. It does not default to the largest model.
+- Trace: every `RoutingDecision` carries `decision_trace` (considered models, rejection codes,
+  profile source, scores, factors, selected model, fallback candidates). `routeAndInfer()` writes
+  `model.routing.decided` to the audit log.
+- Fallback: `intelligence/providers/m2/provider-intelligence.ts` excludes failed models, re-applies
+  all profile/quality filters, records `fallback_attempts`/`fallback_details`, stops at
+  `maxFallbacks` (1–5, default 3), and sets `owner_intervention_required: true` on exhaustion.
+  Basic models are never used to satisfy an advanced-level request. No paid API fallback.
+- Health: `intelligence/lifecycle/model-lifecycle-manager.ts` records attempts, successes,
+  failures, timeouts, errors, cancellations, latency, success/timeout/error rates, tokens, fallback
+  count, circuit state, and timestamps. `recoverModel()` remains the recovery path. Persisted
+  provider usage can feed observed health.
+- API: `/api/providers/route` and `/api/providers/invoke` accept task category, reasoning/coding
+  levels, reliability/timeout/error/latency/cost/output limits, modalities, and
+  `require_verified_profile`. `GET /api/providers` returns `model_health`.
+- Routing benchmark: `npm run bench:phase23:routing` writes
+  `artifacts/benchmarks/routing/<label>.json`. Pre-change and post-change runs preserved identical
+  legacy-case selections; trace coverage moved from `0/8` to `8/8`. Routing p50 moved from
+  `0.0056 ms` to `0.0141 ms` on this host (microseconds-scale trace overhead).
+- Tests: `intelligence/tests/capability-routing.test.ts` (7 tests) covers profile separation,
+  task/context/resource rejection, reliability/circuit recovery, real HTTP timeouts, fallback
+  quality-floor enforcement and exhaustion, and credential non-exposure. Full suite `568` tests
+  (`557` pass, `11` Docker skips, `0` fail); `npx tsc --noEmit` pass; `npm run build` pass;
+  control-plane E2E `27/27` pass.
+- Evidence classification: **REAL PARTIAL PASS**. Deterministic routing/profile/health/fallback
+  paths pass. Live model capability verification and live fallback quality are **NOT TESTED**;
+  `local-models.json` still has `models: []`.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_2_MODEL_CAPABILITY_ROUTING.md`,
+  `docs/tejaura-forge/agent-runtime/PHASE_23_2_EVIDENCE_GATE.md`, and
+  `docs/tejaura-forge/evidence/phase-23-2-capability-routing.json`.
+
+## Phase 23.3 Hybrid Memory and Intelligent Knowledge Retrieval
+
+- Status: **REAL PARTIAL PASS**. The hybrid path is implemented and tested; semantic quality uses the existing local hash n-gram embedding model, not a trained embedding model.
+- Migration `052_hybrid_memory_provenance` adds `source_reference` and `authority` to `context_entries`, creates `context_entry_versions`, and adds FTS5 `context_entries_fts` with insert/update/delete triggers. The migration is additive and backfills existing entries into version history.
+- `ContextService` now supports `memory_class`, `authority`, `confidence`, `expires_at`, `source_reference`, version history, exact duplicate detection, same-title conflict tagging, and `strategy`-aware retrieval (`auto`, `keyword`, `semantic`, `hybrid`, `recent`).
+- Hybrid scoring combines FTS5/BM25 candidates, local embedding cosine similarity, exact phrase bonuses, recency, authority, verification, confidence, and scope weight. Every selection returns `trace` with per-entry lexical/semantic/authority/recency/final scores and exclusion reasons.
+- Isolation: owner sees all owner data; agents use `memory_access` (`none`, `task`, `project`, `department`, `company`, `owner`) and default to `project` when unset, with caller options unable to raise the level. Non-owner project retrieval requires an explicit `project_id`; confidential project memory cannot cross projects; restricted memory stays owner-only. Organisation agents pass their configured `memory_access` into agent-loop lesson retrieval.
+- Owner protections preserved and extended: `OWNER_MEMORY_WRITE_FORBIDDEN`, `CONTEXT_SENSITIVITY_FORBIDDEN`, `OWNER_ONLY` archive, confirmed-verification agent restrictions, optimistic `expected_version`, and new `OWNER_CONFIRMED_MEMORY_PROTECTED`, `AUTHORITY_FORBIDDEN`, and `VERSION_REQUIRED` checks. Non-owner writes are capped at `agent_observed`/`unverified`; source labels cannot promote an agent write to experimental or external authority, and an agent update resets external authority to `agent_observed`. Owner confirmation upgrades an observed entry to `owner_confirmed`.
+- API: `GET /api/context?authority=...`, `GET /api/context/retrieve?strategy=...&authority=...&scope=...&category=...&min_confidence=...&fresh_within_days=...`, `GET /api/context/:id/history`, and `source_reference`/`authority` on create/update. Personalization memory accepts `authority`. `MemoryView` shows authority and source reference.
+- Benchmark: `npm run bench:phase23:memory` writes `artifacts/benchmarks/memory/phase-23-3.json` and persists results in the Phase 23.1 benchmark DB. Latest run: 7/7 cases passed, retrieval accuracy 1.0, average precision 0.5595, average recall 0.9286, p50 0.667 ms, p95 1.486 ms, cross-project leakage 0, provenance completeness 1.0, 0 paid API calls.
+- Tests: `control-plane/tests/memory-hybrid.test.ts` (14), targeted memory/personalization suites 30 pass, context HTTP contract 2 pass, full suite 608 tests (597 pass, 11 Docker skips, 0 fail), control-plane E2E 29/29 pass, `npx tsc --noEmit` pass, `npm run build` pass.
+- Known limits: synthetic benchmark corpus, ASCII-oriented FTS tokenisation, no trained semantic model, no production-scale cross-department load test, no dedicated retrieval-trace UI inspector.
+- Docs: `docs/PHASE_23_3_HYBRID_MEMORY.md`; evidence: `evidence/phase-23-3-hybrid-memory.json`.
+
+## Phase 23.4 Skill and Capability Ecosystem
+
+- Migration head is **53** (`053_skill_capability_ecosystem`). It extends `skills`, `skill_versions`, and `skill_runs` and adds `skill_assignments`, `skill_benchmark_results`, and `skill_change_records`.
+- Core files: `control-plane/skills/sqlite-skill-store.ts`, `skill-service.ts`, `skill-types.ts`, and `index.ts`. The service owns registration, immutable versions, validation, replay, benchmarks, lifecycle transitions, rollback, assignments, compatibility checks, and governed execution.
+- Policy: `agent:skill` is registered in `core/policy/policy-evaluator.ts` at `agent:plan` scope and L2 autonomy.
+- Integration: `MissionCompiler` and `ReactAgentLoop` receive `skillCatalog`; delegation requests carry `available_skills`. `DelegationEngine` maps `agent:skill` to `DelegationSkillExecutor`, wired in `create-control-plane-app.ts` to the owner's `SkillService`.
+- Owner API: `control-plane/server/business-ops-routes.ts` exposes registry detail, validate/approve/enable/disable/deprecate/quarantine/rollback, benchmarks, assignments, compatible skills, versions, replay, and runs. All routes use `requireOwnerAuth`.
+- Tests: `control-plane/tests/skill-ecosystem.test.ts` (9) plus `skills.test.ts` (9) cover lifecycle, assignment denial, permission/autonomy/project/secret checks, rollback, benchmark gating, timeout/cancel, mission discovery, delegation execution, and imported-skill quarantine. `m1-migrations.test.ts` asserts migrations 1–53.
+- Latest verification: `npm run lint` exit 0; `npm test` 617 tests, 606 pass, 0 fail, 11 Docker skips; `npm run build` passed; control-plane E2E 29/29 pass.
+- Honest limits: live model skill selection is **NOT TESTED**; automatic mission planning does not yet emit `agent:skill` tasks; no skill management UI; benchmarks are deterministic tool replays; delegation proof is in-process; Docker tests skipped.
+- Evidence: `docs/tejaura-forge/agent-runtime/PHASE_23_4_SKILL_CAPABILITY_ECOSYSTEM.md` and `docs/tejaura-forge/evidence/phase-23-4-skill-capability-ecosystem.json`.
+
+## Phase 23.5 Agent Interoperability and Coordination
+
+- Migration head is **54** (`054_agent_interoperability`). New tables: `agent_messages`, `agent_message_events`, `interop_benchmark_runs`, `interop_benchmark_cases`.
+- Core files: `agents/interop/agent-message-types.ts`, `agents/interop/sqlite-agent-message-store.ts`, `agents/interop/agent-interop-service.ts`, and `agents/interop/delegation-message-executor.ts`.
+- `DelegationEngine.enqueueTask()` is the only bridge from messages into delegation. It requires a trusted agent/owner actor, re-checks project ownership, project membership, action permission, environment, forbidden keys, task limits, and policy. It rejects `owner_exclusive` actions.
+- Conflict detection is computed from result-message groups; there is no dedicated conflict table. Resolved conflicts are excluded from later supervision snapshots.
+- `MissionRuntime` calls `deliverInteropMessages` each tick. `create-control-plane-app.ts` creates the message store/service, recovers interrupted leases, wires the delegation executor and approval service, and closes the store on shutdown.
+- Owner API: `control-plane/server/agent-interop-routes.ts` exposes `/api/interop/supervision`, `/api/interop/messages`, `/api/interop/messages/:id`, `/api/interop/deliver`, `/cancel`, `/acknowledge`, `/review`, `/escalate`, `/api/interop/conflicts/:taskId/resolve`, and `/api/interop/stats`.
+- Tests: `agents/tests/stage235-agent-interop.test.ts` (16), `control-plane/tests/agent-interop-routes.test.ts` (2), `control-plane/tests/m1-migrations.test.ts` (3). Latest verification: `npm run lint` pass; `npm test` 635 tests, 624 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane E2E 29/29 pass; `npm run bench:phase23:interop` 6/6 cases pass.
+- Honest limits: in-process SQLite transport only; deterministic handlers, not live local-model agents; no dedicated UI; approval escalation does not auto-resume; 11 Docker-dependent tests skipped; production decision remains **NO-GO**.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_5_AGENT_INTEROPERABILITY.md`; evidence: `docs/tejaura-forge/evidence/phase-23-5-agent-interoperability.json`.
+
+## Phase 23.6 Operational Intelligence and Deployment Readiness
+
+- Migration head is **55** (`055_operational_intelligence`). New tables: `execution_traces`, `execution_trace_spans`, `operational_alert_rules`, `operational_findings`, `operational_backups`, `operational_recovery_actions`.
+- Core files: `control-plane/operations/execution-trace-service.ts`, `operational-intelligence-service.ts`, `operational-intelligence-types.ts`, `operational-snapshot-builder.ts`, `resource-monitor.ts`, `operational-backup-service.ts`, `deployment-readiness-service.ts`, and `recovery-service.ts`.
+- HTTP requests and mission-runtime ticks create real traces with correlation, status, duration, verification, and redacted summaries. Delegation steps do not yet emit spans automatically.
+- Detection covers health, repeated task failure, stuck missions, model unavailability, skill failure, memory latency, interop failure, approval backlog, recovery failure, security events, storage integrity, scheduler staleness, and resource pressure. Findings carry evidence, confidence, confirmed/suspected classification, and dedup keys.
+- Alert rules are owner-configurable. Repeated evaluations deduplicate by `(owner_id, dedup_key)` and increment occurrences.
+- Backups use the Node `node:sqlite` `backup()` API, SHA-256 manifests, integrity checks, and exclude identity/vault/master-key files. Restore requires literal `RESTORE`, a verified backup, and `force=true` when a database exists. It returns `restart_required: true`. Backups are not encrypted at rest; permissions only.
+- Controlled recovery actions are owner-triggered and idempotent: health recheck, task reconciliation, mission reconciliation, and backup verification. No automatic process restart or auto-spend.
+- Owner API: `control-plane/server/operations-intelligence-routes.ts` exposes `/api/operations/intelligence`, `/evaluate`, `/findings`, `/alert-rules`, `/traces`, `/resources`, `/deployment-readiness`, `/backups`, and `/recovery`. All routes use `requireOwnerAuth`.
+- Deployment readiness always returns `production_decision: NO-GO` and `production_ready: false` until explicit owner approval. The Overview panel shows findings, evidence, resources, backups, recovery actions, and readiness.
+- Tests: `control-plane/tests/operational-intelligence.test.ts` (15), plus route assertions in `control-plane-api.test.ts` and migration/UI updates. Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 109/109; control-plane E2E 29/29; `npm run test:backup` pass.
+- Benchmark: `npm run bench:phase23:operations` writes `artifacts/benchmarks/operations/phase-23-6.json`. Latest: trace write p50 7.778 ms / p95 8.901 ms, detection p50 8.476 ms / p95 9.885 ms, backup+verify p50 54.932 ms.
+- Honest limits: synchronous trace writes add API latency; no dedicated background evaluator; delegation spans not automatic; backups unencrypted; live restore drill, GPU, external cost, live model, public deployment, multi-process contention, and external brief delivery are **REAL BLOCKED (not tested)**. Production decision remains **NO-GO**.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_6_OPERATIONAL_INTELLIGENCE.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_ARCHITECTURE_AUDIT.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_FINAL_REPORT.md`; evidence: `docs/tejaura-forge/evidence/phase-23-6-operational-intelligence.json`.
+
+## P0.2 Canonical Project Integration
+
+- Migration head is **56** (`056_canonical_project_integration`). It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
+- `ProjectService.resolveProject()` resolves canonical `proj_` IDs, managed IDs, and delegation IDs under owner scope; legacy records are materialised once and remain aliases.
+- `MissionCompiler` resolves the canonical project before planning and stores the canonical ID on the mission and plan. `CeoOrchestrator` validates project lifecycle before start.
+- Organisation route plans and dispatch records carry `project_id`; `OrganisationExecutionService` links the start-time delegation project back to the canonical project.
+- Canonical lifecycle writes stay on the existing managed project API path through `canonical_status`; deletion archives the canonical record and returns `PROJECT_HAS_ACTIVE_MISSIONS` while missions are active.
+- Tests: `control-plane/tests/p0-2-project-integration.test.ts` (6), `m3-project-api.test.ts` (2), `m1-migrations.test.ts` (5), `m3-projects.test.ts` (5). Final verification: `npx tsc --noEmit` exit 0; full `npm test` 669 tests, 658 pass, 0 fail, 11 Docker skips; `npm run build` pass.
+- Honest limit: managed-project deploy/edit/delete controls still use managed IDs; the API resolves them to the canonical identity. Evidence: `evidence/p0-2-canonical-project-integration.json`.

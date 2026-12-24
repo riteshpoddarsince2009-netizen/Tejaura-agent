@@ -1,0 +1,100 @@
+{
+  "phase": 8,
+  "name": "Memory and lessons",
+  "status": "implementation_complete_owner_review_pending",
+  "generated_at": "2026-12-22T17:10:00.000Z",
+  "branch": "control-panel-prototype",
+  "production_change_authorized": false,
+  "paid_ai_api_used": false,
+  "implementation": {
+    "service": "control-plane/context/context-service.ts",
+    "scheduler": "control-plane/context/context-consolidation-scheduler.ts",
+    "agent_loop": "control-plane/agent-loop/react-loop.ts",
+    "approval_hook": "core/approvals/approval-service.ts",
+    "orchestrator": "control-plane/orchestrator/task-orchestrator.ts",
+    "routes": "control-plane/server/m2-routes.ts",
+    "tests": [
+      "control-plane/tests/context-memory.test.ts",
+      "control-plane/tests/m2-mission-api.test.ts",
+      "control-plane/tests/m2-mission-engine.test.ts",
+      "control-plane/tests/orchestrator.test.ts"
+    ],
+    "mission_compiler": "control-plane/missions/mission-compiler.ts"
+  },
+  "capabilities": {
+    "failure_lessons": true,
+    "approval_rejection_lessons": true,
+    "corrected_retry_lessons": true,
+    "scope_ttl": true,
+    "duplicate_consolidation": true,
+    "scheduled_consolidation": true,
+    "memory_projection": true,
+    "user_projection": true,
+    "one_way_projection": true,
+    "restricted_projection_excluded": true,
+    "secret_like_projection_excluded": true,
+    "lesson_evidence_field": true,
+    "lesson_retrieval_before_planning": true,
+    "lesson_attached_to_delegation": true,
+    "consolidation_expiry_version_snapshot": true,
+    "authority_spoofing_capped": true,
+    "memory_access_fail_closed": true,
+    "hybrid_retrieval_provenance": true
+  },
+  "api": [
+    "POST /api/context/consolidate",
+    "POST /api/context/project"
+  ],
+  "verification": {
+    "typecheck": "pass",
+    "lint": "pass",
+    "phase_8_service_tests": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "m2_mission_api_tests": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "m2_mission_engine_tests": {
+      "tests": 19,
+      "pass": 17,
+      "skipped": 2,
+      "fail": 0
+    },
+    "orchestrator_tests": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "full_node_suite": {
+      "tests": 608,
+      "pass": 597,
+      "fail": 0,
+      "skipped": 11
+    },
+    "build": "pass",
+    "preview_e2e": {
+      "tests": 109,
+      "pass": 109,
+      "fail": 0
+    },
+    "control_plane_e2e": {
+      "tests": 29,
+      "pass": 29,
+      "fail": 0
+    }
+  },
+  "limitations": [
+    "Semantically equivalent lessons with different titles are not merged.",
+    "TTLs are policy defaults, not business-calendar rules.",
+    "Projection is a snapshot, not a live sync.",
+    "The scheduler stops when the host process stops.",
+    "MEMORY.md and USER.md do not replace the database or audit log."
+  ],
+  "implementation_complete": true,
+  "owner_review_pending": true,
+  "verified_at": "2026-12-22T17:10:00.000Z"
+}

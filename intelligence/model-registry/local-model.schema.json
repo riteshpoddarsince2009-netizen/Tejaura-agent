@@ -1,0 +1,705 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tejaura.org/schemas/v1/local-model-registry.schema.json",
+  "title": "TEJAURA Local-First Model Registry Schema",
+  "description": "Strict schema for self-hosted, open-weight local models (AirLLM primary runtime) running on owner-controlled hardware or controlled compute nodes. Zero secrets permitted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "registry_version",
+    "last_updated",
+    "local_first_only",
+    "allow_paid_third_party_apis",
+    "allow_secrets",
+    "models"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "registry_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "preferred_runtime": {
+      "type": "string",
+      "const": "airllm"
+    },
+    "local_first_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "allow_paid_third_party_apis": {
+      "type": "boolean",
+      "const": false
+    },
+    "allow_secrets": {
+      "type": "boolean",
+      "const": false
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localModelEntry"
+      }
+    }
+  },
+  "$defs": {
+    "localModelEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "model_name",
+        "model_family",
+        "model_version",
+        "model_repository",
+        "local_model_path",
+        "controlled_runtime_endpoint",
+        "runtime_type",
+        "compatibility_status",
+        "modality",
+        "capabilities",
+        "hardware_requirements",
+        "quantization",
+        "context_length",
+        "enabled",
+        "availability",
+        "license"
+      ],
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:/-]{1,127}$"
+        },
+        "model_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "model_family": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "model_repository": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repo_id",
+            "revision",
+            "source"
+          ],
+          "properties": {
+            "repo_id": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 256
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "modelscope",
+                "huggingface",
+                "local_mirror",
+                "owner_archive"
+              ]
+            }
+          }
+        },
+        "local_model_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512,
+          "not": {
+            "type": "string",
+            "pattern": "\\.\\."
+          }
+        },
+        "controlled_runtime_endpoint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "maxLength": 512
+        },
+        "runtime_type": {
+          "type": "string",
+          "enum": [
+            "airllm",
+            "ollama",
+            "llama_cpp",
+            "vllm",
+            "sglang",
+            "openai_compatible_local"
+          ]
+        },
+        "compatibility_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "untested",
+            "unsupported"
+          ]
+        },
+        "modality": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multimodal_vision",
+            "image_generation",
+            "audio"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "text_generation",
+              "chat",
+              "code",
+              "reasoning",
+              "embeddings",
+              "vision",
+              "tool_calling",
+              "structured_output"
+            ]
+          }
+        },
+        "hardware_requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min_ram_mb",
+            "min_vram_mb",
+            "min_storage_mb",
+            "requires_gpu"
+          ],
+          "properties": {
+            "min_ram_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_vram_mb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "min_storage_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "requires_gpu": {
+              "type": "boolean"
+            },
+            "recommended_ram_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "recommended_vram_mb": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "quantization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "context_length": {
+          "type": "integer",
+          "minimum": 128
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "loading",
+            "unavailable",
+            "offline",
+            "error"
+          ]
+        },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "open_weight"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "spdx_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "open_weight": {
+              "type": "boolean",
+              "const": true
+            },
+            "commercial_use_allowed": {
+              "type": "boolean"
+            },
+            "source_url": {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 512
+            }
+          }
+        },
+        "size_mb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "safetensors",
+            "gguf",
+            "airllm-sharded",
+            "mlx",
+            "onnx",
+            "custom"
+          ]
+        },
+        "node_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+        },
+        "capability_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "declared",
+            "verified"
+          ],
+          "properties": {
+            "declared": {
+              "$ref": "#/$defs/capabilityDeclaration"
+            },
+            "verified": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/verifiedCapabilityProfile"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "local_model_path"
+          ],
+          "properties": {
+            "local_model_path": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "required": [
+            "controlled_runtime_endpoint"
+          ],
+          "properties": {
+            "controlled_runtime_endpoint": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "compatibility_status": {
+                "const": "verified"
+              },
+              "modality": {
+                "const": "text"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "modelCapability": {
+      "type": "string",
+      "enum": [
+        "text_generation",
+        "chat",
+        "code",
+        "reasoning",
+        "embeddings",
+        "vision",
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    "modelTaskCategory": {
+      "type": "string",
+      "enum": [
+        "chat",
+        "classification",
+        "coding",
+        "reasoning",
+        "research",
+        "planning",
+        "summarization",
+        "extraction",
+        "embedding",
+        "vision"
+      ]
+    },
+    "capabilityLevel": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "standard",
+        "advanced",
+        "expert"
+      ]
+    },
+    "modelModality": {
+      "type": "string",
+      "enum": [
+        "text",
+        "multimodal_vision",
+        "image_generation",
+        "audio"
+      ]
+    },
+    "capabilityDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilities",
+        "task_categories",
+        "reasoning_level",
+        "coding_level",
+        "input_modalities",
+        "output_modalities",
+        "context_length",
+        "max_output_tokens",
+        "cost_per_1k_tokens_usd",
+        "limitations",
+        "model_version"
+      ],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelCapability"
+          }
+        },
+        "task_categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelTaskCategory"
+          }
+        },
+        "reasoning_level": {
+          "$ref": "#/$defs/capabilityLevel"
+        },
+        "coding_level": {
+          "$ref": "#/$defs/capabilityLevel"
+        },
+        "input_modalities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelModality"
+          }
+        },
+        "output_modalities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelModality"
+          }
+        },
+        "context_length": {
+          "type": "integer",
+          "minimum": 128
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cost_per_1k_tokens_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "verifiedCapabilityProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilities",
+        "task_categories",
+        "reasoning_level",
+        "coding_level",
+        "input_modalities",
+        "output_modalities",
+        "context_length",
+        "max_output_tokens",
+        "cost_per_1k_tokens_usd",
+        "limitations",
+        "model_version",
+        "verified_at",
+        "verification_method",
+        "verified_by",
+        "evidence",
+        "latency",
+        "reliability"
+      ],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelCapability"
+          }
+        },
+        "task_categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelTaskCategory"
+          }
+        },
+        "reasoning_level": {
+          "$ref": "#/$defs/capabilityLevel"
+        },
+        "coding_level": {
+          "$ref": "#/$defs/capabilityLevel"
+        },
+        "input_modalities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelModality"
+          }
+        },
+        "output_modalities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelModality"
+          }
+        },
+        "context_length": {
+          "type": "integer",
+          "minimum": 128
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cost_per_1k_tokens_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verification_method": {
+          "type": "string",
+          "enum": [
+            "owner_registry",
+            "runtime_probe",
+            "benchmark",
+            "adapter_capability_probe"
+          ]
+        },
+        "verified_by": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "latency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p50_ms",
+            "p95_ms",
+            "sample_size"
+          ],
+          "properties": {
+            "p50_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "p95_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sample_size": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "reliability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "success_rate",
+            "timeout_rate",
+            "error_rate",
+            "sample_size"
+          ],
+          "properties": {
+            "success_rate": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "timeout_rate": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error_rate": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sample_size": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "phase": "23.4",
+  "name": "skill-capability-ecosystem",
+  "captured_at": "2026-11-22T07:51:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "production_decision": "NO-GO",
+  "migration_head": 53,
+  "migration": "053_skill_capability_ecosystem",
+  "verification": {
+    "node_version": "v24.22.2",
+    "git_commit": "e5cfa3c",
+    "working_tree_dirty": true,
+    "typecheck": {
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    "full_node_suite": {
+      "command": "npm test",
+      "tests": 617,
+      "passed": 606,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent sandbox and executor tests were skipped because Docker with node:22-alpine is unavailable in this run."
+    },
+    "focused_skill_suite": {
+      "command": "npx tsx --test control-plane/tests/skills.test.ts control-plane/tests/skill-ecosystem.test.ts",
+      "tests": 18,
+      "passed": 18,
+      "failed": 0
+    },
+    "migration_suite": {
+      "command": "npx tsx --test control-plane/tests/m1-migrations.test.ts",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "production_build": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "warning": "One or more minified chunks exceed 500 kB."
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 29,
+      "passed": 29,
+      "failed": 0
+    }
+  },
+  "capabilities": {
+    "versioned_registry": "REAL PASS",
+    "immutable_versions_and_rollback": "REAL PASS",
+    "owner_lifecycle_controls": "REAL PASS",
+    "agent_compatibility_and_permission_checks": "REAL PASS",
+    "owner_approved_assignments": "REAL PASS",
+    "governed_execution_with_timeout_and_cancellation": "REAL PASS",
+    "benchmark_evidence_and_high_risk_gate": "REAL PASS",
+    "mission_compiler_skill_discovery": "REAL PASS",
+    "delegation_engine_skill_execution": "REAL PASS",
+    "owner_http_api": "REAL PASS",
+    "live_model_skill_selection": "NOT TESTED",
+    "skill_authoring_or_management_ui": "NOT TESTED",
+    "automatic_skill_task_planning": "NOT TESTED"
+  },
+  "focused_tests": [
+    "control-plane/tests/skills.test.ts: 9/9 pass",
+    "control-plane/tests/skill-ecosystem.test.ts: 9/9 pass",
+    "control-plane/tests/m1-migrations.test.ts: 3/3 pass"
+  ],
+  "honest_limits": [
+    "Automatic mission planning does not yet emit agent:skill tasks. The catalog and delegation handler are proven, but choosing a skill for a plan step is still a future planner policy.",
+    "No live local model was exercised for skill selection or skill execution. Model availability is injected as a local predicate in tests.",
+    "The skill API is owner-only. No skill management screen was added to the owner console.",
+    "Benchmarks are deterministic tool replays, not production task-quality measurements.",
+    "The delegation pathway was proven with an in-process skill executor and SQLite store. No external scheduler or distributed worker was exercised.",
+    "High-risk approval requires a passing benchmark, but the owner remains the final authority and can still decline.",
+    "Imported skills start quarantined. The replay test moves them to tested; approval and enablement remain owner actions.",
+    "Docker-dependent execution tests were skipped in this run. The 11 skips are not passes."
+  ]
+}

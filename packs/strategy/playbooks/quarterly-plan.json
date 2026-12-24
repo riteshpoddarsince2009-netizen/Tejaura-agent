@@ -1,0 +1,49 @@
+{
+  "name": "quarterly-plan",
+  "description": "Draft a quarterly plan with explicit trade-offs.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "quarter"
+    ],
+    "properties": {
+      "quarter": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "strategy.read",
+      "args": {
+        "quarter": "{{quarter}}"
+      },
+      "save_as": "context"
+    },
+    {
+      "tool": "research.read",
+      "args": {
+        "topic": "{{quarter}}"
+      },
+      "save_as": "evidence"
+    },
+    {
+      "tool": "strategy.read",
+      "args": {
+        "template": "quarterly-plan",
+        "context": "{{context}}",
+        "evidence": "{{evidence}}"
+      },
+      "save_as": "plan"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "plan.status",
+      "equals": "draft"
+    }
+  ],
+  "replay_input": {
+    "quarter": "2027-Q1"
+  }
+}
