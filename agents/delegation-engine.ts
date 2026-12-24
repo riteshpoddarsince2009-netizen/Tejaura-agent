@@ -262,6 +262,73 @@ export class DelegationEngine {
     return this.store.listTasks(filter);
   }
 
+  getProjectOrchestrationSnapshot(projectId: string): {
+    project_id: string;
+    total_tasks: number;
+    counts_by_status: Record<string, number>;
+    runnable_tasks: string[];
+    dependency_blocked_tasks: string[];
+    dependency_edges: Array<{ from_task_id: string; to_task_id: string }>;
+    retrying_tasks: string[];
+    approval_waiting_tasks: string[];
+    parallel_ready_groups: string[][];
+  } | null {
+    const project = this.store.getProject(projectId);
+    if (!project) {
+      return null;
+    }
+    const tasks = this.store.listTasks({ projectId, limit: 500 });
+    const byId = new Map<string, DelegationTaskRecord>(
+      tasks.map((task) => [task.task_id, task]),
+    );
+    const countsByStatus: Record<string, number> = {};
+    const runnableTasks: string[] = [];
+    const dependencyBlockedTasks: string[] = [];
+    const dependencyEdges: Array<{ from_task_id: string; to_task_id: string }> = [];
+    const retryingTasks: string[] = [];
+    const approvalWaitingTasks: string[] = [];
+
+    for (const task of tasks) {
+      countsByStatus[task.status] = (countsByStatus[task.status] ?? 0) + 1;
+      for (const depId of task.dependencies) {
+        dependencyEdges.push({ from_task_id: depId, to_task_id: task.task_id });
+      }
+      if (task.status === 'WAITING_FOR_APPROVAL') {
+        approvalWaitingTasks.push(task.task_id);
+      }
+      const isTerminal =
+        task.status === 'COMPLETED' ||
+        task.status === 'FAILED' ||
+        task.status === 'CANCELLED';
+      if (task.retry_count > 0 && !isTerminal) {
+        retryingTasks.push(task.task_id);
+      }
+      if (task.status === 'QUEUED' || task.status === 'CREATED' || task.status === 'VALIDATING') {
+        const hasUnfinishedDep = task.dependencies.some((depId) => {
+          const dep = byId.get(depId);
+          return !dep || dep.status !== 'COMPLETED';
+        });
+        if (hasUnfinishedDep) {
+          dependencyBlockedTasks.push(task.task_id);
+        } else if (task.status === 'QUEUED') {
+          runnableTasks.push(task.task_id);
+        }
+      }
+    }
+
+    return {
+      project_id: projectId,
+      total_tasks: tasks.length,
+      counts_by_status: countsByStatus,
+      runnable_tasks: runnableTasks,
+      dependency_blocked_tasks: dependencyBlockedTasks,
+      dependency_edges: dependencyEdges,
+      retrying_tasks: retryingTasks,
+      approval_waiting_tasks: approvalWaitingTasks,
+      parallel_ready_groups: runnableTasks.length > 0 ? [runnableTasks] : [],
+    };
+  }
+
   getTask(taskId: string): DelegationTaskRecord | null {
     return this.store.getTask(taskId);
   }

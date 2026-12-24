@@ -5098,6 +5098,27 @@ export function createControlPlaneApp(
   );
 
   app.get(
+    '/api/stage46/projects/:id/orchestration',
+    requireOwnerAuth('governance:read'),
+    (req: Request, res: Response) => {
+      const projectId = sanitizeString(req.params.id, 3, 128);
+      if (!projectId) {
+        res.status(400).json({ ok: false, code: 'INVALID_PROJECT_ID', error: 'Invalid project ID.' });
+        return;
+      }
+      const snapshot = delegationEngine.getProjectOrchestrationSnapshot(projectId);
+      if (!snapshot) {
+        res.status(404).json({ ok: false, code: 'PROJECT_NOT_FOUND', error: 'Project not found.' });
+        return;
+      }
+      res.json({
+        ok: true,
+        orchestration: snapshot,
+      });
+    },
+  );
+
+  app.get(
     '/api/stage46/tasks',
     requireOwnerAuth('governance:read'),
     (req: Request, res: Response) => {

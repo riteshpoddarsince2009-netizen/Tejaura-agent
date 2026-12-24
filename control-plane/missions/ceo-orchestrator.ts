@@ -7,6 +7,7 @@ import type {
   DelegationTaskRecord,
   DelegationTaskStatus,
 } from '../../agents/index.ts';
+import { buildEngineeringProtocolSummary } from './engineering-protocol.ts';
 import type { MissionCompiler } from './mission-compiler.ts';
 import type { MissionStore } from './mission-store.ts';
 import type {
@@ -647,6 +648,11 @@ export class CeoOrchestrator {
         ? {
             final_report: finalReport,
             qa_verdict: qaVerdict,
+            engineering_protocol: buildEngineeringProtocolSummary(
+              mission,
+              currentSteps,
+              qaVerdict,
+            ),
             steps: currentSteps.map((step) => ({
               key: step.key,
               agent_id: step.agent_id,

@@ -101,12 +101,39 @@ export class ToolSelector {
       };
     }
 
+    const MAX_REQUESTED_TOOL_IDS = 32;
+    const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9._:-]{1,63}$/;
+
     const allowed = new Set(definition.allowed_tool_ids);
     const hints = ACTION_TOOL_HINTS[request.action] ?? definition.allowed_tool_ids;
-    const requested =
-      request.requestedToolIds && request.requestedToolIds.length > 0
-        ? request.requestedToolIds
-        : hints;
+    let requested: readonly string[];
+    if (request.requestedToolIds && request.requestedToolIds.length > 0) {
+      if (request.requestedToolIds.length > MAX_REQUESTED_TOOL_IDS) {
+        return {
+          ok: false,
+          code: 'TOO_MANY_TOOLS_REQUESTED',
+          error: `Requested ${request.requestedToolIds.length} tool IDs, exceeding the ${MAX_REQUESTED_TOOL_IDS}-ID ceiling.`,
+        };
+      }
+      const deduped: string[] = [];
+      const seen = new Set<string>();
+      for (const rawId of request.requestedToolIds) {
+        if (typeof rawId !== 'string' || !TOOL_ID_PATTERN.test(rawId)) {
+          return {
+            ok: false,
+            code: 'INVALID_TOOL_ID',
+            error: `Invalid tool ID format: "${String(rawId)}".`,
+          };
+        }
+        if (!seen.has(rawId)) {
+          seen.add(rawId);
+          deduped.push(rawId);
+        }
+      }
+      requested = deduped;
+    } else {
+      requested = hints;
+    }
     const rejected: Array<{ tool_id: string; reason: string }> = [];
     const selected: Tool[] = [];
 

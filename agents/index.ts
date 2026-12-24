@@ -144,3 +144,8 @@ export {
 export { SqliteAgentMessageStore } from './interop/sqlite-agent-message-store.ts';
 export { AgentInteropService, type AgentInteropServiceOptions } from './interop/agent-interop-service.ts';
 export { DelegationMessageExecutor } from './interop/delegation-message-executor.ts';
+export {
+  getSecurityIntelligencePosture,
+  type BlockedToolPosture,
+  type SecurityIntelligencePosture,
+} from './security-intelligence.ts';

@@ -55,6 +55,7 @@ export function MemoryView({
   const [conflicts, setConflicts] = useState<MemoryConflictItem[]>([]);
   const [category, setCategory] = useState<MemoryCategory | 'all'>('all');
   const [verification, setVerification] = useState<MemoryVerificationStatus | 'all'>('all');
+  const [authority, setAuthority] = useState<MemoryAuthority | 'all'>('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -69,6 +70,7 @@ export function MemoryView({
       const result = await controlPlaneApi.getMemory({
         category: category === 'all' ? undefined : category,
         verification: verification === 'all' ? undefined : verification,
+        authority: authority === 'all' ? undefined : authority,
         q: query.trim() || undefined,
         limit: 200,
       });
@@ -81,7 +83,7 @@ export function MemoryView({
     } finally {
       setLoading(false);
     }
-  }, [category, verification, query]);
+  }, [category, verification, authority, query]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 180);
@@ -232,6 +234,19 @@ export function MemoryView({
           <option value="observed">Observed</option>
           <option value="uncertain">Uncertain</option>
         </select>
+        <select
+          value={authority}
+          onChange={(event) => setAuthority(event.target.value as MemoryAuthority | 'all')}
+          aria-label="Filter by authority"
+          className="min-h-[38px] border border-line bg-ink px-3 text-[11px] font-light text-ivory outline-none focus:border-jade/60"
+        >
+          <option value="all">Any authority</option>
+          <option value="owner_confirmed">Owner confirmed</option>
+          <option value="experimentally_verified">Experimentally verified</option>
+          <option value="externally_sourced">Externally sourced</option>
+          <option value="agent_observed">Agent observed</option>
+          <option value="unverified">Unverified</option>
+        </select>
         <button
           type="button"
           onClick={onOpenHistory}
@@ -270,7 +285,7 @@ export function MemoryView({
         </div>
       ) : entries.length === 0 ? (
         <p className="mt-8 border border-line px-4 py-10 text-center text-xs font-light text-muted">
-          {query || category !== 'all' || verification !== 'all'
+          {query || category !== 'all' || verification !== 'all' || authority !== 'all'
             ? 'No memory matches these filters.'
             : 'Nothing remembered yet. Confirmed preferences and owner notes will appear here.'}
         </p>
@@ -325,6 +340,9 @@ export function MemoryView({
                       <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
                         {AUTHORITY_LABELS[entry.authority]}
                       </span>
+                      <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
+                        scope {entry.scope}
+                      </span>
                       {entry.project_id && (
                         <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
                           {entry.project_id}
@@ -337,6 +355,7 @@ export function MemoryView({
                     </p>
                     <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
                       {entry.source} · confidence {entry.confidence.toFixed(2)} · {formatTimestamp(entry.updated_at)}
+                      {entry.expires_at ? ` · expires ${formatTimestamp(entry.expires_at)}` : ''}
                     </p>
                     {entry.source_reference && (
                       <p className="mt-1 break-all font-mono text-[8px] tracking-[0.04em] text-quiet">

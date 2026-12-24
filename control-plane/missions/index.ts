@@ -39,3 +39,10 @@ export {
   MISSION_STATUSES,
   MISSION_STEP_STATUSES,
 } from './mission-types.ts';
+export {
+  buildEngineeringProtocolSummary,
+  type EngineeringProtocolStage,
+  type EngineeringProtocolStageName,
+  type EngineeringProtocolStageStatus,
+  type EngineeringProtocolSummary,
+} from './engineering-protocol.ts';
