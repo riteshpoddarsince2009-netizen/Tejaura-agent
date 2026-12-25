@@ -1,0 +1,78 @@
+{
+  "phase": 17,
+  "name": "private-phone-pwa-offline-study",
+  "verified_at": "2026-11-22",
+  "migration_head": "041_operator_settings",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/study-mode.test.ts control-plane/tests/pwa-offline.test.ts control-plane/tests/business-ops-routes.test.ts",
+      "result": "pass",
+      "tests": 25,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0,
+      "dist_assets": [
+        "manifest.webmanifest",
+        "sw.js",
+        "icons/icon-192.png",
+        "icons/icon-512.png"
+      ]
+    }
+  ],
+  "controls": [
+    "manifest is standalone with start_url / and 192 and 512 icons",
+    "service worker precaches the shell and never caches /api/ responses",
+    "install prompt appears only when beforeinstallprompt fires",
+    "offline intents are stored in IndexedDB with an Idempotency-Key",
+    "replayed intents use the existing api_idempotency_keys deduplication",
+    "approval intents are rejected because approvals require connectivity",
+    "offline read snapshots are read-only and expire after seven days",
+    "Study mode is owner-only and defaults to off",
+    "Study mode allows reads, drafts, and the daily brief",
+    "Study mode blocks publishing, external sends, spending, and destructive tools",
+    "Study mode queues approvals instead of executing them",
+    "Study mode pauses scheduled triggers explicitly",
+    "publishing and trigger routes enforce Study mode",
+    "daily brief keeps Telegram delivery"
+  ],
+  "routes": [
+    "GET /api/study-mode",
+    "POST /api/study-mode",
+    "POST /api/study-mode/enable",
+    "POST /api/study-mode/disable",
+    "POST /api/study-mode/check"
+  ],
+  "assets": [
+    "public/manifest.webmanifest",
+    "public/sw.js",
+    "public/icons/icon-192.png",
+    "public/icons/icon-512.png",
+    "src/pwa/offline-outbox.ts",
+    "src/pwa/offline-cache.ts",
+    "src/pwa/register-service-worker.ts",
+    "src/pwa/install-prompt.ts",
+    "src/pwa/InstallPrompt.tsx"
+  ],
+  "limitations": [
+    "web push is optional and not required; Telegram is the primary channel",
+    "the UI must still call OfflineOutbox and OfflineReadCache from its data hooks; the modules and server enforcement are ready",
+    "HTTPS is required for service worker and install prompt support",
+    "iOS Safari install and web push behaviour remain best-effort"
+  ]
+}

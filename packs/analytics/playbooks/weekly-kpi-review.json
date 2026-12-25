@@ -1,0 +1,41 @@
+{
+  "name": "weekly-kpi-review",
+  "description": "Compare KPI movement against the prior week.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "week"
+    ],
+    "properties": {
+      "week": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "analytics.read",
+      "args": {
+        "week": "{{week}}"
+      },
+      "save_as": "kpis"
+    },
+    {
+      "tool": "analytics.read",
+      "args": {
+        "template": "weekly-kpi-review",
+        "kpis": "{{kpis}}"
+      },
+      "save_as": "review"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "review.evidence_refs",
+      "exists": true
+    }
+  ],
+  "replay_input": {
+    "week": "2026-W47"
+  }
+}

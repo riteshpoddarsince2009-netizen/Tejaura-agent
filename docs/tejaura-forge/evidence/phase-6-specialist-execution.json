@@ -1,0 +1,160 @@
+{
+  "phase": "6",
+  "name": "specialist_executor_selection",
+  "verified_at": "2026-11-22T00:00:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "summary": "Department dispatches can now select a ready deterministic specialist instead of always running on the chief. Six specialists are selectable, the plan and dispatch records expose the executor, and a live engineering plus marketing plan completed 4/4 tasks. Model-backed specialists remain blocked and selection is keyword-based, not capability-based.",
+  "migration_head": 51,
+  "migration_added": null,
+  "selection": {
+    "mode": "deterministic_keyword_match",
+    "fallback": "chief",
+    "specialists": [
+      {
+        "department_id": "engineering_development",
+        "canonical_agent_id": "full_stack_developer",
+        "execution_agent_id": "engineering",
+        "action": "agent:write_code"
+      },
+      {
+        "department_id": "design_experience",
+        "canonical_agent_id": "ux_designer",
+        "execution_agent_id": "design",
+        "action": "agent:design"
+      },
+      {
+        "department_id": "marketing_growth",
+        "canonical_agent_id": "social_media_strategist",
+        "execution_agent_id": "content_social",
+        "action": "agent:draft_content"
+      },
+      {
+        "department_id": "business_operations",
+        "canonical_agent_id": "workflow_manager",
+        "execution_agent_id": "operations_manager",
+        "action": "agent:monitor"
+      },
+      {
+        "department_id": "security_governance",
+        "canonical_agent_id": "application_security",
+        "execution_agent_id": "security",
+        "action": "agent:security_review"
+      },
+      {
+        "department_id": "customer_intelligence_support",
+        "canonical_agent_id": "customer_support",
+        "execution_agent_id": "customer_support",
+        "action": "agent:support_draft"
+      }
+    ],
+    "chief_fallback_departments": [
+      "intelligence_strategy",
+      "product_innovation",
+      "finance_administration"
+    ]
+  },
+  "checks": {
+    "tsc_no_emit": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "organisation_execution_tests": {
+      "status": "REAL PASS",
+      "passed": 12,
+      "failed": 0
+    },
+    "full_test_suite": {
+      "status": "REAL PASS",
+      "tests": 589,
+      "passed": 578,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent container tests unavailable in this run"
+    },
+    "build": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "backup_restore": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "browser_smoke_specialist_dispatch": {
+      "status": "REAL PASS",
+      "scope": "owner routed an engineering plus marketing objective, saw specialist executors, dispatched, and the runtime completed 4/4 tasks without Process now"
+    },
+    "automated_playwright_organisation_ui": {
+      "status": "NOT TESTED",
+      "reason": "no Playwright spec was added or run for the Organisation screen"
+    },
+    "accessibility_audit_organisation_ui": {
+      "status": "NOT TESTED",
+      "reason": "no axe or equivalent audit was run"
+    },
+    "dedicated_dispatch_worker": {
+      "status": "NOT TESTED",
+      "reason": "reconciliation still runs inside MissionRuntime; no separate worker process exists"
+    },
+    "all_61_agents_execute": {
+      "status": "REAL FAIL",
+      "reason": "most specialists remain blocked by NO_MODEL_POLICY, NO_EXECUTION_ADAPTER, or CANONICAL_ACTION_NOT_PERMITTED"
+    },
+    "local_model_execution": {
+      "status": "BLOCKED BY ENVIRONMENT",
+      "reason": "local-models.json is empty and no Ollama daemon is available"
+    },
+    "memory_acl_runtime_enforcement": {
+      "status": "NOT TESTED",
+      "reason": "contract field exists; ContextService enforcement remains later work"
+    },
+    "inter_agent_communication_allowlists": {
+      "status": "NOT TESTED",
+      "reason": "no message transport was added in this phase"
+    }
+  },
+  "browser_smoke": {
+    "objective": "Build a marketing website campaign",
+    "plan_id": "orgplan_f6356cc6-5b2a-4960-80f6-4c9d31be4804",
+    "dispatch_id": "orgdispatch_74caef5f-06cb-4cc5-a201-692ff69b0581",
+    "assignments": [
+      {
+        "department_id": "engineering_development",
+        "canonical_executor_agent_id": "full_stack_developer",
+        "execution_agent_id": "engineering",
+        "action": "agent:write_code"
+      },
+      {
+        "department_id": "marketing_growth",
+        "canonical_executor_agent_id": "social_media_strategist",
+        "execution_agent_id": "content_social",
+        "action": "agent:draft_content"
+      }
+    ],
+    "result": "COMPLETED",
+    "project_tasks": {
+      "total": 4,
+      "completed": 4,
+      "failed": 0
+    },
+    "chiefs_ready": "9/9"
+  },
+  "fixes": [
+    "Added 'ops:monitor' -> 'agent:monitor' to SCOPE_ACTION_MAP so the app role catalogue exposes the monitor action used by workflow_manager.",
+    "Added permission-aware specialist selection and chief fallback in OrganisationExecutionService.",
+    "Added canonical_executor_agent_id and executor_kind to dispatch assignments and the owner UI."
+  ],
+  "honest_limits": [
+    "Selection is keyword matching over one preferred specialist per department, not a capability planner.",
+    "Only six deterministic specialists are selectable; most specialists remain model- or adapter-blocked.",
+    "No chief-to-specialist decomposition, specialist-to-specialist handoff, or independent reviewer hop exists yet.",
+    "Memory ACL enforcement and inter-agent communication allowlists remain later work.",
+    "The Organisation screen passed a manual browser smoke test, but no automated Playwright or accessibility run was performed."
+  ],
+  "next_actions": [
+    "Add automated Playwright coverage for route, executor display, dispatch, and reconciliation.",
+    "Add an accessibility audit for the Organisation screen.",
+    "Decide whether to fan out multiple specialist tasks per department or keep one accountable executor per department.",
+    "Add memory ACL enforcement and an inter-agent communication allowlist before specialist handoffs.",
+    "Enable model-backed specialists only after a verified local model and model-policy path exist."
+  ]
+}

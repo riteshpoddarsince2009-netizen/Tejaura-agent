@@ -1,0 +1,90 @@
+{
+  "phase": 10,
+  "name": "Triggers and always-on daemon",
+  "status": "complete_pending_owner_review",
+  "generated_at": "2026-11-22T00:00:00.000Z",
+  "branch": "control-panel-prototype",
+  "migration_head": "034_trigger_watchdog",
+  "production_change_authorized": false,
+  "paid_ai_api_used": false,
+  "implementation": {
+    "service": "control-plane/triggers/trigger-service.ts",
+    "store": "control-plane/triggers/sqlite-trigger-store.ts",
+    "cron": "control-plane/triggers/cron.ts",
+    "daemon": "server.ts",
+    "routes": "control-plane/server/business-ops-routes.ts",
+    "migration": "control-plane/db/migrations.ts",
+    "ui": "src/components/BusinessOpsView.tsx",
+    "tests": [
+      "control-plane/tests/triggers.test.ts",
+      "control-plane/tests/support.test.ts",
+      "control-plane/tests/research.test.ts",
+      "control-plane/tests/publishing.test.ts",
+      "control-plane/tests/business-ops-routes.test.ts",
+      "control-plane/tests/m1-migrations.test.ts"
+    ]
+  },
+  "capabilities": {
+    "cron_scheduler_loop": true,
+    "overlap_guard": true,
+    "shutdown_cleanup": true,
+    "minute_slot_dedupe": true,
+    "missed_slot_watchdog": true,
+    "missed_slot_no_backfill": true,
+    "last_evaluated_at": true,
+    "last_missed_at": true,
+    "missed_count": true,
+    "owner_pause_resume": true,
+    "kill_switch_pauses_triggers": true,
+    "event_support_message": true,
+    "event_research_evidence": true,
+    "event_mission_failed": true,
+    "event_approval_decided": true,
+    "event_publish_failure": true,
+    "event_payload_dedupe": true,
+    "event_filter_matching": true,
+    "run_agent_handler": true,
+    "deployment_truth_documented": true
+  },
+  "event_types": [
+    "support.message.received",
+    "research.evidence.recorded",
+    "mission.failed",
+    "approval.decided",
+    "publishing.content.failed"
+  ],
+  "api": [
+    "GET /api/triggers",
+    "GET /api/triggers/events",
+    "POST /api/triggers",
+    "POST /api/triggers/:id/enabled",
+    "GET /api/triggers/:id/fires",
+    "POST /api/triggers/tick"
+  ],
+  "verification": {
+    "typecheck": "pass",
+    "full_qa": "pass",
+    "trigger_tests": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "trigger_http_api_tests": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "migration_tests": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "deployment": {
+    "in_process_only": true,
+    "persistent_volume_required": true,
+    "process_supervisor_required": true,
+    "external_uptime_watchdog_required": true,
+    "missed_slots_replayed": false
+  }
+}

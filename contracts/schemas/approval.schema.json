@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tejaura.org/schemas/v1/approval.schema.json",
+  "title": "TEJAURA Approval Contract",
+  "description": "Schema for an explicit human-owner approval request and decision record enforcing non-self-approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "task_id",
+    "action",
+    "requested_by",
+    "requested_at",
+    "status",
+    "reviewed_by",
+    "reviewed_at",
+    "reason",
+    "scope"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique approval record identifier.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Identifier of the task awaiting or governed by this approval.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+    },
+    "action": {
+      "type": "string",
+      "description": "Explicit sensitive or gated action requiring owner authorization.",
+      "minLength": 2,
+      "maxLength": 256
+    },
+    "requested_by": {
+      "type": "string",
+      "description": "Identifier of the requesting agent or module.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+    },
+    "requested_at": {
+      "type": "string",
+      "description": "ISO 8601 / RFC 3339 UTC timestamp when approval was requested.",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "description": "Current decision state of the approval request.",
+      "enum": ["pending", "approved", "rejected", "expired"]
+    },
+    "reviewed_by": {
+      "type": ["string", "null"],
+      "description": "Identifier of the human owner who reviewed the request, or null if not yet reviewed. Must never be an agent or the requester.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$",
+      "not": {
+        "type": "string",
+        "pattern": "^[Aa][Gg][Ee][Nn][Tt]([_.:-]|$)"
+      }
+    },
+    "reviewed_at": {
+      "type": ["string", "null"],
+      "description": "ISO 8601 / RFC 3339 UTC timestamp when the owner reviewed the request, or null while pending.",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Plain-language rationale explaining why approval is needed. Preserved verbatim after a decision.",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "decision_reason": {
+      "type": ["string", "null"],
+      "description": "Owner-supplied rationale for the decision. Kept separate from the original request reason.",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "subject_type": {
+      "type": "string",
+      "description": "Typed subject discriminator for the approval.",
+      "enum": ["task", "project", "delegation_task", "worker", "conversation"]
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Identifier of the typed approval subject.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+    },
+    "version": {
+      "type": "integer",
+      "description": "Monotonic version used for optimistic concurrency.",
+      "minimum": 1
+    },
+    "scope": {
+      "type": "object",
+      "description": "Bounded least-privilege authorization scope granted if approved.",
+      "additionalProperties": false,
+      "required": ["resources", "permissions", "single_use"],
+      "properties": {
+        "resources": {
+          "type": "array",
+          "description": "Explicit target resource identifiers covered by this approval.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Explicit permission scopes covered by this approval.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_-]*:[a-z][a-z0-9_.:/-]*$"
+          }
+        },
+        "single_use": {
+          "type": "boolean",
+          "description": "Whether this approval expires immediately after a single execution."
+        },
+        "expires_at": {
+          "type": ["string", "null"],
+          "description": "Optional ISO 8601 / RFC 3339 UTC expiration timestamp for time-bounded approvals.",
+          "format": "date-time"
+        }
+      }
+    },
+    "environment": {
+      "type": "string",
+      "description": "Optional target execution environment bound to this approval.",
+      "enum": ["sandbox", "local", "staging", "production"]
+    },
+    "schema_version": {
+      "type": "string",
+      "description": "Optional semantic version of this approval contract.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": { "const": "pending" }
+        }
+      },
+      "then": {
+        "properties": {
+          "reviewed_by": { "type": "null" },
+          "reviewed_at": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": { "enum": ["approved", "rejected"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "reviewed_by": { "type": "string" },
+          "reviewed_at": { "type": "string" }
+        }
+      }
+    }
+  ]
+}

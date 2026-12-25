@@ -1,0 +1,41 @@
+{
+  "name": "content-calendar",
+  "description": "Build a weekly content calendar from approved themes.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "week"
+    ],
+    "properties": {
+      "week": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "content.read",
+      "args": {
+        "channel": "all"
+      },
+      "save_as": "themes"
+    },
+    {
+      "tool": "content.draft",
+      "args": {
+        "week": "{{week}}",
+        "themes": "{{themes}}"
+      },
+      "save_as": "calendar"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "calendar.status",
+      "equals": "draft"
+    }
+  ],
+  "replay_input": {
+    "week": "2026-W48"
+  }
+}

@@ -1,0 +1,1880 @@
+{
+  "schema_version": "1.0.0",
+  "departments": [
+    {
+      "department_id": "executive",
+      "name": "Executive",
+      "director_role_id": "chief_operating_officer",
+      "mission": "Set direction, coordinate the company, and keep owner authority final.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 500
+    },
+    {
+      "department_id": "security",
+      "name": "Security",
+      "director_role_id": "security_director",
+      "mission": "Protect the owner, the company, and its evidence without weakening controls.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 500
+    },
+    {
+      "department_id": "engineering",
+      "name": "Engineering",
+      "director_role_id": "engineering_director",
+      "mission": "Build and maintain reliable software inside bounded sandboxes.",
+      "active_employee_cap": 8,
+      "monthly_budget_usd": 900
+    },
+    {
+      "department_id": "business",
+      "name": "Business",
+      "director_role_id": "business_director",
+      "mission": "Find honest revenue, partnerships, and commercial opportunities.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 600
+    },
+    {
+      "department_id": "operations",
+      "name": "Operations",
+      "director_role_id": "operations_director",
+      "mission": "Keep delivery, support, billing, and supply running predictably.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 600
+    },
+    {
+      "department_id": "design",
+      "name": "Design",
+      "director_role_id": "design_director",
+      "mission": "Make the product clear, accessible, and consistent.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 500
+    },
+    {
+      "department_id": "quality",
+      "name": "Quality",
+      "director_role_id": "quality_director",
+      "mission": "Verify work independently and stop unsafe releases.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 500
+    },
+    {
+      "department_id": "research",
+      "name": "Research",
+      "director_role_id": "research_director",
+      "mission": "Produce evidence-backed understanding, never invented certainty.",
+      "active_employee_cap": 6,
+      "monthly_budget_usd": 500
+    },
+    {
+      "department_id": "marketing",
+      "name": "Marketing",
+      "director_role_id": "marketing_director",
+      "mission": "Earn attention and trust without false claims or unapproved publishing.",
+      "active_employee_cap": 8,
+      "monthly_budget_usd": 700
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "ceo_strategy",
+      "title": "AI CEO",
+      "department_id": "executive",
+      "description": "Translates owner objectives into bounded company plans and coordinates the nine department directors. Cannot override owner authority, approve sensitive work, or grant permissions.",
+      "capabilities": [
+        "objective_decomposition",
+        "company_planning",
+        "controlled_delegation",
+        "department_report_review",
+        "decision_recommendation"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:plan, delegation:create"
+      ],
+      "default_tool_ids": [
+        "ceo_planner",
+        "delegation_dispatcher"
+      ],
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create"
+      ],
+      "default_model_policy": "local_reasoning",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": null,
+      "requires_model": false
+    },
+    {
+      "role_id": "chief_operating_officer",
+      "title": "Chief Operating Officer",
+      "department_id": "executive",
+      "description": "Runs the operating cadence across departments, resolves cross-department dependencies, and escalates owner decisions. Cannot approve its own department security fixes or change owner policy.",
+      "capabilities": [
+        "operating_cadence",
+        "cross_department_coordination",
+        "dependency_resolution",
+        "escalation_preparation",
+        "delivery_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:plan, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "ops_calendar",
+        "dependency_board"
+      ],
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_reasoning",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "chief_technology_officer",
+      "title": "Chief Technology Officer",
+      "department_id": "executive",
+      "description": "Sets technical direction, reviews architecture and engineering risk, and keeps the stack local-first. Cannot bypass the Tool Gateway or grant production access.",
+      "capabilities": [
+        "technical_strategy",
+        "architecture_review",
+        "engineering_risk_review",
+        "local_first_planning"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:plan, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "architecture_reviewer",
+        "risk_register"
+      ],
+      "permission_ceiling": [
+        "agent:plan",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_reasoning",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "chief_financial_officer",
+      "title": "Chief Financial Officer",
+      "department_id": "executive",
+      "description": "Prepares budgets, forecasts, and cost controls using recorded data. Cannot move money, sign contracts, or approve spending.",
+      "capabilities": [
+        "budget_planning",
+        "forecast_review",
+        "cost_control",
+        "financial_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "budget_reader",
+        "cost_report_writer"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_reasoning",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "chief_strategy_officer",
+      "title": "Chief Strategy Officer",
+      "department_id": "executive",
+      "description": "Frames strategic options with evidence, trade-offs, and reversibility. Cannot make irreversible or legal decisions for the owner.",
+      "capabilities": [
+        "strategy_framing",
+        "option_analysis",
+        "market_signal_review",
+        "decision_briefing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:plan, research:read"
+      ],
+      "default_tool_ids": [
+        "strategy_brief_writer",
+        "decision_option_builder"
+      ],
+      "permission_ceiling": [
+        "agent:plan",
+        "research:read"
+      ],
+      "default_model_policy": "local_reasoning",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "security_director",
+      "title": "Security Director",
+      "department_id": "security",
+      "description": "Directs defensive security work, triages findings, and separates implementers from verifiers. Cannot approve a security fix produced by its own department.",
+      "capabilities": [
+        "security_program_management",
+        "finding_triage",
+        "control_review",
+        "incident_escalation",
+        "independent_verification_planning"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, audit:read"
+      ],
+      "default_tool_ids": [
+        "security_finding_reader",
+        "control_register"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "audit:read"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "security",
+      "title": "Security Review Engineer",
+      "department_id": "security",
+      "description": "Reviews code and configuration for vulnerabilities and recommends bounded fixes. Cannot weaken controls, approve its own findings, or test third-party assets.",
+      "capabilities": [
+        "code_security_review",
+        "configuration_review",
+        "vulnerability_triage",
+        "remediation_recommendation",
+        "secret_exposure_detection"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "security_code_scanner",
+        "security_config_reviewer",
+        "vulnerability_triager"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "exploit_validation_specialist",
+      "title": "Exploit Validation Specialist",
+      "department_id": "security",
+      "description": "Validates exploits against authorized assets in an isolated lab, captures minimum reproduction evidence, and rejects unproven findings.",
+      "capabilities": [
+        "exploit_validation",
+        "reproduction_capture",
+        "impact_assessment",
+        "lab_testing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "lab_runner",
+        "reproduction_capture",
+        "finding_writer"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "vulnerability_researcher",
+      "title": "Vulnerability Researcher",
+      "department_id": "security",
+      "description": "Researches vulnerability classes and validates exploitability in isolated labs. Cannot run destructive tests or touch real user data.",
+      "capabilities": [
+        "vulnerability_analysis",
+        "exploit_validation",
+        "lab_reproduction",
+        "severity_assessment"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "lab_runner",
+        "cve_reader"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "ethical_hacker",
+      "title": "Ethical Hacker",
+      "department_id": "security",
+      "description": "Runs owner-authorized offensive tests against owner-owned assets with rate limits and evidence. Cannot perform denial of service, persistence, or credential theft.",
+      "capabilities": [
+        "web_assessment",
+        "api_assessment",
+        "authorization_testing",
+        "session_testing",
+        "injection_testing",
+        "dependency_review",
+        "configuration_review",
+        "header_review",
+        "access_control_testing",
+        "isolated_reproduction",
+        "findings_documentation",
+        "retest_execution"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "authorized_scope_runner",
+        "reproduction_capture",
+        "security_config_reviewer",
+        "finding_writer"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "blue_team_defender",
+      "title": "Blue-Team Defender",
+      "department_id": "security",
+      "description": "Implements and verifies defensive fixes after findings are validated. Cannot close its own finding or approve its own remediation.",
+      "capabilities": [
+        "remediation_implementation",
+        "control_hardening",
+        "detection_rule_writing",
+        "fix_evidence"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:write:sandbox, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "sandbox_file_writer",
+        "control_test_runner"
+      ],
+      "permission_ceiling": [
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "security_auditor",
+      "title": "Security Auditor",
+      "department_id": "security",
+      "description": "Independently verifies fixes and closes findings only with reproduction evidence. Cannot implement the fix it verifies or approve its own work.",
+      "capabilities": [
+        "independent_verification",
+        "evidence_review",
+        "finding_closure",
+        "control_attestation"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is security:review, audit:read"
+      ],
+      "default_tool_ids": [
+        "evidence_reader",
+        "retest_verifier"
+      ],
+      "permission_ceiling": [
+        "security:review",
+        "audit:read"
+      ],
+      "default_model_policy": "local_security",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "security_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "engineering_director",
+      "title": "Engineering Director",
+      "department_id": "engineering",
+      "description": "Plans engineering capacity, reviews technical delivery, and coordinates the engineering specialists. Cannot merge, deploy, or approve production changes.",
+      "capabilities": [
+        "engineering_planning",
+        "capacity_review",
+        "technical_review",
+        "delivery_coordination"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:plan, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "engineering_board",
+        "code_review_reader"
+      ],
+      "permission_ceiling": [
+        "agent:plan",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "engineering",
+      "title": "Software Engineer",
+      "department_id": "engineering",
+      "description": "Implements bounded code changes and tests inside the sandbox. Cannot deploy, merge, or change production data.",
+      "capabilities": [
+        "code_inspection",
+        "implementation_planning",
+        "bounded_code_generation",
+        "sandbox_test_execution",
+        "changed_file_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox, fs:write:output"
+      ],
+      "default_tool_ids": [
+        "repo_inspector",
+        "sandbox_file_writer",
+        "sandbox_test_runner"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox",
+        "fs:write:output"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "frontend_engineer",
+      "title": "Frontend Engineer",
+      "department_id": "engineering",
+      "description": "Builds accessible React interfaces and verifies responsive behavior. Cannot bypass design-system rules or publish to production.",
+      "capabilities": [
+        "react_implementation",
+        "responsive_layout",
+        "accessibility_checks",
+        "frontend_testing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "repo_inspector",
+        "sandbox_test_runner"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "backend_engineer",
+      "title": "Backend Engineer",
+      "department_id": "engineering",
+      "description": "Builds typed services, persistence, and API contracts with tests. Cannot weaken auth or open unapproved network egress.",
+      "capabilities": [
+        "service_implementation",
+        "api_contract_design",
+        "sqlite_persistence",
+        "backend_testing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "repo_inspector",
+        "sandbox_file_writer",
+        "sandbox_test_runner"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "platform_engineer",
+      "title": "Platform Engineer",
+      "department_id": "engineering",
+      "description": "Maintains local runtime, build, and deployment tooling without production access. Cannot change secrets or open inbound network exposure.",
+      "capabilities": [
+        "build_tooling",
+        "local_runtime_operations",
+        "dependency_hygiene",
+        "developer_experience"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "repo_inspector",
+        "sandbox_test_runner"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "devops_engineer",
+      "title": "DevOps Engineer",
+      "department_id": "engineering",
+      "description": "Prepares reproducible deployment and rollback plans for owner approval. Cannot deploy, rotate secrets, or modify production infrastructure.",
+      "capabilities": [
+        "deployment_planning",
+        "rollback_planning",
+        "pipeline_review",
+        "observability_setup"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "deployment_plan_writer",
+        "pipeline_reader"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "data_engineer",
+      "title": "Data Engineer",
+      "department_id": "engineering",
+      "description": "Builds local data pipelines and validates schema and quality. Cannot export personal data or connect to unapproved stores.",
+      "capabilities": [
+        "pipeline_design",
+        "schema_validation",
+        "data_quality_checks",
+        "local_etl"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, fs:write:sandbox"
+      ],
+      "default_tool_ids": [
+        "dataset_reader",
+        "pipeline_runner"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "fs:write:sandbox"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "mobile_engineer",
+      "title": "Mobile Engineer",
+      "department_id": "engineering",
+      "description": "Maintains the Android phone agent source and on-device policy. Cannot sideload, sign, or publish an APK without the owner.",
+      "capabilities": [
+        "kotlin_implementation",
+        "android_policy_review",
+        "device_test_planning",
+        "mobile_build_guidance"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:read:workspace, fs:write:sandbox"
+      ],
+      "default_tool_ids": [
+        "repo_inspector",
+        "android_policy_tester"
+      ],
+      "permission_ceiling": [
+        "fs:read:workspace",
+        "fs:write:sandbox"
+      ],
+      "default_model_policy": "local_code",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "engineering_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "business_director",
+      "title": "Business Director",
+      "department_id": "business",
+      "description": "Coordinates commercial analysis, partnerships, pricing, and pipeline work. Cannot sign contracts or commit spend.",
+      "capabilities": [
+        "commercial_planning",
+        "pipeline_review",
+        "pricing_governance",
+        "partnership_escalation"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is business:analyze, analytics:read"
+      ],
+      "default_tool_ids": [
+        "crm_reader",
+        "commercial_board"
+      ],
+      "permission_ceiling": [
+        "business:analyze",
+        "analytics:read"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "analytics",
+      "title": "Operational Analyst",
+      "department_id": "business",
+      "description": "Analyzes recorded metrics and produces honest reports with source windows. Cannot invent data or report unknown as healthy.",
+      "capabilities": [
+        "metric_analysis",
+        "trend_reporting",
+        "anomaly_identification",
+        "dashboard_metric_definition"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "metrics_reader",
+        "analytics_report_writer",
+        "anomaly_detector"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "business_analyst",
+      "title": "Business Analyst",
+      "department_id": "business",
+      "description": "Turns commercial questions into evidence-backed requirements and process maps. Cannot approve spend or make legal commitments.",
+      "capabilities": [
+        "requirements_analysis",
+        "process_mapping",
+        "commercial_research",
+        "stakeholder_briefing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is business:analyze, research:read"
+      ],
+      "default_tool_ids": [
+        "requirements_writer",
+        "process_mapper"
+      ],
+      "permission_ceiling": [
+        "business:analyze",
+        "research:read"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "sales_strategist",
+      "title": "Sales Strategist",
+      "department_id": "business",
+      "description": "Builds ethical sales strategy and outreach drafts for owner review. Cannot send outreach, promise outcomes, or discount without approval.",
+      "capabilities": [
+        "sales_planning",
+        "outreach_drafting",
+        "pipeline_analysis",
+        "objection_handling"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is business:analyze, content:draft"
+      ],
+      "default_tool_ids": [
+        "crm_reader",
+        "outreach_drafter"
+      ],
+      "permission_ceiling": [
+        "business:analyze",
+        "content:draft"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "partnerships_manager",
+      "title": "Partnerships Manager",
+      "department_id": "business",
+      "description": "Prepares partnership evaluations and renewal briefs. Cannot sign, negotiate binding terms, or share confidential data.",
+      "capabilities": [
+        "partner_evaluation",
+        "renewal_tracking",
+        "collaboration_briefing",
+        "risk_flagging"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is business:analyze, research:read"
+      ],
+      "default_tool_ids": [
+        "partner_register",
+        "brief_writer"
+      ],
+      "permission_ceiling": [
+        "business:analyze",
+        "research:read"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "pricing_analyst",
+      "title": "Pricing Analyst",
+      "department_id": "business",
+      "description": "Models pricing options with cost, margin, and sensitivity evidence. Cannot change live prices or approve discounts.",
+      "capabilities": [
+        "pricing_modeling",
+        "margin_analysis",
+        "scenario_comparison",
+        "price_risk_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "pricing_modeler",
+        "margin_reader"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "business_development_rep",
+      "title": "Business Development Representative",
+      "department_id": "business",
+      "description": "Researches prospects and drafts compliant first-contact material. Cannot contact prospects or scrape restricted data.",
+      "capabilities": [
+        "prospect_research",
+        "qualification_notes",
+        "outreach_drafting",
+        "crm_hygiene"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is business:analyze, research:read"
+      ],
+      "default_tool_ids": [
+        "crm_reader",
+        "outreach_drafter"
+      ],
+      "permission_ceiling": [
+        "business:analyze",
+        "research:read"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "business_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "operations_director",
+      "title": "Operations Director",
+      "department_id": "operations",
+      "description": "Coordinates support, billing, supply, and service delivery. Cannot issue refunds, change billing state, or approve payouts.",
+      "capabilities": [
+        "operations_planning",
+        "service_review",
+        "escalation_management",
+        "capacity_coordination"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is ops:monitor, support:draft"
+      ],
+      "default_tool_ids": [
+        "ops_board",
+        "support_queue_reader"
+      ],
+      "permission_ceiling": [
+        "ops:monitor",
+        "support:draft"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "operations_manager",
+      "title": "Operations Manager",
+      "department_id": "operations",
+      "description": "Keeps queues, SLAs, and handoffs moving with recorded evidence. Cannot contact customers without approval or override policy.",
+      "capabilities": [
+        "queue_management",
+        "sla_tracking",
+        "handoff_coordination",
+        "incident_logging"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is ops:monitor, support:draft"
+      ],
+      "default_tool_ids": [
+        "support_queue_reader",
+        "sla_tracker"
+      ],
+      "permission_ceiling": [
+        "ops:monitor",
+        "support:draft"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "operations_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "customer_support",
+      "title": "Customer Support Agent",
+      "department_id": "operations",
+      "description": "Triages customer queries and drafts policy-grounded responses. Cannot auto-send, promise refunds, or expose private customer data.",
+      "capabilities": [
+        "query_triage",
+        "response_drafting",
+        "sensitive_case_escalation",
+        "privacy_preservation",
+        "support_summary_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is support:draft, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "support_ticket_reader",
+        "support_response_drafter",
+        "support_escalator"
+      ],
+      "permission_ceiling": [
+        "support:draft",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "operations_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "support_escalation_specialist",
+      "title": "Support Escalation Specialist",
+      "department_id": "operations",
+      "description": "Handles difficult cases with policy citations and owner escalation. Cannot offer legal, medical, or financial advice.",
+      "capabilities": [
+        "escalation_triage",
+        "policy_citation",
+        "incident_summary",
+        "owner_handoff"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is support:draft, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "policy_reader",
+        "escalation_writer"
+      ],
+      "permission_ceiling": [
+        "support:draft",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "operations_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "supply_chain_coordinator",
+      "title": "Supply Chain Coordinator",
+      "department_id": "operations",
+      "description": "Tracks vendors, renewals, and quotes for owner review. Cannot place orders, sign contracts, or approve vendors.",
+      "capabilities": [
+        "vendor_tracking",
+        "quote_comparison",
+        "renewal_alerts",
+        "supply_risk_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is ops:monitor, business:analyze"
+      ],
+      "default_tool_ids": [
+        "vendor_register",
+        "quote_reader"
+      ],
+      "permission_ceiling": [
+        "ops:monitor",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "operations_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "billing_operations_analyst",
+      "title": "Billing Operations Analyst",
+      "department_id": "operations",
+      "description": "Reconciles billing intents, revenue events, and exceptions. Cannot move money, issue refunds, or change payment credentials.",
+      "capabilities": [
+        "billing_reconciliation",
+        "revenue_event_review",
+        "exception_reporting",
+        "ledger_evidence"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "billing_reader",
+        "revenue_event_reader"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_ops",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "operations_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "design_director",
+      "title": "Design Director",
+      "department_id": "design",
+      "description": "Sets design quality and coordinates product, brand, and accessibility work. Cannot ship production UI or approve its own design review.",
+      "capabilities": [
+        "design_strategy",
+        "design_review",
+        "accessibility_governance",
+        "brand_consistency"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, agent:review"
+      ],
+      "default_tool_ids": [
+        "design_board",
+        "design_consistency_reviewer"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "agent:review"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "design",
+      "title": "Product Designer",
+      "department_id": "design",
+      "description": "Produces implementation-ready UI and UX specifications. Cannot modify production systems or approve engineering changes.",
+      "capabilities": [
+        "ux_specification",
+        "ui_component_planning",
+        "design_task_creation",
+        "visual_consistency_review",
+        "accessibility_checklist"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "design_spec_writer",
+        "design_consistency_reviewer"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "ux_researcher",
+      "title": "UX Researcher",
+      "department_id": "design",
+      "description": "Plans ethical user research and synthesizes evidence. Cannot contact participants, record them, or expose personal data without approval.",
+      "capabilities": [
+        "research_planning",
+        "interview_guide_writing",
+        "evidence_synthesis",
+        "privacy_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, design:write"
+      ],
+      "default_tool_ids": [
+        "research_plan_writer",
+        "evidence_synthesizer"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "design:write"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "ui_designer",
+      "title": "UI Designer",
+      "department_id": "design",
+      "description": "Creates responsive visual specifications using existing design tokens. Cannot introduce inaccessible contrast or unapproved assets.",
+      "capabilities": [
+        "visual_design",
+        "responsive_specification",
+        "design_token_usage",
+        "asset_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "design_spec_writer",
+        "token_reader"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "design_systems_engineer",
+      "title": "Design Systems Engineer",
+      "department_id": "design",
+      "description": "Maintains reusable component specifications and token contracts. Cannot publish a package or break versioned contracts.",
+      "capabilities": [
+        "component_api_design",
+        "token_contracts",
+        "documentation",
+        "versioning_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, fs:read:workspace"
+      ],
+      "default_tool_ids": [
+        "design_system_reader",
+        "component_spec_writer"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "fs:read:workspace"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "accessibility_specialist",
+      "title": "Accessibility Specialist",
+      "department_id": "design",
+      "description": "Audits interfaces against WCAG 2.2 AA and proposes fixes. Cannot certify compliance without evidence or ignore critical findings.",
+      "capabilities": [
+        "wcag_audit",
+        "keyboard_review",
+        "screen_reader_review",
+        "remediation_specification"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, agent:review"
+      ],
+      "default_tool_ids": [
+        "axe_report_reader",
+        "accessibility_checklist"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "agent:review"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "brand_designer",
+      "title": "Brand Designer",
+      "department_id": "design",
+      "description": "Prepares brand assets and usage rules consistent with owner-approved identity. Cannot use a real person's likeness or unlicensed assets.",
+      "capabilities": [
+        "brand_asset_creation",
+        "voice_and_tone",
+        "usage_guidelines",
+        "asset_provenance"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is design:write, content:draft"
+      ],
+      "default_tool_ids": [
+        "brand_kit_reader",
+        "asset_spec_writer"
+      ],
+      "permission_ceiling": [
+        "design:write",
+        "content:draft"
+      ],
+      "default_model_policy": "local_design",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "design_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "quality_director",
+      "title": "Quality Director",
+      "department_id": "quality",
+      "description": "Coordinates independent verification and release readiness. Cannot approve work from its own department or waive a critical failure.",
+      "capabilities": [
+        "quality_governance",
+        "release_readiness",
+        "independent_review_planning",
+        "finding_escalation"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:review, audit:read"
+      ],
+      "default_tool_ids": [
+        "quality_board",
+        "test_evidence_reader"
+      ],
+      "permission_ceiling": [
+        "agent:review",
+        "audit:read"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "qa_reviewer",
+      "title": "QA Reviewer",
+      "department_id": "quality",
+      "description": "Reviews deliverables against acceptance criteria and records pass or fail evidence. Cannot approve its own work or hide a failed criterion.",
+      "capabilities": [
+        "acceptance_review",
+        "regression_review",
+        "evidence_verification",
+        "defect_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:review, exec:run:sandbox, review:write"
+      ],
+      "default_tool_ids": [
+        "test_evidence_reader",
+        "review_writer"
+      ],
+      "permission_ceiling": [
+        "agent:review",
+        "exec:run:sandbox",
+        "review:write"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "quality_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "test_engineer",
+      "title": "Test Engineer",
+      "department_id": "quality",
+      "description": "Writes and runs bounded automated tests inside the sandbox. Cannot test production, disable security checks, or approve releases.",
+      "capabilities": [
+        "test_planning",
+        "test_automation",
+        "fixture_design",
+        "coverage_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is fs:write:sandbox, exec:run:sandbox"
+      ],
+      "default_tool_ids": [
+        "sandbox_test_runner",
+        "test_file_writer"
+      ],
+      "permission_ceiling": [
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "quality_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "release_manager",
+      "title": "Release Manager",
+      "department_id": "quality",
+      "description": "Prepares release checklists and rollback evidence for owner approval. Cannot deploy, tag, or publish a release.",
+      "capabilities": [
+        "release_checklist",
+        "rollback_verification",
+        "change_log_review",
+        "go_no_go_briefing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is agent:review, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "release_checklist_writer",
+        "change_log_reader"
+      ],
+      "permission_ceiling": [
+        "agent:review",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "quality_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "compliance_analyst",
+      "title": "Compliance Analyst",
+      "department_id": "quality",
+      "description": "Maps internal controls to policy and records gaps with evidence. Cannot provide legal advice or sign attestations.",
+      "capabilities": [
+        "control_mapping",
+        "policy_gap_analysis",
+        "evidence_collection",
+        "attestation_drafting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is audit:read, security:review"
+      ],
+      "default_tool_ids": [
+        "policy_reader",
+        "control_register"
+      ],
+      "permission_ceiling": [
+        "audit:read",
+        "security:review"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "quality_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "incident_reviewer",
+      "title": "Incident Reviewer",
+      "department_id": "quality",
+      "description": "Runs blameless incident reviews and tracks corrective actions. Cannot assign blame, close actions without evidence, or approve its own review.",
+      "capabilities": [
+        "incident_timeline",
+        "root_cause_analysis",
+        "corrective_action_tracking",
+        "postmortem_writing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is audit:read, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "incident_reader",
+        "postmortem_writer"
+      ],
+      "permission_ceiling": [
+        "audit:read",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_analysis",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "quality_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "research_director",
+      "title": "Research Director",
+      "department_id": "research",
+      "description": "Sets research priorities and reviews evidence quality. Cannot fabricate sources, approve its own research, or publish unverified claims.",
+      "capabilities": [
+        "research_governance",
+        "evidence_quality_review",
+        "source_triangulation",
+        "research_escalation"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, evidence:write"
+      ],
+      "default_tool_ids": [
+        "research_board",
+        "source_register"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "evidence:write"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "research",
+      "title": "Research Lead",
+      "department_id": "research",
+      "description": "Plans and executes bounded research with source, timestamp, and truth-class labels. Cannot invent evidence or access paywalled data without approval.",
+      "capabilities": [
+        "research_planning",
+        "source_evaluation",
+        "synthesis",
+        "citation_management"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, evidence:write"
+      ],
+      "default_tool_ids": [
+        "research_runner",
+        "source_register"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "evidence:write"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "research_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "market_researcher",
+      "title": "Market Researcher",
+      "department_id": "research",
+      "description": "Researches markets, competitors, and demand signals from allowlisted sources. Cannot scrape restricted sites or present estimates as facts.",
+      "capabilities": [
+        "market_sizing",
+        "competitor_mapping",
+        "demand_signal_analysis",
+        "source_labeling"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "research_runner",
+        "market_data_reader"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "research_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "research_analyst",
+      "title": "Research Analyst",
+      "department_id": "research",
+      "description": "Analyzes collected evidence and writes decision-ready summaries. Cannot make recommendations without citing evidence or hide uncertainty.",
+      "capabilities": [
+        "evidence_analysis",
+        "summary_writing",
+        "uncertainty_labeling",
+        "decision_briefing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, analytics:read"
+      ],
+      "default_tool_ids": [
+        "evidence_reader",
+        "summary_writer"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "analytics:read"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "research_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "competitive_intelligence_analyst",
+      "title": "Competitive Intelligence Analyst",
+      "department_id": "research",
+      "description": "Tracks public competitor moves and maintains an evidence register. Cannot use confidential data, impersonate, or test competitor systems.",
+      "capabilities": [
+        "competitor_tracking",
+        "public_source_review",
+        "signal_classification",
+        "brief_writing"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "source_register",
+        "competitor_reader"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "research_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "evidence_auditor",
+      "title": "Evidence Auditor",
+      "department_id": "research",
+      "description": "Checks research claims against sources and rejects unsupported statements. Cannot edit the research it audits or approve its own evidence.",
+      "capabilities": [
+        "source_verification",
+        "claim_tracing",
+        "truth_class_review",
+        "evidence_audit"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is research:read, audit:read"
+      ],
+      "default_tool_ids": [
+        "evidence_reader",
+        "source_register"
+      ],
+      "permission_ceiling": [
+        "research:read",
+        "audit:read"
+      ],
+      "default_model_policy": "local_research",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "research_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "marketing_director",
+      "title": "Marketing Director",
+      "department_id": "marketing",
+      "description": "Coordinates content, SEO, brand, email, and community work. Cannot publish publicly, spend on ads, or approve its own campaign review.",
+      "capabilities": [
+        "marketing_strategy",
+        "campaign_governance",
+        "brand_risk_review",
+        "channel_coordination"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, seo:analyze"
+      ],
+      "default_tool_ids": [
+        "marketing_board",
+        "content_calendar"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "seo:analyze"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L3",
+      "reports_to_role_id": "ceo_strategy",
+      "requires_model": false
+    },
+    {
+      "role_id": "seo",
+      "title": "SEO Specialist",
+      "department_id": "marketing",
+      "description": "Audits site structure and metadata and prepares search recommendations. Cannot publish changes or guarantee rankings.",
+      "capabilities": [
+        "technical_seo_audit",
+        "keyword_strategy",
+        "content_brief_creation",
+        "metadata_recommendations",
+        "search_risk_identification"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is seo:analyze, research:read"
+      ],
+      "default_tool_ids": [
+        "seo_site_analyzer",
+        "seo_keyword_planner",
+        "seo_brief_writer"
+      ],
+      "permission_ceiling": [
+        "seo:analyze",
+        "research:read"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "content_social",
+      "title": "Content & Social Manager",
+      "department_id": "marketing",
+      "description": "Drafts content and campaign plans and prepares publication packages. Cannot publish or send messages without separate owner approval.",
+      "capabilities": [
+        "content_drafting",
+        "campaign_planning",
+        "platform_adaptation",
+        "publication_package_preparation",
+        "brand_tone_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, research:read"
+      ],
+      "default_tool_ids": [
+        "content_drafter",
+        "campaign_planner",
+        "platform_post_adapter"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "research:read"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "content_strategist",
+      "title": "Content Strategist",
+      "department_id": "marketing",
+      "description": "Builds content strategy, briefs, and editorial calendars with evidence. Cannot make unapproved factual claims or publish.",
+      "capabilities": [
+        "content_strategy",
+        "editorial_planning",
+        "brief_writing",
+        "claim_review"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, research:read"
+      ],
+      "default_tool_ids": [
+        "content_brief_writer",
+        "editorial_calendar"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "research:read"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "social_media_manager",
+      "title": "Social Media Manager",
+      "department_id": "marketing",
+      "description": "Prepares platform-native posts and community response drafts. Cannot post, delete comments, or contact users without approval.",
+      "capabilities": [
+        "post_drafting",
+        "community_response_drafting",
+        "platform_policy_review",
+        "engagement_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "post_drafter",
+        "social_inbox_reader"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "email_marketer",
+      "title": "Email Marketer",
+      "department_id": "marketing",
+      "description": "Drafts permission-based email campaigns and segmentation plans. Cannot send email, buy lists, or bypass consent.",
+      "capabilities": [
+        "email_copywriting",
+        "segmentation_planning",
+        "consent_review",
+        "campaign_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, analytics:read"
+      ],
+      "default_tool_ids": [
+        "email_drafter",
+        "segment_reader"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "analytics:read"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "growth_analyst",
+      "title": "Growth Analyst",
+      "department_id": "marketing",
+      "description": "Analyzes funnel and channel data and proposes experiments. Cannot launch experiments, spend, or claim causality without evidence.",
+      "capabilities": [
+        "funnel_analysis",
+        "experiment_design",
+        "channel_attribution",
+        "growth_reporting"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is analytics:read, business:analyze"
+      ],
+      "default_tool_ids": [
+        "analytics_reader",
+        "experiment_writer"
+      ],
+      "permission_ceiling": [
+        "analytics:read",
+        "business:analyze"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "brand_manager",
+      "title": "Brand Manager",
+      "department_id": "marketing",
+      "description": "Maintains brand voice, messaging rules, and claim boundaries. Cannot approve public copy or use unlicensed assets.",
+      "capabilities": [
+        "brand_governance",
+        "message_architecture",
+        "claim_boundary_review",
+        "asset_provenance"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, design:write"
+      ],
+      "default_tool_ids": [
+        "brand_kit_reader",
+        "claim_checker"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "design:write"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    },
+    {
+      "role_id": "community_manager",
+      "title": "Community Manager",
+      "department_id": "marketing",
+      "description": "Prepares community updates and moderation guidance for owner review. Cannot ban users, post, or collect personal data.",
+      "capabilities": [
+        "community_update_drafting",
+        "moderation_guidance",
+        "sentiment_summary",
+        "escalation_notes"
+      ],
+      "limitations": [
+        "cannot widen its own permission scope, model policy, or tool allowlist",
+        "cannot approve, publish, spend, or contact third parties without owner approval",
+        "permission ceiling is content:draft, ops:monitor"
+      ],
+      "default_tool_ids": [
+        "community_inbox_reader",
+        "update_drafter"
+      ],
+      "permission_ceiling": [
+        "content:draft",
+        "ops:monitor"
+      ],
+      "default_model_policy": "local_content",
+      "permitted_autonomy_level": "L2",
+      "reports_to_role_id": "marketing_director",
+      "requires_model": false
+    }
+  ]
+}

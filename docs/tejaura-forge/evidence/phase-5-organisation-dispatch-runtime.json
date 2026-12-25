@@ -1,0 +1,244 @@
+{
+  "phase": "5",
+  "name": "organisation_dispatch_runtime_and_owner_console",
+  "verified_at": "2026-11-22T07:51:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "summary": "MissionRuntime reconciles queued organisation dispatches, the owner Organisation screen routes, dispatches and auto-reconciles a live plan, and bounded specialist aliases resolve to deterministic handlers. The dispatch loop still shares the mission runtime, most specialists remain model-blocked, and automated Playwright/accessibility coverage is absent.",
+  "migration_head": 51,
+  "migration_added": null,
+  "tables": [
+    "organisation_dispatches"
+  ],
+  "runtime": {
+    "component": "MissionRuntime",
+    "interval_ms_default": 2000,
+    "callback": "reconcileOrganisationDispatches",
+    "service_method": "OrganisationExecutionService.reconcilePendingDispatches",
+    "statuses_scanned": [
+      "queued",
+      "running"
+    ],
+    "audit_event": "organisation.dispatch.reconciled",
+    "audit_actor_type": "system"
+  },
+  "owner_ui": {
+    "component": "src/components/OrganisationView.tsx",
+    "tab": "organisation",
+    "hash": "#/missions/organisation",
+    "surfaces": [
+      "department chief readiness",
+      "objective routing form",
+      "plan assignments and blockers",
+      "dispatch action",
+      "dispatch queue with task counts",
+      "manual process action",
+      "mission runtime status"
+    ],
+    "browser_smoke": {
+      "status": "REAL PASS",
+      "date": "2026-11-22",
+      "observations": [
+        "9/9 department chiefs reported ready after the role-catalogue action fix",
+        "routed plan orgplan_3b0409c8-ed7e-47f9-8180-f3add2b4c66a",
+        "created dispatch orgdispatch_219ba276-8194-4027-b8ee-f60c68c00607",
+        "dispatch reached COMPLETED with 3/3 project tasks without clicking Process now"
+      ]
+    }
+  },
+  "specialist_aliases": {
+    "backend_engineer": {
+      "execution_agent_id": "engineering",
+      "action": "agent:write_code"
+    },
+    "frontend_engineer": {
+      "execution_agent_id": "engineering",
+      "action": "agent:write_code"
+    },
+    "devops_engineer": {
+      "execution_agent_id": "engineering",
+      "action": "agent:write_code"
+    },
+    "platform_engineer": {
+      "execution_agent_id": "engineering",
+      "action": "agent:write_code"
+    },
+    "ui_designer": {
+      "execution_agent_id": "design",
+      "action": "agent:design"
+    },
+    "brand_designer": {
+      "execution_agent_id": "design",
+      "action": "agent:design"
+    },
+    "ux_researcher": {
+      "execution_agent_id": "design",
+      "action": "agent:design"
+    },
+    "content_strategist": {
+      "execution_agent_id": "content_social",
+      "action": "agent:draft_content"
+    },
+    "growth_analyst": {
+      "execution_agent_id": "content_social",
+      "action": "agent:draft_content"
+    },
+    "brand_manager": {
+      "execution_agent_id": "content_social",
+      "action": "agent:draft_content"
+    },
+    "business_development_rep": {
+      "execution_agent_id": "analytics",
+      "action": "agent:monitor"
+    },
+    "partnerships_manager": {
+      "execution_agent_id": "analytics",
+      "action": "agent:monitor"
+    },
+    "operations_manager": {
+      "execution_agent_id": "analytics",
+      "action": "agent:monitor"
+    },
+    "pricing_analyst": {
+      "execution_agent_id": "analytics",
+      "action": "agent:analyze"
+    },
+    "billing_operations_analyst": {
+      "execution_agent_id": "analytics",
+      "action": "agent:analyze"
+    },
+    "compliance_analyst": {
+      "execution_agent_id": "security",
+      "action": "agent:security_review"
+    },
+    "incident_reviewer": {
+      "execution_agent_id": "security",
+      "action": "agent:security_review"
+    },
+    "support_escalation_specialist": {
+      "execution_agent_id": "customer_support",
+      "action": "agent:support_draft"
+    },
+    "evidence_auditor": {
+      "execution_agent_id": "research",
+      "action": "agent:research"
+    }
+  },
+  "newly_ready_specialist": {
+    "agent_id": "workflow_manager",
+    "execution_agent_id": "analytics",
+    "action": "agent:monitor",
+    "handler": "watchdog_scan",
+    "limit": "monitoring adapter only; not a full workflow engine"
+  },
+  "audit_schema": {
+    "resource_types_added": [
+      "personalization",
+      "organisation_plan",
+      "organisation_dispatch"
+    ],
+    "reason": "Phase 4 audit writes used resource types that the JSON schema did not accept, so the logger rejected them silently."
+  },
+  "checks": {
+    "tsc_no_emit": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "organisation_execution_tests": {
+      "status": "REAL PASS",
+      "passed": 9,
+      "failed": 0
+    },
+    "m2_mission_engine_tests": {
+      "status": "REAL PASS",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 2,
+      "skip_reason": "Docker with node:22-alpine unavailable"
+    },
+    "contract_tests": {
+      "status": "REAL PASS",
+      "passed": 23,
+      "failed": 0
+    },
+    "full_test_suite": {
+      "status": "REAL PASS",
+      "tests": 586,
+      "passed": 575,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent container tests unavailable in this run"
+    },
+    "build": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "backup_restore": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "dedicated_dispatch_worker": {
+      "status": "NOT TESTED",
+      "reason": "reconciliation runs inside MissionRuntime; no separate worker process exists"
+    },
+    "end_to_end_runtime_dispatch_without_manual_process": {
+      "status": "REAL PASS",
+      "reason": "live browser smoke observed a dispatched plan reach COMPLETED with 3/3 tasks without clicking Process now"
+    },
+    "all_61_agents_execute": {
+      "status": "REAL FAIL",
+      "reason": "most specialists remain blocked by NO_MODEL_POLICY or NO_EXECUTION_ADAPTER"
+    },
+    "local_model_execution": {
+      "status": "BLOCKED BY ENVIRONMENT",
+      "reason": "local-models.json contains no models"
+    },
+    "browser_smoke_organisation_ui": {
+      "status": "REAL PASS",
+      "scope": "manual browser smoke: load, 9/9 readiness, route, dispatch, auto-reconcile to 3/3 completed"
+    },
+    "automated_playwright_organisation_ui": {
+      "status": "NOT TESTED",
+      "reason": "no Playwright spec was added or run for the Organisation screen"
+    },
+    "accessibility_audit_organisation_ui": {
+      "status": "NOT TESTED",
+      "reason": "no axe or equivalent accessibility run was performed for the Organisation screen"
+    }
+  },
+  "honest_limits": [
+    "Dispatch reconciliation is owner-scoped and runs inside the shared MissionRuntime, not a dedicated dispatch worker.",
+    "The runtime shares one delegation queue with missions; queue counts are queue-wide and project task counts are filtered by dispatch project ID.",
+    "Only workflow_manager becomes newly execution-ready; it maps to the deterministic watchdog monitor.",
+    "The other specialist aliases remove EXECUTION_AGENT_NOT_FOUND but remain blocked by NO_MODEL_POLICY.",
+    "Organisation dispatch still assigns work to department chiefs, not directly to specialists.",
+    "Security Division roles remain blocked with RUNTIME_BINDING_SECURITY_DIVISION.",
+    "The Organisation screen passed a manual browser smoke test, but no automated Playwright or accessibility audit was run.",
+    "No new approval bypass, external publish, message send, spend, or production change was added.",
+    "Memory ACL enforcement and inter-agent communication allowlists remain later work."
+  ],
+  "next_phase": [
+    "Add a dedicated organisation dispatch worker or make the runtime dispatch path end-to-end testable with a live dispatch.",
+    "Add direct specialist assignment to plans and dispatch records.",
+    "Verify local models and enable model-backed agent_loop specialists.",
+    "Replace the workflow_manager watchdog alias with a real workflow-state and SLA handler.",
+    "Run browser accessibility and interaction tests for the Organisation screen.",
+    "Enforce memory ACLs in ContextService.",
+    "Add communication allowlists and message audit."
+  ],
+  "action_selection_fix": {
+    "problem": "The running app used toDepartmentAgentDefinitions(), which derived actions from role permission ceilings. customer_support had support:draft with no action mapping, and content_social also exposed agent:research, so the marketing chief selected agent:research and failed CANONICAL_ACTION_NOT_PERMITTED.",
+    "fix": [
+      "mapped support:draft to agent:support_draft in agents/role-catalogue.ts",
+      "selectAction() now prefers an action present in both the execution definition and the canonical permission ceiling"
+    ],
+    "regression_test": "keeps every chief ready with the role catalogue used by the running app"
+  },
+  "next_actions": [
+    "Add automated Playwright interaction coverage for route, dispatch and runtime reconciliation.",
+    "Run an accessibility audit (axe or equivalent) on the Organisation screen.",
+    "Decide whether dispatch reconciliation stays inside MissionRuntime or moves to a dedicated worker.",
+    "Keep specialist model policies honest: only enable an alias when its execution path is verified.",
+    "Exercise a real specialist dispatch once a local model is configured, and record the resulting evidence.",
+    "Keep memory ACLs and inter-agent communication allowlists as later work."
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "tejaura.evolution.phase7.evidence.v1",
+  "generated_at": "2026-11-22T07:51:00.000Z",
+  "phase": 7,
+  "status": "complete_pending_owner_review",
+  "repository": {
+    "branch": "control-panel-prototype",
+    "head_commit": "780ecce",
+    "working_tree": "dirty (Phase 1-7 implementation; no commit created)",
+    "migration_head": "032_evolution_benchmark_evidence"
+  },
+  "verification": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "lint": {
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    "node_tests": {
+      "command": "npm test",
+      "tests": 342,
+      "passed": 331,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker runtime unavailable; container sandbox tests are skipped, not passed."
+    },
+    "production_build": {
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    "prototype_browser_e2e": {
+      "command": "npm run test:e2e:preview",
+      "passed": 107,
+      "failed": 0
+    },
+    "control_plane_browser_e2e": {
+      "command": "npx playwright test -c playwright.control-plane.config.ts",
+      "passed": 23,
+      "failed": 0
+    },
+    "full_qa": {
+      "command": "npm run test:qa",
+      "exit_code": 0,
+      "includes": [
+        "typecheck",
+        "node tests",
+        "voice worker tests",
+        "production build",
+        "prototype browser E2E",
+        "control-plane browser E2E"
+      ]
+    }
+  },
+  "acceptance_workflow": {
+    "test": "acceptance: real workflow from sensing to rollback leaves a complete audit trail",
+    "file": "control-plane/tests/evolution-routes.test.ts",
+    "result": "passed",
+    "steps": [
+      "real blocked agent runs produced a measured failure signal",
+      "deterministic analysis created a cited finding",
+      "a proposal was created from the finding",
+      "30 real benchmark cases were registered",
+      "30 real baseline and candidate sandbox runs completed",
+      "the passing experiment was submitted for owner approval",
+      "the owner approved the request",
+      "the approved change was applied with a rollback artifact",
+      "post-application monitoring verified the change",
+      "the owner rolled the change back"
+    ],
+    "experiment": {
+      "sample_size": 30,
+      "baseline_pass_rate": 0.5,
+      "candidate_pass_rate": 1.0,
+      "wins": 15,
+      "losses": 0,
+      "ties": 15,
+      "minimum_confidence": 0.95,
+      "result": "passed",
+      "artifact_hash_recorded": true
+    },
+    "audit_events_asserted": [
+      "evolution.sense.completed",
+      "evolution.analysis.completed",
+      "evolution.proposal.created",
+      "evolution.benchmark.created",
+      "evolution.experiment.started",
+      "evolution.experiment.completed",
+      "evolution.approval.requested",
+      "evolution.approval.granted",
+      "evolution.change.applied",
+      "evolution.monitor.checked",
+      "evolution.change.rolled_back"
+    ]
+  },
+  "accessibility": {
+    "desktop_and_mobile_primary_screens": {
+      "test": "primary screens have no serious accessibility violations",
+      "standard": "axe-core wcag2a, wcag2aa",
+      "serious_or_critical_violations": 0
+    },
+    "mobile_primary_screens": {
+      "test": "mobile primary screens have no serious accessibility violations",
+      "standard": "axe-core wcag2a, wcag2aa",
+      "serious_or_critical_violations": 0
+    },
+    "evolution_capability_model_agent_tabs": {
+      "test": "evolution capability, model, and agent tabs have no serious accessibility violations",
+      "viewports": ["desktop 1440x900", "mobile 390x844"],
+      "standard": "axe-core wcag2a, wcag2aa",
+      "serious_or_critical_violations": 0
+    },
+    "responsive_fix": {
+      "issue": "Prototype agent detail sections overflowed at 320px.",
+      "fix": "Added min-w-0 and flex-wrap to the Assigned tasks and Permitted capabilities sections.",
+      "verification": "tests/e2e/responsive.spec.ts at 320px passed"
+    }
+  },
+  "screenshots": [
+    {
+      "path": "docs/tejaura-evolution/screenshots/phase-7-capabilities.png",
+      "viewport": "1280x1316 full page",
+      "content": "Capability registry with a promoted Release notes capability and measured health."
+    },
+    {
+      "path": "docs/tejaura-evolution/screenshots/phase-7-models.png",
+      "viewport": "1280x1100 full page",
+      "content": "Measured model performance for local-coder-7b on code_generation."
+    },
+    {
+      "path": "docs/tejaura-evolution/screenshots/phase-7-agents.png",
+      "viewport": "1280x1069 full page",
+      "content": "Active agent version with benchmark score and sample size."
+    },
+    {
+      "path": "docs/tejaura-evolution/screenshots/phase-7-capabilities-mobile.png",
+      "viewport": "418x2215 full page",
+      "content": "Mobile capability registry and detail pane."
+    }
+  ],
+  "preview": {
+    "verified_url": "http://127.0.0.1:4174/#/evolution",
+    "type": "ephemeral local Playwright-managed preview",
+    "reproduce": "npx playwright test -c playwright.control-plane.config.ts",
+    "note": "The preview is local and temporary. It is not a production deployment and requires owner authentication outside the E2E harness."
+  },
+  "documentation": {
+    "phase_7": "docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md",
+    "phase_6": "docs/tejaura-evolution/PHASE_6_IMPLEMENTATION.md",
+    "architecture_api": "docs/tejaura-evolution/PHASE_0_ARCHITECTURE.md",
+    "operator_runbook": "docs/HANDOVER.md",
+    "agent_context": "AGENTS.md"
+  },
+  "owner_review": {
+    "required": true,
+    "status": "pending",
+    "production_change_authorized": false,
+    "note": "Agents cannot sign owner acceptance. Production deployment, PR merge, external publishing, credential changes, and paid infrastructure remain unauthorized."
+  }
+}

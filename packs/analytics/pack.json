@@ -1,0 +1,56 @@
+{
+  "id": "analytics",
+  "name": "Analytics",
+  "version": "1.0.0",
+  "departments": [
+    "analytics"
+  ],
+  "required_connections": [
+    "analytics",
+    "email"
+  ],
+  "tools": [
+    {
+      "tool_id": "analytics.read",
+      "risk_level": "low",
+      "permission_scope": "analytics:read"
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "analytics.export",
+      "action": "analytics:export",
+      "requires_approval": true
+    }
+  ],
+  "playbooks": [
+    "weekly-kpi-review",
+    "funnel-analysis"
+  ],
+  "brief_extension": {
+    "keys": [
+      "north_star_metric",
+      "reporting_window",
+      "data_sources"
+    ]
+  },
+  "kpis": [
+    {
+      "metric_id": "analytics.mrr",
+      "unit": "USD",
+      "source_required": true
+    },
+    {
+      "metric_id": "analytics.churn",
+      "unit": "percent",
+      "source_required": true
+    }
+  ],
+  "views": [
+    {
+      "view_id": "analytics-overview",
+      "title": "Analytics"
+    }
+  ],
+  "migrations": []
+}

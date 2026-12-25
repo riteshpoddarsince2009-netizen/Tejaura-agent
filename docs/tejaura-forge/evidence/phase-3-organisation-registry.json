@@ -1,0 +1,72 @@
+{
+  "phase": "3",
+  "name": "organisation_registry_and_ceo_routing_plan",
+  "verified_at": "2026-11-22T00:00:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "summary": "Registry and deterministic CEO routing plan are implemented and tested. Agent execution remains blocked until canonical chiefs are connected to an execution adapter and local models are verified.",
+  "migration_head": 50,
+  "migration_name": "050_organisation_registry",
+  "tables": [
+    "organisation_departments",
+    "organisation_agents",
+    "organisation_agent_aliases",
+    "organisation_routing_plans"
+  ],
+  "catalogue": {
+    "departments": 9,
+    "departmental_agents": 61,
+    "ceo_records": 1,
+    "total_agent_records": 62,
+    "autonomy_ceiling": "L3",
+    "owner_autonomy": "L4"
+  },
+  "checks": {
+    "tsc_no_emit": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "organisation_registry_tests": {
+      "status": "REAL PASS",
+      "passed": 7,
+      "failed": 0
+    },
+    "migration_tests": {
+      "status": "REAL PASS",
+      "passed": 3,
+      "failed": 0
+    },
+    "full_test_suite": {
+      "status": "REAL PASS",
+      "tests": 575,
+      "passed": 564,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker-dependent container tests unavailable in this run"
+    },
+    "build": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    },
+    "backup_restore": {
+      "status": "REAL PASS",
+      "exit_code": 0
+    }
+  },
+  "honest_limits": [
+    "CEO routing produces blocked plans because all department chiefs are workforce_only.",
+    "No canonical chief is connected to DelegationEngine or the mission compiler yet.",
+    "local-models.json is empty, so agent_loop roles have no verified local model.",
+    "Memory ACL enforcement is not implemented in ContextService yet.",
+    "Inter-agent communication allowlists and message audit are not implemented yet.",
+    "Capability passports are structured contracts, not cryptographically signed passports yet.",
+    "No UI for the canonical organisation registry is included in this phase."
+  ],
+  "next_phase": [
+    "Bind canonical department chiefs to real execution adapters.",
+    "Resolve canonical IDs through execution_agent_id and aliases.",
+    "Require verified local models for agent_loop roles.",
+    "Enforce memory ACLs in ContextService.",
+    "Add communication allowlists and message audit.",
+    "Replace hardcoded mission-compiler role IDs with registry lookups."
+  ]
+}

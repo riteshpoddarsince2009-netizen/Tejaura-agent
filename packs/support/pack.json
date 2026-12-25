@@ -1,0 +1,67 @@
+{
+  "id": "support",
+  "name": "Support",
+  "version": "1.0.0",
+  "departments": [
+    "support"
+  ],
+  "required_connections": [
+    "email",
+    "telegram"
+  ],
+  "tools": [
+    {
+      "tool_id": "support.read",
+      "risk_level": "low",
+      "permission_scope": "support:read"
+    },
+    {
+      "tool_id": "support.draft",
+      "risk_level": "low",
+      "permission_scope": "support:draft"
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "support.reply",
+      "action": "support:reply",
+      "requires_approval": true
+    },
+    {
+      "policy_id": "support.triage",
+      "action": "support:triage",
+      "requires_approval": false
+    }
+  ],
+  "playbooks": [
+    "support-triage",
+    "refund-review",
+    "sla-escalation"
+  ],
+  "brief_extension": {
+    "keys": [
+      "support_hours",
+      "refund_window",
+      "escalation_path"
+    ]
+  },
+  "kpis": [
+    {
+      "metric_id": "support.first_response_minutes",
+      "unit": "minutes",
+      "source_required": true
+    },
+    {
+      "metric_id": "support.sla_breaches",
+      "unit": "count",
+      "source_required": true
+    }
+  ],
+  "views": [
+    {
+      "view_id": "support-inbox",
+      "title": "Support inbox"
+    }
+  ],
+  "migrations": []
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tejaura.local/contracts/workforce-role-catalogue.schema.json",
+  "title": "Tejaura workforce role catalogue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "departments", "roles"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "departments": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": { "$ref": "#/$defs/department" }
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 61,
+      "maxItems": 61,
+      "items": { "$ref": "#/$defs/role" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,63}$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^(?!secrets:|auth:|rbac:|approval:|owner:|worker:)[a-z][a-z0-9:_-]{2,79}$"
+    },
+    "department": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "department_id",
+        "name",
+        "director_role_id",
+        "mission",
+        "active_employee_cap",
+        "monthly_budget_usd"
+      ],
+      "properties": {
+        "department_id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "director_role_id": { "$ref": "#/$defs/identifier" },
+        "mission": { "type": "string", "minLength": 20, "maxLength": 400 },
+        "active_employee_cap": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "monthly_budget_usd": { "type": "number", "minimum": 0, "maximum": 100000 }
+      }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role_id",
+        "title",
+        "department_id",
+        "description",
+        "capabilities",
+        "limitations",
+        "default_tool_ids",
+        "permission_ceiling",
+        "default_model_policy",
+        "permitted_autonomy_level",
+        "reports_to_role_id",
+        "requires_model"
+      ],
+      "properties": {
+        "role_id": { "$ref": "#/$defs/identifier" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department_id": { "$ref": "#/$defs/identifier" },
+        "description": { "type": "string", "minLength": 20, "maxLength": 800 },
+        "capabilities": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 10, "maxLength": 400 }
+        },
+        "default_tool_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "permission_ceiling": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/scope" }
+        },
+        "default_model_policy": {
+          "type": "string",
+          "enum": [
+            "local_reasoning",
+            "local_code",
+            "local_content",
+            "local_design",
+            "local_security",
+            "local_research",
+            "local_analysis",
+            "local_ops"
+          ]
+        },
+        "permitted_autonomy_level": {
+          "type": "string",
+          "enum": ["L0", "L1", "L2", "L3"]
+        },
+        "reports_to_role_id": {
+          "anyOf": [
+            { "$ref": "#/$defs/identifier" },
+            { "type": "null" }
+          ]
+        },
+        "requires_model": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "study": "TEJAURA Reference Intelligence Study",
+  "date": "2026-11-22",
+  "branch": "control-panel-prototype",
+  "production_code_changed": false,
+  "references": {
+    "ultron": {
+      "source": "workspace ZIP",
+      "root": "/workspace/references/ultron/Ultron-main",
+      "git_revision": null,
+      "tracked_files": 101,
+      "python_loc": 42794,
+      "test_files": 0
+    },
+    "openjarvis": {
+      "source": "https://github.com/open-jarvis/openjarvis",
+      "root": "/workspace/references/openjarvis",
+      "git_revision": "4fec6b53db50bcc7b11b2d8183dc635ab1a226a8",
+      "commit_date": "2026-12-20T06:08:59Z",
+      "tracked_files": 2253,
+      "python_loc": 337162,
+      "python_test_files": 675
+    },
+    "venom": {
+      "source": "https://github.com/mpieniak01/Venom",
+      "root": "/workspace/references/venom",
+      "git_revision": "71c8a62d847d4c69d2097504aa857e5e45038999",
+      "commit_date": "2026-12-20T13:26:05+01:00",
+      "tracked_files": 2708,
+      "python_loc": 454916,
+      "python_test_files": 564,
+      "frontend_test_files": 171
+    }
+  },
+  "verification": {
+    "tejaura_tests": {
+      "command": "npm test",
+      "tests": 530,
+      "passed": 519,
+      "skipped": 11,
+      "failed": 0
+    },
+    "tejaura_typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "openjarvis_loop_guard_tests": {
+      "command": "PYTHONPATH=src python3 -m pytest -q --noconftest tests/agents/test_loop_guard.py tests/agents/test_loop_guard_warn.py",
+      "failed": 1,
+      "passed": 20,
+      "skipped": 3,
+      "note": "Failure exposes Rust/Python loop-guard backend semantic drift; not a TEJAURA regression."
+    }
+  },
+  "recommended_stage_a": [
+    {
+      "id": "agent-loop-guard",
+      "source_reference": "openjarvis/src/openjarvis/agents/loop_guard.py",
+      "target": "control-plane/agent-loop",
+      "value": "high",
+      "risk": "low",
+      "effort": "small",
+      "acceptance": [
+        "Repeated identical tool calls block before the step budget",
+        "Exactly one warning is emitted before the block",
+        "Different arguments do not block",
+        "Normal final-answer runs are unchanged",
+        "npm test remains 0 failures"
+      ]
+    },
+    {
+      "id": "untrusted-content-fencing",
+      "source_reference": "openjarvis/src/openjarvis/tools/_stubs.py",
+      "target": "core/security + agents/delegation-engine.ts",
+      "value": "high",
+      "risk": "low-medium",
+      "effort": "small-medium",
+      "acceptance": [
+        "External source text is fenced as untrusted data in model prompts",
+        "Injection-like text is detected and marked",
+        "Stored evidence remains unchanged",
+        "Benign sources remain readable",
+        "npm test remains 0 failures"
+      ]
+    }
+  ],
+  "rejected_patterns": [
+    "Ultron self-evolution with regex-only safety",
+    "Ultron plaintext API-key config",
+    "Ultron parallel-web-call swarm presented as independent agents",
+    "Ultron/Venom paid third-party AI fallback",
+    "OpenJarvis default-allow capability policy",
+    "Venom policy gate disabled by default",
+    "Venom in-memory audit trail as primary audit",
+    "OpenJarvis sandbox without non-root/read-only/cap-drop"
+  ]
+}

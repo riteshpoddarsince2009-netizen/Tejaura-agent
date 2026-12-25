@@ -1,0 +1,124 @@
+{
+  "phase": 20,
+  "name": "workforce-registry",
+  "verified_at": "2026-11-22",
+  "migration_head": "044_workforce_registry",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test contracts/tests/workforce-catalogue-schema.test.ts control-plane/tests/workforce.test.ts control-plane/tests/workforce-routes.test.ts",
+      "result": "pass",
+      "tests": 12,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 480,
+      "passed": 469,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "pass",
+      "tests": 24,
+      "failures": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "pass",
+      "tests": 109,
+      "failures": 0
+    }
+  ],
+  "counts": {
+    "departments": 9,
+    "roles": 61,
+    "warm_leaders": 10,
+    "default_active_specialist_cap": 8
+  },
+  "controls": [
+    "the role catalogue is a capability map, not 61 concurrent running models",
+    "the AI CEO and nine directors are warm; specialists start idle",
+    "active specialists are capped at 8 by default and can never exceed 32",
+    "every employee autonomy ceiling is L3; only the human owner is L4",
+    "only the owner can hire, activate, idle, block, retire, assign, reassign, complete, cancel, or review",
+    "an employee cannot edit its own model policy, tool allowlist, permission scopes, or autonomy",
+    "employee scopes and tools must stay inside the role permission ceiling",
+    "only local model policies are accepted; no paid third-party AI API is used",
+    "assignment completion requires at least one evidence reference",
+    "self-review is rejected",
+    "a director cannot approve a security fix from its own department",
+    "department cycles exclude warm leaders from specialist assignment",
+    "a department cycle with no active specialist escalates to the owner",
+    "department reports stay provisional until evidence and independent review exist",
+    "every workforce mutation is audited under the workforce resource type",
+    "the role catalogue schema rejects privileged scopes such as secrets, auth, rbac, approval, owner, and worker"
+  ],
+  "routes": [
+    "GET /api/v1/workforce/org",
+    "GET /api/v1/workforce/roles",
+    "GET /api/v1/workforce/employees",
+    "GET /api/v1/workforce/employees/:id",
+    "POST /api/v1/workforce/employees",
+    "POST /api/v1/workforce/employees/:id/activate",
+    "POST /api/v1/workforce/employees/:id/idle",
+    "POST /api/v1/workforce/employees/:id/block",
+    "POST /api/v1/workforce/employees/:id/retire",
+    "PATCH /api/v1/workforce/employees/:id/policy",
+    "POST /api/v1/workforce/employees/:id/sweep-idle",
+    "GET /api/v1/workforce/assignments",
+    "GET /api/v1/workforce/assignments/:id",
+    "POST /api/v1/workforce/assignments",
+    "POST /api/v1/workforce/assignments/:id/start",
+    "POST /api/v1/workforce/assignments/:id/complete",
+    "POST /api/v1/workforce/assignments/:id/cancel",
+    "POST /api/v1/workforce/assignments/:id/reassign",
+    "GET /api/v1/workforce/reviews",
+    "POST /api/v1/workforce/reviews",
+    "GET /api/v1/workforce/employees/:id/performance",
+    "POST /api/v1/workforce/departments/:id/cycle"
+  ],
+  "tables": [
+    "workforce_departments",
+    "workforce_roles",
+    "workforce_employees",
+    "workforce_assignments",
+    "workforce_reviews"
+  ],
+  "assets": [
+    "agents/role-catalogue.json",
+    "agents/role-catalogue.ts",
+    "contracts/workforce-role-catalogue.schema.json",
+    "control-plane/workforce/workforce-types.ts",
+    "control-plane/workforce/sqlite-workforce-store.ts",
+    "control-plane/workforce/employee-service.ts",
+    "control-plane/workforce/assignment-service.ts",
+    "control-plane/workforce/review-service.ts",
+    "control-plane/workforce/department-service.ts",
+    "control-plane/workforce/index.ts",
+    "control-plane/server/workforce-routes.ts",
+    "src/components/WorkforceOrgPanel.tsx",
+    "src/components/AIWorkforceView.tsx",
+    "src/api/client.ts",
+    "src/types/controlPlane.ts",
+    "docs/tejaura-forge/PHASE_20_WORKFORCE_REGISTRY.md"
+  ],
+  "limitations": [
+    "the registry coordinates role definitions and assignments; it does not run 61 concurrent models",
+    "the active-specialist cap is intentional and defaults to 8",
+    "department reports remain provisional until a separate evidence and review step accepts them",
+    "the UI is a control surface, not a per-employee chat interface",
+    "background work still stops when the host stops; deployment needs a supervisor"
+  ]
+}

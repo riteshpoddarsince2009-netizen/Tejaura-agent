@@ -1,0 +1,36 @@
+export { SkillService } from './skill-service.ts';
+export type {
+  AgentSkillExecutionRequest,
+  CreateSkillInput,
+  PublishSkillVersionInput,
+  SkillBenchmarkCase,
+  SkillCatalog,
+  SkillContext,
+  SkillExecutionResult,
+  SkillOutcome,
+  SkillServiceOptions,
+  SkillTraceSource,
+} from './skill-service.ts';
+export { SqliteSkillStore } from './sqlite-skill-store.ts';
+export type {
+  RunnableSkill,
+  SkillAgentDirectory,
+  SkillAgentProfile,
+  SkillAssertion,
+  SkillAssignmentRecord,
+  SkillAutonomyLevel,
+  SkillBenchmarkRecord,
+  SkillBenchmarkStatus,
+  SkillCatalogEntry,
+  SkillCategory,
+  SkillChangeRecord,
+  SkillCompatibility,
+  SkillLifecycleState,
+  SkillRecord,
+  SkillRiskLevel,
+  SkillRunRecord,
+  SkillStepDefinition,
+  SkillStore,
+  SkillValidationStatus,
+  SkillVersionRecord,
+} from './skill-types.ts';

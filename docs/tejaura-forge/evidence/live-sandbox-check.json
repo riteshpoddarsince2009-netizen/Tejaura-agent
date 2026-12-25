@@ -1,0 +1,88 @@
+{
+  "status": "REAL SANDBOX PASS",
+  "provider_id": "isolated_container_v1",
+  "isolation_level": "isolated_container",
+  "capabilities": {
+    "available": true,
+    "provider_id": "isolated_container_v1",
+    "runtime": "docker",
+    "runtime_version": "29.10.0",
+    "image": "node:22-alpine",
+    "image_present": true,
+    "os_isolation": true,
+    "default_network": "none",
+    "network_allowlist_supported": false,
+    "network_allowlist_enforcement": "none",
+    "non_root_execution": true,
+    "checked_at": "2026-12-20T09:26:26.814Z",
+    "reasons": [
+      "Allowlisted egress is not implemented. All sandbox containers run with --network=none."
+    ]
+  },
+  "outcome": {
+    "ok": true,
+    "result": {
+      "ok": true,
+      "operation": "run_tests",
+      "cwd": "/workspace",
+      "uid": 10001,
+      "gid": 10001,
+      "hostname": "e07f8bce0a67",
+      "sandbox_marker": "1",
+      "changed_files": [
+        "test.mjs"
+      ],
+      "test_evidence": {
+        "executed": true,
+        "command": "node --test",
+        "exit_code": 0,
+        "timed_out": false,
+        "duration_ms": 277,
+        "output": "TAP version 13\n# Subtest: live sandbox arithmetic\nok 1 - live sandbox arithmetic\n  ---\n  duration_ms: 1.147789\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 194.882863",
+        "test_failed": false,
+        "simulated": false
+      },
+      "network": {
+        "blocked": true,
+        "detail": "The operation was aborted due to timeout"
+      },
+      "resource_usage": {
+        "userCPUTime": 127234,
+        "systemCPUTime": 52834,
+        "maxRSS": 64440,
+        "sharedMemorySize": 0,
+        "unsharedDataSize": 0,
+        "unsharedStackSize": 0,
+        "minorPageFault": 8935,
+        "majorPageFault": 0,
+        "swappedOut": 0,
+        "fsRead": 0,
+        "fsWrite": 8,
+        "ipcSent": 0,
+        "ipcReceived": 0,
+        "signalsCount": 0,
+        "voluntaryContextSwitches": 1892,
+        "involuntaryContextSwitches": 18
+      },
+      "sandbox_provider": "isolated_container_v1",
+      "isolation_level": "isolated_container",
+      "os_isolated": true,
+      "container": {
+        "image": "node:22-alpine",
+        "network_mode": "none",
+        "network_enforcement": "kernel_network_none",
+        "non_root_uid": 10001,
+        "read_only_rootfs": true,
+        "capabilities_dropped": true,
+        "no_new_privileges": true,
+        "pids_limit": 64,
+        "memory_limit": "256m",
+        "cpu_limit": "0.5"
+      },
+      "duration_ms": 5946,
+      "stderr": "",
+      "simulated": false
+    }
+  },
+  "finished_at": "2026-12-20T09:26:32.796Z"
+}

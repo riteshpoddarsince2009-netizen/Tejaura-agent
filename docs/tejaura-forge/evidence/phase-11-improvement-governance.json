@@ -1,0 +1,59 @@
+{
+  "phase": 11,
+  "name": "improvement-governance",
+  "verified_at": "2026-11-22",
+  "migration_head": "035_improvement_governance",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/improvement.test.ts control-plane/tests/improvement-detector.test.ts",
+      "result": "pass",
+      "tests": 14,
+      "failures": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/business-ops-routes.test.ts",
+      "result": "pass",
+      "tests": 8,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    }
+  ],
+  "controls": [
+    "evidence is required before a proposal is stored",
+    "experiments require at least 30 samples at 0.95 confidence",
+    "a guardrail regression fails the experiment",
+    "self-review is rejected",
+    "QA approval is independent and required",
+    "a security rejection blocks apply",
+    "sensitive change classes and high-risk changes require owner review",
+    "agents can apply only low-risk prompt/skill/cadence/config changes under an active bounded standing policy",
+    "apply requires a non-empty rollback artifact",
+    "QA-reviewed artifact hashes must match at apply time",
+    "post-apply regression is recorded and can auto-roll back",
+    "rollback is owner-only and audited"
+  ],
+  "detector_signals": [
+    "failed_mission",
+    "failed_task_retries",
+    "rejected_approval",
+    "sla_breach",
+    "underperforming_content"
+  ],
+  "limitations": [
+    "experiment scores are caller-supplied",
+    "monitoring compares against the experiment baseline",
+    "auto-rollback restores the recorded artifact but does not deploy code"
+  ]
+}

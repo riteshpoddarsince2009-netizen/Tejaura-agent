@@ -1,0 +1,41 @@
+{
+  "name": "sla-escalation",
+  "description": "Draft an SLA escalation for owner review.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "ticket_id"
+    ],
+    "properties": {
+      "ticket_id": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "support.read",
+      "args": {
+        "ticket_id": "{{ticket_id}}"
+      },
+      "save_as": "ticket"
+    },
+    {
+      "tool": "support.draft",
+      "args": {
+        "template": "sla-escalation",
+        "ticket": "{{ticket}}"
+      },
+      "save_as": "escalation"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "escalation.status",
+      "equals": "draft"
+    }
+  ],
+  "replay_input": {
+    "ticket_id": "tkt_example"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "phase": 14,
+  "name": "authorized-security-testing",
+  "verified_at": "2026-11-22",
+  "migration_head": "037_security_engagements",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/security-scope.test.ts control-plane/tests/business-ops-routes.test.ts control-plane/tests/m1-migrations.test.ts",
+      "result": "pass",
+      "tests": 20,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "controls": [
+    "no scope manifest means no engagement and no scan",
+    "every target requires a verified ownership proof",
+    "the authorization must be signed by the owner",
+    "the scan must happen inside the authorized time window",
+    "rate_limit.requests_per_second is capped at 10",
+    "an out-of-scope host is rejected before the scanner is called",
+    "excluded paths are rejected before the scanner is called",
+    "lab mode requires an isolated network with no public egress",
+    "lab mode rejects public targets",
+    "findings for hosts outside the scope are discarded",
+    "every engagement and scan is audited"
+  ],
+  "routes": [
+    "GET /api/security/engagements",
+    "POST /api/security/engagements",
+    "GET /api/security/engagements/:id",
+    "GET /api/security/engagements/:id/findings",
+    "POST /api/security/engagements/:id/run"
+  ],
+  "tables": [
+    "security_engagements",
+    "security_scans",
+    "security_findings"
+  ],
+  "limitations": [
+    "the default scanner fails closed until an authorized scanner is injected",
+    "the service validates scope and rate limits; it does not ship exploit payloads",
+    "a production deployment must provide the scanner through the SecurityScanner interface",
+    "findings are stored locally; forwarding to project evidence is an optional sink"
+  ]
+}

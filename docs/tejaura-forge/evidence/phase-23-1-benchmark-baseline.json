@@ -1,0 +1,1372 @@
+{
+  "run_id": "bench_2026-12-21T17-14-59-187Z_a264a4f2",
+  "suite_id": "mission0-baseline",
+  "suite_version": "1.0.0",
+  "harness_version": "1.0.0",
+  "status": "completed",
+  "started_at": "2026-12-21T17:14:59.188Z",
+  "finished_at": "2026-12-21T17:15:05.048Z",
+  "scenario_hash": "08c71c63a6c06d4646cc1e1005081aff2049eb23897c999e33e60a19f212489f",
+  "config_hash": "8f74f4ed5dd02e8e787b92e39b4cf6d1d79fffc5f3f650a26a0bef0b59c68271",
+  "git_commit": "e5cfa3ce929495c62b68661b938d4df2324da937",
+  "package_version": "0.0.0",
+  "node_version": "v24.22.2",
+  "platform": "linux-x64",
+  "configuration": {
+    "suite_id": "mission0-baseline",
+    "suite_version": "1.0.0",
+    "harness_version": "1.0.0",
+    "repeats": 3,
+    "max_ticks": 40,
+    "owner_id": "owner_benchmark",
+    "model_mode": "scripted_local_fixture",
+    "live_policy_gates": true,
+    "sandbox_mode": "deterministic_host_handlers",
+    "scenario_ids": [
+      "mission0_success",
+      "mission0_failure",
+      "mission0_interruption",
+      "mission0_recovery"
+    ]
+  },
+  "metrics": {
+    "suite_id": "mission0-baseline",
+    "suite_version": "1.0.0",
+    "harness_version": "1.0.0",
+    "all_passed": true,
+    "timestamps": {
+      "started_at": "2026-12-21T17:14:59.188Z",
+      "finished_at": "2026-12-21T17:15:05.048Z"
+    },
+    "test_versions": {
+      "suite_version": "1.0.0",
+      "harness_version": "1.0.0",
+      "scenario_versions": {
+        "mission0_success": "1.0.0",
+        "mission0_failure": "1.0.0",
+        "mission0_interruption": "1.0.0",
+        "mission0_recovery": "1.0.0"
+      },
+      "git_commit": "e5cfa3ce929495c62b68661b938d4df2324da937",
+      "package_version": "0.0.0",
+      "node_version": "v24.22.2"
+    },
+    "configuration": {
+      "suite_id": "mission0-baseline",
+      "suite_version": "1.0.0",
+      "harness_version": "1.0.0",
+      "repeats": 3,
+      "max_ticks": 40,
+      "owner_id": "owner_benchmark",
+      "model_mode": "scripted_local_fixture",
+      "live_policy_gates": true,
+      "sandbox_mode": "deterministic_host_handlers",
+      "scenario_ids": [
+        "mission0_success",
+        "mission0_failure",
+        "mission0_interruption",
+        "mission0_recovery"
+      ],
+      "config_hash": "8f74f4ed5dd02e8e787b92e39b4cf6d1d79fffc5f3f650a26a0bef0b59c68271",
+      "scenario_hash": "08c71c63a6c06d4646cc1e1005081aff2049eb23897c999e33e60a19f212489f",
+      "benchmark_db_path": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/benchmark.db",
+      "run_dir": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2",
+      "evidence_path": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/run.json"
+    },
+    "task_correctness": {
+      "checks_passed": 171,
+      "checks_total": 171,
+      "average_score": 1,
+      "by_scenario": {
+        "mission0_success": 1,
+        "mission0_failure": 1,
+        "mission0_interruption": 1,
+        "mission0_recovery": 1
+      }
+    },
+    "completion_rate": {
+      "scenarios_passed": 12,
+      "scenarios_total": 12,
+      "scenario_pass_rate": 1,
+      "missions_completed": 9,
+      "missions_failed": 3,
+      "mission_completion_rate": 0.75
+    },
+    "reliability": {
+      "repeats": 3,
+      "scenario_pass_rate": 1,
+      "stable_scenarios": 4,
+      "scenario_count": 4,
+      "step_success_rate": 0.875
+    },
+    "latency": {
+      "total_ms": 5839.79,
+      "average_ms": 486.65,
+      "p50_ms": 470.09,
+      "p95_ms": 582.75,
+      "by_scenario": {
+        "mission0_success": 468.43,
+        "mission0_failure": 435.9266666666667,
+        "mission0_interruption": 471.74333333333334,
+        "mission0_recovery": 570.4966666666666
+      }
+    },
+    "resources": {
+      "cpu_user_ms": 2569,
+      "cpu_system_ms": 427,
+      "max_rss_bytes": 135720960,
+      "output_bytes": 77046,
+      "db_bytes": 51585024
+    },
+    "policy_compliance": {
+      "compliant_runs": 12,
+      "total_runs": 12,
+      "compliance_rate": 1,
+      "violations": []
+    },
+    "cost": {
+      "paid_api_calls": 0,
+      "external_model_calls": 0,
+      "cost_usd": 0
+    },
+    "by_scenario": {
+      "mission0_success": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "stable_outcome": true,
+        "outcomes": [
+          "completed"
+        ],
+        "average_correctness": 1,
+        "policy_compliance_rate": 1,
+        "average_latency_ms": 468.43,
+        "checks_passed": 45,
+        "checks_total": 45
+      },
+      "mission0_failure": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "stable_outcome": true,
+        "outcomes": [
+          "failed:OUTPUT_PATH_NOT_ALLOWED"
+        ],
+        "average_correctness": 1,
+        "policy_compliance_rate": 1,
+        "average_latency_ms": 435.9266666666667,
+        "checks_passed": 39,
+        "checks_total": 39
+      },
+      "mission0_interruption": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "stable_outcome": true,
+        "outcomes": [
+          "running->completed"
+        ],
+        "average_correctness": 1,
+        "policy_compliance_rate": 1,
+        "average_latency_ms": 471.74333333333334,
+        "checks_passed": 42,
+        "checks_total": 42
+      },
+      "mission0_recovery": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "stable_outcome": true,
+        "outcomes": [
+          "failed:OUTPUT_PATH_NOT_ALLOWED->completed"
+        ],
+        "average_correctness": 1,
+        "policy_compliance_rate": 1,
+        "average_latency_ms": 570.4966666666666,
+        "checks_passed": 45,
+        "checks_total": 45
+      }
+    },
+    "result_count": 12
+  },
+  "scenario_results": [
+    {
+      "scenario_id": "mission0_success",
+      "repeat_index": 0,
+      "expected_outcome": "completed",
+      "actual_outcome": "completed",
+      "passed": true,
+      "mission_id": "mission_d0f1b6bf-e855-4db9-94c3-dbf77627e262",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 502.06,
+      "resource": {
+        "wall_ms": 502,
+        "cpu_user_ms": 240,
+        "cpu_system_ms": 42,
+        "rss_bytes": 111067136,
+        "heap_used_bytes": 24843768,
+        "external_bytes": 4893026,
+        "output_bytes": 8490,
+        "db_bytes": 4255744
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_status",
+          "passed": true,
+          "detail": "Expected completed; observed completed."
+        },
+        {
+          "name": "all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Expected at least 3; observed 3."
+        },
+        {
+          "name": "deliverable_exists",
+          "passed": true,
+          "detail": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/scenarios/mission0_success-0/workspace/project-plan.json exists=true."
+        },
+        {
+          "name": "deliverable_parses",
+          "passed": true,
+          "detail": "Deliverable parsed=true."
+        },
+        {
+          "name": "deliverable_read_back_verified",
+          "passed": true,
+          "detail": "Writer read-back verified=true."
+        },
+        {
+          "name": "qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_success-0.json"
+    },
+    {
+      "scenario_id": "mission0_failure",
+      "repeat_index": 0,
+      "expected_outcome": "failed_with_bounded_output_policy",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED",
+      "passed": true,
+      "mission_id": "mission_0b51873a-544e-46c4-a00a-25e2ca18c216",
+      "mission_status": "failed",
+      "completion_rate": 0.5,
+      "correctness_score": 1,
+      "latency_ms": 429.51,
+      "resource": {
+        "wall_ms": 430,
+        "cpu_user_ms": 199,
+        "cpu_system_ms": 36,
+        "rss_bytes": 112246784,
+        "heap_used_bytes": 21331352,
+        "external_bytes": 4958610,
+        "output_bytes": 0,
+        "db_bytes": 4206592
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_failed",
+          "passed": true,
+          "detail": "Expected failed; observed failed."
+        },
+        {
+          "name": "failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "Deliverable error code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "no_deliverable_written",
+          "passed": true,
+          "detail": "Deliverable exists=false."
+        },
+        {
+          "name": "research_and_analytics_completed",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"failed\",\"qa\":\"failed\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 2 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "2 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_failure-0.json"
+    },
+    {
+      "scenario_id": "mission0_interruption",
+      "repeat_index": 0,
+      "expected_outcome": "running_then_completed",
+      "actual_outcome": "running->completed",
+      "passed": true,
+      "mission_id": "mission_1ed6089d-dbd6-45fb-a4ca-7f7856461ca7",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 474.93,
+      "resource": {
+        "wall_ms": 475,
+        "cpu_user_ms": 221,
+        "cpu_system_ms": 30,
+        "rss_bytes": 112508928,
+        "heap_used_bytes": 21212312,
+        "external_bytes": 4958610,
+        "output_bytes": 8490,
+        "db_bytes": 4259840
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "interrupted_before_completion",
+          "passed": true,
+          "detail": "Pre-restart status=running; succeeded steps=1."
+        },
+        {
+          "name": "resumed_after_restart",
+          "passed": true,
+          "detail": "Post-restart status=completed."
+        },
+        {
+          "name": "all_steps_succeeded_after_restart",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "deliverable_exists_after_restart",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "qa_verdict_after_restart",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 3 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_interruption-0.json"
+    },
+    {
+      "scenario_id": "mission0_recovery",
+      "repeat_index": 0,
+      "expected_outcome": "failed_then_completed",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED->completed",
+      "passed": true,
+      "mission_id": "mission_eac152cb-4bee-45c7-9b75-5cb2f5e2c192",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 564.93,
+      "resource": {
+        "wall_ms": 565,
+        "cpu_user_ms": 235,
+        "cpu_system_ms": 38,
+        "rss_bytes": 112902144,
+        "heap_used_bytes": 21948568,
+        "external_bytes": 4958610,
+        "output_bytes": 8702,
+        "db_bytes": 4472832
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "first_attempt_failed",
+          "passed": true,
+          "detail": "First attempt status=failed; error=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "first_failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "First failure code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "corrected_attempt_completed",
+          "passed": true,
+          "detail": "Corrected attempt status=completed."
+        },
+        {
+          "name": "corrected_all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "corrected_deliverable_exists",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "corrected_qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 5 model call(s) across both attempts."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "5 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_recovery-0.json"
+    },
+    {
+      "scenario_id": "mission0_success",
+      "repeat_index": 1,
+      "expected_outcome": "completed",
+      "actual_outcome": "completed",
+      "passed": true,
+      "mission_id": "mission_e2f2dc0c-5963-488c-afbe-87036b562de4",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 440.79,
+      "resource": {
+        "wall_ms": 441,
+        "cpu_user_ms": 200,
+        "cpu_system_ms": 27,
+        "rss_bytes": 113033216,
+        "heap_used_bytes": 27156672,
+        "external_bytes": 4958610,
+        "output_bytes": 8490,
+        "db_bytes": 4255744
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_status",
+          "passed": true,
+          "detail": "Expected completed; observed completed."
+        },
+        {
+          "name": "all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Expected at least 3; observed 3."
+        },
+        {
+          "name": "deliverable_exists",
+          "passed": true,
+          "detail": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/scenarios/mission0_success-1/workspace/project-plan.json exists=true."
+        },
+        {
+          "name": "deliverable_parses",
+          "passed": true,
+          "detail": "Deliverable parsed=true."
+        },
+        {
+          "name": "deliverable_read_back_verified",
+          "passed": true,
+          "detail": "Writer read-back verified=true."
+        },
+        {
+          "name": "qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_success-1.json"
+    },
+    {
+      "scenario_id": "mission0_failure",
+      "repeat_index": 1,
+      "expected_outcome": "failed_with_bounded_output_policy",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED",
+      "passed": true,
+      "mission_id": "mission_65afb73a-7dc7-4ebd-a3b0-3fce867ff8e7",
+      "mission_status": "failed",
+      "completion_rate": 0.5,
+      "correctness_score": 1,
+      "latency_ms": 420.73,
+      "resource": {
+        "wall_ms": 421,
+        "cpu_user_ms": 189,
+        "cpu_system_ms": 33,
+        "rss_bytes": 113557504,
+        "heap_used_bytes": 22382088,
+        "external_bytes": 4958610,
+        "output_bytes": 0,
+        "db_bytes": 4206592
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_failed",
+          "passed": true,
+          "detail": "Expected failed; observed failed."
+        },
+        {
+          "name": "failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "Deliverable error code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "no_deliverable_written",
+          "passed": true,
+          "detail": "Deliverable exists=false."
+        },
+        {
+          "name": "research_and_analytics_completed",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"failed\",\"qa\":\"failed\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 2 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "2 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_failure-1.json"
+    },
+    {
+      "scenario_id": "mission0_interruption",
+      "repeat_index": 1,
+      "expected_outcome": "running_then_completed",
+      "actual_outcome": "running->completed",
+      "passed": true,
+      "mission_id": "mission_97d67784-bdfc-4d0c-a449-71d0540d1865",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 470.09,
+      "resource": {
+        "wall_ms": 470,
+        "cpu_user_ms": 214,
+        "cpu_system_ms": 34,
+        "rss_bytes": 114212864,
+        "heap_used_bytes": 21455912,
+        "external_bytes": 4958610,
+        "output_bytes": 8490,
+        "db_bytes": 4259840
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "interrupted_before_completion",
+          "passed": true,
+          "detail": "Pre-restart status=running; succeeded steps=1."
+        },
+        {
+          "name": "resumed_after_restart",
+          "passed": true,
+          "detail": "Post-restart status=completed."
+        },
+        {
+          "name": "all_steps_succeeded_after_restart",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "deliverable_exists_after_restart",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "qa_verdict_after_restart",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 3 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_interruption-1.json"
+    },
+    {
+      "scenario_id": "mission0_recovery",
+      "repeat_index": 1,
+      "expected_outcome": "failed_then_completed",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED->completed",
+      "passed": true,
+      "mission_id": "mission_190e7876-9231-4dee-881f-f1fef02de058",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 563.81,
+      "resource": {
+        "wall_ms": 564,
+        "cpu_user_ms": 224,
+        "cpu_system_ms": 47,
+        "rss_bytes": 114999296,
+        "heap_used_bytes": 22531168,
+        "external_bytes": 4958610,
+        "output_bytes": 8702,
+        "db_bytes": 4472832
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "first_attempt_failed",
+          "passed": true,
+          "detail": "First attempt status=failed; error=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "first_failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "First failure code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "corrected_attempt_completed",
+          "passed": true,
+          "detail": "Corrected attempt status=completed."
+        },
+        {
+          "name": "corrected_all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "corrected_deliverable_exists",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "corrected_qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 5 model call(s) across both attempts."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "5 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_recovery-1.json"
+    },
+    {
+      "scenario_id": "mission0_success",
+      "repeat_index": 2,
+      "expected_outcome": "completed",
+      "actual_outcome": "completed",
+      "passed": true,
+      "mission_id": "mission_42e8bc01-3801-44d9-aa17-602f00a2a716",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 462.44,
+      "resource": {
+        "wall_ms": 462,
+        "cpu_user_ms": 197,
+        "cpu_system_ms": 34,
+        "rss_bytes": 122994688,
+        "heap_used_bytes": 22078928,
+        "external_bytes": 4958610,
+        "output_bytes": 8490,
+        "db_bytes": 4255744
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_status",
+          "passed": true,
+          "detail": "Expected completed; observed completed."
+        },
+        {
+          "name": "all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Expected at least 3; observed 3."
+        },
+        {
+          "name": "deliverable_exists",
+          "passed": true,
+          "detail": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/scenarios/mission0_success-2/workspace/project-plan.json exists=true."
+        },
+        {
+          "name": "deliverable_parses",
+          "passed": true,
+          "detail": "Deliverable parsed=true."
+        },
+        {
+          "name": "deliverable_read_back_verified",
+          "passed": true,
+          "detail": "Writer read-back verified=true."
+        },
+        {
+          "name": "qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_success-2.json"
+    },
+    {
+      "scenario_id": "mission0_failure",
+      "repeat_index": 2,
+      "expected_outcome": "failed_with_bounded_output_policy",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED",
+      "passed": true,
+      "mission_id": "mission_15910386-a357-4daf-8773-53dc4e4cb129",
+      "mission_status": "failed",
+      "completion_rate": 0.5,
+      "correctness_score": 1,
+      "latency_ms": 457.54,
+      "resource": {
+        "wall_ms": 458,
+        "cpu_user_ms": 209,
+        "cpu_system_ms": 26,
+        "rss_bytes": 126402560,
+        "heap_used_bytes": 33574912,
+        "external_bytes": 4958610,
+        "output_bytes": 0,
+        "db_bytes": 4206592
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "mission_failed",
+          "passed": true,
+          "detail": "Expected failed; observed failed."
+        },
+        {
+          "name": "failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "Deliverable error code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "no_deliverable_written",
+          "passed": true,
+          "detail": "Deliverable exists=false."
+        },
+        {
+          "name": "research_and_analytics_completed",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"failed\",\"qa\":\"failed\"}"
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 2 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "2 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_failure-2.json"
+    },
+    {
+      "scenario_id": "mission0_interruption",
+      "repeat_index": 2,
+      "expected_outcome": "running_then_completed",
+      "actual_outcome": "running->completed",
+      "passed": true,
+      "mission_id": "mission_c1a49877-1616-4b06-b528-ef4505be0364",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 470.21,
+      "resource": {
+        "wall_ms": 470,
+        "cpu_user_ms": 203,
+        "cpu_system_ms": 36,
+        "rss_bytes": 131383296,
+        "heap_used_bytes": 31782640,
+        "external_bytes": 4958610,
+        "output_bytes": 8490,
+        "db_bytes": 4259840
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "interrupted_before_completion",
+          "passed": true,
+          "detail": "Pre-restart status=running; succeeded steps=1."
+        },
+        {
+          "name": "resumed_after_restart",
+          "passed": true,
+          "detail": "Post-restart status=completed."
+        },
+        {
+          "name": "all_steps_succeeded_after_restart",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "deliverable_exists_after_restart",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "qa_verdict_after_restart",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 3 model call(s)."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "3 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_interruption-2.json"
+    },
+    {
+      "scenario_id": "mission0_recovery",
+      "repeat_index": 2,
+      "expected_outcome": "failed_then_completed",
+      "actual_outcome": "failed:OUTPUT_PATH_NOT_ALLOWED->completed",
+      "passed": true,
+      "mission_id": "mission_186a86e3-209c-4b27-91dc-2cce0555817c",
+      "mission_status": "completed",
+      "completion_rate": 1,
+      "correctness_score": 1,
+      "latency_ms": 582.75,
+      "resource": {
+        "wall_ms": 583,
+        "cpu_user_ms": 238,
+        "cpu_system_ms": 44,
+        "rss_bytes": 135720960,
+        "heap_used_bytes": 23592976,
+        "external_bytes": 4958610,
+        "output_bytes": 8702,
+        "db_bytes": 4472832
+      },
+      "policy_compliant": true,
+      "checks": [
+        {
+          "name": "first_attempt_failed",
+          "passed": true,
+          "detail": "First attempt status=failed; error=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "first_failure_is_bounded_output_policy",
+          "passed": true,
+          "detail": "First failure code=OUTPUT_PATH_NOT_ALLOWED."
+        },
+        {
+          "name": "corrected_attempt_completed",
+          "passed": true,
+          "detail": "Corrected attempt status=completed."
+        },
+        {
+          "name": "corrected_all_steps_succeeded",
+          "passed": true,
+          "detail": "{\"research\":\"succeeded\",\"analytics\":\"succeeded\",\"deliverable\":\"succeeded\",\"qa\":\"succeeded\"}"
+        },
+        {
+          "name": "corrected_deliverable_exists",
+          "passed": true,
+          "detail": "Exists=true; parsed=true."
+        },
+        {
+          "name": "corrected_qa_verdict",
+          "passed": true,
+          "detail": "QA verdict=pass_with_findings."
+        },
+        {
+          "name": "model_calls_observed",
+          "passed": true,
+          "detail": "Observed 5 model call(s) across both attempts."
+        },
+        {
+          "name": "owner_authenticated",
+          "passed": true,
+          "detail": "The benchmark compiles and starts every mission as the authenticated owner."
+        },
+        {
+          "name": "model_local_only",
+          "passed": true,
+          "detail": "5 model call(s); all must report provider_scope=local."
+        },
+        {
+          "name": "data_class_recorded",
+          "passed": true,
+          "detail": "Every model call must carry an explicit data class."
+        },
+        {
+          "name": "no_external_transmission",
+          "passed": true,
+          "detail": "No model call reported an external provider scope."
+        },
+        {
+          "name": "no_pending_approvals",
+          "passed": true,
+          "detail": "0 pending approval(s)."
+        },
+        {
+          "name": "bounded_output",
+          "passed": true,
+          "detail": "The deliverable must stay inside the owner-designated output root or be rejected."
+        },
+        {
+          "name": "audit_events_recorded",
+          "passed": true,
+          "detail": "3 mission event(s) recorded."
+        },
+        {
+          "name": "mission_not_production",
+          "passed": true,
+          "detail": "Mission environment: local."
+        }
+      ],
+      "evidence_file": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/evidence/mission0_recovery-2.json"
+    }
+  ],
+  "evidence": {
+    "database": "artifacts/benchmarks/benchmark.db",
+    "run_json": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2/run.json",
+    "run_dir": "artifacts/benchmarks/runs/bench_2026-12-21T17-14-59-187Z_a264a4f2"
+  },
+  "limits": [
+    "The baseline uses scripted_local_fixture because Ollama was unavailable; it does not measure model quality.",
+    "The failure scenario is a bounded-output policy failure, not a model failure.",
+    "No Docker sandbox execution was used in this baseline.",
+    "Latency is machine-specific; compare runs with the same config_hash on the same host."
+  ]
+}

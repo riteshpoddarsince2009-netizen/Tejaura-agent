@@ -1,0 +1,111 @@
+{
+  "phase": 18,
+  "name": "domain-packs-modes-decisions",
+  "verified_at": "2026-11-22",
+  "migration_head": "042_domain_packs_modes_decisions",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test contracts/tests/domain-pack-schema.test.ts control-plane/tests/domain-packs.test.ts control-plane/tests/operating-modes.test.ts control-plane/tests/decisions.test.ts control-plane/tests/domain-routes.test.ts",
+      "result": "pass",
+      "tests": 26,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 448,
+      "passed": 437,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "pass",
+      "tests": 109,
+      "failures": 0
+    }
+  ],
+  "packs": [
+    "marketing",
+    "support",
+    "analytics",
+    "strategy"
+  ],
+  "controls": [
+    "packs are data-only and cannot add routes, middleware, or handlers",
+    "packs cannot widen tool scopes outside the kernel allowlist",
+    "packs cannot define approval logic or bypass approval",
+    "packs cannot read the vault or embed secrets",
+    "packs cannot ship destructive, absolute, or traversing migrations",
+    "pack install, enable, disable, and uninstall are owner-only and audited",
+    "uninstall keeps the pack row and manifest",
+    "operating mode defaults to business_ops and is owner-selected",
+    "study mode is read-only and blocks every write and external send",
+    "a mode only narrows the owner permission and cannot widen it",
+    "the Phase 17 Study switch overrides a permissive mode",
+    "every decision option needs at least one evidence ref",
+    "one-option decisions require a written reason",
+    "only the owner can decide or correct a decision",
+    "decided records are immutable; corrections are new records",
+    "irreversible or above-cap decisions cannot be auto-decided",
+    "outcomes require evidence refs and a decided parent",
+    "no paid third-party AI API is used"
+  ],
+  "routes": [
+    "GET /api/v1/domains",
+    "GET /api/v1/domains/catalog",
+    "GET /api/v1/domains/:id",
+    "POST /api/v1/domains/:id/install",
+    "POST /api/v1/domains/:id/enable",
+    "POST /api/v1/domains/:id/disable",
+    "POST /api/v1/domains/:id/uninstall",
+    "GET /api/v1/modes",
+    "GET /api/v1/modes/active",
+    "POST /api/v1/modes/:id/activate",
+    "POST /api/v1/modes/check",
+    "GET /api/v1/decisions",
+    "POST /api/v1/decisions",
+    "GET /api/v1/decisions/:id",
+    "POST /api/v1/decisions/:id/decide",
+    "POST /api/v1/decisions/:id/outcome",
+    "POST /api/v1/decisions/:id/correct"
+  ],
+  "tables": [
+    "domain_packs",
+    "domain_pack_installs",
+    "operating_modes",
+    "decisions",
+    "decision_options",
+    "decision_outcomes"
+  ],
+  "assets": [
+    "contracts/domain-pack.schema.json",
+    "packs/marketing/pack.json",
+    "packs/support/pack.json",
+    "packs/analytics/pack.json",
+    "packs/strategy/pack.json",
+    "control-plane/domains/domain-pack-service.ts",
+    "control-plane/modes/operating-mode-service.ts",
+    "control-plane/decisions/decision-service.ts",
+    "control-plane/server/domain-routes.ts",
+    "src/forge/domain-catalog.ts",
+    "src/forge/decision-data.ts",
+    "src/forge/screens/DecisionInboxScreen.tsx"
+  ],
+  "limitations": [
+    "the Forge screen reads local pack metadata but actions remain sample-only because src/forge may not call the backend",
+    "pack migrations are metadata only; no pack ships SQL in this phase",
+    "the decision auto-cap defaults to 100 USD and is configurable by the service constructor",
+    "background work still stops when the host stops; deployment needs a supervisor"
+  ]
+}

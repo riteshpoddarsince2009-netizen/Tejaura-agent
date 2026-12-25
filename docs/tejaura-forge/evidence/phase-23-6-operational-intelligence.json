@@ -1,0 +1,174 @@
+{
+  "phase": "23.6",
+  "title": "Operational Intelligence, System Observability & Deployment Readiness",
+  "generated_at": "2026-11-22T00:00:00.000Z",
+  "branch": "control-panel-prototype",
+  "migration_head": 55,
+  "migration_name": "055_operational_intelligence",
+  "status": "REAL PARTIAL PASS",
+  "production_decision": "NO-GO",
+  "owner_approval_required": true,
+  "scope": {
+    "health_monitoring": "Health records, latest-per-component snapshots, owner-triggered recheck, confirmed findings.",
+    "execution_tracing": "Owner HTTP requests and mission-runtime ticks create root traces. Spans are stored with redacted detail.",
+    "failure_detection": "Task failures, stuck missions, unavailable models, skill failures, interop failures, approval backlog, recovery failures, scheduler staleness, storage integrity, security events, and resource pressure. Finding titles, detail, recommendations, and evidence are redacted before storage.",
+    "alert_management": "SQLite-backed rules, severity thresholds, deduplication by stable key, occurrence counts, owner acknowledgement and resolution.",
+    "backup_restore": "SQLite backup API, SHA-256 manifest, integrity verification, explicit RESTORE confirmation, force guard, pre-restore quarantine, restart-required response.",
+    "recovery": "Owner-triggered health recheck, task reconciliation, mission reconciliation, and backup verification with idempotency keys.",
+    "deployment_readiness": "Thirteen evidence checks with a fixed NO-GO production decision until explicit owner approval.",
+    "resource_monitoring": "Process CPU, RSS, heap, host load, disk percentage, optional nvidia-smi GPU metrics, and not-connected external cost.",
+    "ui": "Overview operational intelligence panel with findings, evidence, resources, backup state, recovery actions, and readiness checks."
+  },
+  "files": [
+    "control-plane/db/migrations.ts",
+    "control-plane/operations/execution-trace-service.ts",
+    "control-plane/operations/operational-intelligence-types.ts",
+    "control-plane/operations/operational-intelligence-service.ts",
+    "control-plane/operations/operational-snapshot-builder.ts",
+    "control-plane/operations/resource-monitor.ts",
+    "control-plane/operations/operational-backup-service.ts",
+    "control-plane/operations/deployment-readiness-service.ts",
+    "control-plane/operations/recovery-service.ts",
+    "control-plane/operations/daily-brief-service.ts",
+    "control-plane/server/operations-intelligence-routes.ts",
+    "control-plane/server/create-control-plane-app.ts",
+    "control-plane/missions/mission-runtime.ts",
+    "control-plane/context/context-service.ts",
+    "src/api/client.ts",
+    "src/types/controlPlane.ts",
+    "src/components/OverviewView.tsx",
+    "src/App.tsx",
+    "control-plane/tests/operational-intelligence.test.ts",
+    "control-plane/tests/control-plane-api.test.ts",
+    "control-plane/tests/m1-migrations.test.ts",
+    "control-plane/tests/ui-render.test.ts",
+    "scripts/phase236-operations-benchmark.ts"
+  ],
+  "verification": {
+    "typecheck": { "command": "npm run lint", "exit_code": 0, "result": "REAL PASS" },
+    "focused_tests": {
+      "command": "npx tsx --test control-plane/tests/operational-intelligence.test.ts",
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "result": "REAL PASS"
+    },
+    "full_node_suite": {
+      "command": "npm test",
+      "tests": 650,
+      "pass": 639,
+      "fail": 0,
+      "skipped": 11,
+      "skipped_reason": "Docker-dependent container isolation tests; skips are not passes.",
+      "result": "REAL PASS (deterministic in-process scope)"
+    },
+    "build": { "command": "npm run build", "exit_code": 0, "result": "REAL PASS with the existing chunk-size warning" },
+    "preview_e2e": { "command": "npm run test:e2e:preview", "tests": 109, "pass": 109, "fail": 0, "result": "REAL PASS" },
+    "control_plane_e2e": { "command": "npm run test:e2e:control-plane", "tests": 29, "pass": 29, "fail": 0, "result": "REAL PASS" },
+    "backup_script_drill": { "command": "npm run test:backup", "exit_code": 0, "result": "REAL PASS" },
+    "benchmark": {
+      "command": "npm run bench:phase23:operations",
+      "artifact": "artifacts/benchmarks/operations/phase-23-6.json",
+      "trace_write": { "count": 200, "p50_ms": 7.778, "p95_ms": 8.901, "max_ms": 11.891 },
+      "trace_query": { "count": 50, "p50_ms": 0.186, "p95_ms": 0.337, "max_ms": 3.829 },
+      "detection": { "count": 100, "p50_ms": 8.476, "p95_ms": 9.885, "max_ms": 46.959 },
+      "backup_create_and_verify": { "count": 3, "p50_ms": 54.932, "p95_ms": 57.458, "max_ms": 57.458 },
+      "deduplicated_findings": 3,
+      "db_size_bytes": 2539520,
+      "baseline_comparable": false,
+      "result": "REAL PARTIAL PASS"
+    }
+  },
+  "requirement_verdicts": [
+    {
+      "requirement": "Health monitoring",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "HealthService records are read per component; unhealthy and degraded states become confirmed findings; owner-triggered recheck records database, API, and runtime health. No periodic automatic prober is started by this phase."
+    },
+    {
+      "requirement": "Agent execution tracing",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "HTTP requests and mission-runtime ticks create real traces with correlation IDs, duration, status, verification state, and redacted spans. Delegation steps do not yet emit spans automatically."
+    },
+    {
+      "requirement": "Mission failure detection",
+      "verdict": "REAL PASS",
+      "evidence": "Repeated failed tasks are grouped by agent and action with a bounded time window, evidence, confidence, and confirmed/suspected classification."
+    },
+    {
+      "requirement": "Model failure and verified fallback",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "Unavailable models produce confirmed findings and recommend verified local routing. The existing Phase 23.2 suite proves quality-floor fallback; no live local model was run in this phase."
+    },
+    {
+      "requirement": "Skill failure reporting",
+      "verdict": "REAL PASS",
+      "evidence": "Skill run history produces failure-rate findings with failure and denial counts."
+    },
+    {
+      "requirement": "Stuck mission detection",
+      "verdict": "REAL PASS",
+      "evidence": "Active missions past the configured threshold produce suspected or confirmed findings with the last update time."
+    },
+    {
+      "requirement": "Restart recovery",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "Recovery actions are idempotent and bounded; existing restart/recovery suites pass. A live process restart drill with a real restored database was not run."
+    },
+    {
+      "requirement": "Database backup and restore",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "The service creates a SQLite backup, checksums every file, verifies integrity, excludes identity/vault/master-key files, requires RESTORE confirmation, and restores into a quarantined state directory. The API returns restart_required. REAL BLOCKED (not tested): live restore under a running multi-process server."
+    },
+    {
+      "requirement": "Alert deduplication",
+      "verdict": "REAL PASS",
+      "evidence": "Repeated evaluations reuse the same finding ID and increment occurrences; the store has a unique owner/dedup key."
+    },
+    {
+      "requirement": "Secret redaction",
+      "verdict": "REAL PASS",
+      "evidence": "Trace summaries, metadata, span detail, output summaries, and error messages are redacted; the focused test proves API keys, bearer tokens, and secret-keyed metadata do not survive."
+    },
+    {
+      "requirement": "Permission enforcement",
+      "verdict": "REAL PASS",
+      "evidence": "Unauthenticated /api/operations/intelligence returns 401; authenticated owner routes work; recovery and restore require owner write permission and explicit confirmation."
+    },
+    {
+      "requirement": "Resource monitoring",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "CPU, RSS, heap, load, and disk are measured. GPU is reported as available only when nvidia-smi returns valid data. External cost is explicitly not-connected."
+    },
+    {
+      "requirement": "Controlled recovery actions",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "Health recheck, task reconciliation, mission reconciliation, and backup verification are owner-triggered and idempotent. Automatic service restart and automatic model fallback are not performed."
+    },
+    {
+      "requirement": "Deployment readiness",
+      "verdict": "REAL PARTIAL PASS",
+      "evidence": "The readiness report evaluates environment, configuration, secrets, migrations, shutdown, startup recovery, audit logging, HTTPS, dependency pinning, build, rollback, live test, and owner approval. Production decision is fixed to NO-GO."
+    },
+    {
+      "requirement": "End-to-end mission execution",
+      "verdict": "REAL PASS (deterministic scope)",
+      "evidence": "The full Node suite and both Playwright suites pass. Live-model mission execution and public deployment remain REAL BLOCKED (not tested)."
+    }
+  ],
+  "blocked_checks": [
+    "REAL BLOCKED: Live local-model inference or GPU utilisation without a working runtime",
+    "REAL BLOCKED: Public deployment, external users, TLS termination, or off-host replication",
+    "REAL BLOCKED: Multi-process SQLite contention and long-run production load",
+    "REAL BLOCKED: A live server restart after a restored database",
+    "REAL BLOCKED: Telegram or other external daily-brief delivery",
+    "REAL BLOCKED: External billing or spend because no verified cost source is connected"
+  ],
+  "limitations": [
+    "HTTP tracing adds synchronous SQLite writes to each API request; measured p50 trace write is 7.778 ms on this host.",
+    "Alert evaluation is owner-triggered or API-triggered; there is no dedicated background evaluator process yet.",
+    "The operational UI reads the existing overview endpoint; it does not add a separate trace-inspector screen.",
+    "Backups exclude encrypted identity and vault files by design; restoring them requires the matching key outside the backup.",
+    "The 11 Docker-dependent tests were skipped and are not counted as passes."
+  ]
+}

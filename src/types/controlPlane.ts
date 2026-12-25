@@ -1,0 +1,2655 @@
+export type AutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+export type ExecutionEnvironment = 'sandbox' | 'local' | 'staging' | 'production';
+export type TaskStatus =
+  | 'queued'
+  | 'running'
+  | 'waiting_for_approval'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled';
+
+export interface OwnerSessionInfo {
+  owner_id: string;
+  username: string;
+  role: string;
+  session_id: string;
+  expires_at: string;
+  idle_expires_at: string;
+}
+
+export interface AuthStatusResponse {
+  ok: true;
+  initialized: boolean;
+  authenticated: boolean;
+  embedded_frame?: boolean;
+  owner?: OwnerSessionInfo;
+  transport_error?: string;
+}
+
+export interface ActionCatalogItem {
+  action: string;
+  required_autonomy: AutonomyLevel;
+  required_scope: string;
+  owner_exclusive: boolean;
+  allowed_environments: ExecutionEnvironment[];
+  description: string;
+}
+
+export interface SecretInventoryItem {
+  key: string;
+  source: 'environment' | 'encrypted_vault';
+  scope: string;
+  present: boolean;
+  updated_at: string | null;
+}
+
+export interface TrustedEndpointItem {
+  endpoint_id: string;
+  runtime_type: string;
+  base_url: string;
+  node_id: string;
+  enabled: boolean;
+  requires_auth: boolean;
+  auth_token_env_var: string | null;
+}
+
+export interface SystemOverviewResponse {
+  ok: true;
+  generated_at: string;
+  owner: OwnerSessionInfo;
+  persistence: {
+    engine: string;
+    migrations_applied: Array<{ version: number; name: string; applied_at: string }>;
+  };
+  worker: {
+    worker_id: string;
+    active_leases: number;
+    lifecycle: {
+      active_global: number;
+      max_concurrent_global: number;
+      max_concurrent_per_model: number;
+      queued_count: number;
+      max_queue_size: number;
+      open_circuits: string[];
+    };
+    primary_runtime: string;
+    paid_api_fallback_enabled: boolean;
+  };
+  counts: {
+    tasks_by_status: Record<TaskStatus, number>;
+    total_tasks: number;
+    pending_approvals: number;
+    active_schedules: number;
+    total_schedules: number;
+    registered_models: number;
+    verified_enabled_models: number;
+    online_compute_nodes: number;
+    trusted_endpoints: number;
+  };
+  action_catalog: ActionCatalogItem[];
+  trusted_endpoints: TrustedEndpointItem[];
+  secrets_inventory: SecretInventoryItem[];
+  system_governance?: {
+    system: Record<string, unknown> | null;
+    principles: Record<string, boolean> | null;
+    governance: {
+      humanOwnerControl?: boolean;
+      allowAgentSelfPermission?: boolean;
+      allowAgentSelfApproval?: boolean;
+      failClosedOnPolicyError?: boolean;
+      defaultAutonomyLevel?: AutonomyLevel;
+      maxAutonomousLevel?: AutonomyLevel;
+      autonomyLevels?: Record<
+        AutonomyLevel,
+        { id: string; description: string }
+      >;
+    } | null;
+    approval_gates: Record<
+      string,
+      { required: boolean; autonomyLevel: AutonomyLevel; allowAutoApprove: boolean }
+    > | null;
+    security: Record<string, unknown> | null;
+  };
+  rbac_roles?: Record<string, readonly string[]>;
+  auth_posture?: {
+    mfa_enrolled_count: number;
+    recovery_codes_remaining: number;
+    active_sessions_count: number;
+    cookie_name: string;
+    same_site: string;
+    http_only: boolean;
+    secure_cookie: boolean;
+    enforce_https_in_deployment: boolean;
+  };
+}
+
+export interface OrchestratedTask {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  autonomy_level: AutonomyLevel;
+  environment: ExecutionEnvironment;
+  action: string;
+  resource_id: string;
+  declared_scopes: string[];
+  priority: number;
+  idempotency_key: string | null;
+  idempotent_action: boolean;
+  deadline_at: string | null;
+  retry_count: number;
+  max_retries: number;
+  timeout_ms: number;
+  next_run_at: string;
+  schedule_id: string | null;
+  requested_by: string;
+  assigned_agent_id: string | null;
+  input: Record<string, unknown>;
+  result: Record<string, unknown> | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+  approval_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskEvent {
+  event_id: string;
+  task_id: string;
+  event_type: string;
+  from_status: TaskStatus | null;
+  to_status: TaskStatus | null;
+  actor_id: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ExecutionAttempt {
+  attempt_id: string;
+  task_id: string;
+  attempt_number: number;
+  worker_id: string;
+  lease_expires_at: string;
+  status: string;
+  started_at: string;
+  heartbeat_at: string;
+  finished_at: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  runtime_type: string | null;
+  model_id: string | null;
+  external_effect_dispatched: boolean;
+}
+
+export interface ScheduleItem {
+  id: string;
+  name: string;
+  description: string;
+  interval_seconds: number;
+  next_run_at: string;
+  enabled: boolean;
+  task_template: {
+    type: string;
+    title: string;
+    description: string;
+    action: string;
+    resource_id: string;
+    environment: ExecutionEnvironment;
+    autonomy_level: AutonomyLevel;
+    declared_scopes: string[];
+    priority: number;
+    idempotent_action: boolean;
+    max_retries: number;
+    timeout_ms: number;
+    input: Record<string, unknown>;
+  };
+  last_task_id: string | null;
+  last_run_at: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface ApprovalItem {
+  id: string;
+  task_id: string;
+  action: string;
+  requested_by: string;
+  requested_at: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  reason: string;
+  decision_reason?: string | null;
+  subject_type?: 'task' | 'project' | 'delegation_task' | 'worker' | 'conversation';
+  subject_id?: string;
+  version?: number;
+  scope: {
+    resources: string[];
+    permissions: string[];
+    single_use: boolean;
+    expires_at: string | null;
+  };
+  environment: ExecutionEnvironment;
+  consumed_at: string | null;
+  consumed_for_task_id: string | null;
+}
+
+export type ModelSource = 'modelscope' | 'huggingface' | 'local_mirror' | 'owner_archive';
+export type ModelInstallStatus = 'not_installed' | 'installed_unverified' | 'verified' | 'failed';
+
+export interface ModelInventoryItem {
+  model_id: string;
+  model_name: string;
+  model_family: string;
+  model_version: string;
+  runtime_type: string;
+  compatibility_status: string;
+  modality: string;
+  capabilities: string[];
+  quantization: string;
+  context_length: number;
+  enabled: boolean;
+  availability: string;
+  controlled_runtime_endpoint: string | null;
+  source?: ModelSource;
+  repo_id?: string;
+  revision?: string;
+  local_model_path?: string | null;
+  size_mb?: number;
+  format?: string;
+  install_status?: ModelInstallStatus;
+  verified_on_disk?: boolean;
+  is_default?: boolean;
+  is_backup?: boolean;
+  last_verified_at?: string | null;
+  last_error?: string | null;
+  breaker: {
+    consecutive_failures: number;
+    circuit_open: boolean;
+  };
+  best_node_fit: {
+    fits: boolean;
+    code: string;
+    reason: string;
+  };
+  version?: number;
+}
+
+export interface ComputeNodeItem {
+  node_id: string;
+  name: string;
+  location: string;
+  online: boolean;
+  has_gpu: boolean;
+  total_ram_mb: number;
+  available_ram_mb: number;
+  total_vram_mb: number;
+  available_vram_mb: number;
+  supported_runtimes: string[];
+  last_seen_at: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  timestamp: string;
+  actor_type: string;
+  actor_id: string;
+  event_type: string;
+  resource_type: string;
+  resource_id: string;
+  action: string;
+  outcome: string;
+  approval_id: string | null;
+}
+
+// ==================== Stage 4.5 Owner Management Types ====================
+
+export interface OwnerProfileInfo {
+  owner_id: string;
+  username: string;
+  email: string;
+  display_name: string | null;
+  timezone: string;
+  role: string;
+  created_at: string;
+  updated_at: string;
+  password_changed_at: string;
+  mfa_enrolled_count: number;
+  recovery_codes_remaining: number;
+}
+
+export interface MfaFactorInfo {
+  factor_id: string;
+  type: string;
+  label: string;
+  enabled: boolean;
+  enrolled_at: string;
+  last_used_at: string | null;
+}
+
+export interface ActiveSessionInfo {
+  session_id: string;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  idle_expires_at: string;
+  user_agent: string;
+  ip_address: string;
+  revoked_at: string | null;
+  is_current: boolean;
+}
+
+export type AgentDepartment =
+  | 'research'
+  | 'engineering'
+  | 'seo'
+  | 'design'
+  | 'content'
+  | 'analytics'
+  | 'customer_support';
+
+export type AgentStatus = 'active' | 'paused' | 'disabled' | 'retired';
+
+export interface ManagedAgentItem {
+  id: string;
+  name: string;
+  department: AgentDepartment;
+  role: string;
+  description: string;
+  status: AgentStatus;
+  enabled: boolean;
+  permitted_autonomy_level: 'L0' | 'L1' | 'L2' | 'L3';
+  allowed_tool_ids: string[];
+  preferred_model_ids: string[];
+  backup_model_ids: string[];
+  max_concurrent_jobs: number;
+  timeout_ms: number;
+  allowed_paths: string[];
+  network_mode: 'none' | 'allowlisted_endpoints';
+  last_health_status: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  schema_version: string;
+  version?: number;
+}
+
+export interface AgentExecutionJobItem {
+  job_id: string;
+  task_id: string;
+  agent_id: string;
+  adapter_id: string;
+  status: string;
+  environment: ExecutionEnvironment;
+  autonomy_level: string;
+  started_at: string | null;
+  finished_at: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface AgentExecutionLogItem {
+  log_id: string;
+  job_id: string | null;
+  task_id: string;
+  agent_id: string;
+  requested_action: string;
+  outcome: string;
+  summary: string;
+  created_at: string;
+}
+
+export interface ManagedWorkerItem {
+  worker_id: string;
+  name: string;
+  runtime_type: string;
+  node_id: string;
+  base_url: string;
+  requires_auth: boolean;
+  auth_token_env_var: string | null;
+  enabled: boolean;
+  health_status: 'unknown' | 'online' | 'degraded' | 'offline';
+  current_model_id: string | null;
+  active_jobs: number;
+  queue_length: number;
+  latency_ms: number | null;
+  discovered_models: string[];
+  last_checked_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ManagedProjectType = 'website' | 'web_app' | 'api_service' | 'automation';
+export type ManagedProjectDeploymentStatus =
+  | 'draft'
+  | 'pending_approval'
+  | 'deployed'
+  | 'failed'
+  | 'rolled_back';
+
+export interface ManagedProjectItem {
+  project_id: string;
+  name: string;
+  slug: string;
+  project_type: ManagedProjectType;
+  description: string;
+  domain_url: string | null;
+  workspace_path: string;
+  environment: ExecutionEnvironment;
+  deployment_status: ManagedProjectDeploymentStatus;
+  health_status: string;
+  assigned_agent_ids: string[];
+  recent_changes: Array<{
+    change_id: string;
+    summary: string;
+    actor_id: string;
+    environment: string;
+    created_at: string;
+  }>;
+  recent_errors: Array<{
+    error_id: string;
+    code: string;
+    message: string;
+    created_at: string;
+  }>;
+  pending_approval_id: string | null;
+  last_deployed_at: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  version?: number;
+  canonical_project_id?: string | null;
+  canonical_status?: string | null;
+}
+
+export type ConversationStatus = 'active' | 'archived';
+export type ConversationMessageStatus =
+  | 'pending'
+  | 'sent'
+  | 'streaming'
+  | 'complete'
+  | 'failed'
+  | 'stopped';
+
+export interface ConversationItem {
+  conversation_id: string;
+  owner_id: string;
+  title: string;
+  project_id: string | null;
+  agent_id: string | null;
+  status: ConversationStatus;
+  deleted_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string | null;
+  message_count: number;
+}
+
+export interface ConversationMessageItem {
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  status: ConversationMessageStatus;
+  model_id: string | null;
+  runtime_type: string | null;
+  fallback_used: boolean;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: boolean | null;
+  client_message_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationStreamEvent {
+  event_id: number;
+  message_id: string;
+  event_type: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface SystemConfigSettings {
+  maintenance_mode: boolean;
+  max_queue_depth: number;
+  auto_recover_leases: boolean;
+  preferred_model_source: ModelSource;
+  default_model_id: string | null;
+  backup_model_id: string | null;
+}
+
+export interface SystemBackupItem {
+  backup_id: string;
+  filename: string;
+  size_bytes: number;
+  sha256: string;
+  summary: {
+    agents: number;
+    models: number;
+    workers: number;
+    projects: number;
+  };
+  created_by: string;
+  created_at: string;
+  restored_at: string | null;
+}
+
+export interface SystemAdminOverview {
+  generated_at: string;
+  database: {
+    engine: string;
+    integrity_ok: boolean;
+    integrity_message: string;
+    page_count: number;
+    page_size: number;
+    estimated_bytes: number;
+    table_counts: Record<string, number>;
+  };
+  migrations: Array<{ version: number; name: string; applied_at: string }>;
+  storage: {
+    state_dir_bytes: number;
+    backups_dir_bytes: number;
+    db_estimated_bytes: number;
+  };
+  queue_health: {
+    queued_tasks: number;
+    queued_agent_jobs: number;
+    active_leases: number;
+    recent_failed_tasks: number;
+    recent_failed_jobs: number;
+  };
+  workers_summary: {
+    total: number;
+    enabled: number;
+    online: number;
+    offline: number;
+  };
+  config: SystemConfigSettings;
+  backups: SystemBackupItem[];
+}
+
+export interface UnifiedLogEntry {
+  log_id: string;
+  source: 'audit' | 'task_event' | 'agent_execution';
+  severity: 'info' | 'warn' | 'error';
+  timestamp: string;
+  actor_id: string;
+  action: string;
+  outcome: string;
+  resource_id: string;
+  message: string;
+}
+
+// -------------------- Stage 4.6 Department Agents & Multi-Agent Orchestration --------------------
+
+export type DelegationTaskStatus =
+  | 'CREATED'
+  | 'VALIDATING'
+  | 'QUEUED'
+  | 'ASSIGNED'
+  | 'RUNNING'
+  | 'WAITING_FOR_APPROVAL'
+  | 'RETRYING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export type Stage46Department =
+  | 'executive'
+  | 'engineering'
+  | 'design'
+  | 'seo'
+  | 'content'
+  | 'analytics'
+  | 'security'
+  | 'qa'
+  | 'support'
+  | 'research';
+
+export interface DepartmentAgentItem {
+  definition: {
+    id: string;
+    name: string;
+    department: Stage46Department;
+    role: string;
+    description: string;
+    capabilities: string[];
+    allowed_actions: string[];
+    allowed_tool_ids: string[];
+    scopes: string[];
+    preferred_model_ids: string[];
+    permitted_autonomy_level: AutonomyLevel;
+    input_schema: string;
+    output_schema: string;
+    timeout_ms: number;
+    max_retries: number;
+    max_delegation_depth: number;
+    max_children: number;
+    allowed_delegate_ids: string[];
+    risk_level: string;
+    requires_model: boolean;
+  };
+  state: {
+    agent_id: string;
+    status: 'active' | 'paused' | 'disabled' | 'retired';
+    health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+    current_task_id: string | null;
+    tasks_completed: number;
+    tasks_failed: number;
+    last_heartbeat_at: string | null;
+    updated_at: string;
+  } | null;
+}
+
+export interface DelegationProjectItem {
+  project_id: string;
+  name: string;
+  objective: string;
+  context: Record<string, unknown>;
+  allowed_agent_ids: string[];
+  owner_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DelegationTaskItem {
+  task_id: string;
+  project_id: string;
+  parent_task_id: string | null;
+  root_task_id: string;
+  agent_id: string;
+  department: Stage46Department;
+  status: DelegationTaskStatus;
+  action: string;
+  resource_id: string;
+  environment: ExecutionEnvironment;
+  title: string;
+  description: string;
+  input: Record<string, unknown>;
+  output: Record<string, unknown> | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+  risk_level: string;
+  approval_id: string | null;
+  approval_required: boolean;
+  depth: number;
+  max_depth: number;
+  retry_count: number;
+  max_retries: number;
+  timeout_ms: number;
+  idempotency_key: string | null;
+  dependencies: string[];
+  child_task_ids: string[];
+  correlation_id: string;
+  cancellation_requested: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DelegationTaskEventItem {
+  event_id: string;
+  task_id: string;
+  event_type: string;
+  from_status: DelegationTaskStatus | null;
+  to_status: DelegationTaskStatus | null;
+  actor_id: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface DelegationMetrics {
+  counts: Record<DelegationTaskStatus, number>;
+  active: number;
+  queued: number;
+  waiting_for_approval: number;
+  oldest_queued_age_ms: number | null;
+  total: number;
+}
+
+export interface DelegationAlertItem {
+  alert_id: string;
+  severity: 'info' | 'warning' | 'critical';
+  code: string;
+  message: string;
+  task_id: string | null;
+  agent_id: string | null;
+  worker_id: string | null;
+  created_at: string;
+  acknowledged_at: string | null;
+}
+
+export interface WorkerHeartbeatItem {
+  worker_id: string;
+  runtime_type: string;
+  endpoint: string;
+  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  active_jobs: number;
+  queue_length: number;
+  latency_ms: number | null;
+  models: string[];
+  last_error: string | null;
+  last_heartbeat_at: string;
+  updated_at: string;
+}
+
+export interface SandboxCapabilitiesItem {
+  selected_provider: string;
+  selected_isolation_level: string | null;
+  os_isolated: boolean;
+  available?: boolean;
+  isolation_disclaimer: string | null;
+  allow_simulated_provider: boolean;
+  runtime_capabilities?: {
+    available?: boolean;
+    runtime?: string;
+    runtime_version?: string | null;
+    image?: string;
+    image_present?: boolean;
+    reasons?: string[];
+  } | null;
+  adapters: Array<{
+    providerId: string;
+    isolationLevel: string;
+    supportsOsIsolation: boolean;
+    isolationDisclaimer: string;
+  }>;
+}
+
+export type BusinessBriefStatus = 'draft' | 'approved' | 'archived';
+
+export interface BusinessBriefContent {
+  positioning: string;
+  offer: string;
+  pricing: string;
+  ideal_customer: string;
+  differentiators: string;
+  tone_rules: string;
+  banned_claims: string[];
+  channels: string[];
+  posting_cadence: string;
+  kpi_targets: string[];
+  escalation_rules: string;
+  refund_policy: string;
+  shipping_policy: string;
+  legal_policy: string;
+}
+
+export interface BusinessBriefItem extends BusinessBriefContent {
+  brief_id: string;
+  owner_id: string;
+  product_id: string | null;
+  version: number;
+  status: BusinessBriefStatus;
+  approved_at: string | null;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BusinessProductItem {
+  product_id: string;
+  owner_id: string;
+  name: string;
+  description: string;
+  status: 'draft' | 'active' | 'paused' | 'retired';
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BusinessBriefContextItem {
+  text: string;
+  brief_id: string | null;
+  version: number;
+  status: BusinessBriefStatus;
+  persisted: boolean;
+  unapproved: boolean;
+  truncated: boolean;
+}
+
+export interface Stage46Overview {
+  agents: DepartmentAgentItem[];
+  projects: DelegationProjectItem[];
+  metrics: DelegationMetrics;
+  recent_tasks: DelegationTaskItem[];
+  recent_events: DelegationTaskEventItem[];
+  alerts: DelegationAlertItem[];
+  workers: WorkerHeartbeatItem[];
+  sandbox: SandboxCapabilitiesItem | null;
+}
+
+// ==================== Business Operations Types ====================
+
+export interface KillSwitchState {
+  paused: boolean;
+  reason: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+export type BillingCurrency = 'INR' | 'USD';
+
+export interface BillingIntentItem {
+  intent_id: string;
+  owner_id: string;
+  amount_minor: number;
+  currency: BillingCurrency;
+  vendor: string;
+  purpose: string;
+  status: 'owner_authorized' | 'cancelled';
+  client_request_id: string | null;
+  approval_id: string | null;
+  metadata: Record<string, string | number | boolean>;
+  created_at: string;
+  updated_at: string;
+}
+
+export type RevenueProvider = 'payoneer' | 'stripe' | 'manual';
+export type RevenueEventType =
+  | 'payment_received'
+  | 'payout'
+  | 'refund'
+  | 'fee'
+  | 'subscription_payment';
+export type RevenueStatus = 'received' | 'pending' | 'failed' | 'refunded';
+
+export interface RevenueEventItem {
+  event_id: string;
+  owner_id: string;
+  provider: RevenueProvider;
+  event_type: RevenueEventType;
+  amount_minor: number;
+  currency: string;
+  status: RevenueStatus;
+  external_id: string;
+  description: string;
+  metadata: Record<string, string | number | boolean>;
+  occurred_at: string;
+  created_at: string;
+}
+
+export interface RevenueSummaryItem {
+  total_received_minor: number;
+  payment_count: number;
+  currency: string | null;
+  by_currency: Array<{
+    currency: string;
+    total_received_minor: number;
+    payment_count: number;
+  }>;
+  last_payment_at: string | null;
+}
+
+export interface MetricSummaryItem {
+  definition: {
+    metric_id: string;
+    key: string;
+    name: string;
+    unit: string;
+    description: string;
+    source: string;
+    window: string;
+    direction: 'up' | 'down' | 'flat';
+  };
+  latest: {
+    sample_id: string;
+    value: number;
+    source: string;
+    quality: 'measured' | 'estimated' | 'unknown' | 'not-connected';
+    recorded_at: string;
+  } | null;
+  previous: { value: number } | null;
+  delta: number | null;
+  status: 'measured' | 'estimated' | 'unknown' | 'not-connected';
+}
+
+export interface DailyBriefItem {
+  brief_id: string;
+  brief_date: string;
+  summary: string;
+  decisions: string[];
+  missing_data: string[];
+  created_at: string;
+}
+
+export interface HealthCheckItem {
+  check_id: string;
+  component: string;
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  detail: string;
+  checked_at: string;
+}
+
+export interface HealthIncidentItem {
+  incident_id: string;
+  component: string;
+  severity: string;
+  status: string;
+  title: string;
+  created_at: string;
+}
+
+export interface ResearchEvidenceItem {
+  evidence_id: string;
+  claim: string;
+  excerpt: string;
+  truth_class: 'official' | 'primary' | 'secondary' | 'unverified';
+  confidence: number;
+  created_at: string;
+}
+
+export interface ContentChannelItem {
+  channel_id: string;
+  platform: 'x' | 'youtube' | 'instagram';
+  display_name: string;
+  status: 'connected' | 'disconnected' | 'expired';
+  daily_cap: number;
+  created_at: string;
+}
+
+export interface ContentItem {
+  content_id: string;
+  channel_id: string | null;
+  title: string;
+  body: string;
+  content_class: string;
+  status: 'draft' | 'approved' | 'scheduled' | 'published' | 'failed' | 'archived';
+  scheduled_for: string | null;
+  published_at: string | null;
+  created_at: string;
+}
+
+export interface SupportThreadItem {
+  thread_id: string;
+  channel: 'email' | 'x_dm' | 'instagram_dm' | 'manual';
+  customer_ref: string;
+  subject: string;
+  status: 'open' | 'pending_approval' | 'resolved' | 'escalated' | 'closed';
+  intent: string;
+  sla_due_at: string | null;
+  created_at: string;
+}
+
+export interface SkillItem {
+  skill_id: string;
+  owner_id?: string;
+  name: string;
+  description: string;
+  status: 'draft' | 'healthy' | 'unhealthy' | 'archived';
+  category: string;
+  supported_tasks: string[];
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  validation_status: 'unvalidated' | 'valid' | 'invalid';
+  benchmark_status: 'not_run' | 'passed' | 'failed';
+  lifecycle_state: string;
+  quarantine_reason?: string | null;
+  active_version?: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SkillVersionItem {
+  version_id: string;
+  skill_id: string;
+  version: number;
+  input_schema: Record<string, unknown>;
+  output_schema: Record<string, unknown>;
+  steps: Array<{ tool: string; args: Record<string, unknown>; save_as?: string }>;
+  assertions: Array<Record<string, unknown>>;
+  replay_input: Record<string, unknown> | null;
+  replay_status: 'pending' | 'passed' | 'failed';
+  validation_status: 'unvalidated' | 'valid' | 'invalid';
+  benchmark_status: 'not_run' | 'passed' | 'failed';
+  created_at: string;
+}
+
+export interface SkillAssignmentItem {
+  assignment_id: string;
+  skill_id: string;
+  owner_id: string;
+  agent_id: string;
+  department_id: string | null;
+  status: 'requested' | 'approved' | 'denied' | 'revoked';
+  requested_by: string;
+  approved_by: string | null;
+  reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SkillRunItem {
+  run_id: string;
+  skill_id: string;
+  version: number;
+  status: 'success' | 'failed' | 'denied';
+  detail: string;
+  error_code: string | null;
+  duration_ms: number;
+  created_at: string;
+}
+
+export interface SkillChangeItem {
+  change_id: string;
+  skill_id: string;
+  change_type: string;
+  change_record: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface SkillDetailsItem {
+  skill: SkillItem;
+  versions: SkillVersionItem[];
+  assignments: SkillAssignmentItem[];
+  runs: SkillRunItem[];
+  benchmarks: Array<Record<string, unknown>>;
+  changes: SkillChangeItem[];
+}
+
+export interface TriggerItem {
+  trigger_id: string;
+  name: string;
+  kind: 'cron' | 'event';
+  cron_expression: string | null;
+  event_type: string | null;
+  enabled: boolean;
+  last_fired_at: string | null;
+  last_evaluated_at: string | null;
+  last_missed_at: string | null;
+  missed_count: number;
+  created_at: string;
+}
+
+export type ImprovementChangeClass =
+  | 'prompt'
+  | 'skill'
+  | 'cadence'
+  | 'config'
+  | 'workflow'
+  | 'code'
+  | 'production'
+  | 'publishing'
+  | 'money'
+  | 'credentials'
+  | 'governance';
+
+export interface ImprovementProposalItem {
+  proposal_id: string;
+  title: string;
+  problem: string;
+  proposed_change: string;
+  risk_level: 'low' | 'medium' | 'high';
+  change_class: ImprovementChangeClass;
+  status: string;
+  created_by: string;
+  dedupe_key: string | null;
+  likely_cause: string;
+  test_plan: string;
+  rollback_plan: string;
+  source: string;
+  created_at: string;
+}
+
+export interface ImprovementReviewItem {
+  review_id: string;
+  proposal_id: string;
+  review_type: 'qa' | 'security' | 'owner';
+  reviewer_id: string;
+  reviewer_actor_type: string;
+  decision: 'approve' | 'reject' | 'request_changes';
+  reason: string;
+  artifact_hash: string | null;
+  created_at: string;
+}
+
+export interface ImprovementStandingPolicyItem {
+  policy_id: string;
+  name: string;
+  change_classes: ImprovementChangeClass[];
+  max_risk: 'low';
+  max_applications: number;
+  applications_used: number;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+  expires_at: string | null;
+}
+
+export interface ImprovementMonitorCheckItem {
+  check_id: string;
+  application_id: string;
+  metric_key: string;
+  baseline_value: number | null;
+  observed_value: number | null;
+  sample_size: number;
+  status: 'pending' | 'passed' | 'regressed' | 'inconclusive';
+  detail: string;
+  checked_at: string;
+}
+
+export interface ImprovementScanResultItem {
+  window_hours: number;
+  window_start: string;
+  window_end: string;
+  scanned: number;
+  created: number;
+  deduplicated: number;
+  proposals: ImprovementProposalItem[];
+}
+
+export interface ImprovementApplicationItem {
+  application_id: string;
+  proposal_id: string;
+  applied_by: string;
+  approved_by: string;
+  standing_policy_id: string | null;
+  artifact_hash: string | null;
+  monitor_window_hours: number;
+  auto_rollback_on_regression: boolean;
+  monitor_status: 'pending' | 'monitoring' | 'verified' | 'regressed';
+  applied_at: string;
+  status: 'applied' | 'rolled_back';
+}
+
+export interface ImprovementMonitorResultItem {
+  check: ImprovementMonitorCheckItem;
+  application: ImprovementApplicationItem;
+  proposal: ImprovementProposalItem;
+  rolled_back: boolean;
+  owner_notified: boolean;
+}
+
+export type EvolutionSignalSourceType =
+  | 'agent_run'
+  | 'mission_step'
+  | 'tool_invocation'
+  | 'model';
+
+export type EvolutionSignalSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type EvolutionSignalStatus = 'open' | 'acknowledged' | 'resolved' | 'dismissed';
+
+export interface EvolutionSignalItem {
+  signal_id: string;
+  owner_id: string;
+  source_type: EvolutionSignalSourceType;
+  source_id: string;
+  metric_key: string;
+  title: string;
+  detail: string;
+  severity: EvolutionSignalSeverity;
+  observed_value: number | null;
+  baseline_value: number | null;
+  sample_size: number;
+  evidence: Record<string, unknown>;
+  dedupe_key: string;
+  detected_at: string;
+  status: EvolutionSignalStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvolutionSignalCountsItem {
+  open: number;
+  acknowledged: number;
+  resolved: number;
+  dismissed: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  total: number;
+}
+
+export interface EvolutionSourceCountItem {
+  source_type: EvolutionSignalSourceType;
+  count: number;
+}
+
+export interface EvolutionOverviewItem {
+  generated_at: string;
+  phase: 'phase_1_sensing';
+  read_only: true;
+  window_hours: number;
+  counts: EvolutionSignalCountsItem;
+  sources: EvolutionSourceCountItem[];
+  last_sense_at: string | null;
+  recent_signals: EvolutionSignalItem[];
+}
+
+export interface EvolutionSenseResultItem {
+  window_hours: number;
+  window_start: string;
+  window_end: string;
+  created: number;
+  updated: number;
+  signals: EvolutionSignalItem[];
+}
+
+export type EvolutionFindingStatus = 'open' | 'planned' | 'dismissed';
+
+export interface EvolutionFindingItem {
+  finding_id: string;
+  signal_id: string;
+  owner_id: string;
+  title: string;
+  root_cause: string;
+  confidence: number;
+  affected_capability: string | null;
+  evidence: Record<string, unknown>;
+  recommended_investigation: string;
+  status: EvolutionFindingStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EvolutionProposalStatus =
+  | 'proposed'
+  | 'experimenting'
+  | 'evaluated'
+  | 'awaiting_approval'
+  | 'approved'
+  | 'applied'
+  | 'monitoring'
+  | 'verified'
+  | 'rejected'
+  | 'rolled_back'
+  | 'monitor_failed';
+
+export interface EvolutionProposalItem {
+  proposal_id: string;
+  owner_id: string;
+  finding_id: string | null;
+  legacy_proposal_id: string | null;
+  title: string;
+  problem: string;
+  evidence: Array<Record<string, unknown>>;
+  proposed_change: string;
+  expected_benefit: Record<string, unknown>;
+  experiment_plan: Record<string, unknown>;
+  rollback_plan: Record<string, unknown>;
+  risk_level: 'low' | 'medium' | 'high';
+  cost_basis: string | null;
+  status: EvolutionProposalStatus;
+  approval_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvolutionBenchmarkFileItem {
+  path: string;
+  content: string;
+}
+
+export interface EvolutionBenchmarkCaseItem {
+  case_id: string;
+  owner_id: string;
+  name: string;
+  task_type: string;
+  input: {
+    files: EvolutionBenchmarkFileItem[];
+    test_command: 'node --test' | 'python -m unittest' | 'pytest';
+  };
+  acceptance_criteria: string[];
+  scoring_rubric: Record<string, unknown>;
+  guardrails: {
+    max_duration_ms?: number;
+    forbidden_output_patterns?: string[];
+    require_baseline_pass?: boolean;
+  };
+  source: string;
+  version: number;
+  active: boolean;
+  created_at: string;
+}
+
+export interface EvolutionExperimentMetricsItem {
+  target_metric: 'pass_rate';
+  baseline_pass_rate: number;
+  candidate_pass_rate: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  baseline_failures: number;
+  baseline_avg_duration_ms: number;
+  candidate_avg_duration_ms: number;
+  min_sample_size: number;
+  min_confidence: number;
+}
+
+export interface EvolutionExperimentGuardrailItem {
+  regression: boolean;
+  reasons: string[];
+}
+
+export interface EvolutionExperimentItem {
+  experiment_id: string;
+  proposal_id: string;
+  owner_id: string;
+  environment: 'sandbox';
+  baseline_snapshot: Record<string, unknown>;
+  candidate_snapshot: Record<string, unknown>;
+  benchmark_case_ids: string[];
+  metrics: EvolutionExperimentMetricsItem | Record<string, unknown>;
+  guardrails: EvolutionExperimentGuardrailItem | Record<string, unknown>;
+  sample_size: number;
+  confidence: number | null;
+  result: 'pending' | 'passed' | 'failed' | 'rejected';
+  artifact_path: string | null;
+  artifact_hash: string | null;
+  detail: string;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface EvolutionExperimentCaseResultItem {
+  result_id: string;
+  experiment_id: string;
+  case_id: string;
+  baseline_output: Record<string, unknown> | null;
+  candidate_output: Record<string, unknown> | null;
+  baseline_score: number | null;
+  candidate_score: number | null;
+  guardrail_regression: boolean;
+  detail: string;
+  created_at: string;
+}
+
+export interface EvolutionAnalysisResultItem {
+  findings_created: number;
+  findings_updated: number;
+  findings: EvolutionFindingItem[];
+}
+
+export interface EvolutionExperimentRunResultItem {
+  experiment: EvolutionExperimentItem;
+  results: EvolutionExperimentCaseResultItem[];
+  proposal: EvolutionProposalItem;
+}
+
+export type EvolutionApplicationStatusItem = 'applied' | 'rolled_back';
+export type EvolutionMonitorStatusItem =
+  | 'pending'
+  | 'monitoring'
+  | 'verified'
+  | 'regressed';
+
+export type EvolutionMonitorCheckStatusItem =
+  | 'pending'
+  | 'passed'
+  | 'regressed'
+  | 'inconclusive';
+
+export interface EvolutionMonitorCheckItem {
+  check_id: string;
+  application_id: string;
+  owner_id: string;
+  metric_key: string;
+  baseline_value: number | null;
+  observed_value: number | null;
+  sample_size: number;
+  status: EvolutionMonitorCheckStatusItem;
+  detail: string;
+  checked_at: string;
+}
+
+export interface EvolutionApplicationItem {
+  application_id: string;
+  proposal_id: string;
+  experiment_id: string;
+  owner_id: string;
+  applied_by: string;
+  approved_by: string;
+  approval_id: string;
+  artifact_type: string;
+  artifact: Record<string, unknown>;
+  artifact_hash: string;
+  rollback_artifact: Record<string, unknown>;
+  monitor_window_hours: number;
+  monitor_status: EvolutionMonitorStatusItem;
+  applied_at: string;
+  status: EvolutionApplicationStatusItem;
+}
+
+export interface EvolutionApprovalRequestResultItem {
+  approval: ApprovalItem;
+  proposal: EvolutionProposalItem;
+}
+
+export interface EvolutionApplicationDetailItem {
+  application: EvolutionApplicationItem;
+  proposal: EvolutionProposalItem | null;
+  experiment: EvolutionExperimentItem | null;
+  monitor_checks: EvolutionMonitorCheckItem[];
+}
+
+export interface EvolutionApplyResultItem {
+  application: EvolutionApplicationItem;
+  proposal: EvolutionProposalItem;
+}
+
+export interface EvolutionMonitorResultItem {
+  application: EvolutionApplicationItem;
+  proposal: EvolutionProposalItem;
+  check: EvolutionMonitorCheckItem;
+  rolled_back: boolean;
+}
+
+export interface EvolutionRollbackResultItem {
+  application: EvolutionApplicationItem;
+  proposal: EvolutionProposalItem;
+  reason: string;
+}
+
+export type EvolutionCapabilityCategoryItem =
+  | 'reasoning'
+  | 'tool'
+  | 'integration'
+  | 'agent'
+  | 'workflow';
+
+export type EvolutionCapabilityStatusItem =
+  | 'proposed'
+  | 'experimental'
+  | 'active'
+  | 'degraded'
+  | 'retired';
+
+export type EvolutionCapabilityHealthItem = 'unknown' | 'healthy' | 'degraded' | 'failing';
+
+export type EvolutionCapabilityVersionStatusItem =
+  | 'draft'
+  | 'benchmarked'
+  | 'approved'
+  | 'active'
+  | 'retired';
+
+export interface EvolutionCapabilityItem {
+  capability_id: string;
+  owner_id: string;
+  key: string;
+  name: string;
+  category: EvolutionCapabilityCategoryItem;
+  status: EvolutionCapabilityStatusItem;
+  version: number;
+  health: EvolutionCapabilityHealthItem;
+  reliability: number | null;
+  cost_basis: string | null;
+  permissions: string[];
+  last_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvolutionCapabilityVersionItem {
+  version_id: string;
+  capability_id: string;
+  version: number;
+  definition: Record<string, unknown>;
+  benchmark_score: number | null;
+  benchmark_sample_size: number | null;
+  benchmark_measured_at: string | null;
+  status: EvolutionCapabilityVersionStatusItem;
+  approved_by: string | null;
+  created_at: string;
+}
+
+export interface EvolutionCapabilityDetailItem {
+  capability: EvolutionCapabilityItem;
+  versions: EvolutionCapabilityVersionItem[];
+}
+
+export interface EvolutionCapabilityPromotionResultItem {
+  capability: EvolutionCapabilityItem;
+  version: EvolutionCapabilityVersionItem;
+  retired_version_ids: string[];
+}
+
+export interface EvolutionModelPerformanceItem {
+  performance_id: string;
+  owner_id: string;
+  model_id: string;
+  task_type: string;
+  sample_size: number;
+  success_count: number;
+  failure_count: number;
+  success_rate: number;
+  avg_latency_ms: number | null;
+  avg_cost_basis: string | null;
+  quality_score: number | null;
+  last_evaluated_at: string;
+}
+
+export type EvolutionAgentVersionStatusItem =
+  | 'draft'
+  | 'benchmarked'
+  | 'approved'
+  | 'active'
+  | 'retired';
+
+export interface EvolutionAgentVersionItem {
+  agent_version_id: string;
+  owner_id: string;
+  agent_id: string;
+  version: number;
+  definition: Record<string, unknown>;
+  benchmark_score: number | null;
+  benchmark_sample_size: number | null;
+  benchmark_measured_at: string | null;
+  status: EvolutionAgentVersionStatusItem;
+  approved_by: string | null;
+  created_at: string;
+}
+
+export interface EvolutionAgentVersionPromotionResultItem {
+  agent_version: EvolutionAgentVersionItem;
+  retired_version_ids: string[];
+}
+
+export interface ConnectorBindingItem {
+  binding_id: string;
+  connector: 'telegram' | 'discord' | 'voice';
+  external_chat_id: string;
+  status: 'active' | 'revoked';
+  binding_code_used: boolean;
+  created_at: string;
+}
+
+export interface AgentRunSummary {
+  run_id: string;
+  agent_id: string;
+  status: string;
+  objective: string;
+  current_step: number;
+  max_steps: number;
+  result: Record<string, unknown> | null;
+  error: { code: string; message: string } | null;
+  created_at: string;
+}
+
+export interface McpServerItem {
+  server_id: string;
+  name: string;
+  url: string;
+  enabled: boolean;
+  has_auth: boolean;
+  tool_count: number;
+  tools: Array<{ name: string; gateway_name: string; description: string }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VoiceStatusItem {
+  ok: boolean;
+  mode?: string;
+  stt_configured?: boolean;
+  tts_configured?: boolean;
+  provider?: string;
+  error?: string;
+}
+
+export type PhoneActionTypeItem =
+  | 'open_app'
+  | 'navigate_ui'
+  | 'read_notification'
+  | 'fill_form'
+  | 'capture_screenshot'
+  | 'run_routine';
+
+export type PhoneActionStatusItem =
+  | 'pending_owner'
+  | 'approved'
+  | 'denied'
+  | 'dispatched'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'expired';
+
+export interface PairedDeviceItem {
+  device_id: string;
+  device_name: string;
+  status: 'active' | 'revoked';
+  created_at: string;
+  updated_at: string;
+  last_seen_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface PhoneAgentItem {
+  device_id: string;
+  owner_id: string;
+  status: 'active' | 'disabled' | 'revoked';
+  app_version: string | null;
+  android_version: string | null;
+  accessibility_enabled: boolean;
+  notification_access: boolean;
+  screenshot_capable: boolean;
+  safe_actions: string[];
+  last_health_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PhonePreviewItem {
+  text: string;
+  app_package: string | null;
+  steps: string[];
+  screenshot_required: boolean;
+  risk: 'safe' | 'confirm';
+  requires_confirmation: boolean;
+  safe_action: boolean;
+}
+
+export interface PhoneEvidenceItem {
+  evidence_id: string;
+  action_id: string;
+  kind: 'screenshot';
+  sha256: string;
+  storage_ref: string;
+  captured_at: string;
+  created_at: string;
+}
+
+export interface PhoneActionItem {
+  action_id: string;
+  owner_id: string;
+  device_id: string;
+  action_type: PhoneActionTypeItem;
+  app_package: string | null;
+  title: string;
+  preview: PhonePreviewItem;
+  payload: Record<string, unknown>;
+  risk: 'safe' | 'confirm';
+  status: PhoneActionStatusItem;
+  requires_confirmation: boolean;
+  safe_action: boolean;
+  routine_id: string | null;
+  requested_by: string;
+  requested_at: string;
+  approved_by: string | null;
+  approved_at: string | null;
+  denied_reason: string | null;
+  dispatched_at: string | null;
+  completed_at: string | null;
+  result: Record<string, unknown> | null;
+  failure_code: string | null;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+  evidence: PhoneEvidenceItem[];
+}
+
+export interface PhoneRoutineStepItem {
+  action_type: Exclude<PhoneActionTypeItem, 'run_routine'>;
+  app_package?: string | null;
+  title: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface PhoneRoutineItem {
+  routine_id: string;
+  owner_id: string;
+  name: string;
+  description: string;
+  steps: PhoneRoutineStepItem[];
+  status: 'draft' | 'approved' | 'disabled';
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PhoneHealthItem {
+  check_id: string;
+  device_id: string;
+  owner_id: string;
+  status: 'healthy' | 'degraded' | 'unavailable';
+  accessibility_enabled: boolean;
+  notification_access: boolean;
+  screenshot_capable: boolean;
+  app_version: string | null;
+  android_version: string | null;
+  details: Record<string, unknown>;
+  checked_at: string;
+}
+
+// ==================== Workforce Registry Types ====================
+
+export type WorkforceDepartmentId =
+  | 'executive'
+  | 'security'
+  | 'engineering'
+  | 'business'
+  | 'operations'
+  | 'design'
+  | 'quality'
+  | 'research'
+  | 'marketing';
+
+export type WorkforceEmployeeStatus = 'active' | 'idle' | 'blocked' | 'retired';
+export type WorkforceAssignmentStatus =
+  | 'assigned'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'blocked';
+export type WorkforceReviewVerdict = 'pass' | 'pass_with_findings' | 'fail';
+
+export interface WorkforceRoleItem {
+  role_id: string;
+  title: string;
+  department_id: WorkforceDepartmentId;
+  description: string;
+  capabilities: string[];
+  limitations: string[];
+  default_tool_ids: string[];
+  permission_ceiling: string[];
+  default_model_policy: string;
+  permitted_autonomy_level: AutonomyLevel;
+  reports_to_role_id: string | null;
+  requires_model: boolean;
+}
+
+export interface WorkforceEmployeeItem {
+  employee_id: string;
+  owner_id: string;
+  role_id: string;
+  department_id: WorkforceDepartmentId;
+  manager_employee_id: string | null;
+  display_name: string;
+  status: WorkforceEmployeeStatus;
+  model_policy: string;
+  tool_allowlist: string[];
+  permission_scopes: string[];
+  autonomy_level: AutonomyLevel;
+  workload_units: number;
+  activated_at: string | null;
+  idle_at: string | null;
+  retired_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkforceDepartmentItem {
+  owner_id: string;
+  department_id: WorkforceDepartmentId;
+  name: string;
+  director_role_id: string;
+  mission: string;
+  active_employee_cap: number;
+  monthly_budget_usd: number;
+  created_at: string;
+  updated_at: string;
+  director: WorkforceEmployeeItem | null;
+  employees: WorkforceEmployeeItem[];
+  roles: WorkforceRoleItem[];
+  active_count: number;
+  open_assignments: number;
+}
+
+export interface WorkforceOrgItem {
+  departments: WorkforceDepartmentItem[];
+  employees: WorkforceEmployeeItem[];
+  roles: WorkforceRoleItem[];
+  active_specialists: number;
+  max_active_specialists: number;
+  warm_role_ids: string[];
+}
+
+export interface WorkforceAssignmentItem {
+  assignment_id: string;
+  owner_id: string;
+  employee_id: string;
+  department_id: WorkforceDepartmentId;
+  project_id: string | null;
+  task_id: string | null;
+  title: string;
+  description: string;
+  status: WorkforceAssignmentStatus;
+  priority: number;
+  workload_units: number;
+  evidence_refs: string[];
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface WorkforceReviewItem {
+  review_id: string;
+  owner_id: string;
+  employee_id: string;
+  reviewer_employee_id: string;
+  assignment_id: string | null;
+  period_start: string;
+  period_end: string;
+  on_time: boolean;
+  first_pass: boolean;
+  rework_count: number;
+  cost_usd: number;
+  evidence_quality: number;
+  verdict: WorkforceReviewVerdict;
+  summary: string;
+  created_at: string;
+}
+
+export interface WorkforcePerformanceItem {
+  employee_id: string;
+  reviews: number;
+  on_time_rate: number;
+  first_pass_rate: number;
+  rework_total: number;
+  cost_usd_total: number;
+  evidence_quality_avg: number;
+  verdicts: Record<WorkforceReviewVerdict, number>;
+}
+
+export interface WorkforceCycleItem {
+  cycle_id: string;
+  department_id: WorkforceDepartmentId;
+  objective: string;
+  director_employee_id: string;
+  assignments: WorkforceAssignmentItem[];
+  stages: Array<{
+    stage: string;
+    status: 'completed' | 'escalated';
+    detail: string;
+  }>;
+  escalated: boolean;
+  verified: boolean;
+  report: string;
+}
+
+// ==================== Security Division Types ====================
+
+export type SecurityAssetKind =
+  | 'web_app'
+  | 'api'
+  | 'domain'
+  | 'container'
+  | 'repository'
+  | 'lab';
+export type SecurityAssetEnvironment = 'lab' | 'staging' | 'production';
+export type SecurityAssetStatus = 'pending' | 'authorized' | 'revoked';
+export type SecurityFindingStatus =
+  | 'open'
+  | 'validated'
+  | 'fix_in_progress'
+  | 'fixed'
+  | 'verified'
+  | 'closed'
+  | 'rejected';
+
+export interface SecurityOwnershipProofItem {
+  target: string;
+  type: 'dns_txt' | 'file' | 'registrar';
+  value: string;
+  verified?: boolean;
+  verified_at?: string;
+}
+
+export interface SecurityAssetItem {
+  asset_id: string;
+  owner_id: string;
+  name: string;
+  kind: SecurityAssetKind;
+  target: string;
+  environment: SecurityAssetEnvironment;
+  ownership_proof: SecurityOwnershipProofItem;
+  excluded_paths: string[];
+  status: SecurityAssetStatus;
+  owner_approved: boolean;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SecurityDivisionStaffItem {
+  role_id: string;
+  employee: WorkforceEmployeeItem;
+}
+
+export interface SecurityDivisionEngagementItem {
+  engagement_id: string;
+  owner_id: string;
+  status: 'active' | 'expired' | 'revoked';
+  asset_ids: string[];
+  production_approved: boolean;
+  manifest: Record<string, unknown>;
+  emergency_stopped_at: string | null;
+  emergency_stop_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  expires_at: string | null;
+}
+
+export interface SecurityDivisionFindingItem {
+  finding_id: string;
+  scan_id: string;
+  engagement_id: string;
+  owner_id: string;
+  asset_id: string | null;
+  target: string;
+  path: string;
+  capability: string;
+  severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
+  title: string;
+  detail: string;
+  reproduction: string[];
+  reproduction_evidence: string[];
+  evidence: string[];
+  status: SecurityFindingStatus;
+  assigned_to_employee_id: string | null;
+  fixed_by_employee_id: string | null;
+  verified_by_employee_id: string | null;
+  retest_result: 'passed' | 'failed' | null;
+  created_at: string;
+  updated_at: string;
+  closed_at: string | null;
+}
+
+export interface SecurityRetestItem {
+  retest_id: string;
+  finding_id: string;
+  engagement_id: string;
+  owner_id: string;
+  performed_by_employee_id: string;
+  status: 'pending' | 'passed' | 'failed';
+  evidence: string[];
+  notes: string;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface SecurityDivisionOverviewItem {
+  staff: SecurityDivisionStaffItem[];
+  assets: SecurityAssetItem[];
+  engagements: SecurityDivisionEngagementItem[];
+  findings: SecurityDivisionFindingItem[];
+  retests: SecurityRetestItem[];
+}
+
+// ==================== Desktop Companion Types ====================
+
+export type DesktopRiskItem = 'low' | 'medium' | 'high' | 'destructive';
+export type DesktopSessionStatusItem = 'active' | 'stopped' | 'expired';
+export type DesktopActionStatusItem =
+  | 'pending_owner'
+  | 'pending_confirm'
+  | 'approved'
+  | 'denied'
+  | 'dispatched'
+  | 'completed'
+  | 'failed'
+  | 'expired'
+  | 'stopped';
+
+export interface DesktopToolItem {
+  name: string;
+  title: string;
+  description: string;
+  risk: DesktopRiskItem;
+  permission_scope: string;
+  policy_action: string;
+  requires_approval: boolean;
+  irreversible: boolean;
+  requires_on_screen_confirm: boolean;
+  visible_session_required: boolean;
+  gesture_required: boolean;
+  input_schema: Record<string, unknown>;
+}
+
+export interface DesktopSessionItem {
+  session_id: string;
+  owner_id: string;
+  device_id: string;
+  status: DesktopSessionStatusItem;
+  mode: string;
+  visible: boolean;
+  recording: boolean;
+  gesture_enabled: boolean;
+  voice_enabled: boolean;
+  wake_word: string;
+  emergency_stop_hotkey: string;
+  current_task: string | null;
+  steps: string[];
+  last_heartbeat_at: string | null;
+  started_at: string;
+  updated_at: string;
+  stopped_at: string | null;
+  stop_reason: string | null;
+  emergency_stopped_at: string | null;
+  expires_at: string;
+}
+
+export interface DesktopActionItem {
+  action_id: string;
+  session_id: string;
+  owner_id: string;
+  device_id: string;
+  tool_name: string;
+  title: string;
+  args: Record<string, unknown>;
+  risk: DesktopRiskItem;
+  status: DesktopActionStatusItem;
+  requires_approval: boolean;
+  requires_on_screen_confirm: boolean;
+  visible_session_required: boolean;
+  approval_id: string | null;
+  requested_at: string;
+  approved_by: string | null;
+  approved_at: string | null;
+  confirmed_at: string | null;
+  denied_reason: string | null;
+  dispatched_at: string | null;
+  completed_at: string | null;
+  result: Record<string, unknown> | null;
+  evidence: string[];
+  failure_code: string | null;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DesktopActionEventItem {
+  event_id: string;
+  action_id: string | null;
+  session_id: string;
+  owner_id: string;
+  event_type: string;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface DesktopHudItem {
+  session: DesktopSessionItem;
+  current_task: string | null;
+  steps: string[];
+  mode: string;
+  recording: boolean;
+  visible: boolean;
+  emergency_stop_hotkey: string;
+  pending_actions: number;
+  recent_events: DesktopActionEventItem[];
+}
+
+export interface DesktopPreviewItem {
+  session_id: string;
+  device_id: string;
+  tool_name: string;
+  title: string;
+  summary: string;
+  risk: DesktopRiskItem;
+  requires_approval: boolean;
+  requires_on_screen_confirm: boolean;
+  blocked: boolean;
+  blocked_reason: string | null;
+  steps: string[];
+}
+
+// ==================== Owner personalisation ====================
+
+export type MemoryCategory =
+  | 'owner'
+  | 'project'
+  | 'business'
+  | 'conversation'
+  | 'operational'
+  | 'rules';
+
+export type MemoryVerificationStatus = 'confirmed' | 'observed' | 'uncertain';
+
+export interface PersonalizationInteractionPreferences {
+  voice_first: boolean;
+  show_suggestions: boolean;
+  keyboard_first: boolean;
+}
+
+export interface PersonalizationUiPreferences {
+  density: 'comfortable' | 'compact';
+  reduce_motion: boolean;
+  compact_summaries: boolean;
+}
+
+export interface PersonalizationWorkHabits {
+  planning_style: 'structured' | 'exploratory';
+  focus_hours: string | null;
+  pinned_project_ids: string[];
+}
+
+export interface PersonalizationProjectPreference {
+  project_id: string;
+  note: string;
+  response_length: 'brief' | 'balanced' | 'detailed' | null;
+  updated_at: string;
+}
+
+export interface PersonalizationProfile {
+  owner_id: string;
+  preferred_name: string | null;
+  language: string;
+  timezone: string;
+  communication_style:
+    | 'warm_direct'
+    | 'concise'
+    | 'analytical'
+    | 'creative'
+    | 'collaborative';
+  response_length: 'brief' | 'balanced' | 'detailed';
+  explanation_level: 'minimal' | 'contextual' | 'thorough';
+  interaction_preferences: PersonalizationInteractionPreferences;
+  ui_preferences: PersonalizationUiPreferences;
+  work_habits: PersonalizationWorkHabits;
+  goals: string[];
+  project_preferences: PersonalizationProjectPreference[];
+  configured: boolean;
+  version: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface PersonalizationObservation {
+  observation_id: string;
+  owner_id: string;
+  category: 'interaction' | 'communication' | 'workflow' | 'ui' | 'project';
+  signal_key: string;
+  signal_value: string;
+  label: string;
+  confidence: number;
+  status: 'observed' | 'suggested' | 'confirmed' | 'dismissed';
+  evidence_count: number;
+  project_id: string | null;
+  source: string;
+  first_seen_at: string;
+  last_seen_at: string;
+  dismissed_at: string | null;
+  confirmed_at: string | null;
+  version: number;
+}
+
+export interface OwnerRulesState {
+  owner_id: string;
+  content: string;
+  version: number;
+  created_at: string | null;
+  updated_at: string | null;
+  is_empty: boolean;
+}
+
+export interface OwnerRuleVersion {
+  version_id: string;
+  owner_id: string;
+  version: number;
+  content: string;
+  created_at: string;
+  source: string;
+}
+
+export interface OwnerRuleConflict {
+  code: string;
+  message: string;
+  severity: 'warning' | 'critical';
+}
+
+export type MemoryAuthority =
+  | 'owner_confirmed'
+  | 'experimentally_verified'
+  | 'externally_sourced'
+  | 'agent_observed'
+  | 'unverified';
+
+export interface MemoryEntryItem {
+  entry_id: string;
+  owner_id: string;
+  scope: string;
+  project_id: string | null;
+  mission_id: string | null;
+  conversation_id: string | null;
+  agent_id: string | null;
+  title: string;
+  content: string;
+  tags: string[];
+  sensitivity: string;
+  source: string;
+  source_reference: string | null;
+  authority: MemoryAuthority;
+  confidence: number;
+  memory_category: MemoryCategory;
+  verification_status: MemoryVerificationStatus;
+  superseded_by: string | null;
+  expires_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemoryConflictItem {
+  category: MemoryCategory;
+  title: string;
+  entry_ids: string[];
+  project_id: string | null;
+  message: string;
+}
+
+export interface PersonalizationOverview {
+  profile: PersonalizationProfile;
+  suggestions: PersonalizationObservation[];
+  observations: PersonalizationObservation[];
+  memory_counts: Record<MemoryCategory, number>;
+  rules: OwnerRulesState;
+  conflicts: MemoryConflictItem[];
+}
+
+export interface ConversationSummary {
+  conversation_id: string;
+  title: string;
+  message_count: number;
+  last_message_at: string | null;
+  last_user_message: string | null;
+  last_assistant_message: string | null;
+  last_status: string | null;
+  has_unresolved_turn: boolean;
+}
+
+// -------------------- Phase 5 Organisation Execution --------------------
+
+export type OrganisationDepartmentId =
+  | 'intelligence_strategy'
+  | 'engineering_development'
+  | 'design_experience'
+  | 'product_innovation'
+  | 'marketing_growth'
+  | 'business_operations'
+  | 'finance_administration'
+  | 'security_governance'
+  | 'customer_intelligence_support';
+
+export type OrganisationRuntimeBinding =
+  | 'mission_handler'
+  | 'agent_loop'
+  | 'security_division'
+  | 'workforce_only'
+  | 'unimplemented';
+
+export type OrganisationAgentStatus =
+  | 'registered'
+  | 'configured'
+  | 'available'
+  | 'running'
+  | 'executing'
+  | 'finished'
+  | 'failed'
+  | 'blocked'
+  | 'retired';
+
+export interface OrganisationDepartmentItem {
+  department_id: OrganisationDepartmentId;
+  name: string;
+  chief_agent_id: string;
+  mission: string;
+  active_agent_cap: number;
+  monthly_budget_usd: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganisationAgentItem {
+  agent_id: string;
+  name: string;
+  department_id: OrganisationDepartmentId | 'office_of_the_ceo';
+  role: string;
+  mission: string;
+  capabilities: string[];
+  permission_ceiling: string[];
+  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  memory_access: string;
+  reports_to_agent_id: string | null;
+  runtime_binding: OrganisationRuntimeBinding;
+  execution_agent_id: string | null;
+  requires_model: boolean;
+  preferred_model_ids: string[];
+  status: OrganisationAgentStatus;
+  is_ceo: boolean;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganisationDepartmentViewItem extends OrganisationDepartmentItem {
+  chief: OrganisationAgentItem | null;
+  agents: OrganisationAgentItem[];
+  agent_count: number;
+  active_count: number;
+  execution_ready_count: number;
+}
+
+export interface OrganisationOrgViewItem {
+  departments: OrganisationDepartmentViewItem[];
+  agents: OrganisationAgentItem[];
+  ceo: OrganisationAgentItem | null;
+  counts: {
+    departments: number;
+    departmental_agents: number;
+    total_agents: number;
+    by_status: Record<string, number>;
+    by_runtime_binding: Record<string, number>;
+  };
+  validation: { valid: boolean; errors: string[] };
+}
+
+export interface OrganisationRouteAssignmentItem {
+  assignment_id: string;
+  department_id: OrganisationDepartmentId;
+  chief_agent_id: string;
+  execution_agent_id: string | null;
+  objective: string;
+  status: 'planned' | 'blocked';
+  execution_ready: boolean;
+  blockers: string[];
+  depends_on: string[];
+  priority: number;
+  deadline_at: string | null;
+  acceptance_criteria: string[];
+  approval_checkpoints: string[];
+}
+
+export interface OrganisationRoutePlanItem {
+  plan_id: string;
+  owner_id: string;
+  mission_id: string | null;
+  objective: string;
+  mission_type: string;
+  status: 'planned' | 'blocked';
+  execution_ready: boolean;
+  assignments: OrganisationRouteAssignmentItem[];
+  blockers: string[];
+  created_at: string;
+}
+
+export interface OrganisationExecutionReadinessItem {
+  agent_id: string;
+  execution_agent_id: string | null;
+  action: string | null;
+  ready: boolean;
+  blockers: string[];
+}
+
+export interface OrganisationExecutorSelectionItem extends OrganisationExecutionReadinessItem {
+  kind: 'chief' | 'specialist';
+}
+
+export interface OrganisationPlanReadinessItem {
+  ready: boolean;
+  blockers: string[];
+  assignments: Array<{
+    assignment_id: string;
+    department_id: OrganisationDepartmentId;
+    readiness: OrganisationExecutionReadinessItem;
+    executor: OrganisationExecutorSelectionItem | null;
+  }>;
+}
+
+export interface OrganisationDispatchAssignmentItem {
+  assignment_id: string;
+  department_id: OrganisationDepartmentId;
+  canonical_chief_agent_id: string;
+  canonical_executor_agent_id?: string;
+  executor_kind?: 'chief' | 'specialist';
+  execution_agent_id: string;
+  action: string;
+  delegation_key: string;
+}
+
+export interface OrganisationDispatchItem {
+  dispatch_id: string;
+  owner_id: string;
+  plan_id: string;
+  delegation_project_id: string;
+  root_task_id: string;
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'blocked';
+  assignments: OrganisationDispatchAssignmentItem[];
+  summary: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganisationHealthItem {
+  generated_at: string;
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  chiefs: {
+    total: number;
+    ready: number;
+    blocked: number;
+    items: Array<{
+      agent_id: string;
+      department_id: OrganisationDepartmentId;
+      ready: boolean;
+      blockers: string[];
+    }>;
+  };
+  dispatches: {
+    total: number;
+    queued: number;
+    running: number;
+    completed: number;
+    failed: number;
+    blocked: number;
+    stale: number;
+    open: number;
+  };
+  executors: {
+    specialist_assignments: number;
+    chief_assignments: number;
+  };
+  stale_after_minutes: number;
+  blockers: string[];
+}
+
+export interface OrganisationRuntimeTickItem {
+  paused: boolean;
+  processed_tasks: number;
+  completed_tasks: number;
+  failed_tasks: number;
+  waiting_for_approval: number;
+  reconciled_missions: number;
+  recovered_mission_starts: number;
+  triggered_schedules: number;
+  organisation_dispatches_scanned: number;
+  organisation_dispatches_updated: number;
+  organisation_dispatches_completed: number;
+  organisation_dispatches_failed: number;
+  duration_ms: number;
+  errors: string[];
+}
+
+export type OperationalSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type OperationalClassification = 'confirmed' | 'suspected';
+export type OperationalFindingStatus = 'open' | 'acknowledged' | 'resolved';
+
+export interface OperationalFindingItem {
+  finding_id: string;
+  owner_id: string;
+  dedup_key: string;
+  category: string;
+  severity: OperationalSeverity;
+  classification: OperationalClassification;
+  status: OperationalFindingStatus;
+  title: string;
+  detail: string;
+  evidence: string[];
+  recommendation: string;
+  confidence: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  occurrences: number;
+  resolved_at: string | null;
+  updated_at: string;
+}
+
+export interface OperationalAlertRuleItem {
+  rule_id: string;
+  enabled: boolean;
+  severity: OperationalSeverity;
+  thresholds: Record<string, number | string | boolean>;
+  updated_at: string;
+}
+
+export interface OperationalResourceItem {
+  cpu_percent: number | null;
+  memory_percent: number | null;
+  memory_rss_bytes: number;
+  heap_used_bytes: number;
+  load_average_1m: number | null;
+  disk_percent: number | null;
+  gpu: {
+    available: boolean;
+    utilisation_percent: number | null;
+    memory_percent: number | null;
+    source: string;
+  };
+  external_cost: {
+    measured: boolean;
+    cost_usd: number | null;
+    source: string;
+  };
+}
+
+export interface OperationalStorageItem {
+  db_bytes: number;
+  integrity: 'ok' | 'failed' | 'unknown';
+  free_bytes: number | null;
+  total_bytes: number | null;
+}
+
+export interface OperationalSchedulerItem {
+  expected: boolean;
+  last_tick_at: string | null;
+  last_error: string | null;
+  enabled_schedules: number;
+}
+
+export interface OperationalIntelligenceSummaryItem {
+  captured_at: string;
+  status: 'healthy' | 'attention' | 'degraded' | 'critical' | 'unknown';
+  confirmed: number;
+  suspected: number;
+  open: number;
+  acknowledged: number;
+  by_severity: Record<OperationalSeverity, number>;
+  top_findings: OperationalFindingItem[];
+  resources: OperationalResourceItem;
+  storage: OperationalStorageItem;
+  scheduler: OperationalSchedulerItem;
+  latest_evaluation_at: string | null;
+}
+
+export interface OperationalBackupItem {
+  backup_id: string;
+  owner_id: string;
+  archive_path: string;
+  status: 'created' | 'verified' | 'failed';
+  created_at: string;
+  db_size_bytes: number;
+  archive_size_bytes: number;
+  sha256: string;
+  manifest: Record<string, unknown>;
+  verified_at: string | null;
+  restore_tested_at: string | null;
+  restore_status: 'passed' | 'failed' | null;
+  notes: string;
+}
+
+export interface DeploymentReadinessCheckItem {
+  check_id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail' | 'not-verified';
+  detail: string;
+  evidence: string[];
+  recommendation: string;
+}
+
+export interface DeploymentReadinessReportItem {
+  generated_at: string;
+  environment: string;
+  overall: 'ready' | 'partial' | 'not-ready';
+  production_ready: false;
+  production_decision: 'NO-GO';
+  owner_approval_required: true;
+  checks: DeploymentReadinessCheckItem[];
+}
+
+export interface OperationalTraceItem {
+  trace_id: string;
+  owner_id: string;
+  correlation_id: string;
+  root_kind: string;
+  root_id: string | null;
+  mission_id: string | null;
+  task_id: string | null;
+  agent_id: string | null;
+  model_id: string | null;
+  status: 'running' | 'completed' | 'failed' | 'blocked' | 'cancelled';
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+  input_summary: string;
+  output_summary: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  verification_status: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface OperationalTraceSpanItem {
+  span_id: string;
+  trace_id: string;
+  parent_span_id: string | null;
+  name: string;
+  component: string;
+  actor_type: string;
+  actor_id: string | null;
+  status: string;
+  detail: string;
+  metadata: Record<string, unknown>;
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+}
+
+export interface OperationalTraceDetailItem {
+  trace: OperationalTraceItem;
+  spans: OperationalTraceSpanItem[];
+}
+
+export interface RecoveryActionItem {
+  action_id: string;
+  owner_id: string;
+  kind: string;
+  target: string;
+  status: 'running' | 'completed' | 'failed' | 'skipped';
+  detail: string;
+  evidence: Record<string, unknown>;
+  idempotency_key: string;
+  started_at: string;
+  finished_at: string | null;
+  created_at: string;
+}
+
+export interface OperationalIntelligenceResponse {
+  summary: OperationalIntelligenceSummaryItem;
+  findings: OperationalFindingItem[];
+  resources: OperationalResourceItem;
+  storage: OperationalStorageItem;
+  scheduler: OperationalSchedulerItem;
+  latest_backup: OperationalBackupItem | null;
+  recovery_actions: RecoveryActionItem[];
+  deployment_readiness: DeploymentReadinessReportItem;
+}

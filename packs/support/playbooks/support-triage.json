@@ -1,0 +1,40 @@
+{
+  "name": "support-triage",
+  "description": "Classify an inbound message and draft a reply.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "message_id"
+    ],
+    "properties": {
+      "message_id": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "support.read",
+      "args": {
+        "message_id": "{{message_id}}"
+      },
+      "save_as": "message"
+    },
+    {
+      "tool": "support.draft",
+      "args": {
+        "message": "{{message}}"
+      },
+      "save_as": "reply"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "reply.status",
+      "equals": "draft"
+    }
+  ],
+  "replay_input": {
+    "message_id": "msg_example"
+  }
+}

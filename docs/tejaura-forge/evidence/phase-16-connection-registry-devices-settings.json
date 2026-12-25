@@ -1,0 +1,81 @@
+{
+  "phase": 16,
+  "name": "connection-registry-devices-settings",
+  "verified_at": "2026-11-22",
+  "migration_head": "041_operator_settings",
+  "commands": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/phase16-connections-devices-settings.test.ts control-plane/tests/business-ops-routes.test.ts control-plane/tests/m1-migrations.test.ts",
+      "result": "pass",
+      "tests": 23,
+      "failures": 0
+    },
+    {
+      "command": "npm test",
+      "result": "pass",
+      "tests": 422,
+      "passed": 411,
+      "skipped": 11,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "result": "pass",
+      "exit_code": 0
+    }
+  ],
+  "controls": [
+    "connection credentials are written to the existing vault and only secret_ref is stored",
+    "connection API responses never include a credential value",
+    "unknown services, missing credentials, and invalid credentials fail closed with missing_credential",
+    "missing approved scopes fail closed with missing_api_access",
+    "class C and D data is blocked on external model providers and allowed on local providers",
+    "scope approval is owner-only and records added and removed scopes",
+    "pairing codes are hashed, expire, and can be consumed once",
+    "device requests use signed method, path, timestamp, and nonce values",
+    "replayed nonces and revoked devices are rejected",
+    "settings reject unknown keys, invalid types, and secret-looking keys",
+    "only the owner can change or reset settings",
+    "every connection, device, and settings mutation is audited"
+  ],
+  "routes": [
+    "GET /api/connections/catalog",
+    "GET /api/connections",
+    "POST /api/connections",
+    "GET /api/connections/:id",
+    "POST /api/connections/:id/scopes",
+    "POST /api/connections/:id/health",
+    "POST /api/connections/:id/disable",
+    "DELETE /api/connections/:id",
+    "POST /api/connections/resolve",
+    "POST /api/devices/pairing-codes",
+    "GET /api/devices",
+    "POST /api/devices/pair",
+    "GET /api/devices/:id",
+    "POST /api/devices/:id/revoke",
+    "POST /api/devices/verify",
+    "GET /api/settings",
+    "GET /api/settings/:key",
+    "PUT /api/settings/:key",
+    "DELETE /api/settings/:key"
+  ],
+  "tables": [
+    "provider_connections",
+    "connections",
+    "connection_health_runs",
+    "device_pairing_codes",
+    "devices",
+    "settings"
+  ],
+  "limitations": [
+    "the Forge Connections screen remains sample-only because the Phase 2.5A UI boundary test forbids network calls in src/forge",
+    "OAuth helpers are implemented but no live provider app credentials are configured",
+    "model discovery and provider model registry wiring remain a later phase",
+    "the owner still needs to decide whether to enable any external model provider fallback"
+  ]
+}

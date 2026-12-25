@@ -1,0 +1,1076 @@
+import crypto from 'node:crypto';
+
+import type { AuditLogger } from '../../core/audit/index.ts';
+import type { DepartmentAgentDefinition } from '../../agents/agent-types.ts';
+import type {
+  DelegationActorContext,
+  DelegationTaskRecord,
+} from '../../agents/delegation-types.ts';
+import type { DelegationEngine } from '../../agents/delegation-engine.ts';
+import type {
+  OrganisationAgentRecord,
+  OrganisationContext,
+  OrganisationDepartmentId,
+  OrganisationDispatchAssignment,
+  OrganisationDispatchRecord,
+  OrganisationDispatchStatus,
+  OrganisationExecutionReadiness,
+  OrganisationHealthSnapshot,
+  OrganisationOutcome,
+  OrganisationRouteAssignment,
+  OrganisationRoutePlanRecord,
+} from '../../agents/organisation-types.ts';
+import type { OrganisationService } from './organisation-service.ts';
+import type { SqliteOrganisationStore } from './sqlite-organisation-store.ts';
+
+const PREFERRED_ACTIONS = [
+  'agent:research',
+  'agent:analyze',
+  'agent:design',
+  'agent:write_code',
+  'agent:seo_analyze',
+  'agent:draft_content',
+  'agent:support_draft',
+  'agent:security_review',
+  'agent:review',
+  'agent:plan',
+] as const;
+
+const BLOCKED_STATUSES = new Set(['failed', 'blocked', 'retired']);
+
+const SPECIALIST_PREFERENCES: Partial<
+  Record<
+    OrganisationDepartmentId,
+    Array<{ agent_id: string; pattern: RegExp }>
+  >
+> = {
+  engineering_development: [
+    {
+      agent_id: 'full_stack_developer',
+      pattern: /\b(engineer|code|build|implement|fix|refactor|api|frontend|backend|devops|infrastructure|database|website|web app)\b/i,
+    },
+  ],
+  design_experience: [
+    {
+      agent_id: 'ux_designer',
+      pattern: /\b(design|ui|ux|visual|brand|wireframe|prototype|accessibility|experience)\b/i,
+    },
+  ],
+  marketing_growth: [
+    {
+      agent_id: 'social_media_strategist',
+      pattern: /\b(marketing|content|social|campaign|growth|conversion|audience|newsletter|brand|copy)\b/i,
+    },
+  ],
+  business_operations: [
+    {
+      agent_id: 'workflow_manager',
+      pattern: /\b(operations|workflow|automation|process|delivery|monitor)\b/i,
+    },
+  ],
+  security_governance: [
+    {
+      agent_id: 'application_security',
+      pattern: /\b(security|vulnerab|exploit|threat|audit|risk|pentest|review)\b/i,
+    },
+  ],
+  customer_intelligence_support: [
+    {
+      agent_id: 'customer_support',
+      pattern: /\b(customer|support|ticket|refund|complaint|churn|retention|feedback|success)\b/i,
+    },
+  ],
+};
+
+const EXECUTION_ALIASES: Record<
+  string,
+  { execution_agent_id: string; action: string }
+> = {
+  backend_engineer: { execution_agent_id: 'engineering', action: 'agent:write_code' },
+  frontend_engineer: { execution_agent_id: 'engineering', action: 'agent:write_code' },
+  devops_engineer: { execution_agent_id: 'engineering', action: 'agent:write_code' },
+  platform_engineer: { execution_agent_id: 'engineering', action: 'agent:write_code' },
+  ui_designer: { execution_agent_id: 'design', action: 'agent:design' },
+  brand_designer: { execution_agent_id: 'design', action: 'agent:design' },
+  ux_researcher: { execution_agent_id: 'design', action: 'agent:design' },
+  content_strategist: { execution_agent_id: 'content_social', action: 'agent:draft_content' },
+  growth_analyst: { execution_agent_id: 'content_social', action: 'agent:draft_content' },
+  brand_manager: { execution_agent_id: 'content_social', action: 'agent:draft_content' },
+  business_development_rep: { execution_agent_id: 'analytics', action: 'agent:monitor' },
+  partnerships_manager: { execution_agent_id: 'analytics', action: 'agent:monitor' },
+  pricing_analyst: { execution_agent_id: 'analytics', action: 'agent:analyze' },
+  billing_operations_analyst: { execution_agent_id: 'analytics', action: 'agent:analyze' },
+  compliance_analyst: { execution_agent_id: 'security', action: 'agent:security_review' },
+  incident_reviewer: { execution_agent_id: 'security', action: 'agent:security_review' },
+  support_escalation_specialist: {
+    execution_agent_id: 'customer_support',
+    action: 'agent:support_draft',
+  },
+  evidence_auditor: { execution_agent_id: 'research', action: 'agent:research' },
+  operations_manager: { execution_agent_id: 'analytics', action: 'agent:monitor' },
+};
+
+function truncate(value: string, max: number): string {
+  return value.length <= max ? value : `${value.slice(0, max - 3)}...`;
+}
+
+function selectAction(
+  definition: DepartmentAgentDefinition,
+  permissionCeiling: string[],
+): string | null {
+  return (
+    PREFERRED_ACTIONS.find(
+      (action) =>
+        definition.allowed_actions.includes(action) &&
+        permissionCeiling.includes(action),
+    ) ??
+    definition.allowed_actions.find((action) => permissionCeiling.includes(action)) ??
+    definition.allowed_actions[0] ??
+    null
+  );
+}
+
+const QA_REVIEW_AGENT_ID = 'qa_reviewer';
+const QA_DELEGATION_KEY = 'qa';
+const QA_ACCEPTED_VERDICTS = new Set(['pass', 'pass_with_findings']);
+const TERMINAL_TASK_STATUSES = new Set(['COMPLETED', 'FAILED', 'CANCELLED']);
+
+export interface OrganisationDispatchQaSummary {
+  delegation_key: string;
+  task_id: string | null;
+  status:
+    | 'pending'
+    | 'accepted'
+    | 'rejected'
+    | 'missing'
+    | 'cancelled'
+    | 'failed'
+    | 'invalid';
+  accepted: boolean;
+  verdict: string | null;
+  findings: Array<Record<string, unknown>>;
+  reason: string;
+}
+
+interface OrganisationDispatchEvaluation {
+  status: OrganisationDispatchStatus;
+  qa: OrganisationDispatchQaSummary;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isQaReviewTask(task: DelegationTaskRecord): boolean {
+  return task.agent_id === QA_REVIEW_AGENT_ID && task.action === 'agent:review';
+}
+
+function isConsolidationTask(task: DelegationTaskRecord): boolean {
+  return task.input.mode === 'consolidate';
+}
+
+function isWorkTask(task: DelegationTaskRecord, rootTaskId: string): boolean {
+  return (
+    task.task_id !== rootTaskId &&
+    !isQaReviewTask(task) &&
+    !isConsolidationTask(task)
+  );
+}
+
+function isTerminal(task: DelegationTaskRecord): boolean {
+  return TERMINAL_TASK_STATUSES.has(task.status);
+}
+
+function buildQaSummary(qaTask: DelegationTaskRecord | null): OrganisationDispatchQaSummary {
+  if (!qaTask) {
+    return {
+      delegation_key: QA_DELEGATION_KEY,
+      task_id: null,
+      status: 'missing',
+      accepted: false,
+      verdict: null,
+      findings: [],
+      reason: 'QA_REVIEW_TASK_MISSING',
+    };
+  }
+  const output = asRecord(qaTask.output);
+  const verdict = typeof output?.verdict === 'string' ? output.verdict : null;
+  const findings = Array.isArray(output?.findings)
+    ? output.findings.filter((item): item is Record<string, unknown> => Boolean(asRecord(item)))
+    : [];
+  const accepted =
+    qaTask.status === 'COMPLETED' && verdict !== null && QA_ACCEPTED_VERDICTS.has(verdict);
+  const status: OrganisationDispatchQaSummary['status'] =
+    qaTask.status === 'CANCELLED'
+      ? 'cancelled'
+      : qaTask.status === 'FAILED'
+        ? 'failed'
+        : qaTask.status !== 'COMPLETED'
+          ? 'pending'
+          : accepted
+            ? 'accepted'
+            : verdict === 'fail'
+              ? 'rejected'
+              : 'invalid';
+  const reasons: Record<OrganisationDispatchQaSummary['status'], string> = {
+    pending: 'QA_REVIEW_PENDING',
+    accepted: 'QA_ACCEPTED',
+    rejected: 'QA_REJECTED',
+    missing: 'QA_REVIEW_TASK_MISSING',
+    cancelled: 'QA_REVIEW_CANCELLED',
+    failed: 'QA_REVIEW_TASK_FAILED',
+    invalid: 'QA_VERDICT_MISSING_OR_INVALID',
+  };
+  return {
+    delegation_key: QA_DELEGATION_KEY,
+    task_id: qaTask.task_id,
+    status,
+    accepted,
+    verdict,
+    findings,
+    reason: reasons[status],
+  };
+}
+
+function evaluateDispatch(
+  tasks: DelegationTaskRecord[],
+  rootTaskId: string,
+): OrganisationDispatchEvaluation {
+  const rootTask = tasks.find((task) => task.task_id === rootTaskId) ?? null;
+  const qaTask = tasks.find(isQaReviewTask) ?? null;
+  const consolidation = tasks.find(isConsolidationTask) ?? null;
+  const workTasks = tasks.filter((task) => isWorkTask(task, rootTaskId));
+  const qa = buildQaSummary(qaTask);
+
+  if (tasks.length === 0 || tasks.every((task) => ['CREATED', 'QUEUED'].includes(task.status))) {
+    return { status: 'queued', qa };
+  }
+  if (rootTask?.status === 'FAILED' || workTasks.some((task) => task.status === 'FAILED') || qaTask?.status === 'FAILED' || consolidation?.status === 'FAILED') {
+    return { status: 'failed', qa };
+  }
+  if (rootTask?.status === 'CANCELLED' || workTasks.some((task) => task.status === 'CANCELLED') || qaTask?.status === 'CANCELLED' || consolidation?.status === 'CANCELLED') {
+    return { status: 'blocked', qa };
+  }
+  if (workTasks.some((task) => task.status === 'WAITING_FOR_APPROVAL')) {
+    return { status: 'running', qa };
+  }
+  // Completion requires a persisted, independent QA verdict; a missing QA task
+  // is a gate failure, not an implicit pass.
+  if (!qaTask) {
+    const pending = tasks.some((task) => !isTerminal(task));
+    return { status: pending ? 'running' : 'blocked', qa };
+  }
+  if (workTasks.some((task) => !isTerminal(task)) || qaTask.status !== 'COMPLETED') {
+    return { status: 'running', qa };
+  }
+  if (!qa.accepted) {
+    return { status: qa.status === 'rejected' ? 'failed' : 'blocked', qa };
+  }
+  if (!consolidation || consolidation.status !== 'COMPLETED') {
+    return { status: 'running', qa };
+  }
+  return { status: 'completed', qa };
+}
+
+export interface OrganisationModelVerification {
+  ready: boolean;
+  blockers: string[];
+}
+
+export interface OrganisationExecutorSelection extends OrganisationExecutionReadiness {
+  kind: 'chief' | 'specialist';
+}
+
+export interface OrganisationDispatchReconciliation {
+  scanned: number;
+  updated: number;
+  completed: number;
+  failed: number;
+}
+
+export interface OrganisationExecutionServiceOptions {
+  organisation: OrganisationService;
+  store: SqliteOrganisationStore;
+  delegationEngine: DelegationEngine;
+  auditLogger: AuditLogger;
+  clock?: () => Date;
+  modelVerifier?: (modelIds: string[]) => OrganisationModelVerification;
+  linkDelegationProject?: (
+    projectId: string,
+    delegationProjectId: string,
+    ctx: OrganisationContext,
+  ) => OrganisationOutcome<unknown>;
+}
+
+export class OrganisationExecutionService {
+  private readonly organisation: OrganisationService;
+  private readonly store: SqliteOrganisationStore;
+  private readonly delegationEngine: DelegationEngine;
+  private readonly auditLogger: AuditLogger;
+  private readonly clock: () => Date;
+  private readonly modelVerifier?: (modelIds: string[]) => OrganisationModelVerification;
+  private readonly linkDelegationProject?: OrganisationExecutionServiceOptions['linkDelegationProject'];
+
+  constructor(options: OrganisationExecutionServiceOptions) {
+    this.organisation = options.organisation;
+    this.store = options.store;
+    this.delegationEngine = options.delegationEngine;
+    this.auditLogger = options.auditLogger;
+    this.clock = options.clock ?? (() => new Date());
+    this.modelVerifier = options.modelVerifier;
+    this.linkDelegationProject = options.linkDelegationProject;
+  }
+
+  private selectExecutor(
+    assignment: OrganisationRouteAssignment,
+    plan: OrganisationRoutePlanRecord,
+    chief: OrganisationExecutionReadiness,
+  ): OrganisationExecutorSelection {
+    const objective = assignment.objective || plan.objective;
+    for (const preference of SPECIALIST_PREFERENCES[assignment.department_id] ?? []) {
+      if (!preference.pattern.test(objective)) continue;
+      const check = this.checkAgent(preference.agent_id);
+      if (check.ok && check.data.ready) {
+        return { ...check.data, kind: 'specialist' };
+      }
+    }
+    return { ...chief, kind: 'chief' };
+  }
+
+  checkAgent(agentId: string): OrganisationOutcome<OrganisationExecutionReadiness> {
+    const agent = this.organisation.getAgent(agentId);
+    if (!agent) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_AGENT_NOT_FOUND',
+        error: `Unknown organisation agent "${agentId}".`,
+      };
+    }
+    return { ok: true, data: this.evaluateAgent(agent) };
+  }
+
+  checkPlan(
+    plan: OrganisationRoutePlanRecord,
+  ): OrganisationOutcome<{
+    ready: boolean;
+    blockers: string[];
+    assignments: Array<{
+      assignment_id: string;
+      department_id: string;
+      readiness: OrganisationExecutionReadiness;
+      executor: OrganisationExecutorSelection | null;
+    }>;
+  }> {
+    const blockers: string[] = [];
+    const qaDefinition = this.delegationEngine.getAgentDefinition(QA_REVIEW_AGENT_ID);
+    if (!qaDefinition || !qaDefinition.allowed_actions.includes('agent:review')) {
+      blockers.push('QA_REVIEWER_UNAVAILABLE');
+    }
+    const assignments = plan.assignments.map((assignment) => {
+      const readiness = this.checkAgent(assignment.chief_agent_id);
+      if (!readiness.ok) {
+        blockers.push(`${assignment.department_id}:${readiness.code}`);
+        return {
+          assignment_id: assignment.assignment_id,
+          department_id: assignment.department_id,
+          readiness: {
+            agent_id: assignment.chief_agent_id,
+            execution_agent_id: null,
+            action: null,
+            ready: false,
+            blockers: [readiness.code],
+          },
+          executor: null,
+        };
+      }
+      blockers.push(
+        ...readiness.data.blockers.map(
+          (blocker) => `${assignment.department_id}:${blocker}`,
+        ),
+      );
+      return {
+        assignment_id: assignment.assignment_id,
+        department_id: assignment.department_id,
+        readiness: readiness.data,
+        executor: readiness.data.ready
+          ? this.selectExecutor(assignment, plan, readiness.data)
+          : null,
+      };
+    });
+    return {
+      ok: true,
+      data: {
+        ready: assignments.length > 0 && blockers.length === 0,
+        blockers: [...new Set(blockers)],
+        assignments,
+      },
+    };
+  }
+
+  dispatchPlan(
+    ctx: OrganisationContext,
+    planId: string,
+  ): OrganisationOutcome<{ dispatch: OrganisationDispatchRecord; duplicate: boolean }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may dispatch an organisation plan.',
+      };
+    }
+    const plan = this.store.getPlan(planId, ctx.owner_id);
+    if (!plan) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_PLAN_NOT_FOUND',
+        error: `Unknown organisation plan "${planId}".`,
+      };
+    }
+    const existing = this.store.getDispatchByPlan(ctx.owner_id, planId);
+    if (existing) {
+      return { ok: true, data: { dispatch: existing, duplicate: true } };
+    }
+
+    const readiness = this.checkPlan(plan);
+    if (!readiness.ok) {
+      return { ok: false, code: readiness.code, error: readiness.error };
+    }
+    if (!readiness.data.ready) {
+      this.auditLogger.logEvent({
+        actor_type: 'owner',
+        actor_id: ctx.actor.id,
+        event_type: 'organisation.dispatch.blocked',
+        resource_type: 'organisation_plan',
+        resource_id: plan.plan_id,
+        action: 'organisation:dispatch',
+        outcome: 'denied',
+        correlation_id: ctx.correlation_id,
+        metadata: { blockers: readiness.data.blockers.slice(0, 20) },
+      });
+      return {
+        ok: false,
+        code: 'ORGANISATION_PLAN_BLOCKED',
+        error: `Organisation plan is blocked: ${readiness.data.blockers.join('; ')}`,
+      };
+    }
+
+    const departments = new Map(
+      this.organisation
+        .listDepartments()
+        .map((department) => [department.department_id, department]),
+    );
+    const assignmentDepartment = new Map(
+      plan.assignments.map((assignment) => [
+        assignment.assignment_id,
+        assignment.department_id,
+      ]),
+    );
+    const preparedAssignments: OrganisationDispatchAssignment[] = [];
+    const missionDelegations: Array<Record<string, unknown>> = [];
+
+    for (const assignment of plan.assignments) {
+      const check = this.checkAgent(assignment.chief_agent_id);
+      if (!check.ok || !check.data.ready) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_PLAN_BLOCKED',
+          error: `Organisation assignment "${assignment.assignment_id}" is not executable.`,
+        };
+      }
+      const executor = this.selectExecutor(assignment, plan, check.data);
+      const executionAgentId = executor.execution_agent_id!;
+      const action = executor.action!;
+      const departmentName =
+        departments.get(assignment.department_id)?.name ?? assignment.department_id;
+      const delegationKey = assignment.department_id;
+      preparedAssignments.push({
+        assignment_id: assignment.assignment_id,
+        department_id: assignment.department_id,
+        canonical_chief_agent_id: assignment.chief_agent_id,
+        canonical_executor_agent_id: executor.agent_id,
+        executor_kind: executor.kind,
+        execution_agent_id: executionAgentId,
+        action,
+        delegation_key: delegationKey,
+      });
+      missionDelegations.push({
+        key: delegationKey,
+        target_agent_id: executionAgentId,
+        title: truncate(`${departmentName}: ${plan.objective}`, 200),
+        description: truncate(assignment.objective, 2_000),
+        action,
+        input: {
+          objective: assignment.objective,
+          deliverable: 'department_report',
+          acceptance_criteria: assignment.acceptance_criteria,
+          approval_checkpoints: assignment.approval_checkpoints,
+          organisation_plan_id: plan.plan_id,
+          department_id: assignment.department_id,
+          canonical_chief_agent_id: assignment.chief_agent_id,
+          canonical_executor_agent_id: executor.agent_id,
+          executor_kind: executor.kind,
+        },
+        depends_on_keys: assignment.depends_on
+          .map((assignmentId) => assignmentDepartment.get(assignmentId))
+          .filter(
+            (departmentId): departmentId is OrganisationDepartmentId =>
+              Boolean(departmentId),
+          ),
+      });
+    }
+
+    const qaAcceptanceCriteria = [
+      ...new Set(
+        plan.assignments.flatMap((assignment) => assignment.acceptance_criteria),
+      ),
+    ];
+    missionDelegations.push({
+      key: QA_DELEGATION_KEY,
+      target_agent_id: QA_REVIEW_AGENT_ID,
+      title: truncate(`Independent QA review: ${plan.objective}`, 200),
+      description:
+        'Independently verify every organisation department output against its acceptance criteria and reject any unverified completion claim.',
+      action: 'agent:review',
+      input: {
+        objective: plan.objective,
+        deliverable: 'qa_review',
+        acceptance_criteria: qaAcceptanceCriteria,
+        organisation_plan_id: plan.plan_id,
+        department_ids: preparedAssignments.map(
+          (assignment) => assignment.department_id,
+        ),
+        qa_for_dispatch: true,
+      },
+      depends_on_keys: preparedAssignments.map(
+        (assignment) => assignment.delegation_key,
+      ),
+    });
+
+    const created = this.delegationEngine.createObjective(
+      {
+        name: truncate(`Organisation plan: ${plan.mission_type}`, 160),
+        objective: plan.objective,
+        context: {
+          organisation_plan_id: plan.plan_id,
+          mission_delegations: missionDelegations,
+        },
+        environment: 'local',
+        priority: plan.assignments[0]?.priority ?? 50,
+        deadline_at: plan.assignments[0]?.deadline_at ?? null,
+        idempotency_key: `orgplan:${plan.plan_id}`,
+      },
+      { actor: ctx.actor, correlation_id: ctx.correlation_id } as DelegationActorContext,
+    );
+    if (!created.ok) {
+      this.auditLogger.logEvent({
+        actor_type: 'owner',
+        actor_id: ctx.actor.id,
+        event_type: 'organisation.dispatch.failed',
+        resource_type: 'organisation_plan',
+        resource_id: plan.plan_id,
+        action: 'organisation:dispatch',
+        outcome: 'failure',
+        correlation_id: ctx.correlation_id,
+        metadata: { code: created.code, error: created.error },
+      });
+      return { ok: false, code: created.code, error: created.error };
+    }
+
+    if (plan.project_id) {
+      if (!this.linkDelegationProject) {
+        return {
+          ok: false,
+          code: 'PROJECT_LINKER_NOT_CONFIGURED',
+          error: 'Organisation dispatch cannot link a project without a canonical project bridge.',
+        };
+      }
+      const linked = this.linkDelegationProject(
+        plan.project_id,
+        created.data.project.project_id,
+        ctx,
+      );
+      if (!linked.ok) {
+        this.auditLogger.logEvent({
+          actor_type: 'owner',
+          actor_id: ctx.actor.id,
+          event_type: 'organisation.dispatch.project_link.failed',
+          resource_type: 'organisation_plan',
+          resource_id: plan.plan_id,
+          action: 'organisation:dispatch',
+          outcome: 'failure',
+          correlation_id: ctx.correlation_id,
+          metadata: { code: linked.code, error: linked.error },
+        });
+        return linked;
+      }
+    }
+
+    const now = this.clock().toISOString();
+    const dispatch = this.store.createDispatch({
+      dispatch_id: `orgdispatch_${crypto.randomUUID()}`,
+      owner_id: ctx.owner_id,
+      plan_id: plan.plan_id,
+      project_id: plan.project_id,
+      delegation_project_id: created.data.project.project_id,
+      root_task_id: created.data.task.task_id,
+      status: 'queued',
+      assignments: preparedAssignments,
+      summary: {
+        duplicate: created.data.duplicate,
+        mission_type: plan.mission_type,
+        department_ids: preparedAssignments.map((assignment) => assignment.department_id),
+        qa: {
+          delegation_key: QA_DELEGATION_KEY,
+          task_id: null,
+          status: 'pending',
+          accepted: false,
+          verdict: null,
+          findings: [],
+          reason: 'QA_REVIEW_PENDING',
+        },
+      },
+      created_at: now,
+      updated_at: now,
+    });
+
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.dispatch.created',
+      resource_type: 'organisation_dispatch',
+      resource_id: dispatch.dispatch_id,
+      action: 'organisation:dispatch',
+      outcome: 'success',
+      correlation_id: ctx.correlation_id,
+      metadata: {
+        plan_id: plan.plan_id,
+        project_id: dispatch.project_id,
+        delegation_project_id: dispatch.delegation_project_id,
+        root_task_id: dispatch.root_task_id,
+        department_ids: preparedAssignments.map((assignment) => assignment.department_id),
+        executor_kinds: preparedAssignments.map((assignment) => assignment.executor_kind),
+        canonical_executor_agent_ids: preparedAssignments.map(
+          (assignment) => assignment.canonical_executor_agent_id,
+        ),
+      },
+    });
+
+    return { ok: true, data: { dispatch, duplicate: created.data.duplicate } };
+  }
+
+  async processDispatch(
+    ctx: OrganisationContext,
+    dispatchId: string,
+    limit = 20,
+  ): Promise<OrganisationOutcome<{ dispatch: OrganisationDispatchRecord }>> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may process an organisation dispatch.',
+      };
+    }
+    const dispatch = this.store.getDispatch(ctx.owner_id, dispatchId);
+    if (!dispatch) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_DISPATCH_NOT_FOUND',
+        error: `Unknown organisation dispatch "${dispatchId}".`,
+      };
+    }
+    if (dispatch.status === 'running') {
+      return {
+        ok: false,
+        code: 'ORGANISATION_DISPATCH_RUNNING',
+        error: 'The organisation dispatch is already running.',
+      };
+    }
+    if (dispatch.status === 'completed') {
+      const existingTasks = this.delegationEngine.listTasks({
+        projectId: dispatch.delegation_project_id,
+        limit: 200,
+      });
+      const existingEvaluation = evaluateDispatch(
+        existingTasks,
+        dispatch.root_task_id,
+      );
+      if (existingEvaluation.status === 'completed') {
+        return { ok: true, data: { dispatch } };
+      }
+      const finished = this.clock().toISOString();
+      const summary = {
+        ...dispatch.summary,
+        qa: existingEvaluation.qa,
+        qa_verdict: existingEvaluation.qa.verdict,
+        qa_accepted: existingEvaluation.qa.accepted,
+        project_tasks: this.projectTaskCounts(existingTasks),
+        last_reconciled_at: finished,
+      };
+      const updated = this.store.updateDispatch(ctx.owner_id, dispatchId, {
+        status: existingEvaluation.status,
+        summary,
+        updated_at: finished,
+      });
+      this.auditLogger.logEvent({
+        actor_type: 'owner',
+        actor_id: ctx.actor.id,
+        event_type: 'organisation.dispatch.processed',
+        resource_type: 'organisation_dispatch',
+        resource_id: dispatchId,
+        action: 'organisation:process',
+        outcome:
+          existingEvaluation.status === 'failed' ||
+          existingEvaluation.status === 'blocked'
+            ? 'failure'
+            : 'success',
+        correlation_id: ctx.correlation_id,
+        metadata: {
+          status: existingEvaluation.status,
+          qa: existingEvaluation.qa,
+          project_tasks: summary.project_tasks,
+        },
+      });
+      return { ok: true, data: { dispatch: updated ?? dispatch } };
+    }
+
+    const started = this.clock().toISOString();
+    this.store.updateDispatch(ctx.owner_id, dispatchId, {
+      status: 'running',
+      summary: { ...dispatch.summary, processing_started_at: started },
+      updated_at: started,
+    });
+
+    const queue = await this.delegationEngine.processQueue(limit);
+    const tasks = this.delegationEngine.listTasks({
+      projectId: dispatch.delegation_project_id,
+      limit: 200,
+    });
+    const evaluation = evaluateDispatch(tasks, dispatch.root_task_id);
+    const status = evaluation.status;
+    const finished = this.clock().toISOString();
+    const summary = {
+      ...dispatch.summary,
+      processing_started_at: started,
+      processing_finished_at: finished,
+      last_reconciled_at: finished,
+      qa: evaluation.qa,
+      qa_verdict: evaluation.qa.verdict,
+      qa_accepted: evaluation.qa.accepted,
+      queue: {
+        processed: queue.processed,
+        completed: queue.completed,
+        failed: queue.failed,
+        waiting_for_approval: queue.waiting_for_approval,
+      },
+      project_tasks: this.projectTaskCounts(tasks),
+    };
+    const updated = this.store.updateDispatch(ctx.owner_id, dispatchId, {
+      status,
+      summary,
+      updated_at: this.clock().toISOString(),
+    });
+
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.dispatch.processed',
+      resource_type: 'organisation_dispatch',
+      resource_id: dispatchId,
+      action: 'organisation:process',
+      outcome:
+        status === 'failed' || status === 'blocked' ? 'failure' : 'success',
+      correlation_id: ctx.correlation_id,
+      metadata: { status, qa: evaluation.qa, project_tasks: summary.project_tasks },
+    });
+
+    return { ok: true, data: { dispatch: updated ?? dispatch } };
+  }
+
+  listDispatches(
+    ctx: OrganisationContext,
+    limit = 50,
+  ): OrganisationOutcome<{ dispatches: OrganisationDispatchRecord[] }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may list organisation dispatches.',
+      };
+    }
+    return { ok: true, data: { dispatches: this.store.listDispatches(ctx.owner_id, limit) } };
+  }
+
+  getDispatch(
+    ctx: OrganisationContext,
+    dispatchId: string,
+  ): OrganisationOutcome<{ dispatch: OrganisationDispatchRecord }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may read an organisation dispatch.',
+      };
+    }
+    const dispatch = this.store.getDispatch(ctx.owner_id, dispatchId);
+    if (!dispatch) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_DISPATCH_NOT_FOUND',
+        error: `Unknown organisation dispatch "${dispatchId}".`,
+      };
+    }
+    return { ok: true, data: { dispatch } };
+  }
+
+  reconcilePendingDispatches(
+    ownerId: string,
+    limit = 50,
+  ): OrganisationDispatchReconciliation {
+    const pending = this.store.listDispatchesByStatus(
+      ownerId,
+      ['queued', 'running'],
+      limit,
+    );
+    const result: OrganisationDispatchReconciliation = {
+      scanned: pending.length,
+      updated: 0,
+      completed: 0,
+      failed: 0,
+    };
+    for (const dispatch of pending) {
+      const updated = this.reconcileDispatch(ownerId, dispatch);
+      if (!updated) continue;
+      result.updated += 1;
+      if (updated.status === 'completed') result.completed += 1;
+      if (updated.status === 'failed') result.failed += 1;
+    }
+    return result;
+  }
+
+  healthSnapshot(ownerId: string, staleAfterMinutes = 15): OrganisationHealthSnapshot {
+    const now = this.clock();
+    const nowIso = now.toISOString();
+    const staleMs = Math.max(1, Math.round(staleAfterMinutes)) * 60_000;
+    const blockers: string[] = [];
+    const chiefItems = this.organisation.listDepartments().map((department) => {
+      const chief = this.organisation.getAgent(department.chief_agent_id);
+      if (!chief) {
+        blockers.push(`CHIEF_MISSING:${department.department_id}`);
+        return {
+          agent_id: department.chief_agent_id,
+          department_id: department.department_id,
+          ready: false,
+          blockers: ['CHIEF_NOT_FOUND'],
+        };
+      }
+      const readiness = this.evaluateAgent(chief);
+      if (!readiness.ready) {
+        blockers.push(
+          `CHIEF_BLOCKED:${chief.agent_id}:${readiness.blockers.join('|')}`,
+        );
+      }
+      return {
+        agent_id: chief.agent_id,
+        department_id: department.department_id,
+        ready: readiness.ready,
+        blockers: readiness.blockers,
+      };
+    });
+
+    const dispatches = this.store.listDispatches(ownerId, 200);
+    const counts = {
+      total: dispatches.length,
+      queued: 0,
+      running: 0,
+      completed: 0,
+      failed: 0,
+      blocked: 0,
+      stale: 0,
+      open: 0,
+    };
+    const executors = { specialist_assignments: 0, chief_assignments: 0 };
+    for (const dispatch of dispatches) {
+      counts[dispatch.status] += 1;
+      if (dispatch.status === 'queued' || dispatch.status === 'running') {
+        counts.open += 1;
+        const updatedAt = Date.parse(dispatch.updated_at);
+        if (Number.isFinite(updatedAt) && now.getTime() - updatedAt > staleMs) {
+          counts.stale += 1;
+          blockers.push(`DISPATCH_STALE:${dispatch.dispatch_id}`);
+        }
+      }
+      if (dispatch.status === 'failed') {
+        blockers.push(`DISPATCH_FAILED:${dispatch.dispatch_id}`);
+      }
+      if (dispatch.status === 'blocked') {
+        blockers.push(`DISPATCH_BLOCKED:${dispatch.dispatch_id}`);
+      }
+      for (const assignment of dispatch.assignments) {
+        if (assignment.executor_kind === 'specialist') {
+          executors.specialist_assignments += 1;
+        } else {
+          executors.chief_assignments += 1;
+        }
+      }
+    }
+
+    const blockedChiefs = chiefItems.filter((item) => !item.ready).length;
+    const status =
+      chiefItems.length === 0
+        ? 'unknown'
+        : blockedChiefs > 0 || counts.failed > 0 || counts.blocked > 0
+          ? 'unhealthy'
+          : counts.stale > 0
+            ? 'degraded'
+            : 'healthy';
+
+    return {
+      generated_at: nowIso,
+      status,
+      chiefs: {
+        total: chiefItems.length,
+        ready: chiefItems.length - blockedChiefs,
+        blocked: blockedChiefs,
+        items: chiefItems,
+      },
+      dispatches: counts,
+      executors,
+      stale_after_minutes: Math.max(1, Math.round(staleAfterMinutes)),
+      blockers: blockers.slice(0, 50),
+    };
+  }
+
+  private reconcileDispatch(
+    ownerId: string,
+    dispatch: OrganisationDispatchRecord,
+  ): OrganisationDispatchRecord | null {
+    const tasks = this.delegationEngine.listTasks({
+      projectId: dispatch.delegation_project_id,
+      limit: 200,
+    });
+    const evaluation = evaluateDispatch(tasks, dispatch.root_task_id);
+    const status = evaluation.status;
+    const now = this.clock().toISOString();
+    const projectTasks = this.projectTaskCounts(tasks);
+    const updated = this.store.updateDispatch(ownerId, dispatch.dispatch_id, {
+      status,
+      summary: {
+        ...dispatch.summary,
+        qa: evaluation.qa,
+        qa_verdict: evaluation.qa.verdict,
+        qa_accepted: evaluation.qa.accepted,
+        project_tasks: projectTasks,
+        last_reconciled_at: now,
+      },
+      updated_at: now,
+    });
+    if (updated && status !== dispatch.status) {
+      this.auditLogger.logEvent({
+        actor_type: 'system',
+        actor_id: 'organisation_dispatch_runtime',
+        event_type: 'organisation.dispatch.reconciled',
+        resource_type: 'organisation_dispatch',
+        resource_id: dispatch.dispatch_id,
+        action: 'organisation:reconcile',
+        outcome:
+          status === 'failed' || status === 'blocked' ? 'failure' : 'success',
+        correlation_id: `corr_org_reconcile_${dispatch.dispatch_id}`,
+        metadata: {
+          previous_status: dispatch.status,
+          status,
+          qa: evaluation.qa,
+          project_tasks: projectTasks,
+        },
+      });
+    }
+    return updated;
+  }
+
+  private projectTaskCounts(
+    tasks: ReturnType<DelegationEngine['listTasks']>,
+  ): Record<string, number> {
+    return {
+      total: tasks.length,
+      completed: tasks.filter((task) => task.status === 'COMPLETED').length,
+      failed: tasks.filter((task) => task.status === 'FAILED').length,
+      waiting_for_approval: tasks.filter(
+        (task) => task.status === 'WAITING_FOR_APPROVAL',
+      ).length,
+      queued: tasks.filter((task) => task.status === 'QUEUED').length,
+      running: tasks.filter((task) => task.status === 'RUNNING').length,
+      cancelled: tasks.filter((task) => task.status === 'CANCELLED').length,
+    };
+  }
+
+  private evaluateAgent(agent: OrganisationAgentRecord): OrganisationExecutionReadiness {
+    const blockers: string[] = [];
+    if (BLOCKED_STATUSES.has(agent.status)) {
+      blockers.push(`AGENT_STATUS_${agent.status.toUpperCase()}`);
+    }
+    if (agent.runtime_binding === 'workforce_only') {
+      blockers.push('RUNTIME_BINDING_WORKFORCE_ONLY');
+    }
+    if (agent.runtime_binding === 'unimplemented') {
+      blockers.push('RUNTIME_BINDING_UNIMPLEMENTED');
+    }
+    if (agent.runtime_binding === 'security_division') {
+      blockers.push('RUNTIME_BINDING_SECURITY_DIVISION');
+    }
+    if (!agent.execution_agent_id) {
+      blockers.push('NO_EXECUTION_ADAPTER');
+    }
+
+    const directExecutionAgentId = agent.execution_agent_id ?? null;
+    const directDefinition = directExecutionAgentId
+      ? this.delegationEngine.getAgentDefinition(directExecutionAgentId)
+      : null;
+    const alias =
+      directExecutionAgentId && !directDefinition
+        ? EXECUTION_ALIASES[directExecutionAgentId]
+        : null;
+    const executionAgentId = alias?.execution_agent_id ?? directExecutionAgentId;
+    const definition = executionAgentId
+      ? (directDefinition ?? this.delegationEngine.getAgentDefinition(executionAgentId))
+      : null;
+    if (executionAgentId && !definition) {
+      blockers.push('EXECUTION_AGENT_NOT_FOUND');
+    }
+    const action =
+      alias?.action ??
+      (definition ? selectAction(definition, agent.permission_ceiling) : null);
+    if (alias && definition && !definition.allowed_actions.includes(alias.action)) {
+      blockers.push('EXECUTION_ALIAS_ACTION_NOT_ALLOWED');
+    }
+    if (definition && !action) {
+      blockers.push('NO_ALLOWED_ACTION');
+    }
+    if (action && !agent.permission_ceiling.includes(action)) {
+      blockers.push('CANONICAL_ACTION_NOT_PERMITTED');
+    }
+
+    if (agent.requires_model) {
+      if (agent.preferred_model_ids.length === 0) {
+        blockers.push('NO_MODEL_POLICY');
+      } else if (!this.modelVerifier) {
+        blockers.push('MODEL_VERIFICATION_UNAVAILABLE');
+      } else {
+        const model = this.modelVerifier(agent.preferred_model_ids);
+        if (!model.ready) {
+          blockers.push(
+            ...(model.blockers.length > 0 ? model.blockers : ['MODEL_NOT_VERIFIED']),
+          );
+        }
+      }
+    }
+
+    return {
+      agent_id: agent.agent_id,
+      execution_agent_id: executionAgentId,
+      action,
+      ready: blockers.length === 0,
+      blockers,
+    };
+  }
+}

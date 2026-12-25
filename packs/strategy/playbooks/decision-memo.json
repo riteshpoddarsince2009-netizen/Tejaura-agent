@@ -1,0 +1,40 @@
+{
+  "name": "decision-memo",
+  "description": "Turn a question into a decision record with options and evidence.",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "question"
+    ],
+    "properties": {
+      "question": {
+        "type": "string"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tool": "strategy.read",
+      "args": {
+        "question": "{{question}}"
+      },
+      "save_as": "options"
+    },
+    {
+      "tool": "research.fetch",
+      "args": {
+        "query": "{{question}}"
+      },
+      "save_as": "evidence"
+    }
+  ],
+  "assertions": [
+    {
+      "path": "options",
+      "exists": true
+    }
+  ],
+  "replay_input": {
+    "question": "Which channel should we prioritise?"
+  }
+}

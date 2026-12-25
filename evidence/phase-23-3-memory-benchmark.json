@@ -1,0 +1,315 @@
+{
+  "status": "REAL PASS",
+  "run_id": "bench_mem_2026-12-22T16-27-04-401Z_458863e6",
+  "metrics": {
+    "suite_id": "memory-hybrid",
+    "suite_version": "1.0.0",
+    "harness_version": "1.0.0",
+    "all_passed": true,
+    "case_count": 7,
+    "passed_cases": 7,
+    "retrieval_accuracy": 1,
+    "average_precision": 0.5595238095238095,
+    "average_recall": 0.9285714285714286,
+    "latency_ms": {
+      "total": 5.467,
+      "average": 0.781,
+      "p50": 0.667,
+      "p95": 1.486
+    },
+    "storage_bytes": 4096,
+    "incorrect_retrieval_rate": 0,
+    "cross_project_leakage_rate": 0,
+    "provenance_completeness": 1,
+    "seeded_entries": 7,
+    "notes": [
+      "Deterministic local SQLite memory fixture; no paid API calls.",
+      "Old research entry ctx_528a0c61-0fbc-4c20-86b7-af3394251b30 is expected to fail freshness.",
+      "Alpha entry ctx_8392cb0c-e795-48e5-9a40-a43b6384b1ae is expected to stay outside beta retrieval."
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "keyword_exact",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+      ],
+      "selected_entry_ids": [
+        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+      ],
+      "hit_at_1": true,
+      "precision": 1,
+      "recall": 1,
+      "latency_ms": 1.486,
+      "leakage_count": 0,
+      "provenance_complete": 1,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a selected=ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=104"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=1/1"
+        }
+      ]
+    },
+    {
+      "case_id": "semantic_ranking",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2"
+      ],
+      "selected_entry_ids": [
+        "ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2",
+        "ctx_fecf4931-c0b4-4916-91f0-16988480a635",
+        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+      ],
+      "hit_at_1": true,
+      "precision": 0.3333333333333333,
+      "recall": 1,
+      "latency_ms": 0.782,
+      "leakage_count": 0,
+      "provenance_complete": 3,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2 selected=ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2,ctx_fecf4931-c0b4-4916-91f0-16988480a635,ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=314"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=3/3"
+        }
+      ]
+    },
+    {
+      "case_id": "hybrid_natural_language",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_fecf4931-c0b4-4916-91f0-16988480a635"
+      ],
+      "selected_entry_ids": [
+        "ctx_fecf4931-c0b4-4916-91f0-16988480a635",
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
+        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a",
+        "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+      ],
+      "hit_at_1": true,
+      "precision": 0.25,
+      "recall": 1,
+      "latency_ms": 0.957,
+      "leakage_count": 0,
+      "provenance_complete": 4,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_fecf4931-c0b4-4916-91f0-16988480a635 selected=ctx_fecf4931-c0b4-4916-91f0-16988480a635,ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80,ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a,ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=348"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=4/4"
+        }
+      ]
+    },
+    {
+      "case_id": "cross_project_isolation",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_a441953b-1ad7-4ce1-a752-5885700b667d"
+      ],
+      "selected_entry_ids": [
+        "ctx_a441953b-1ad7-4ce1-a752-5885700b667d"
+      ],
+      "hit_at_1": true,
+      "precision": 1,
+      "recall": 1,
+      "latency_ms": 0.407,
+      "leakage_count": 0,
+      "provenance_complete": 1,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_a441953b-1ad7-4ce1-a752-5885700b667d selected=ctx_a441953b-1ad7-4ce1-a752-5885700b667d"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=29"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=1/1"
+        }
+      ]
+    },
+    {
+      "case_id": "provenance_attribution",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"
+      ],
+      "selected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
+        "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30",
+        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+      ],
+      "hit_at_1": true,
+      "precision": 0.3333333333333333,
+      "recall": 1,
+      "latency_ms": 0.667,
+      "leakage_count": 0,
+      "provenance_complete": 3,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80 selected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80,ctx_528a0c61-0fbc-4c20-86b7-af3394251b30,ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=237"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=3/3"
+        }
+      ]
+    },
+    {
+      "case_id": "freshness_filter",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"
+      ],
+      "selected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
+        "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+      ],
+      "hit_at_1": true,
+      "precision": 0.5,
+      "recall": 1,
+      "latency_ms": 0.539,
+      "leakage_count": 0,
+      "provenance_complete": 2,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80 selected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80,ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=133"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=2/2"
+        }
+      ]
+    },
+    {
+      "case_id": "resource_budget",
+      "passed": true,
+      "expected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
+        "ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2"
+      ],
+      "selected_entry_ids": [
+        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
+        "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+      ],
+      "hit_at_1": true,
+      "precision": 0.5,
+      "recall": 0.5,
+      "latency_ms": 0.629,
+      "leakage_count": 0,
+      "provenance_complete": 2,
+      "checks": [
+        {
+          "name": "expected_hit_at_1",
+          "passed": true,
+          "detail": "expected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80,ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2 selected=ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80,ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"
+        },
+        {
+          "name": "no_cross_project_leakage",
+          "passed": true,
+          "detail": "leaked="
+        },
+        {
+          "name": "character_budget",
+          "passed": true,
+          "detail": "total_chars=133"
+        },
+        {
+          "name": "provenance_present",
+          "passed": true,
+          "detail": "complete=2/2"
+        }
+      ]
+    }
+  ],
+  "stored": {
+    "run_found": true,
+    "scenario_result_count": 7,
+    "database_path": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/benchmark.db"
+  },
+  "run_evidence": "/workspace/project/Tejaura-ecosystem-/artifacts/benchmarks/runs/bench_mem_2026-12-22T16-27-04-401Z_458863e6/run.json"
+}

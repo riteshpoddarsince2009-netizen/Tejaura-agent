@@ -1,0 +1,74 @@
+{
+  "phase": 23,
+  "name": "Engineering & Production Assurance",
+  "date": "2026-11-22",
+  "status": "minimum gate implemented; production decision remains NO-GO pending owner review and real payment-provider integration",
+  "migration": {
+    "version": 47,
+    "name": "047_production_assurance",
+    "tables": [
+      "assurance_releases",
+      "assurance_evidence"
+    ]
+  },
+  "routes": [
+    "GET /api/v1/assurance/releases",
+    "GET /api/v1/assurance/releases/:id",
+    "POST /api/v1/assurance/releases",
+    "POST /api/v1/assurance/releases/:id/evidence",
+    "POST /api/v1/assurance/releases/:id/evaluate",
+    "POST /api/v1/assurance/releases/:id/approve",
+    "POST /api/v1/assurance/releases/:id/reject"
+  ],
+  "checks": [
+    {
+      "command": "npx tsc --noEmit",
+      "result": "exit 0, no errors"
+    },
+    {
+      "command": "npm test",
+      "result": "530 tests, 519 passed, 11 skipped, 0 failed on the clean rerun; one transient orchestrator lesson-capture flake passed when rerun alone and in the full clean run"
+    },
+    {
+      "command": "npm run build",
+      "result": "exit 0, production build completed"
+    },
+    {
+      "command": "node --import tsx --test control-plane/tests/production-assurance.test.ts",
+      "result": "10 passed, 0 failed"
+    },
+    {
+      "command": "node --import tsx --test control-plane/tests/stage45-auth-and-management.test.ts",
+      "result": "2 passed, 0 failed; includes production deploy denial without an approved assurance release"
+    },
+    {
+      "command": "node --import tsx --test control-plane/tests/m2-mission-engine.test.ts",
+      "result": "14 passed, 2 skipped (Docker unavailable)"
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "result": "109 passed, 0 failed"
+    },
+    {
+      "command": "npm run test:e2e:control-plane",
+      "result": "25 passed, 0 failed"
+    }
+  ],
+  "enforced_rules": [
+    "production release requires an immutable artifact hash",
+    "tested_passed requires an executed command with exit_code 0, passed > 0, and failed = 0",
+    "quality, security, payments, and production evidence require an independent reviewer",
+    "payment evidence requires provider confirmation, webhook signature, idempotency, duplicate-event, failure, cancel, refund, reconciliation, and sensitive-storage checks",
+    "evidence titles, references, commands, and details are screened for credentials, payment data, and personal identifiers",
+    "production deploy requires an approved assurance release bound to the exact artifact hash",
+    "owner-only release creation, evidence recording, evaluation, approval, and rejection"
+  ],
+  "known_limitations": [
+    "The gate validates evidence shape and independence, not the truth of a human or agent assertion.",
+    "Payment checks are policy checks, not a live Stripe/Razorpay test-mode integration.",
+    "No assurance UI is included in this phase.",
+    "Direct internal calls to ManagementService.deployProject bypass the HTTP route gate.",
+    "No independent human security audit has been performed.",
+    "Docker-dependent sandbox tests were skipped in this environment."
+  ]
+}
