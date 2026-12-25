@@ -1,7 +1,7 @@
 # TEJAURA Ecosystem Verification — 2026-12-25
 
 Branch: `integration/tejaura-ecosystem`
-Base commit: `df44032` (verification fixes are committed on top of this base).
+Base commit: `df44032`; verification commit: `8c81bd7`.
 Environment: Node `v24.22.3`, Linux x64, no Docker daemon, no Ollama, no GPU.
 
 This report records what was inspected, executed, fixed, and what remains blocked.
@@ -182,6 +182,7 @@ superiority claim is made.
 | Low | Preview element selection is not implemented | NOT IMPLEMENTED |
 | Low | Diff panel trims common prefix/suffix; it is not a minimal LCS diff | PARTIALLY VERIFIED |
 | Low | 3 security-division roles are not delegation-ready by design | PARTIALLY VERIFIED |
+| Low | No image-generation/design model is registered; design roles produce specs and UI code, not generated images | BLOCKED |
 | Low | `TEJAURA_LATEST_AVAILABLE_PACKAGE.zip` (12 MB) is tracked | Open; owner decision |
 | Low | Four Phase 7 screenshots are test-regenerated and uncommitted | Open |
 | Low | Live payment, Telegram/Discord, Android, and Electron QA need credentials/devices | BLOCKED |
