@@ -125,7 +125,7 @@ Measured run:
 - rollback removed the written file: HTTP 404;
 - ECC evaluations: 5, blocks: 0.
 
-### 1.4 Advanced security reasoning probe
+### 1.5 Advanced security reasoning probe
 
 `npm run verify:model-security` runs eight multi-step security cases against the local
 Ollama model with deterministic control-name checks.
