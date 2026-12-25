@@ -157,3 +157,17 @@ export type WorkbenchGuard = (input: {
   actorId: string;
   payload: unknown;
 }) => WorkbenchGuardDecision;
+
+export interface WorkbenchPatchFile {
+  path: string;
+  content: string;
+  expected_sha256?: string | null;
+}
+
+export interface WorkbenchPatchResult {
+  transaction_id: string;
+  files: WorkbenchDiff[];
+  snapshot_ids: string[];
+  total_added: number;
+  total_removed: number;
+}

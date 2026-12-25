@@ -354,6 +354,63 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     },
   );
 
+  app.post(
+    '/api/v1/workbench/sessions/:id/patch',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body) || !Array.isArray(req.body.files)) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_BODY',
+          error: 'files must be an array.',
+        });
+        return;
+      }
+      const files = req.body.files
+        .filter(isPlainObject)
+        .map((file) => ({
+          path: typeof file.path === 'string' ? file.path : '',
+          content: typeof file.content === 'string' ? file.content : '',
+          expected_sha256:
+            typeof file.expected_sha256 === 'string' ? file.expected_sha256 : null,
+        }));
+      sendOutcome(
+        res,
+        workbench.applyPatch({
+          session_id: sessionId(req),
+          owner_id: ownerId(req),
+          files,
+          reason:
+            typeof req.body.reason === 'string' ? req.body.reason : 'owner patch',
+        }),
+      );
+    },
+  );
+
+  app.post(
+    '/api/v1/workbench/sessions/:id/context',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body) || typeof req.body.objective !== 'string') {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_BODY',
+          error: 'objective is required.',
+        });
+        return;
+      }
+      const maxFiles = typeof req.body.max_files === 'number' ? req.body.max_files : undefined;
+      const maxChars = typeof req.body.max_chars === 'number' ? req.body.max_chars : undefined;
+      sendOutcome(
+        res,
+        workbench.buildContext(sessionId(req), ownerId(req), req.body.objective, {
+          max_files: maxFiles,
+          max_chars: maxChars,
+        }),
+      );
+    },
+  );
+
   app.get(
     '/api/v1/workbench/sessions/:id/preview/*',
     requireOwnerAuth('governance:read'),

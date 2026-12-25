@@ -1102,3 +1102,30 @@ introduced the canonical project links below. It adds `project_id` to organisati
   because they need an advanced-reasoning local model.
 - Full suite baseline with Docker: 730 tests, 730 pass, 0 skipped. Control-plane
   E2E 30/30; preview E2E 110/110.
+
+## Frontier Capability Hardening (2026-12-25)
+
+- `control-plane/agent-loop/prompt-contract.ts` owns the versioned `agent-decision-v3`
+  prompt. It hashes the prompt, fences observations/grounding/lessons/skills, caps each
+  block, scans for injection, blocks secret-like content before the model call, and
+  audits `agent.prompt.built` / `agent.prompt.blocked`.
+- `control-plane/context/repository-index.ts` provides a bounded read-only repository
+  index. It skips dependencies, binaries, symlinks, and secret files; extracts symbols,
+  imports, and exports; ranks by path/symbol/content; adds relative-import neighbours;
+  redacts PII and code secrets; flags injection; and returns fenced `prompt_text`.
+- `WorkbenchService.buildContext()` and `POST /api/v1/workbench/sessions/:id/context`
+  expose the index to the owner. `WorkbenchView` has a "Find relevant files" panel.
+- `WorkbenchService.applyPatch()` and `POST /api/v1/workbench/sessions/:id/patch`
+  apply 1-20 files under one transaction with per-file expected hashes, secret
+  scanning, one snapshot per file, and restore-on-failure. The Forge UI has no
+  multi-file patch composer yet.
+- `npm run verify:workbench` now checks context retrieval. `npm run verify:model-security`
+  runs the 8-case advanced security probe. Latest `qwen2.5:7b` result is 1/8, so
+  `local_security` stays `advanced` and `compliance` / `risk_management` stay blocked.
+- Verified: typecheck pass; `npm test` 743/743; build pass; control-plane E2E 30/30;
+  preview E2E 110/110; workbench live context 200 with fenced blocks.
+- Report: `docs/tejaura-forge/FRONTIER_CAPABILITY_PARITY_2026-12-25.md`; evidence:
+  `docs/tejaura-forge/evidence/frontier-capability-parity.json`.
+- Still not verified: automatic context injection into every agent step, a
+  multi-file patch UI, live-model coding benchmark, first-class agent browser tool,
+  competitor benchmark runs, and advanced security reasoning for the two blocked agents.

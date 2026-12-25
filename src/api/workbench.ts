@@ -10,6 +10,9 @@ import type {
   WorkbenchProject,
   WorkbenchSelectionMatch,
   WorkbenchSelectionQuery,
+  RepositoryContextBundle,
+  WorkbenchPatchFile,
+  WorkbenchPatchResult,
 } from '../types/workbench.ts';
 
 const BASE = '/api/v1/workbench';
@@ -83,6 +86,18 @@ export async function writeWorkbenchFile(input: {
   return res.data.data;
 }
 
+export async function applyWorkbenchPatch(input: {
+  sessionId: string;
+  files: WorkbenchPatchFile[];
+  reason?: string;
+}): Promise<WorkbenchPatchResult> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchPatchResult }>(
+    `${BASE}/sessions/${encodeURIComponent(input.sessionId)}/patch`,
+    { method: 'POST', body: { files: input.files, reason: input.reason } },
+  );
+  return res.data.data;
+}
+
 export async function listWorkbenchSnapshots(
   sessionId: string,
   filePath?: string,
@@ -150,6 +165,18 @@ export async function locateWorkbenchSelection(
     body: query,
   });
   return res.data.data.matches;
+}
+
+export async function buildWorkbenchContext(
+  sessionId: string,
+  objective: string,
+  options: { max_files?: number; max_chars?: number } = {},
+): Promise<RepositoryContextBundle> {
+  const res = await apiRequestWithMeta<{ ok: true; data: RepositoryContextBundle }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/context`,
+    { method: 'POST', body: { objective, ...options } },
+  );
+  return res.data.data;
 }
 
 export function workbenchPreviewUrl(sessionId: string, cacheKey: number): string {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -386,6 +387,130 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.equal(located.data.matches[0].reason, 'id');
   });
 
+  it('builds bounded repository context for an engineering objective', () => {
+    const root = makeProject();
+    fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'lib', 'widget.ts'),
+      'export function buildWidget(name: string) { return name; }\n',
+    );
+    fs.writeFileSync(
+      path.join(root, 'src', 'use-widget.ts'),
+      "import { buildWidget } from '../lib/widget';\nexport const label = buildWidget('demo');\n",
+    );
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Context project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const bundle = workbench.buildContext(
+      created.data.session_id,
+      OWNER_ID,
+      'buildWidget usage',
+    );
+    assert.ok(bundle.ok);
+    if (!bundle.ok) return;
+    assert.ok(bundle.data.files.some((file) => file.path === 'lib/widget.ts'));
+    assert.ok(bundle.data.files.some((file) => file.path === 'src/use-widget.ts'));
+    assert.ok(bundle.data.files.every((file) => file.prompt_text.includes('[UNTRUSTED EXTERNAL CONTENT')));
+    assert.ok(bundle.data.total_chars > 0);
+
+    const short = workbench.buildContext(created.data.session_id, OWNER_ID, 'ab');
+    assert.equal(short.ok, false);
+    if (short.ok) return;
+    assert.equal(short.code, 'INVALID_CONTEXT_OBJECTIVE');
+    const wrongOwner = workbench.buildContext(created.data.session_id, 'owner_other', 'buildWidget');
+    assert.equal(wrongOwner.ok, false);
+    if (wrongOwner.ok) return;
+    assert.equal(wrongOwner.code, 'SESSION_NOT_FOUND');
+  });
+
+  it('applies a multi-file patch atomically and rejects a stale file without partial writes', () => {
+    const root = makeProject();
+    fs.writeFileSync(path.join(root, 'src', 'app.ts'), 'export const value = 1;\n');
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Patch project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+    const originalSha = crypto
+      .createHash('sha256')
+      .update('export const value = 1;\n')
+      .digest('hex');
+    const applied = workbench.applyPatch({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      files: [
+        {
+          path: 'src/app.ts',
+          content: 'export const value = 2;\n',
+          expected_sha256: originalSha,
+        },
+        { path: 'src/new.ts', content: 'export const added = true;\n' },
+      ],
+    });
+    assert.ok(applied.ok);
+    if (!applied.ok) return;
+    assert.equal(applied.data.files.length, 2);
+    assert.equal(applied.data.snapshot_ids.length, 2);
+    assert.match(applied.data.transaction_id, /^wbpatch_/);
+    const app = workbench.readFile(sessionId, OWNER_ID, 'src/app.ts');
+    assert.ok(app.ok);
+    if (!app.ok) return;
+    assert.match(app.data.content, /value = 2/);
+    const added = workbench.readFile(sessionId, OWNER_ID, 'src/new.ts');
+    assert.ok(added.ok);
+
+    const stale = workbench.applyPatch({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      files: [
+        {
+          path: 'src/app.ts',
+          content: 'export const value = 3;\n',
+          expected_sha256: '0'.repeat(64),
+        },
+        { path: 'src/never.ts', content: 'export const never = true;\n' },
+      ],
+    });
+    assert.equal(stale.ok, false);
+    if (stale.ok) return;
+    assert.equal(stale.code, 'FILE_VERSION_CONFLICT');
+    const stillTwo = workbench.readFile(sessionId, OWNER_ID, 'src/app.ts');
+    assert.ok(stillTwo.ok);
+    if (!stillTwo.ok) return;
+    assert.match(stillTwo.data.content, /value = 2/);
+    const never = workbench.readFile(sessionId, OWNER_ID, 'src/never.ts');
+    assert.equal(never.ok, false);
+
+    const duplicate = workbench.applyPatch({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      files: [
+        { path: 'src/new.ts', content: 'one\n' },
+        { path: 'src/new.ts', content: 'two\n' },
+      ],
+    });
+    assert.equal(duplicate.ok, false);
+    if (duplicate.ok) return;
+    assert.equal(duplicate.code, 'INVALID_PATCH');
+    const secret = workbench.applyPatch({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      files: [{ path: 'src/leak.ts', content: 'const token = "ghp_abcdefghijklmnopqrstuvwx";\n' }],
+    });
+    assert.equal(secret.ok, false);
+    if (secret.ok) return;
+    assert.equal(secret.code, 'SECRET_PATTERN_DETECTED');
+  });
+
   it('blocks commands while paused and cannot reopen a closed session', () => {
     const root = makeProject();
     const workbench = makeService(root);
@@ -750,6 +875,45 @@ describe('Live Workbench — owner routes and sandboxed preview', () => {
     };
     assert.ok(selectionJson.data.matches.length > 0);
     assert.equal(selectionJson.data.matches[0].path, 'index.html');
+
+    const contextRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/context`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ objective: 'value app source' }),
+      },
+    );
+    assert.equal(contextRes.status, 200);
+    const contextJson = (await contextRes.json()) as {
+      data: { files: Array<{ path: string }>; total_chars: number };
+    };
+    assert.ok(contextJson.data.files.some((file) => file.path === 'src/app.ts'));
+    assert.ok(contextJson.data.total_chars > 0);
+
+    const patchRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/patch`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          files: [
+            { path: 'src/app.ts', content: 'export const value = 9;\n' },
+            { path: 'src/patch.ts', content: 'export const patched = true;\n' },
+          ],
+        }),
+      },
+    );
+    assert.equal(patchRes.status, 200);
+    const patchJson = (await patchRes.json()) as {
+      data: { files: Array<{ path: string }>; transaction_id: string };
+    };
+    assert.equal(patchJson.data.files.length, 2);
+    assert.match(patchJson.data.transaction_id, /^wbpatch_/);
+    const patchedRead = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/file?path=src%2Fpatch.ts`,
+    );
+    assert.equal(patchedRead.status, 200);
 
     const previewRes = await fetch(
       `${base}/api/v1/workbench/sessions/${sessionId}/preview/index.html`,

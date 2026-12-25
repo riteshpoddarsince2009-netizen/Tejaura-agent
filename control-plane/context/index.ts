@@ -35,3 +35,19 @@ export {
   MEMORY_VERIFICATION_STATUSES,
   RETRIEVAL_STRATEGIES,
 } from './context-types.ts';
+export {
+  buildRepositoryContext,
+  buildRepositoryIndex,
+  extractExports,
+  extractImports,
+  extractSymbols,
+  searchRepositoryIndex,
+} from './repository-index.ts';
+export type {
+  RepositoryContextBundle,
+  RepositoryContextFile,
+  RepositoryContextOptions,
+  RepositoryIndex,
+  RepositoryIndexOptions,
+  RepositoryIndexedFile,
+} from './repository-index.ts';

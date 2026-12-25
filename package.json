@@ -38,7 +38,8 @@
     "bench:phase23:memory": "tsx scripts/phase233-memory-benchmark.ts",
     "bench:phase23:interop": "tsx scripts/phase235-interop-benchmark.ts",
     "bench:phase23:operations": "tsx scripts/phase236-operations-benchmark.ts",
-    "verify:model-capabilities": "tsx scripts/probe-ollama-capabilities.ts"
+    "verify:model-capabilities": "tsx scripts/probe-ollama-capabilities.ts",
+    "verify:model-security": "tsx scripts/probe-ollama-security.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

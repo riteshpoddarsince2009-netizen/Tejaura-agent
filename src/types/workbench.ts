@@ -119,3 +119,47 @@ export interface WorkbenchProject {
   root_path: string;
   created_at: string;
 }
+
+export interface RepositoryContextFile {
+  path: string;
+  score: number;
+  reasons: string[];
+  language: string;
+  symbols: string[];
+  imports: string[];
+  start_line: number;
+  end_line: number;
+  excerpt: string;
+  prompt_text: string;
+  truncated: boolean;
+  untrusted: true;
+  injection_flags: string[];
+}
+
+export interface RepositoryContextBundle {
+  objective: string;
+  files: RepositoryContextFile[];
+  total_chars: number;
+  truncated: boolean;
+  index: {
+    files: number;
+    skipped: number;
+    bytes: number;
+    duration_ms: number;
+  };
+  warnings: string[];
+}
+
+export interface WorkbenchPatchFile {
+  path: string;
+  content: string;
+  expected_sha256?: string | null;
+}
+
+export interface WorkbenchPatchResult {
+  transaction_id: string;
+  files: WorkbenchDiff[];
+  snapshot_ids: string[];
+  total_added: number;
+  total_removed: number;
+}

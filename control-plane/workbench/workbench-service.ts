@@ -21,8 +21,14 @@ import type {
   WorkbenchProject,
   WorkbenchSelectionMatch,
   WorkbenchSelectionQuery,
+  WorkbenchPatchFile,
+  WorkbenchPatchResult,
 } from './workbench-types.ts';
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
+import {
+  buildRepositoryContext,
+  type RepositoryContextBundle,
+} from '../context/repository-index.ts';
 import { WORKBENCH_COMMAND_STATUSES } from './workbench-types.ts';
 
 export type WorkbenchOutcome<T> =
@@ -656,6 +662,54 @@ p { line-height: 1.6; color: #a9b0b6; }
     return { ok: true, data: { matches: matches.slice(0, 12), query } };
   }
 
+  buildContext(
+    sessionId: string,
+    ownerId: string,
+    objective: string,
+    options: { max_files?: number; max_chars?: number } = {},
+  ): WorkbenchOutcome<RepositoryContextBundle> {
+    const state = this.sessions.get(sessionId);
+    if (!state || state.record.owner_id !== ownerId) {
+      return this.fail('SESSION_NOT_FOUND', 'Workbench session not found.', 404);
+    }
+    const trimmed = objective.trim();
+    if (trimmed.length < 3 || trimmed.length > 500) {
+      return this.fail(
+        'INVALID_CONTEXT_OBJECTIVE',
+        'Context objective must be 3-500 characters.',
+        400,
+      );
+    }
+    const guardDenied = this.evaluateGuard('pre_tool_use', 'workbench.context.build', {
+      owner_id: ownerId,
+      objective: trimmed,
+      root_path: state.record.root_path,
+    });
+    if (guardDenied) {
+      return this.fail('ECC_BLOCKED', `Context build blocked by ECC: ${guardDenied}`, 403);
+    }
+    try {
+      const bundle = buildRepositoryContext(state.record.root_path, trimmed, {
+        maxContextFiles: options.max_files,
+        maxContextChars: options.max_chars,
+      });
+      this.audit('workbench.context.built', state.record, 'success', {
+        objective_chars: trimmed.length,
+        files: bundle.files.length,
+        total_chars: bundle.total_chars,
+        truncated: bundle.truncated,
+        warnings: bundle.warnings.length,
+      });
+      return { ok: true, data: bundle };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Repository context build failed.';
+      if (message.includes('OBJECTIVE_TOO_SHORT')) {
+        return this.fail('INVALID_CONTEXT_OBJECTIVE', 'Context objective is too short.', 400);
+      }
+      return this.fail('CONTEXT_BUILD_FAILED', message, 500);
+    }
+  }
+
   writeFile(input: {
     session_id: string;
     owner_id: string;
@@ -739,6 +793,192 @@ p { line-height: 1.6; color: #a9b0b6; }
       removed: diff.removed,
     });
     return { ok: true, data: diff };
+  }
+
+  applyPatch(input: {
+    session_id: string;
+    owner_id: string;
+    files: WorkbenchPatchFile[];
+    reason?: string;
+  }): WorkbenchOutcome<WorkbenchPatchResult> {
+    const state = this.sessions.get(input.session_id);
+    if (!state || state.record.owner_id !== input.owner_id) {
+      return this.fail('SESSION_NOT_FOUND', 'Workbench session not found.', 404);
+    }
+    if (state.record.status !== 'active') {
+      return this.fail('SESSION_NOT_ACTIVE', 'The session is paused or closed.', 409);
+    }
+    if (input.files.length === 0 || input.files.length > 20) {
+      return this.fail('INVALID_PATCH', 'A patch must contain 1-20 files.', 400);
+    }
+    const seen = new Set<string>();
+    const maxPatchBytes = Math.min(this.maxFileBytes * 4, 8 * 1024 * 1024);
+    let totalBytes = 0;
+    type Prepared = {
+      abs: string;
+      rel: string;
+      before: string | null;
+      content: string;
+      snapshotId: string;
+      diff: WorkbenchDiff;
+    };
+    const prepared: Prepared[] = [];
+
+    for (const file of input.files) {
+      if (typeof file.path !== 'string' || typeof file.content !== 'string') {
+        return this.fail('INVALID_PATCH', 'Every patch file needs a path and content.', 400);
+      }
+      const resolved = this.resolveSessionFile(input.session_id, input.owner_id, file.path);
+      if (!resolved.ok) return resolved;
+      const { abs, rel } = resolved.data;
+      if (seen.has(rel)) {
+        return this.fail('INVALID_PATCH', `Duplicate patch path "${rel}".`, 400);
+      }
+      seen.add(rel);
+      const extension = path.extname(rel).toLowerCase();
+      if (!WRITABLE_EXTENSIONS.has(extension)) {
+        return this.fail(
+          'EXTENSION_NOT_ALLOWED',
+          `Files with extension "${extension || '(none)'}" cannot be edited here.`,
+          400,
+        );
+      }
+      const bytes = Buffer.byteLength(file.content, 'utf8');
+      if (bytes > this.maxFileBytes) {
+        return this.fail('FILE_TOO_LARGE', `"${rel}" exceeds ${this.maxFileBytes} bytes.`, 413);
+      }
+      totalBytes += bytes;
+      if (totalBytes > maxPatchBytes) {
+        return this.fail('PATCH_TOO_LARGE', `Patch exceeds ${maxPatchBytes} bytes.`, 413);
+      }
+      const secrets = detectSecretPatterns(file.content);
+      if (secrets.length > 0) {
+        return this.fail(
+          'SECRET_PATTERN_DETECTED',
+          `Patch rejected because "${rel}" matched secret patterns: ${secrets.join(', ')}.`,
+          400,
+        );
+      }
+      const guardDenied = this.evaluateGuard('pre_tool_use', 'workbench.patch.apply', {
+        owner_id: input.owner_id,
+        path: rel,
+        content: file.content,
+      });
+      if (guardDenied) {
+        return this.fail('ECC_BLOCKED', `Patch blocked by ECC: ${guardDenied}`, 403);
+      }
+      let before: string | null = null;
+      if (fs.existsSync(abs)) {
+        if (fs.lstatSync(abs).isSymbolicLink()) {
+          return this.fail('SYMLINK_NOT_ALLOWED', 'Symbolic links cannot be edited.', 400);
+        }
+        before = fs.readFileSync(abs, 'utf8');
+      }
+      if (
+        typeof file.expected_sha256 === 'string' &&
+        file.expected_sha256.length > 0 &&
+        before !== null &&
+        sha256(before) !== file.expected_sha256
+      ) {
+        return this.fail(
+          'FILE_VERSION_CONFLICT',
+          `"${rel}" changed since it was read. Reload before saving the patch.`,
+          409,
+        );
+      }
+      prepared.push({
+        abs,
+        rel,
+        before,
+        content: file.content,
+        snapshotId: '',
+        diff: {
+          path: rel,
+          before_sha: before === null ? null : sha256(before),
+          after_sha: sha256(file.content),
+          ...countLineChanges(before, file.content),
+          snapshot_id: null,
+        },
+      });
+    }
+
+    for (const entry of prepared) {
+      const snapshot = this.recordSnapshot(
+        state,
+        entry.rel,
+        entry.before,
+        input.reason ?? 'patch',
+      );
+      entry.snapshotId = snapshot.snapshot_id;
+      entry.diff.snapshot_id = snapshot.snapshot_id;
+    }
+
+    const written: Prepared[] = [];
+    const restore = (entry: Prepared): void => {
+      if (entry.before === null) {
+        if (fs.existsSync(entry.abs)) fs.unlinkSync(entry.abs);
+        return;
+      }
+      fs.mkdirSync(path.dirname(entry.abs), { recursive: true });
+      const tmp = `${entry.abs}.${crypto.randomUUID()}.restore.tmp`;
+      fs.writeFileSync(tmp, entry.before, { encoding: 'utf8', mode: 0o644 });
+      fs.renameSync(tmp, entry.abs);
+    };
+
+    try {
+      for (const entry of prepared) {
+        fs.mkdirSync(path.dirname(entry.abs), { recursive: true });
+        const tmp = `${entry.abs}.${crypto.randomUUID()}.tmp`;
+        fs.writeFileSync(tmp, entry.content, { encoding: 'utf8', mode: 0o644 });
+        fs.renameSync(tmp, entry.abs);
+        written.push(entry);
+      }
+    } catch (err) {
+      const failures: string[] = [];
+      for (const entry of [...written].reverse()) {
+        try {
+          restore(entry);
+        } catch {
+          failures.push(entry.rel);
+        }
+      }
+      for (const entry of prepared) this.snapshots.delete(entry.snapshotId);
+      const message = err instanceof Error ? err.message : 'Patch write failed.';
+      return this.fail(
+        'PATCH_WRITE_FAILED',
+        failures.length > 0
+          ? `Patch failed and rollback could not restore: ${failures.join(', ')}. ${message}`
+          : `Patch failed and was rolled back. ${message}`,
+        failures.length > 0 ? 500 : 409,
+      );
+    }
+
+    const transactionId = `wbpatch_${crypto.randomUUID()}`;
+    const files = prepared.map((entry) => entry.diff);
+    const totalAdded = files.reduce((sum, entry) => sum + entry.added, 0);
+    const totalRemoved = files.reduce((sum, entry) => sum + entry.removed, 0);
+    for (const entry of prepared) {
+      this.emit('file.written', state.record.session_id, {
+        ...entry.diff,
+        transaction_id: transactionId,
+      });
+    }
+    this.audit('workbench.patch.applied', state.record, 'success', {
+      transaction_id: transactionId,
+      files: files.length,
+      total_added: totalAdded,
+      total_removed: totalRemoved,
+    });
+    return {
+      ok: true,
+      data: {
+        transaction_id: transactionId,
+        files,
+        snapshot_ids: prepared.map((entry) => entry.snapshotId),
+        total_added: totalAdded,
+        total_removed: totalRemoved,
+      },
+    };
   }
 
   listSnapshots(

@@ -66,6 +66,52 @@ try {
   });
   results.write = { status: write.status };
 
+  const context = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/context`, {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({ objective: 'live test assert node' }),
+  });
+  const contextJson = (await context.json()) as {
+    data?: {
+      files?: Array<{ path: string; prompt_text: string }>;
+      total_chars?: number;
+      warnings?: string[];
+    };
+    code?: string;
+  };
+  results.context = {
+    status: context.status,
+    files: contextJson.data?.files?.map((file) => file.path) ?? [],
+    total_chars: contextJson.data?.total_chars ?? 0,
+    fenced: (contextJson.data?.files ?? []).every((file) =>
+      file.prompt_text.includes('[UNTRUSTED EXTERNAL CONTENT'),
+    ),
+    warnings: contextJson.data?.warnings?.length ?? 0,
+    code: contextJson.code,
+  };
+
+  const patch = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/patch`, {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      files: [
+        { path: 'patch-a.js', content: 'export const patchA = true;\n' },
+        { path: 'patch-b.js', content: 'export const patchB = true;\n' },
+      ],
+      reason: 'live patch verification',
+    }),
+  });
+  const patchJson = (await patch.json()) as {
+    data?: { transaction_id?: string; files?: Array<{ path: string }> };
+    code?: string;
+  };
+  results.patch = {
+    status: patch.status,
+    transaction_id: patchJson.data?.transaction_id ?? null,
+    files: patchJson.data?.files?.map((file) => file.path) ?? [],
+    code: patchJson.code,
+  };
+
   const secret = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/file`, {
     method: 'PUT',
     headers: auth,
@@ -103,7 +149,12 @@ try {
       };
     };
     commandState = pollJson.command ?? {};
-    if (pollJson.command && ['completed', 'failed', 'cancelled', 'interrupted'].includes(pollJson.command.status)) {
+    if (
+      pollJson.command &&
+      ['succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted'].includes(
+        pollJson.command.status,
+      )
+    ) {
       break;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));

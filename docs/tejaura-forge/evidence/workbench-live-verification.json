@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:13:28.770Z",
+  "generated_at": "2026-12-25T15:50:30.737Z",
   "results": {
     "setup": {
       "status": 201
@@ -14,10 +14,29 @@
     },
     "session": {
       "status": 200,
-      "id": "wbs_729a2523-a74d-45b9-991f-5cf8384ca42f"
+      "id": "wbs_2a67c627-ec95-4d62-8df2-59fafe17c4cd"
     },
     "write": {
       "status": 200
+    },
+    "context": {
+      "status": 200,
+      "files": [
+        "test.js",
+        "index.html",
+        "README.md"
+      ],
+      "total_chars": 999,
+      "fenced": true,
+      "warnings": 0
+    },
+    "patch": {
+      "status": 200,
+      "transaction_id": "wbpatch_1a30132a-41b2-4cf0-8b87-598b5107164f",
+      "files": [
+        "patch-a.js",
+        "patch-b.js"
+      ]
     },
     "secretWrite": {
       "status": 400,
@@ -25,14 +44,14 @@
     },
     "commandStart": {
       "status": 200,
-      "id": "wbc_7f3fb96e-489b-40a0-b329-c584e412860c"
+      "id": "wbc_9d2c9f5a-0814-490e-8005-cf025c16f441"
     },
     "command": {
       "status": "succeeded",
       "exit_code": 0,
       "sawPass": true,
-      "stdoutHead": "TAP version 13\n# Subtest: live\nok 1 - live\n  ---\n  duration_ms: 1.12726\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 105.519649\n",
-      "isolation": "isolated_container"
+      "stdoutHead": "✔ live (0.63594ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.619799\n",
+      "isolation": "host_process"
     },
     "preview": {
       "status": 200,
@@ -44,12 +63,12 @@
     },
     "rollback": {
       "status": 200,
-      "snapshotId": "wbsnap_5de0611b-bd43-4a19-b42a-bf66a2144ed7",
+      "snapshotId": "wbsnap_e4ecbc48-b5a7-4513-ad27-a2d68e910b01",
       "ok": true
     },
     "ecc": {
       "status": 200,
-      "evaluations": 4,
+      "evaluations": 7,
       "blocks": 0
     },
     "rollbackRemovedFile": {

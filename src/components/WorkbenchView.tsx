@@ -17,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   ShieldCheck,
   Smartphone,
   Square,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import {
+  buildWorkbenchContext,
   cancelWorkbenchCommand,
   createWorkbenchProject,
   createWorkbenchSession,
@@ -53,6 +55,7 @@ import type {
   WorkbenchSelectionMatch,
   WorkbenchSession,
   WorkbenchSnapshotDiff,
+  RepositoryContextBundle,
 } from '../types/workbench.ts';
 import { formatTimestamp } from './formatters.ts';
 
@@ -95,6 +98,8 @@ const COMMAND_BUTTONS: Array<{
   { label: 'Test', command: 'npm test', icon: Bug },
   { label: 'Lint', command: 'npm run lint', icon: ShieldCheck },
   { label: 'Typecheck', command: 'npx tsc --noEmit', icon: Wrench },
+  { label: 'Git status', command: 'git status', icon: GitCompareArrows },
+  { label: 'Git diff', command: 'git diff', icon: GitCompareArrows },
 ];
 
 const VIEWPORTS: Array<{ id: string; label: string; width: string; icon: typeof Monitor }> = [
@@ -131,6 +136,9 @@ export function WorkbenchView() {
   const [selection, setSelection] = useState<WorkbenchSelection | null>(null);
   const [selectionMatches, setSelectionMatches] = useState<WorkbenchSelectionMatch[]>([]);
   const [selectionBusy, setSelectionBusy] = useState(false);
+  const [contextObjective, setContextObjective] = useState('');
+  const [contextBusy, setContextBusy] = useState(false);
+  const [contextBundle, setContextBundle] = useState<RepositoryContextBundle | null>(null);
   const terminalRef = useRef<HTMLPreElement | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -331,6 +339,25 @@ export function WorkbenchView() {
       setCenterTab('editor');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to open the file.');
+    }
+  }
+
+  async function findContext() {
+    if (!activeSessionId || contextBusy || contextObjective.trim().length < 3) return;
+    setContextBusy(true);
+    setError(null);
+    try {
+      const bundle = await buildWorkbenchContext(activeSessionId, contextObjective.trim());
+      setContextBundle(bundle);
+      setNotice(
+        bundle.files.length > 0
+          ? `Found ${bundle.files.length} relevant file${bundle.files.length === 1 ? '' : 's'} for the objective.`
+          : 'No indexed file matched that objective.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to build repository context.');
+    } finally {
+      setContextBusy(false);
     }
   }
 
@@ -599,6 +626,8 @@ export function WorkbenchView() {
                 setFileContent('');
                 setSavedContent('');
                 setFileSha(null);
+                setContextBundle(null);
+                setContextObjective('');
               }}
               className="border border-line bg-transparent px-3 py-2 text-xs text-ivory outline-none"
             >
@@ -697,6 +726,71 @@ export function WorkbenchView() {
                   <li className="px-3 py-3 text-[11px] text-quiet">No visible files.</li>
                 )}
               </ul>
+              <div className="border-t border-line p-2">
+                <label
+                  htmlFor="workbench-context-objective"
+                  className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet"
+                >
+                  Find relevant files
+                </label>
+                <div className="mt-1 flex items-center gap-1">
+                  <input
+                    id="workbench-context-objective"
+                    value={contextObjective}
+                    onChange={(event) => setContextObjective(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void findContext();
+                    }}
+                    placeholder="What are you changing?"
+                    className="min-w-0 flex-1 border border-line bg-transparent px-2 py-1.5 text-[11px] text-ivory outline-none focus:border-jade/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void findContext()}
+                    disabled={contextBusy || contextObjective.trim().length < 3}
+                    aria-label="Find relevant project files"
+                    className="border border-line p-1.5 text-quiet transition-colors hover:border-jade/40 hover:text-jade disabled:opacity-40"
+                  >
+                    {contextBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {contextBundle && (
+                  <div className="mt-2" aria-live="polite">
+                    <p className="font-mono text-[9px] text-quiet">
+                      {contextBundle.index.files} files indexed · {contextBundle.total_chars} chars
+                      {contextBundle.truncated ? ' · truncated' : ''}
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {contextBundle.files.map((file) => (
+                        <li key={file.path}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void openFile(file.path);
+                              setCenterTab('editor');
+                            }}
+                            className="w-full text-left text-[10px] text-muted transition-colors hover:text-jade"
+                            title={`${file.reasons.join(', ')} · lines ${file.start_line}-${file.end_line}`}
+                          >
+                            <span className="block truncate font-mono">{file.path}</span>
+                            <span className="block truncate text-quiet">
+                              score {file.score} · {file.reasons.join(', ')}
+                              {file.injection_flags.length > 0 ? ' · injection flagged' : ''}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                      {contextBundle.files.length === 0 && (
+                        <li className="text-[10px] text-quiet">No indexed file matched.</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </section>
 
             <section aria-label="Preview and editor" className="border border-line bg-surface/20">

@@ -16,4 +16,6 @@ export type {
   WorkbenchServiceOptions,
   WorkbenchSessionRecord,
   WorkbenchSessionStatus,
+  WorkbenchPatchFile,
+  WorkbenchPatchResult,
 } from './workbench-types.ts';

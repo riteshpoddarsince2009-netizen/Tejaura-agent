@@ -33,3 +33,8 @@ export {
 } from './router-agent-brain.ts';
 export type { RouterAgentBrainOptions } from './router-agent-brain.ts';
 export { SqliteAgentLoopStore } from './sqlite-agent-loop-store.ts';
+export {
+  AGENT_PROMPT_CONTRACT_VERSION,
+  buildAgentDecisionPrompt,
+} from './prompt-contract.ts';
+export type { AgentPromptBuild } from './prompt-contract.ts';
