@@ -16,6 +16,7 @@ import type { ContextService } from '../context/context-service.ts';
 import type { ContextSelection } from '../context/context-types.ts';
 import type { MissionStore } from './mission-store.ts';
 import type {
+  MissionClarificationAnswer,
   MissionCompileContext,
   MissionCompileInput,
   MissionCompileOutcome,
@@ -1121,7 +1122,23 @@ export class MissionCompiler {
       context_snapshot: plan.context_snapshot,
       result: null,
       error: null,
-      checkpoint: null,
+      checkpoint:
+        input.require_plan_approval === true
+          ? {
+              plan_approval_required: true,
+              plan_approval: {
+                status: 'pending',
+                required: true,
+                approved_at: null,
+                approved_by: null,
+                rejected_at: null,
+                rejected_by: null,
+                rejection_reason: null,
+                plan_hash: null,
+                mission_version: null,
+              },
+            }
+          : null,
       idempotency_key: idempotencyKey,
       idempotency_hash: idempotencyHash,
       version: 1,
@@ -1242,6 +1259,7 @@ export class MissionCompiler {
       workspace_files: input.workspace_files ?? [],
       test_command: input.test_command ?? null,
       live_test: input.live_test === true,
+      require_plan_approval: input.require_plan_approval === true,
     });
     return crypto.createHash('sha256').update(payload).digest('hex');
   }
@@ -1288,6 +1306,9 @@ export class MissionCompiler {
         create_schedule: false,
         environment: input.environment ?? parent.environment,
         autonomy_level: input.autonomy_level ?? parent.autonomy_level,
+        require_plan_approval:
+          input.require_plan_approval ??
+          parent.checkpoint?.plan_approval_required === true,
       },
       ctx,
     );
@@ -1348,6 +1369,133 @@ export class MissionCompiler {
       schedule: corrected.schedule,
     };
   }
+
+
+  clarifyMission(
+    missionId: string,
+    answers: MissionClarificationAnswer[],
+    ctx: MissionCompileContext,
+  ): MissionCompileOutcome {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'OWNER_AUTHENTICATION_REQUIRED',
+        error: 'Only the authenticated human owner may answer mission clarifications.',
+      };
+    }
+    const parent = this.store.getMission(missionId, ctx.actor.id);
+    if (!parent) {
+      return {
+        ok: false,
+        code: 'MISSION_NOT_FOUND',
+        error: 'Mission was not found.',
+      };
+    }
+    if (!['needs_clarification', 'compiled'].includes(parent.status)) {
+      return {
+        ok: false,
+        code: 'MISSION_CLARIFICATION_NOT_ALLOWED',
+        error: `Clarifications are allowed only before execution starts (current status "${parent.status}").`,
+      };
+    }
+    const normalized = answers
+      .map((answer) => ({
+        question: answer.question.trim(),
+        answer: answer.answer.trim(),
+      }))
+      .filter((answer) => answer.question.length > 0 || answer.answer.length > 0);
+    if (normalized.length === 0 || normalized.length > 12) {
+      return {
+        ok: false,
+        code: 'INVALID_MISSION_CLARIFICATION',
+        error: 'Provide between 1 and 12 clarification answers.',
+      };
+    }
+    for (const answer of normalized) {
+      if (answer.question.length > 500 || answer.answer.length < 1 || answer.answer.length > 2000) {
+        return {
+          ok: false,
+          code: 'INVALID_MISSION_CLARIFICATION',
+          error: 'Each answer needs a question under 500 characters and an answer of 1-2,000 characters.',
+        };
+      }
+    }
+    const content = [
+      'Owner clarification answers:',
+      ...normalized.map(
+        (answer) => `- Q: ${answer.question || 'Clarification'}\n  A: ${answer.answer}`,
+      ),
+    ].join('\n');
+    if (content.length > 6_000) {
+      return {
+        ok: false,
+        code: 'MISSION_CLARIFICATION_TOO_LARGE',
+        error: 'Clarification answers must fit within 6,000 characters.',
+      };
+    }
+    const privacy = inspectSensitiveData(content);
+    if (privacy.blocked) {
+      return {
+        ok: false,
+        code: 'SENSITIVE_DATA_BLOCKED',
+        error: sensitiveDataError(privacy.categories),
+      };
+    }
+
+    const corrected = this.compile(
+      {
+        instruction: content,
+        parent_mission_id: parent.mission_id,
+        project_id: parent.project_id,
+        correction_mode: true,
+        create_schedule: false,
+        environment: parent.environment,
+        autonomy_level: parent.autonomy_level,
+        require_plan_approval: parent.checkpoint?.plan_approval_required === true,
+      },
+      ctx,
+    );
+    if (!corrected.ok) return corrected;
+
+    const memory = this.contextService.remember(
+      {
+        scope: 'mission',
+        title: `Owner clarifications for ${parent.mission_id}`.slice(0, 200),
+        content,
+        tags: ['clarification', 'owner-approved'],
+        project_id: corrected.mission.project_id,
+        mission_id: corrected.mission.mission_id,
+        sensitivity: 'internal',
+        source: 'owner:mission_clarification',
+        source_reference: `mission:${parent.mission_id}`,
+        authority: 'owner_confirmed',
+        confidence: 1,
+        memory_category: 'project',
+        verification_status: 'confirmed',
+      },
+      {
+        actor: ctx.actor,
+        owner_id: ctx.actor.id,
+        correlation_id: ctx.correlation_id,
+      },
+    );
+
+    this.store.appendMissionEvent({
+      mission_id: corrected.mission.mission_id,
+      event_type: 'mission.clarified',
+      actor_id: ctx.actor.id,
+      data: {
+        parent_mission_id: parent.mission_id,
+        answer_count: normalized.length,
+        memory_entry_id: memory.ok ? memory.entry.entry_id : null,
+        memory_error: memory.ok ? null : memory.code,
+      },
+      created_at: this.clock().toISOString(),
+    });
+
+    return corrected;
+  }
+
 
   private toDelegationRequest(
     step: MissionStepRecord,

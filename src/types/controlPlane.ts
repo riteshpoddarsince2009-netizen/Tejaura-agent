@@ -2653,3 +2653,240 @@ export interface OperationalIntelligenceResponse {
   recovery_actions: RecoveryActionItem[];
   deployment_readiness: DeploymentReadinessReportItem;
 }
+
+// -------------------- Owner HQ mission types --------------------
+
+export type MissionStatusItem =
+  | 'needs_clarification'
+  | 'compiled'
+  | 'running'
+  | 'paused'
+  | 'waiting_for_approval'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export type MissionStepStatusItem =
+  | 'planned'
+  | 'queued'
+  | 'running'
+  | 'waiting_for_approval'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled'
+  | 'blocked';
+
+export interface MissionPlanApprovalItem {
+  status: 'pending' | 'approved' | 'rejected';
+  required: boolean;
+  approved_at: string | null;
+  approved_by: string | null;
+  rejected_at: string | null;
+  rejected_by: string | null;
+  rejection_reason: string | null;
+  plan_hash: string | null;
+  mission_version: number | null;
+  note?: string | null;
+}
+
+export interface MissionPlanStepItem {
+  key: string;
+  sequence: number;
+  title: string;
+  description: string;
+  department: string;
+  agent_id: string;
+  action: string;
+  depends_on: string[];
+  parallelizable: boolean;
+  expected_output: string;
+  acceptance_criteria: string[];
+  required_permissions: string[];
+  approval_checkpoint: boolean;
+  selected_tools: string[];
+  context_entry_ids: string[];
+}
+
+export interface MissionPlanItem {
+  objective: string;
+  project_id: string | null;
+  project_name: string | null;
+  mission_type: string;
+  priority: number;
+  deadline_at: string | null;
+  budget: {
+    max_cost_usd: number;
+    paid_api_allowed: false;
+    max_steps: number;
+    max_parallel_tasks: number;
+  };
+  workspace_file_count: number;
+  test_command: string | null;
+  requirements: Array<{ id: string; description: string; kind: string; mandatory: boolean }>;
+  constraints: string[];
+  required_capabilities: string[];
+  available_agents: string[];
+  selected_tools: string[];
+  dependencies: Array<{ step_key: string; depends_on: string[] }>;
+  execution_steps: MissionPlanStepItem[];
+  parallel_groups: string[][];
+  expected_outputs: string[];
+  acceptance_criteria: string[];
+  required_permissions: string[];
+  approval_checkpoints: string[];
+  assumptions: string[];
+  context_snapshot: {
+    entries: Array<{
+      entry_id: string;
+      scope: string;
+      title: string;
+      content: string;
+      sensitivity: string;
+    }>;
+    total_chars: number;
+    truncated: boolean;
+  };
+  delegation_requests: Array<Record<string, unknown>>;
+  recurrence: { detected: boolean; interval_seconds: number | null; reason: string };
+}
+
+export interface MissionStepItem extends MissionPlanStepItem {
+  step_id: string;
+  mission_id: string;
+  status: MissionStepStatusItem;
+  delegation_task_id: string | null;
+  orchestration_task_id: string | null;
+  result: Record<string, unknown> | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MissionItem {
+  mission_id: string;
+  owner_id: string;
+  parent_mission_id: string | null;
+  project_id: string | null;
+  delegation_project_id: string | null;
+  objective: string;
+  instruction: string;
+  mission_type: string;
+  status: MissionStatusItem;
+  confidence: number;
+  environment: ExecutionEnvironment;
+  autonomy_level: AutonomyLevel;
+  plan: MissionPlanItem;
+  clarification_questions: string[];
+  assumptions: string[];
+  required_capabilities: string[];
+  required_permissions: string[];
+  approval_checkpoints: string[];
+  acceptance_criteria: string[];
+  expected_outputs: string[];
+  context_snapshot: MissionPlanItem['context_snapshot'];
+  result: Record<string, unknown> | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+  checkpoint: Record<string, unknown> | null;
+  idempotency_key: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  compiled_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface MissionEventItem {
+  event_id: number;
+  mission_id: string;
+  event_type: string;
+  actor_id: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface MissionCheckpointItem {
+  checkpoint_id: string;
+  mission_id: string;
+  sequence: number;
+  state: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface MissionProgressItem {
+  total_steps: number;
+  succeeded: number;
+  failed: number;
+  running: number;
+  queued: number;
+  waiting_for_approval: number;
+  blocked: number;
+  cancelled: number;
+  percent_complete: number;
+  current_step_keys: string[];
+  blockers: Array<{ step_key: string; code: string; message: string }>;
+}
+
+export interface MissionDetailItem {
+  mission: MissionItem;
+  steps: MissionStepItem[];
+  events: MissionEventItem[];
+  checkpoints: MissionCheckpointItem[];
+  progress: MissionProgressItem;
+  delegation_tasks: Array<Record<string, unknown>>;
+  final_report: Record<string, unknown> | null;
+}
+
+export interface MissionMetricsItem {
+  missions: Record<MissionStatusItem, number>;
+  active_missions: number;
+  completed_missions: number;
+  failed_missions: number;
+  average_compile_ms: number | null;
+  average_execution_ms: number | null;
+  average_steps_per_mission: number | null;
+  queue: Record<string, unknown>;
+  providers: Array<Record<string, unknown>>;
+  generated_at: string;
+}
+
+export interface MissionReportTestResultItem {
+  name: string;
+  status: string;
+  exit_code: number | null;
+  passed: number | null;
+  failed: number | null;
+  command: string | null;
+  evidence_refs: string[];
+}
+
+export interface MissionReportItem {
+  mission_id: string;
+  objective: string;
+  status: string;
+  mission_type: string;
+  project_id: string | null;
+  generated_at: string;
+  executive_summary: string;
+  completed_tasks: Array<{
+    key: string;
+    title: string;
+    agent_id: string;
+    status: string;
+    summary: string | null;
+  }>;
+  changed_files: string[];
+  test_results: MissionReportTestResultItem[];
+  failed_tests: string[];
+  security_findings: string[];
+  architecture_decisions: string[];
+  blockers: string[];
+  remaining_work: string[];
+  next_tasks: string[];
+  evidence_refs: string[];
+  git_commit: string | null;
+  limitations: string[];
+  markdown: string;
+}

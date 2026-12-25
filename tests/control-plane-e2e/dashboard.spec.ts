@@ -160,6 +160,67 @@ test.beforeEach(async ({ page }) => {
       await json({ ok: true, tasks: [] });
       return;
     }
+    if (pathname === '/api/missions/metrics') {
+      await json({
+        ok: true,
+        metrics: {
+          missions: {
+            needs_clarification: 0,
+            compiled: 0,
+            running: 0,
+            paused: 0,
+            waiting_for_approval: 0,
+            completed: 0,
+            failed: 0,
+            cancelled: 0,
+          },
+          active_missions: 0,
+          completed_missions: 0,
+          failed_missions: 0,
+          average_compile_ms: null,
+          average_execution_ms: null,
+          average_steps_per_mission: null,
+          queue: {},
+          providers: [],
+          generated_at: '2026-12-25T08:00:00.000Z',
+        },
+        runtime: {},
+      });
+      return;
+    }
+    if (pathname === '/api/missions') {
+      await json({ ok: true, missions: [] });
+      return;
+    }
+    if (pathname === '/api/runtime/status') {
+      await json({
+        ok: true,
+        runtime: {
+          running: false,
+          paused: false,
+          pause_reason: null,
+          interval_ms: 60000,
+          last_tick_at: null,
+          tick_count: 0,
+          last_tick: null,
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workforce/org') {
+      await json({
+        ok: true,
+        data: {
+          departments: [],
+          employees: [],
+          roles: [],
+          active_specialists: 0,
+          max_active_specialists: 8,
+          warm_role_ids: [],
+        },
+      });
+      return;
+    }
     if (pathname === '/api/approvals') {
       await json({ ok: true, approvals: [] });
       return;
@@ -688,6 +749,21 @@ test('Business Ops dashboard loads and the kill switch pauses outbound work', as
   await expect(page.getByText(/No external payment was executed/)).toBeVisible();
 });
 
+test('Owner HQ exposes the mission command surface, approvals, and controls', async ({ page }) => {
+  await page.goto('/#/intelligence/hq');
+  await expect(page.getByRole('heading', { name: 'Command, inspect, decide.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Give TEJAURA a mission' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compile plan' })).toBeDisabled();
+  const hqNav = page.getByRole('navigation', { name: 'Owner HQ sections' });
+  await expect(hqNav.getByRole('button', { name: 'Missions', exact: true })).toBeVisible();
+  await expect(hqNav.getByRole('button', { name: 'Approvals', exact: true })).toBeVisible();
+
+  await hqNav.getByRole('button', { name: 'Controls', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mission runtime' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kill switch' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Emergency stop' })).toBeVisible();
+});
+
 test('Intelligence turns an owner request into an owner-gated mission draft', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'What can I help you with?' })).toBeVisible();
@@ -711,11 +787,12 @@ test.describe('mobile navigation', () => {
 
   test('keeps every destination reachable from the bottom bar and More sheet', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Agents', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Activity', exact: true })).toBeVisible();
+    const mobileNav = page.getByRole('navigation', { name: 'Primary mobile navigation' });
+    await expect(mobileNav.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('button', { name: 'Agents', exact: true })).toBeVisible();
+    await expect(mobileNav.getByRole('button', { name: 'Activity', exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await mobileNav.getByRole('button', { name: 'More', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'More destinations' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Projects', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Workbench', exact: true })).toBeVisible();
@@ -1662,6 +1739,7 @@ test('evolution experiment detail shows baseline, candidate, confidence, and per
 test('primary screens have no serious accessibility violations', async ({ page }) => {
   for (const path of [
     '/',
+    '/#/intelligence/hq',
     '/#/workspaces',
     '/#/workspaces/operations/billing',
     '/#/workspaces/operations/agent',
@@ -1692,6 +1770,7 @@ test('mobile primary screens have no serious accessibility violations', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of [
     '/',
+    '/#/intelligence/hq',
     '/#/workspaces',
     '/#/workspaces/operations/billing',
     '/#/workspaces/operations/agent',

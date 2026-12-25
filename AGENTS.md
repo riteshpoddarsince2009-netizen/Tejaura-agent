@@ -1197,3 +1197,14 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
 - UI verification: `npx playwright test -c playwright.control-plane.config.ts` = 30 pass;
   `npm run test:e2e:preview` = 110 pass; `control-plane/tests/ui-render.test.ts` = 7 pass.
+
+## Owner HQ Autonomous Mission Loop
+
+- `#/intelligence/hq` is the owner command surface (`src/components/OwnerHQView.tsx`). It composes existing mission, approval, workforce, memory, evolution, report, runtime, kill-switch, and emergency-stop services. It is not a parallel execution engine.
+- `POST /api/missions/compile` accepts `require_plan_approval: true`; the compiler persists `checkpoint.plan_approval` as `pending`. `CeoOrchestrator.startMission` fails closed with `MISSION_PLAN_APPROVAL_REQUIRED` until the exact plan hash is owner-approved, and `MISSION_PLAN_CHANGED` if the plan changed.
+- Owner-only, version-checked plan routes: `POST /api/missions/:id/plan/approve` and `POST /api/missions/:id/plan/reject`. Events are `mission.plan_approved` / `mission.plan_rejected`. A rejected plan remains `compiled` so the owner can revise and compile a correction.
+- `POST /api/missions/:id/clarify` accepts 1–12 answers before execution, privacy-screens them, compiles a linked corrected mission, writes mission-scoped `owner_confirmed` memory, and records `mission.clarified`. The corrected mission inherits the parent plan-approval requirement.
+- `GET /api/missions/:id/report` builds a report from persisted mission state only: changed files, test evidence, failed tests, security findings, decisions, blockers, remaining work, next tasks, evidence refs, git commit, and limitations. Missing evidence is reported as missing. Every string passes `redactSensitiveData`.
+- The owner app refreshes `/api/auth/status` every 4 minutes and on tab visibility; a revoked session returns to sign-in, while transient network failures do not sign the owner out.
+- Verification: `npx tsc --noEmit`, `npm run lint`, `npm test` (766 pass), `npx tsx --test control-plane/tests/owner-hq.test.ts` (4 pass), `npx tsx --test control-plane/tests/ui-render.test.ts` (8 pass), `npx playwright test -c playwright.control-plane.config.ts` (31 pass), and `npm run build` all pass.
+- Docs: `docs/tejaura-forge/OWNER_HQ_AUTONOMOUS_MISSION_LOOP.md`; evidence: `docs/tejaura-forge/evidence/owner-hq-autonomous-mission-loop.json`.

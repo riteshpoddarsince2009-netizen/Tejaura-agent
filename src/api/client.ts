@@ -86,6 +86,11 @@ import type {
   ManagedProjectItem,
   ManagedProjectType,
   ManagedWorkerItem,
+  MissionDetailItem,
+  MissionItem,
+  MissionMetricsItem,
+  MissionReportItem,
+  MissionStatusItem,
   MfaFactorInfo,
   OperationalAlertRuleItem,
   OperationalBackupItem,
@@ -1173,6 +1178,7 @@ export const controlPlaneApi = {
     ok: true;
     runtime: OrganisationRuntimeTickItem & {
       running: boolean;
+      paused: boolean;
       pause_reason: string | null;
       interval_ms: number;
       last_tick_at: string | null;
@@ -1188,6 +1194,131 @@ export const controlPlaneApi = {
   getPersonalizationOverview(): Promise<{ ok: true; data: PersonalizationOverview }> {
     return apiRequest('/api/v1/personalization/overview');
   },
+
+  // -------------------- Owner HQ missions --------------------
+
+  compileMission(input: {
+    instruction: string;
+    project_id?: string | null;
+    conversation_id?: string | null;
+    environment?: ExecutionEnvironment;
+    autonomy_level?: AutonomyLevel;
+    idempotency_key?: string | null;
+    parent_mission_id?: string | null;
+    deadline_at?: string | null;
+    priority?: number;
+    workspace_files?: Array<{ path: string; content: string }>;
+    test_command?: string | null;
+    require_plan_approval?: boolean;
+  }): Promise<{
+    ok: true;
+    duplicate: boolean;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    plan: MissionItem['plan'];
+    clarification_questions: string[];
+  }> {
+    return apiRequest('/api/missions/compile', { method: 'POST', body: input });
+  },
+
+  listMissions(status?: MissionStatusItem): Promise<{ ok: true; missions: MissionItem[] }> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return apiRequest(`/api/missions${query}`);
+  },
+
+  getMission(missionId: string): Promise<{ ok: true } & MissionDetailItem> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}`);
+  },
+
+  getMissionMetrics(): Promise<{
+    ok: true;
+    metrics: MissionMetricsItem;
+    runtime: Record<string, unknown>;
+  }> {
+    return apiRequest('/api/missions/metrics');
+  },
+
+  startMission(
+    missionId: string,
+    expectedVersion?: number,
+  ): Promise<{
+    ok: true;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    delegation_project_id: string;
+    root_task_id: string;
+  }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/start`, {
+      method: 'POST',
+      body: { expected_version: expectedVersion },
+    });
+  },
+
+  cancelMission(
+    missionId: string,
+    reason: string,
+  ): Promise<{ ok: true; mission: MissionItem; steps: MissionDetailItem['steps'] }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  approveMissionPlan(
+    missionId: string,
+    expectedVersion?: number,
+    note?: string,
+  ): Promise<{ ok: true; mission: MissionItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/plan/approve`, {
+      method: 'POST',
+      body: { expected_version: expectedVersion, note: note ?? null },
+    });
+  },
+
+  rejectMissionPlan(
+    missionId: string,
+    reason: string,
+    expectedVersion?: number,
+  ): Promise<{ ok: true; mission: MissionItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/plan/reject`, {
+      method: 'POST',
+      body: { reason, expected_version: expectedVersion },
+    });
+  },
+
+  clarifyMission(
+    missionId: string,
+    answers: Array<{ question: string; answer: string }>,
+  ): Promise<{
+    ok: true;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    plan: MissionItem['plan'];
+    clarification_questions: string[];
+  }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/clarify`, {
+      method: 'POST',
+      body: { answers },
+    });
+  },
+
+  getMissionReport(missionId: string): Promise<{ ok: true; report: MissionReportItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/report`);
+  },
+
+  pauseMissionRuntime(reason: string): Promise<{ ok: true }> {
+    return apiRequest('/api/runtime/pause', { method: 'POST', body: { reason } });
+  },
+
+  resumeMissionRuntime(): Promise<{ ok: true }> {
+    return apiRequest('/api/runtime/resume', { method: 'POST', body: {} });
+  },
+
+  runMissionRuntimeTick(): Promise<{ ok: true; report: Record<string, unknown> }> {
+    return apiRequest('/api/runtime/tick', { method: 'POST', body: {} });
+  },
+
+
 
   updatePersonalizationProfile(
     patch: Partial<PersonalizationProfile>,

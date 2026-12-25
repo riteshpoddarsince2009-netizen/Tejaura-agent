@@ -237,6 +237,24 @@ export interface MissionCompileInput {
   test_command?: string | null;
   live_test?: boolean;
   engineering_model?: boolean;
+  require_plan_approval?: boolean;
+}
+
+export interface MissionClarificationAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface MissionPlanApprovalRecord {
+  status: 'pending' | 'approved' | 'rejected';
+  required: boolean;
+  approved_at: string | null;
+  approved_by: string | null;
+  rejected_at: string | null;
+  rejected_by: string | null;
+  rejection_reason: string | null;
+  plan_hash: string | null;
+  mission_version: number | null;
 }
 
 export interface MissionCompileContext {

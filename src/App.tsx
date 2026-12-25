@@ -22,6 +22,7 @@ import { DesktopCompanionView } from './components/DesktopCompanionView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { IntelligenceView } from './components/intelligence/IntelligenceView.tsx';
+import { OwnerHQView } from './components/OwnerHQView.tsx';
 import { BusinessBriefView } from './components/BusinessBriefView.tsx';
 import { BusinessOpsView, OPS_TAB_IDS, type OpsTab } from './components/BusinessOpsView.tsx';
 import { EvolutionView } from './components/EvolutionView.tsx';
@@ -63,6 +64,7 @@ type ViewTab =
   | 'approvals'
   | 'phone'
   | 'conversations'
+  | 'hq'
   | 'schedules'
   | 'agents'
   | 'workforce'
@@ -110,7 +112,7 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'intelligence',
     label: 'Chat',
     icon: Sparkles,
-    tabs: ['conversations'],
+    tabs: ['conversations', 'hq'],
     defaultTab: 'conversations',
   },
   {
@@ -170,6 +172,7 @@ const TAB_LABELS: Record<ViewTab, string> = {
   approvals: 'Approvals',
   phone: 'Phone Agent',
   conversations: 'Chat',
+  hq: 'Owner HQ',
   schedules: 'Schedules',
   agents: 'Agents',
   workforce: 'Workforce',
@@ -199,6 +202,7 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   approvals: 'activity',
   phone: 'activity',
   conversations: 'intelligence',
+  hq: 'intelligence',
   schedules: 'missions',
   agents: 'missions',
   workforce: 'missions',
@@ -228,6 +232,7 @@ const TAB_HASH: Record<ViewTab, string> = {
   approvals: '#/activity',
   phone: '#/activity/phone',
   conversations: '#/intelligence',
+  hq: '#/intelligence/hq',
   schedules: '#/missions/schedules',
   agents: '#/missions/agents',
   workforce: '#/missions',
@@ -276,7 +281,10 @@ function parseTabHash(
   const segments = path.split('/').filter(Boolean);
   if (segments.length === 0) return null;
   const [root, section, detail] = segments;
-  if (root === 'intelligence') return { tab: 'conversations' };
+  if (root === 'intelligence') {
+    return { tab: section === 'hq' ? 'hq' : 'conversations' };
+  }
+  if (root === 'hq') return { tab: 'hq' };
   if (root === 'missions') {
     if (section === 'tasks') return { tab: 'tasks', taskId: detail };
     if (section === 'schedules') return { tab: 'schedules' };
@@ -641,6 +649,33 @@ export default function App() {
     }
   }, [owner?.session_id, loadAllControlPlaneData]);
 
+  useEffect(() => {
+    if (!owner) return;
+    let cancelled = false;
+    const keepAlive = async () => {
+      try {
+        const status = await controlPlaneApi.getAuthStatus();
+        if (cancelled) return;
+        if (!status.authenticated) {
+          setOwner(null);
+          setSessionNotice('Your owner session expired or was revoked. Please sign in again.');
+        }
+      } catch {
+        // Transient network failures must not sign the owner out.
+      }
+    };
+    const timer = window.setInterval(() => void keepAlive(), 4 * 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void keepAlive();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [owner?.session_id]);
+
   async function handleRunWorkerTick() {
     setTickBusy(true);
     setTickNotice(null);
@@ -903,6 +938,19 @@ export default function App() {
                 setActiveTab('tasks');
               }}
               onNavigateTab={(dest) => setActiveTab(dest)}
+            />
+          )}
+
+          {activeTab === 'hq' && (
+            <OwnerHQView
+              pendingApprovals={pendingApprovalsCount}
+              approvals={approvals}
+              approvalsLoading={dataLoading}
+              onRefreshApprovals={loadAllControlPlaneData}
+              onOpenApprovals={() => setActiveTab('approvals')}
+              onOpenMissions={() => setActiveTab('tasks')}
+              onOpenRules={() => setActiveTab('rules')}
+              onOpenHistory={() => setActiveTab('audit')}
             />
           )}
 

@@ -16,6 +16,7 @@ import { ConversationsView } from '../../src/components/ConversationsView.tsx';
 import { MissionActivityPanel } from '../../src/components/intelligence/MissionActivityPanel.tsx';
 import { ModelsRuntimesView } from '../../src/components/ModelsRuntimesView.tsx';
 import { OverviewView } from '../../src/components/OverviewView.tsx';
+import { OwnerHQView } from '../../src/components/OwnerHQView.tsx';
 import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.tsx';
 import { ProjectsManagementView } from '../../src/components/ProjectsManagementView.tsx';
 import { SecurityDivisionView } from '../../src/components/SecurityDivisionView.tsx';
@@ -398,6 +399,25 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(html, /Select an action to review evidence and decide/);
     assert.match(html, /Pair and start a visible session/);
     assert.match(html, /Request an approved desktop action/);
+  });
+
+  it('renders the Owner HQ command surface with mission, approval, and control framing', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(OwnerHQView, {
+        pendingApprovals: 2,
+        approvals: [],
+        approvalsLoading: false,
+        onRefreshApprovals: async () => undefined,
+      }),
+    );
+    assert.match(html, /Owner HQ/);
+    assert.match(html, /Command, inspect, decide/);
+    assert.match(html, /Give TEJAURA a mission/);
+    assert.match(html, /Plan . approve . execute/);
+    assert.match(html, /Missions/);
+    assert.match(html, /Approvals/);
+    assert.match(html, /Controls/);
+    assert.doesNotMatch(html, /ghp_|sk-[A-Za-z0-9]{16,}/);
   });
 
   it('renders the mission activity panel with real execution framing', () => {
