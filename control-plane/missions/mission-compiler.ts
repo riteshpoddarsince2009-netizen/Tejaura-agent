@@ -1413,6 +1413,13 @@ export class MissionCompiler {
         ? path.join(workspacePath, 'project-plan.json')
         : '';
     }
+    if (
+      step.key === 'design' &&
+      typeof projectContext.workspace_path === 'string' &&
+      projectContext.workspace_path.trim().length > 0
+    ) {
+      input.code_context = true;
+    }
     if (step.key === 'research') {
       input.research_question = objective;
       input.sources = stepContext.map((entry) => ({

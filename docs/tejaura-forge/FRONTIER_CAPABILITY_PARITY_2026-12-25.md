@@ -149,9 +149,11 @@ requires `advanced` reasoning. `compliance` and `risk_management` remain blocked
 | Check | Result |
 | --- | --- |
 | `npx tsc --noEmit` | pass |
-| `npm test` | 757 tests, 757 pass, 0 fail, 0 skipped |
+| `npm test` | 761 tests, 761 pass, 0 fail, 0 skipped |
 | `npm run build` | pass |
 | `npx playwright test -c playwright.control-plane.config.ts` | 30 pass |
+| `npx tsx --test control-plane/tests/ui-render.test.ts` | 7 pass |
+| `npm run bench:live-coding` | 10/11 scenarios pass, 0.9091 |
 | `npm run test:e2e:preview` | 110 pass |
 | `npm run verify:workbench` | pass with context evidence |
 | `npm run verify:repository-context` | pass: automatic injection, local model plan, real sandbox test, QA pass |
@@ -165,7 +167,7 @@ that would justify promoting the model.
 
 | Capability | State | Evidence or gap |
 | --- | --- | --- |
-| Repository understanding | Verified (bounded) | Bounded index and dependency-aware retrieval are implemented and tested. Engineering delegation and agent-loop runs now receive automatic, fenced, redacted context with evidence. The other 52 non-engineering roles do not receive repository context yet. |
+| Repository understanding | Verified (bounded) | Bounded index and dependency-aware retrieval are implemented and tested. Engineering, security, quality assurance, design, and explicit opt-in tasks now receive role-appropriate, fenced, redacted context with evidence. Other non-code roles remain opt-in. |
 | Whole-project context | Partial | Ranking, dependency neighbours, caps, redaction, and injection flags exist. No symbol graph, call graph, or cross-language semantic index yet. |
 | Multi-file editing | Verified | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has a Patch composer that posts the JSON array and refreshes the tree. |
 | Architecture planning | Partial | Deterministic mission compiler and CEO routing plans exist. Live-model architecture quality is not benchmarked. |
@@ -173,7 +175,7 @@ that would justify promoting the model.
 | Terminal execution | Verified | Allowlisted commands, host/container modes, output caps, and fail-closed isolation requirements. |
 | Git operations | Partial | `git status` and `git diff` are host allowlisted; commit, push, branch, and merge are not agent tools. |
 | Error diagnosis and repair | Partial | Retry, loop detection, lessons, and bounded recovery exist. Repair quality is not benchmarked. |
-| Test generation | Not verified | Agents can write tests and run them; no measured test-generation quality suite. |
+| Test generation | Partial | The 11-scenario live coding benchmark includes a test-generation case. The local 7B model passed 10/11 scenarios; the failing case used a wrong relative import path in a new test file. |
 | Test execution | Verified | `node --test`, build, lint, typecheck, and Playwright paths run in workbench and CI-style scripts. |
 | Browser testing | Partial | Playwright suites exist outside the agent loop. Agents have no first-class browser tool. |
 | Backend/API/database verification | Partial | Tests and migrations are executable; no automatic live HTTP/database probe tool in the agent loop. |
@@ -184,32 +186,28 @@ that would justify promoting the model.
 | Design intelligence | Partial | Design roles, presets, and preview surfaces exist. Real image-generation model execution is not verified. |
 | Provider-independent routing | Verified | Capability profiles, hard filters, fallbacks, health, and traces are tested. |
 | Owner control | Verified | Owner sessions, CSRF, approvals, kill switch, and L4 billing gate are tested. |
-| Competitive benchmarks | Blocked | No authorized access to Claude Code, Codex, Antigravity, or OpenHands benchmark environments in this container. |
+| Competitive benchmarks | Partial | A reproducible TEJAURA live coding benchmark now exists (`npm run bench:live-coding`). Direct competitor runs remain blocked without authorized accounts and equivalent hardware. |
 
 ## 4. Remaining blockers
 
 1. **Advanced security model**: no local model has passed the 7/8 threshold. The
    7B model remains `standard`. Do not relabel it.
-2. **Non-engineering context**: design, SEO, content, security, and QA roles do not
-   receive automatic repository context yet. Extend the envelope only where the role
-   needs code and keep the same fencing and evidence rules.
+2. **Context quality**: security, QA, design, and explicit opt-in now receive
+   role profiles, but retrieval is lexical and has no symbol graph or trained semantic
+   index. Non-code roles remain opt-in.
 3. **Patch authoring**: the Forge patch composer accepts a JSON array. A guided
    diff editor would be easier for non-technical owners.
-4. **Live coding benchmark**: the context mission is one scenario. A fixed multi-task
-   suite with pass/fail assertions is still required.
-5. **Competitor benchmarks**: require external accounts, equivalent hardware, and
-   owner authorization.
-6. **Durable worker**: long-running execution still depends on the API process.
+4. **Live coding benchmark**: the fixed 11-scenario suite exists and passes 10/11.
+   The remaining failure is a generated-test relative import path. Competitor runs
+   still require external accounts and equivalent hardware.
+5. **Durable worker**: long-running execution still depends on the API process.
 
 ## 5. Next exact steps
 
-1. Extend automatic context to the next role that genuinely needs code context
-   (security review or QA) behind the same owner-root and evidence rules.
-2. Build the fixed live coding benchmark so model-assisted engineering plans are
-   measured across more than one scenario.
-3. Add a multi-file patch transaction to `WorkbenchService` with one snapshot,
-   per-file expected hashes, and all-or-nothing rollback.
-4. Create a 12-task live coding benchmark with deterministic assertions, run it
-   against the local model, and record pass rate and failure classes.
-5. Keep `compliance` and `risk_management` blocked until a model passes the security
+1. Extend automatic context to content and research roles only where source files
+   genuinely matter, keeping the same owner-root and evidence rules.
+2. Add a guided multi-file patch editor to the Forge workbench.
+3. Add a benchmark case for cross-file import repair and rerun the suite after model
+   or prompt changes.
+4. Keep `compliance` and `risk_management` blocked until a model passes the security
    probe or an owner-approved stronger local model is installed.

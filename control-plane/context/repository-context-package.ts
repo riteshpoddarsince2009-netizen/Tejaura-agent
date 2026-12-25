@@ -17,6 +17,7 @@ export const REPOSITORY_CONTEXT_MAX_TOTAL_BYTES = 2 * 1024 * 1024;
 
 export interface RepositoryContextEvidence {
   version: string;
+  profile?: string;
   hash: string;
   root_label: string;
   files_indexed: number;
@@ -31,6 +32,7 @@ export interface RepositoryContextEvidence {
 
 export interface RepositoryContextPackage {
   version: string;
+  profile?: string;
   objective: string;
   root_label: string;
   files: RepositoryContextFile[];
@@ -58,6 +60,7 @@ export type RepositoryContextPackageResult =
     };
 
 export interface RepositoryContextPackageOptions {
+  profile?: string;
   allowedRoots?: string[];
   maxFiles?: number;
   maxChars?: number;
@@ -191,6 +194,7 @@ export function buildRepositoryContextPackage(
   const now = options.now?.() ?? new Date();
   const evidence: RepositoryContextEvidence = {
     version: REPOSITORY_CONTEXT_VERSION,
+    ...(options.profile ? { profile: options.profile } : {}),
     hash: crypto.createHash('sha256').update(clipped.text).digest('hex'),
     root_label: path.basename(root),
     files_indexed: bundle.index.files,
@@ -206,6 +210,7 @@ export function buildRepositoryContextPackage(
     ok: true,
     package: {
       version: REPOSITORY_CONTEXT_VERSION,
+      ...(options.profile ? { profile: options.profile } : {}),
       objective: trimmed,
       root_label: path.basename(root),
       files: bundle.files,

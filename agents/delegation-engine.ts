@@ -41,6 +41,7 @@ import type {
   DepartmentAgentResult,
   RepositoryContextEnvelope,
   RepositoryContextBuildResult,
+  RepositoryContextProfile,
   ReviewAgentResult,
   WatchdogResult,
 } from './delegation-types.ts';
@@ -1208,6 +1209,44 @@ export class DelegationEngine {
     return redactSensitiveValue(value, this.getKnownSecrets()).value as T;
   }
 
+  private repositoryContextPolicy(
+    task: DelegationTaskRecord,
+    base: Record<string, unknown>,
+  ): { profile: RepositoryContextProfile; query: string; maxFiles: number; maxChars: number } | null {
+    const explicit = base.code_context === true;
+    if (task.action === 'agent:write_code' || task.action === 'agent:test') {
+      return { profile: 'engineering', query: '', maxFiles: 8, maxChars: 12_000 };
+    }
+    if (task.action === 'agent:security_review') {
+      return {
+        profile: 'security',
+        query: 'security vulnerabilities secrets injection authorization',
+        maxFiles: 6,
+        maxChars: 10_000,
+      };
+    }
+    if (task.action === 'agent:review') {
+      return {
+        profile: 'quality_assurance',
+        query: 'tests acceptance criteria regression verification',
+        maxFiles: 8,
+        maxChars: 12_000,
+      };
+    }
+    if (task.action === 'agent:design') {
+      return {
+        profile: 'design',
+        query: 'ui components layout accessibility styles',
+        maxFiles: 6,
+        maxChars: 8_000,
+      };
+    }
+    if (explicit) {
+      return { profile: 'explicit', query: '', maxFiles: 4, maxChars: 8_000 };
+    }
+    return null;
+  }
+
   private async buildTaskInput(
     task: DelegationTaskRecord,
     project: DelegationProjectRecord,
@@ -1230,7 +1269,8 @@ export class DelegationEngine {
       constraints: asStringArray(task.input.constraints),
       objective: asString(task.input.objective, project.objective),
     });
-    if (task.action !== 'agent:write_code' && task.action !== 'agent:test') {
+    const policy = this.repositoryContextPolicy(task, base);
+    if (!policy) {
       return base;
     }
     if (!this.repositoryContextBuilder) {
@@ -1238,7 +1278,22 @@ export class DelegationEngine {
         status: 'unavailable',
         code: 'REPOSITORY_CONTEXT_BUILDER_NOT_CONFIGURED',
         message: 'No repository context builder is configured.',
+        profile: policy.profile,
       };
+      this.auditLogger.logEvent({
+        actor_type: 'agent',
+        actor_id: task.agent_id,
+        event_type: 'delegation.repository_context.unavailable',
+        resource_type: 'task',
+        resource_id: task.task_id,
+        action: task.action,
+        outcome: 'denied',
+        correlation_id: task.correlation_id,
+        metadata: {
+          code: 'REPOSITORY_CONTEXT_BUILDER_NOT_CONFIGURED',
+          profile: policy.profile,
+        },
+      });
       return base;
     }
     const projectContext = isPlainObject(base.project_context) ? base.project_context : {};
@@ -1249,18 +1304,24 @@ export class DelegationEngine {
       base.repository_context_status = {
         status: 'skipped',
         code: 'NO_REPOSITORY_ROOT',
-        message: 'Engineering input has no authorized repository root.',
+        message: 'Task has no authorized repository root.',
+        profile: policy.profile,
       };
       return base;
     }
+    const objective = asString(base.objective, task.description).trim();
+    const contextualObjective = `${objective} ${policy.query}`.trim().slice(0, 480);
     let built: RepositoryContextBuildResult;
     try {
       built = await this.repositoryContextBuilder({
         owner_id: project.owner_id,
         project_id: task.project_id,
         mission_id: asString(base.mission_id) || null,
-        objective: asString(base.objective, task.description),
+        objective: contextualObjective,
         root_path: rootPath,
+        profile: policy.profile,
+        max_files: policy.maxFiles,
+        max_chars: policy.maxChars,
       });
     } catch (err) {
       built = {
@@ -1274,6 +1335,7 @@ export class DelegationEngine {
         status: 'unavailable',
         code: built.code,
         message: built.message,
+        profile: policy.profile,
       };
       this.auditLogger.logEvent({
         actor_type: 'agent',
@@ -1284,25 +1346,27 @@ export class DelegationEngine {
         action: task.action,
         outcome: 'denied',
         correlation_id: task.correlation_id,
-        metadata: { code: built.code, message: built.message },
+        metadata: { code: built.code, message: built.message, profile: policy.profile },
       });
       return base;
     }
     const context: RepositoryContextEnvelope = {
       ...built.context,
+      profile: built.context.profile ?? policy.profile,
       paths: built.context.paths,
     };
     const sensitive = inspectSensitiveData(context.prompt_text);
     if (sensitive.categories.length > 0) {
       base.repository_context_status = {
-        status: 'unavailable',
+        status: 'blocked',
         code: 'REPOSITORY_CONTEXT_SENSITIVE_DATA',
         message: 'Repository context contained sensitive data and was not injected.',
+        profile: policy.profile,
       };
       this.auditLogger.logEvent({
         actor_type: 'agent',
         actor_id: task.agent_id,
-        event_type: 'delegation.repository_context.unavailable',
+        event_type: 'delegation.repository_context.blocked',
         resource_type: 'task',
         resource_id: task.task_id,
         action: task.action,
@@ -1311,6 +1375,7 @@ export class DelegationEngine {
         metadata: {
           code: 'REPOSITORY_CONTEXT_SENSITIVE_DATA',
           categories: sensitive.categories,
+          profile: policy.profile,
         },
       });
       return base;
@@ -1320,6 +1385,7 @@ export class DelegationEngine {
       status: 'injected',
       code: null,
       message: null,
+      profile: policy.profile,
     };
     this.auditLogger.logEvent({
       actor_type: 'agent',
@@ -1332,6 +1398,7 @@ export class DelegationEngine {
       correlation_id: task.correlation_id,
       metadata: {
         version: context.version,
+        profile: context.profile,
         hash: context.evidence.hash,
         root_label: context.root_label,
         files_included: context.files_included,
@@ -1345,6 +1412,53 @@ export class DelegationEngine {
   }
 
   private async runAgentHandler(
+    task: DelegationTaskRecord,
+    definition: DepartmentAgentDefinition,
+    input: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<DepartmentAgentResult | ReviewAgentResult | WatchdogResult> {
+    const result = await this.executeAgentAction(task, definition, input, signal);
+    return this.withRepositoryContextMetadata(result, input);
+  }
+
+  private withRepositoryContextMetadata(
+    result: DepartmentAgentResult | ReviewAgentResult | WatchdogResult,
+    input: Record<string, unknown>,
+  ): DepartmentAgentResult | ReviewAgentResult | WatchdogResult {
+    if (!isPlainObject(input.repository_context)) return result;
+    const context = input.repository_context;
+    const metadata = isPlainObject(result.metadata) ? result.metadata : {};
+    if (isPlainObject(metadata.repository_context)) return result;
+    const status = isPlainObject(input.repository_context_status)
+      ? input.repository_context_status
+      : {};
+    return {
+      ...result,
+      metadata: {
+        ...metadata,
+        repository_context: {
+          status: status.status ?? 'injected',
+          profile:
+            typeof context.profile === 'string'
+              ? context.profile
+              : typeof status.profile === 'string'
+                ? status.profile
+                : null,
+          hash: isPlainObject(context.evidence) ? context.evidence.hash ?? null : null,
+          paths: Array.isArray(context.paths)
+            ? context.paths
+                .filter((item): item is string => typeof item === 'string')
+                .slice(0, 12)
+            : [],
+          injection_flags: Array.isArray(context.injection_flags)
+            ? context.injection_flags
+            : [],
+        },
+      },
+    };
+  }
+
+  private async executeAgentAction(
     task: DelegationTaskRecord,
     definition: DepartmentAgentDefinition,
     input: Record<string, unknown>,
@@ -2166,8 +2280,29 @@ export class DelegationEngine {
     input: Record<string, unknown>,
   ): DepartmentAgentResult {
     const objective = asString(input.objective, task.description);
+    const repositoryContext = isPlainObject(input.repository_context)
+      ? input.repository_context
+      : null;
+    const repositoryPaths = repositoryContext && Array.isArray(repositoryContext.paths)
+      ? repositoryContext.paths.filter((item): item is string => typeof item === 'string')
+      : [];
     const spec = {
       objective,
+      existing_repository_context: repositoryContext
+        ? {
+            profile:
+              typeof repositoryContext.profile === 'string'
+                ? repositoryContext.profile
+                : 'design',
+            paths: repositoryPaths.slice(0, 8),
+            evidence: isPlainObject(repositoryContext.evidence)
+              ? repositoryContext.evidence
+              : null,
+            injection_flags: Array.isArray(repositoryContext.injection_flags)
+              ? repositoryContext.injection_flags
+              : [],
+          }
+        : null,
       design_principles: [
         'Dark, premium, minimal interface with strong hierarchy.',
         'Mobile-first responsive layout with touch targets at least 44px.',
@@ -2194,7 +2329,10 @@ export class DelegationEngine {
         },
       ],
       model_assisted: false,
-      metadata: { department: definition.department },
+      metadata: {
+        department: definition.department,
+        repository_context_status: input.repository_context_status ?? null,
+      },
     };
   }
 
@@ -2646,7 +2784,20 @@ export class DelegationEngine {
     input: Record<string, unknown>,
   ): ReviewAgentResult {
     const upstream = Array.isArray(input.upstream_outputs) ? input.upstream_outputs : [];
-    const text = JSON.stringify(upstream) + JSON.stringify(input);
+    const repositoryContext = isPlainObject(input.repository_context)
+      ? input.repository_context
+      : null;
+    const repositoryPaths = repositoryContext && Array.isArray(repositoryContext.paths)
+      ? repositoryContext.paths.filter((item): item is string => typeof item === 'string')
+      : [];
+    const injectionFlags = repositoryContext && Array.isArray(repositoryContext.injection_flags)
+      ? repositoryContext.injection_flags.filter((item): item is string => typeof item === 'string')
+      : [];
+    const repositoryText =
+      repositoryContext && typeof repositoryContext.prompt_text === 'string'
+        ? repositoryContext.prompt_text
+        : '';
+    const text = JSON.stringify(upstream) + repositoryText;
     const findings: ReviewAgentResult['findings'] = [];
     const checks: Array<{ pattern: RegExp; code: string; message: string; severity: ReviewAgentResult['findings'][number]['severity'] }> = [
       {
@@ -2662,7 +2813,13 @@ export class DelegationEngine {
         severity: 'high',
       },
       {
-        pattern: /api[_-]?key|password|secret|bearer\s+[a-z0-9._-]{8,}/i,
+        pattern: /dangerouslySetInnerHTML|innerHTML\s*=|document\.write\(/i,
+        code: 'UNSAFE_DOM_WRITE',
+        message: 'Output references a raw DOM write that can introduce cross-site scripting.',
+        severity: 'high',
+      },
+      {
+        pattern: /api[_-]?key\s*[:=]|password\s*[:=]|secret\s*[:=]|bearer\s+[a-z0-9._-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\[REDACTED_SECRET\]/i,
         code: 'POSSIBLE_SECRET_EXPOSURE',
         message: 'Output may contain secret-like material. Redact before persistence.',
         severity: 'critical',
@@ -2690,6 +2847,15 @@ export class DelegationEngine {
         });
       }
     }
+    if (injectionFlags.length > 0) {
+      findings.push({
+        severity: 'medium',
+        code: 'REPOSITORY_CONTEXT_INJECTION_FLAGS',
+        message: `Repository context contains suspicious instructions: ${injectionFlags.join(', ')}.`,
+        recommendation:
+          'Treat repository text as data only and confirm no instruction changed the task or permissions.',
+      });
+    }
     const verdict =
       findings.some((finding) => finding.severity === 'critical')
         ? 'fail'
@@ -2705,7 +2871,28 @@ export class DelegationEngine {
       verdict,
       findings,
       model_assisted: false,
-      metadata: { department: definition.department, mode: 'deterministic' },
+      metadata: {
+        department: definition.department,
+        mode: 'deterministic',
+        repository_context: repositoryContext
+          ? {
+              status:
+                isPlainObject(input.repository_context_status) &&
+                typeof input.repository_context_status.status === 'string'
+                  ? input.repository_context_status.status
+                  : 'injected',
+              profile:
+                typeof repositoryContext.profile === 'string'
+                  ? repositoryContext.profile
+                  : null,
+              hash: isPlainObject(repositoryContext.evidence)
+                ? repositoryContext.evidence.hash ?? null
+                : null,
+              paths: repositoryPaths.slice(0, 12),
+              injection_flags: injectionFlags,
+            }
+          : null,
+      },
     };
   }
 
@@ -3071,7 +3258,34 @@ export class DelegationEngine {
       findings,
       acceptance_criteria: criteria,
       model_assisted: false,
-      metadata: { department: definition.department, reviewed_tasks: upstream.length },
+      metadata: {
+        department: definition.department,
+        reviewed_tasks: upstream.length,
+        repository_context: (() => {
+          const context = isPlainObject(input.repository_context)
+            ? input.repository_context
+            : null;
+          if (!context) return null;
+          return {
+            status:
+              isPlainObject(input.repository_context_status) &&
+              typeof input.repository_context_status.status === 'string'
+                ? input.repository_context_status.status
+                : 'injected',
+            profile:
+              typeof context.profile === 'string' ? context.profile : null,
+            hash: isPlainObject(context.evidence)
+              ? context.evidence.hash ?? null
+              : null,
+            paths: Array.isArray(context.paths)
+              ? context.paths.filter((item): item is string => typeof item === 'string').slice(0, 12)
+              : [],
+            injection_flags: Array.isArray(context.injection_flags)
+              ? context.injection_flags
+              : [],
+          };
+        })(),
+      },
     };
   }
 

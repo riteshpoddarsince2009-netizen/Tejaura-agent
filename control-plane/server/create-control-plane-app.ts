@@ -918,6 +918,9 @@ export function createControlPlaneApp(
   const repositoryContextBuilder: RepositoryContextBuilder = (request) => {
     const built = buildRepositoryContextPackage(request.root_path, request.objective, {
       allowedRoots: repositoryContextAllowedRoots,
+      profile: request.profile,
+      maxFiles: request.max_files,
+      maxChars: request.max_chars,
     });
     if (!built.ok) return built;
     const pkg = built.package;
@@ -925,6 +928,7 @@ export function createControlPlaneApp(
       ok: true,
       context: {
         version: pkg.version,
+        profile: pkg.profile,
         objective: pkg.objective,
         root_label: pkg.root_label,
         paths: pkg.paths,
@@ -1464,6 +1468,7 @@ export function createControlPlaneApp(
       if (!session) return null;
       const built = buildRepositoryContextPackage(session.root_path, run.objective, {
         allowedRoots: repositoryContextAllowedRoots,
+        profile: 'engineering',
       });
       if (!built.ok) return null;
       return {

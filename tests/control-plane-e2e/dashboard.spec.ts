@@ -275,6 +275,53 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (pathname === '/api/stage46/tasks' && request.method() === 'GET') {
+      await json({
+        ok: true,
+        tasks: [
+          {
+            task_id: 'dtask_e2e_0001',
+            project_id: 'proj_e2e_00000001',
+            parent_task_id: null,
+            root_task_id: 'dtask_e2e_0001',
+            agent_id: 'engineering',
+            department: 'engineering',
+            status: 'COMPLETED',
+            action: 'agent:write_code',
+            resource_id: 'workspace:e2e',
+            environment: 'local',
+            title: 'Build the homepage',
+            description: 'Build the homepage.',
+            input: {},
+            output: {},
+            error: null,
+            risk_level: 'low',
+            approval_id: null,
+            approval_required: false,
+            depth: 0,
+            max_depth: 2,
+            retry_count: 0,
+            max_retries: 1,
+            timeout_ms: 30000,
+            idempotency_key: null,
+            dependencies: [],
+            child_task_ids: [],
+            correlation_id: 'corr_e2e',
+            cancellation_requested: false,
+            started_at: '2026-12-25T00:00:00.000Z',
+            finished_at: '2026-12-25T00:00:01.000Z',
+            created_at: '2026-12-25T00:00:00.000Z',
+            updated_at: '2026-12-25T00:00:01.000Z',
+          },
+        ],
+        metrics: { counts: {}, active: 0, queued: 0, waiting_for_approval: 0, oldest_queued_age_ms: null, total: 1 },
+      });
+      return;
+    }
+    if (pathname === '/api/stage46/queue/process' && request.method() === 'POST') {
+      await json({ ok: true, processed: 1, completed: 1, failed: 0, waiting_for_approval: 0, tasks: [] });
+      return;
+    }
     if (pathname === '/api/stage46/projects' && request.method() === 'GET') {
       await json({ ok: true, projects: [] });
       return;
@@ -620,7 +667,7 @@ test('Business Ops dashboard loads and the kill switch pauses outbound work', as
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'What can I help you with?' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Workspaces', exact: true }).click();
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Business Ops', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Business Operations' })).toBeVisible();
 
@@ -649,11 +696,14 @@ test('Intelligence turns an owner request into an owner-gated mission draft', as
   await page.getByRole('button', { name: 'Send message' }).click();
 
   await expect(page.getByText(/Mission draft · Build/i)).toBeVisible();
-  await expect(page.getByText('External actions still require owner approval.')).toBeVisible();
+  await expect(page.getByText('Sensitive actions still require owner approval.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Begin mission' }).click();
-  await expect(page.getByText('Mission created')).toBeVisible();
+  await expect(page.getByText('Mission created', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open mission' })).toBeVisible();
+  await expect(page.getByText('Mission activity · real execution')).toBeVisible();
+  await expect(page.getByText('Build the homepage')).toBeVisible();
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
 });
 
 test.describe('mobile navigation', () => {
@@ -662,21 +712,22 @@ test.describe('mobile navigation', () => {
   test('keeps every destination reachable from the bottom bar and More sheet', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agents', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Activity', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'More', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'More destinations' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Workspaces', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Knowledge', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Evolution', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Projects', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Workbench', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Models', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Memory', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'More destinations' })).toBeHidden();
 
     await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('button', { name: 'Workspaces', exact: true }).click();
+    await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Projects & Websites' })).toBeVisible();
 
     await page.getByRole('button', { name: 'More', exact: true }).click();

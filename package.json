@@ -40,7 +40,8 @@
     "bench:phase23:operations": "tsx scripts/phase236-operations-benchmark.ts",
     "verify:model-capabilities": "tsx scripts/probe-ollama-capabilities.ts",
     "verify:model-security": "tsx scripts/probe-ollama-security.ts",
-    "verify:repository-context": "tsx scripts/repository-context-mission-verify.ts"
+    "verify:repository-context": "tsx scripts/repository-context-mission-verify.ts",
+    "bench:live-coding": "tsx scripts/live-coding-benchmark.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -13,6 +13,7 @@ import { AuthScreen } from '../../src/components/AuthScreen.tsx';
 import { BusinessOpsView } from '../../src/components/BusinessOpsView.tsx';
 import { VoiceBar } from '../../src/components/VoiceBar.tsx';
 import { ConversationsView } from '../../src/components/ConversationsView.tsx';
+import { MissionActivityPanel } from '../../src/components/intelligence/MissionActivityPanel.tsx';
 import { ModelsRuntimesView } from '../../src/components/ModelsRuntimesView.tsx';
 import { OverviewView } from '../../src/components/OverviewView.tsx';
 import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.tsx';
@@ -397,6 +398,19 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(html, /Select an action to review evidence and decide/);
     assert.match(html, /Pair and start a visible session/);
     assert.match(html, /Request an approved desktop action/);
+  });
+
+  it('renders the mission activity panel with real execution framing', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MissionActivityPanel, {
+        projectId: 'dproj_test',
+        projectName: 'Build a website',
+      }),
+    );
+    assert.match(html, /Mission activity/);
+    assert.match(html, /real execution/);
+    assert.match(html, /No simulated activity is shown/);
+    assert.doesNotMatch(html, /Strategy · Research · Design/);
   });
 
   it('guarantees frontend source never persists secrets in localStorage or embeds server master/worker secrets', () => {

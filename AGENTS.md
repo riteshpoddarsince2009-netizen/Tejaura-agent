@@ -1165,3 +1165,34 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - Still not verified: automatic context injection into every agent step,
   live-model coding benchmark, first-class agent browser tool,
   competitor benchmark runs, and advanced security reasoning for the two blocked agents.
+
+## Cross-Department Context and AI-First Interface Notes (2026-12-25)
+
+- Repository context now has role profiles in `agents/delegation-engine.ts`:
+  `engineering`, `security`, `quality_assurance`, `design`, and `explicit`.
+  `buildRepositoryContextPackage()` accepts `profile`, `maxFiles`, and `maxChars`.
+  Profiles are recorded in the package, delegation envelope, audit event, and task
+  result metadata. Sensitive content still blocks injection and records `blocked`.
+- `control-plane/missions/mission-compiler.ts` marks design steps with `code_context`
+  when a workspace exists. QA review checks injected context for instruction flags and
+  unsafe DOM writes. Security review receives security-focused context.
+- Primary UI destinations are now **Chat, Projects, Agents, Workbench, Models, Memory,
+  Activity, Settings**. Old hash routes remain valid (`#/missions`, `#/workspaces`,
+  `#/forge`, `#/knowledge`, `#/evolution`); Business Brief is under Projects and
+  Evolution is under Settings.
+- Chat is the default screen. `MissionActivityPanel` polls real
+  `GET /api/stage46/tasks?project_id=...` data every 3 seconds and shows persisted task
+  status, agent, errors, approval waits, and owner cancellation. It never renders fake
+  progress. Starting a mission calls `processStage46Queue(8)` after project creation.
+- `scripts/live-coding-benchmark.ts` / `npm run bench:live-coding` runs 11 synthetic
+  coding scenarios through the real local Ollama worker and writes
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- Verification for the context change:
+  `npx tsx --test control-plane/tests/repository-context-delegation.test.ts` = 7 pass;
+  `npm run verify:repository-context` prints `REAL REPOSITORY CONTEXT MISSION PASS`;
+  full `npm test` = 761 tests, 761 pass, 0 fail, 0 skipped.
+- `npm run bench:live-coding` latest run: 10/11 scenarios pass, pass rate 0.9091,
+  average latency 34.4s on `qwen2.5:7b`. The failing case is a generated test with a
+  wrong relative import path. Evidence: `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- UI verification: `npx playwright test -c playwright.control-plane.config.ts` = 30 pass;
+  `npm run test:e2e:preview` = 110 pass; `control-plane/tests/ui-render.test.ts` = 7 pass.

@@ -90,6 +90,8 @@ type PrimaryDestination =
   | 'missions'
   | 'workspaces'
   | 'forge'
+  | 'models'
+  | 'memory'
   | 'knowledge'
   | 'evolution'
   | 'activity'
@@ -112,39 +114,39 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     defaultTab: 'conversations',
   },
   {
-    id: 'missions',
-    label: 'Missions',
-    icon: ListTodo,
-    tabs: ['workforce', 'organisation', 'tasks', 'schedules', 'agents'],
-    defaultTab: 'workforce',
-  },
-  {
     id: 'workspaces',
-    label: 'Workspaces',
+    label: 'Projects',
     icon: FolderGit2,
-    tabs: ['projects', 'skills', 'operations'],
+    tabs: ['projects', 'skills', 'operations', 'business'],
     defaultTab: 'projects',
   },
   {
+    id: 'missions',
+    label: 'Agents',
+    icon: ListTodo,
+    tabs: ['agents', 'workforce', 'organisation', 'tasks', 'schedules'],
+    defaultTab: 'agents',
+  },
+  {
     id: 'forge',
-    label: 'Forge',
+    label: 'Workbench',
     icon: Hammer,
     tabs: ['workbench'],
     defaultTab: 'workbench',
   },
   {
-    id: 'knowledge',
-    label: 'Knowledge',
+    id: 'models',
+    label: 'Models',
     icon: BookOpen,
-    tabs: ['business'],
-    defaultTab: 'business',
+    tabs: ['models'],
+    defaultTab: 'models',
   },
   {
-    id: 'evolution',
-    label: 'Evolution',
+    id: 'memory',
+    label: 'Memory',
     icon: Dna,
-    tabs: ['evolution'],
-    defaultTab: 'evolution',
+    tabs: ['memory'],
+    defaultTab: 'memory',
   },
   {
     id: 'activity',
@@ -157,7 +159,7 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'settings',
     label: 'Settings',
     icon: Settings,
-    tabs: ['settings', 'personalization', 'memory', 'rules', 'models', 'policy', 'security', 'admin'],
+    tabs: ['settings', 'personalization', 'rules', 'policy', 'security', 'admin', 'evolution'],
     defaultTab: 'settings',
   },
 ];
@@ -170,7 +172,7 @@ const TAB_LABELS: Record<ViewTab, string> = {
   conversations: 'Chat',
   schedules: 'Schedules',
   agents: 'Agents',
-  workforce: 'Missions',
+  workforce: 'Workforce',
   organisation: 'Organisation',
   projects: 'Projects',
   workbench: 'Live Workbench',
@@ -204,10 +206,10 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   projects: 'workspaces',
   workbench: 'forge',
   skills: 'workspaces',
-  business: 'knowledge',
+  business: 'workspaces',
   operations: 'workspaces',
-  evolution: 'evolution',
-  models: 'settings',
+  evolution: 'settings',
+  models: 'models',
   policy: 'settings',
   audit: 'activity',
   division: 'activity',
@@ -215,7 +217,7 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   security: 'settings',
   admin: 'settings',
   personalization: 'settings',
-  memory: 'settings',
+  memory: 'memory',
   rules: 'settings',
   settings: 'settings',
 };
@@ -322,7 +324,7 @@ const MOBILE_PRIMARY: Array<{
   icon: typeof Activity;
 }> = [
   { id: 'intelligence', label: 'Chat', icon: Sparkles },
-  { id: 'missions', label: 'Missions', icon: ListTodo },
+  { id: 'missions', label: 'Agents', icon: ListTodo },
   { id: 'activity', label: 'Activity', icon: Activity },
   { id: 'more', label: 'More', icon: Menu },
 ];
@@ -1138,7 +1140,7 @@ export default function App() {
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               {PRIMARY_NAV.filter((item) =>
-                ['workspaces', 'knowledge', 'evolution', 'settings'].includes(item.id),
+                ['workspaces', 'forge', 'models', 'memory', 'settings'].includes(item.id),
               ).map((item) => {
                 const Icon = item.icon;
                 const active = activePrimary === item.id;

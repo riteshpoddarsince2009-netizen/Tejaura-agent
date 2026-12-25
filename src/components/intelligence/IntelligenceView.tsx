@@ -21,6 +21,7 @@ import { ErrorNotice } from '../ErrorNotice.tsx';
 import { Composer } from './Composer.tsx';
 import { IntelligencePresence, type PresenceState } from './IntelligencePresence.tsx';
 import { MissionDraftCard, type MissionDraft } from './MissionDraftCard.tsx';
+import { MissionActivityPanel } from './MissionActivityPanel.tsx';
 import { RevenueSignals } from './RevenueSignals.tsx';
 import { MessageContent } from './MessageContent.tsx';
 import { detectMissionIntent } from './mission-intent.ts';
@@ -358,6 +359,7 @@ export function IntelligenceView({
         );
         return [result.project, ...next].slice(0, 4);
       });
+      void controlPlaneApi.processStage46Queue(8).catch(() => undefined);
     } catch (err) {
       setMissionDrafts((current) =>
         current.map((draftItem) =>
@@ -608,16 +610,24 @@ export function IntelligenceView({
                         </p>
                       </div>
                       {drafts.map((draftItem) => (
-                        <MissionDraftCard
-                          key={draftItem.id}
-                          draft={draftItem}
-                          onBegin={(target) => void beginMission(target)}
-                          onDismiss={dismissMissionDraft}
-                          onOpenMission={(missionId) => {
-                            void missionId;
-                            onOpenMissions?.();
-                          }}
-                        />
+                        <div key={draftItem.id}>
+                          <MissionDraftCard
+                            draft={draftItem}
+                            onBegin={(target) => void beginMission(target)}
+                            onDismiss={dismissMissionDraft}
+                            onOpenMission={(missionId) => {
+                              void missionId;
+                              onOpenMissions?.();
+                            }}
+                          />
+                          {draftItem.missionId && (
+                            <MissionActivityPanel
+                              projectId={draftItem.missionId}
+                              projectName={draftItem.name}
+                              onOpenMission={onOpenMissions}
+                            />
+                          )}
+                        </div>
                       ))}
                       {resume && (
                         <section

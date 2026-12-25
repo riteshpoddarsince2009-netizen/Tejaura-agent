@@ -135,8 +135,16 @@ export interface ExecutionAlertRecord {
   acknowledged_at: string | null;
 }
 
+export type RepositoryContextProfile =
+  | 'engineering'
+  | 'security'
+  | 'quality_assurance'
+  | 'design'
+  | 'explicit';
+
 export interface RepositoryContextEvidenceEnvelope {
   version: string;
+  profile?: string;
   hash: string;
   root_label: string;
   files_indexed: number;
@@ -151,6 +159,7 @@ export interface RepositoryContextEvidenceEnvelope {
 
 export interface RepositoryContextEnvelope {
   version: string;
+  profile?: string;
   objective: string;
   root_label: string;
   paths: string[];
@@ -177,6 +186,9 @@ export interface RepositoryContextRequest {
   mission_id: string | null;
   objective: string;
   root_path: string;
+  profile?: RepositoryContextProfile;
+  max_files?: number;
+  max_chars?: number;
 }
 
 export type RepositoryContextBuilder = (
