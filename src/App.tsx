@@ -4,6 +4,7 @@ import {
   BookOpen,
   Dna,
   FolderGit2,
+  Hammer,
   ListTodo,
   LogOut,
   Menu,
@@ -40,6 +41,7 @@ import { RulesRegulationsView } from './components/RulesRegulationsView.tsx';
 import { SystemAdminView } from './components/SystemAdminView.tsx';
 import { TaskCenterView } from './components/TaskCenterView.tsx';
 import { SkillForgeView } from './components/SkillForgeView.tsx';
+import { WorkbenchView } from './components/WorkbenchView.tsx';
 import type {
   ApprovalItem,
   AuditLogItem,
@@ -66,6 +68,7 @@ type ViewTab =
   | 'workforce'
   | 'organisation'
   | 'projects'
+  | 'workbench'
   | 'skills'
   | 'business'
   | 'operations'
@@ -86,6 +89,7 @@ type PrimaryDestination =
   | 'intelligence'
   | 'missions'
   | 'workspaces'
+  | 'forge'
   | 'knowledge'
   | 'evolution'
   | 'activity'
@@ -120,6 +124,13 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     icon: FolderGit2,
     tabs: ['projects', 'skills', 'operations'],
     defaultTab: 'projects',
+  },
+  {
+    id: 'forge',
+    label: 'Forge',
+    icon: Hammer,
+    tabs: ['workbench'],
+    defaultTab: 'workbench',
   },
   {
     id: 'knowledge',
@@ -162,6 +173,7 @@ const TAB_LABELS: Record<ViewTab, string> = {
   workforce: 'Missions',
   organisation: 'Organisation',
   projects: 'Projects',
+  workbench: 'Live Workbench',
   skills: 'Skill Forge',
   business: 'Business Brief',
   operations: 'Business Ops',
@@ -190,6 +202,7 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   workforce: 'missions',
   organisation: 'missions',
   projects: 'workspaces',
+  workbench: 'forge',
   skills: 'workspaces',
   business: 'knowledge',
   operations: 'workspaces',
@@ -218,6 +231,7 @@ const TAB_HASH: Record<ViewTab, string> = {
   workforce: '#/missions',
   organisation: '#/missions/organisation',
   projects: '#/workspaces',
+  workbench: '#/forge',
   skills: '#/workspaces/skills',
   business: '#/knowledge',
   operations: '#/workspaces/operations',
@@ -276,6 +290,7 @@ function parseTabHash(
     }
     return { tab: 'projects' };
   }
+  if (root === 'forge') return { tab: 'workbench' };
   if (root === 'knowledge') {
     return { tab: 'business', knowledgeProductId: section ? decodeURIComponent(section) : undefined };
   }
@@ -970,6 +985,7 @@ export default function App() {
           {activeTab === 'operations' && (
             <BusinessOpsView initialTab={operationsTab} onTabChange={setOperationsTab} />
           )}
+          {activeTab === 'workbench' && <WorkbenchView />}
           {activeTab === 'skills' && <SkillForgeView agents={agents} />}
 
           {activeTab === 'evolution' && <EvolutionView />}

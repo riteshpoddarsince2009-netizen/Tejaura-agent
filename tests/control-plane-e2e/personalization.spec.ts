@@ -295,10 +295,11 @@ test('history exposes conversation search, summaries, and mission tab', async ({
   await expect(page.getByPlaceholder('Search conversations and missions')).toBeVisible();
   await page.getByRole('tab', { name: 'Missions' }).click();
   await expect(page.getByText('No missions yet.')).toBeVisible();
-  await page.getByRole('tab', { name: 'Conversations' }).click();
+  await page.getByRole('tab', { name: 'Chats' }).click();
   await page.getByRole('button', { name: /Continuity check/ }).click();
   await page.getByRole('button', { name: 'Open conversation history' }).click();
-  await page.getByRole('button', { name: /Continuity check/ }).click();
-  await expect(page.getByText('Last known context')).toBeVisible();
-  await expect(page.getByText('Continue the plan from yesterday.')).toBeVisible();
+  const drawer = page.getByRole('dialog', { name: 'Conversation history' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText('Last known context')).toBeVisible();
+  await expect(drawer.getByText('Continue the plan from yesterday.')).toBeVisible();
 });

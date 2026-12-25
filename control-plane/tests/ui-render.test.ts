@@ -19,6 +19,7 @@ import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.ts
 import { ProjectsManagementView } from '../../src/components/ProjectsManagementView.tsx';
 import { SecurityDivisionView } from '../../src/components/SecurityDivisionView.tsx';
 import { DesktopCompanionView } from '../../src/components/DesktopCompanionView.tsx';
+import { WorkbenchView } from '../../src/components/WorkbenchView.tsx';
 import { SecuritySettingsView } from '../../src/components/SecuritySettingsView.tsx';
 import { SystemAdminView } from '../../src/components/SystemAdminView.tsx';
 import { TaskCenterView } from '../../src/components/TaskCenterView.tsx';
@@ -426,5 +427,15 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
         `Frontend must never reference master encryption key env var in ${path.relative(srcRoot, filePath)}`,
       );
     }
+  });
+});
+
+describe('Live Workbench UI', () => {
+  it('renders the Forge workbench shell without network access', () => {
+    const html = renderToStaticMarkup(React.createElement(WorkbenchView));
+    assert.match(html, /TEJAURA Forge/);
+    assert.match(html, /Live Workbench/);
+    assert.match(html, /New session/);
+    assert.doesNotMatch(html, /ghp_|sk-[A-Za-z0-9]{16,}/);
   });
 });

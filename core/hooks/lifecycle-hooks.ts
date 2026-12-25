@@ -161,6 +161,24 @@ export function createDefaultLifecycleHookRegistry(): LifecycleHookRegistry {
   });
 
   registry.register({
+    id: 'mission_compile_secret_guard',
+    point: 'pre_mission_compile',
+    description: 'Blocks mission compilation when the owner instruction contains raw secret patterns.',
+    critical: true,
+    run: (ctx) => {
+      const payload = ctx.payload as { instruction?: unknown } | undefined;
+      const hits = detectSecretPatterns(payload?.instruction);
+      if (hits.length > 0) {
+        return {
+          allow: false,
+          reason: `SECRET_PATTERN_DETECTED: ${hits.join(', ')}`,
+        };
+      }
+      return { allow: true };
+    },
+  });
+
+  registry.register({
     id: 'mission_verification_guard',
     point: 'post_mission_verify',
     description: 'Blocks mission release verification if engineering_protocol is not ready_for_release.',
@@ -174,6 +192,32 @@ export function createDefaultLifecycleHookRegistry(): LifecycleHookRegistry {
           allow: false,
           reason: `MISSION_VERIFICATION_BLOCKED: overall_status=${payload?.overall_status ?? 'unknown'}`,
         };
+      }
+      return { allow: true };
+    },
+  });
+
+  registry.register({
+    id: 'agent_session_actor_guard',
+    point: 'session_start',
+    description: 'Requires a non-empty actor identity before an agent session may start.',
+    critical: true,
+    run: (ctx) => {
+      if (!ctx.actorId || ctx.actorId.trim().length === 0) {
+        return { allow: false, reason: 'SESSION_START_REQUIRES_ACTOR' };
+      }
+      return { allow: true };
+    },
+  });
+
+  registry.register({
+    id: 'agent_session_context_guard',
+    point: 'session_end',
+    description: 'Warns when an agent session ends without mission context for traceability.',
+    critical: false,
+    run: (ctx) => {
+      if (!ctx.missionId) {
+        return { allow: true, warnings: ['SESSION_END_WITHOUT_MISSION_CONTEXT'] };
       }
       return { allow: true };
     },

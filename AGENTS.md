@@ -961,3 +961,73 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Canonical lifecycle writes stay on the existing managed project API path through `canonical_status`; deletion archives the canonical record and returns `PROJECT_HAS_ACTIVE_MISSIONS` while missions are active.
 - Tests: `control-plane/tests/p0-2-project-integration.test.ts` (6), `m3-project-api.test.ts` (2), `m1-migrations.test.ts` (5), `m3-projects.test.ts` (5). Final verification: `npx tsc --noEmit` exit 0; full `npm test` 669 tests, 658 pass, 0 fail, 11 Docker skips; `npm run build` pass.
 - Honest limit: managed-project deploy/edit/delete controls still use managed IDs; the API resolves them to the canonical identity. Evidence: `evidence/p0-2-canonical-project-integration.json`.
+
+## ECC Enforcement and Live Workbench (Forge)
+
+- ECC is enforced on the production path, not only exported. `CeoOrchestrator`
+  accepts `verifyMissionCompletion` and refuses to mark a mission complete when
+  `post_mission_verify` denies. `MissionCompiler` runs `pre_mission_compile`.
+  `ToolGateway` and `ReactAgentLoop` receive `EccService.hooks` for
+  `pre_tool_use` / `post_tool_use`, and the loop fires `session_start` /
+  `session_end` plus `onRunCompleted`.
+- `control-plane/server/ecc-routes.ts` exposes the owner ECC surface
+  (`/api/v1/ecc/*`). `createControlPlaneApp` builds `EccService` and returns it as
+  `app.ecc`. Regression suite: `control-plane/tests/ecc-integration.test.ts`
+  (secret-bearing mission input blocked, post-verify denial fails the mission,
+  website release-readiness gate, every lifecycle point recorded).
+- Live Workbench backend: `control-plane/workbench/` (`workbench-types.ts`,
+  `workbench-service.ts`, `index.ts`) plus `control-plane/server/workbench-routes.ts`.
+  State persists as JSON under `<stateDir>/workbench/`; projects live under
+  `<stateDir>/workbench-projects/` and `<stateDir>/workspace/`.
+- Additional roots are opt-in through `TEJAURA_WORKBENCH_ROOTS` (path-delimiter
+  separated). A session root must resolve inside an allowed root or it fails with
+  `ROOT_OUTSIDE_ALLOWED`.
+- File policy: paths are resolved and must stay inside the session root; `.env`,
+  key material, and credential files are blocked; only text extensions are
+  writable; ECC secret patterns are rejected before a write; every write is
+  atomic and snapshotted so `rollback` can restore or delete the previous state;
+  `expected_sha256` gives optimistic concurrency (`FILE_VERSION_CONFLICT`).
+- Workbench writes and commands call the injected `guard`, which
+  `createControlPlaneApp` maps to `EccService.evaluate('pre_tool_use', ...)`;
+  command completion calls `post_tool_use` with byte counts only. A denied hook
+  fails closed with `ECC_BLOCKED` and an audit entry.
+- Command policy is an exact allowlist (`npm test`, `npm run build`, `npm run lint`,
+  `npm run dev`, `npm run preview`, `npm run typecheck`, `npm run test:e2e`,
+  `npx tsc --noEmit`, `node --test`, `python3 -m pytest`, `python3 -m unittest`,
+  `git status`, `git diff`). Commands spawn without a shell, use a minimal
+  environment with a scoped `HOME`/`TMPDIR` under `<stateDir>/workbench/`, cap
+  output at 200KB, and honour pause/close/cancel/timeout. They run as the
+  control-plane service user, not in the Docker sandbox.
+- Preview is served from `/api/v1/workbench/sessions/:id/preview/*` with
+  `Content-Security-Policy: sandbox ...; frame-ancestors 'self'` so project code
+  runs in an opaque origin. The global frame-deny headers explicitly exempt this
+  one route; every other API route keeps `X-Frame-Options: DENY`.
+- Owner routes (all `requireOwnerAuth`): `GET/POST /api/v1/workbench/sessions`,
+  `GET/PATCH /sessions/:id`, `POST /sessions/:id/{pause,resume,close}`,
+  `GET /sessions/:id/tree`, `GET/PUT /sessions/:id/file`, `GET /sessions/:id/snapshots`,
+  `POST /sessions/:id/rollback`, `GET/POST /sessions/:id/commands`,
+  `POST /sessions/:id/commands/:commandId/cancel`, `GET /sessions/:id/events` (SSE),
+  `GET /commands/:commandId`, and the preview route.
+- `express.json({ limit: '2mb' })` is mounted for `/api/v1/workbench` ahead of the
+  global 64KB parser so a 512KB source write is accepted; the route test covers a
+  200KB write.
+- UI: `src/components/WorkbenchView.tsx` is the Forge destination (`#/forge`) with
+  file tree, editor with save/rollback, sandboxed responsive preview, build/test/
+  lint/typecheck buttons, live event feed, command history, terminal output, and
+  pause/resume/close controls. API helpers: `src/api/workbench.ts`; types:
+  `src/types/workbench.ts`.
+- Verification: `control-plane/tests/workbench.test.ts` (11 tests: real files,
+  snapshots/rollback, conflict detection, traversal/secret/extension rejection,
+  real `node --test`, pause/close, preview resolution, scoped command HOME,
+  preview symlink-escape refusal, ECC guard denial, restart persistence, HTTP
+  routes + SSE + sandbox header). UI render assertion in
+  `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
+  route and is 30/30.
+- Latest run: `npx tsc --noEmit` exit 0; `npm test` 706 tests, 695 pass, 0 fail,
+  11 Docker skips; `npm run build` pass; control-plane E2E 30/30.
+- Known limits: previews that emit root-absolute asset URLs (Vite default
+  `base: '/'`) need a relative base; command execution is not container-isolated;
+  SSE is per-process; the editor shows added/removed counts, not a full diff view;
+  the stale control-plane E2E selectors were aligned to the current UI (Chat label,
+  "What can I help you with?", "Chats" tab, collapsed revenue details, current
+  suggestion text).

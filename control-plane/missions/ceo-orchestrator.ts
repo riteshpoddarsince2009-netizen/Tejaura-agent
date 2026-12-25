@@ -7,7 +7,10 @@ import type {
   DelegationTaskRecord,
   DelegationTaskStatus,
 } from '../../agents/index.ts';
-import { buildEngineeringProtocolSummary } from './engineering-protocol.ts';
+import {
+  buildEngineeringProtocolSummary,
+  type EngineeringProtocolSummary,
+} from './engineering-protocol.ts';
 import type { MissionCompiler } from './mission-compiler.ts';
 import type { MissionStore } from './mission-store.ts';
 import type {
@@ -52,6 +55,16 @@ export interface CeoOrchestratorOptions {
     correlation_id: string;
   }) => void;
   onEvent?: (eventType: string, payload: Record<string, unknown>) => void;
+  verifyMissionCompletion?: (
+    mission: Pick<MissionRecord, 'mission_id' | 'status' | 'plan' | 'mission_type'>,
+    steps: readonly MissionStepRecord[],
+    qaVerdict: string | null,
+  ) => {
+    enforced: boolean;
+    allowed: boolean;
+    protocol: EngineeringProtocolSummary;
+    reason: string | null;
+  };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -175,6 +188,7 @@ export class CeoOrchestrator {
   private readonly maxConcurrentMissions: number;
   private readonly onDelegationProjectLinked?: CeoOrchestratorOptions['onDelegationProjectLinked'];
   private readonly validateProjectForStart?: CeoOrchestratorOptions['validateProjectForStart'];
+  private readonly verifyMissionCompletion?: CeoOrchestratorOptions['verifyMissionCompletion'];
 
   constructor(options: CeoOrchestratorOptions) {
     this.store = options.store;
@@ -186,6 +200,7 @@ export class CeoOrchestrator {
     this.maxConcurrentMissions = Math.max(1, options.maxConcurrentMissions ?? 4);
     this.onDelegationProjectLinked = options.onDelegationProjectLinked;
     this.validateProjectForStart = options.validateProjectForStart;
+    this.verifyMissionCompletion = options.verifyMissionCompletion;
   }
 
   startMission(
@@ -638,6 +653,20 @@ export class CeoOrchestrator {
       nextStatus = 'running';
     } else if (mission.status === 'running') {
       nextStatus = 'running';
+    }
+
+    if (nextStatus === 'completed' && this.verifyMissionCompletion) {
+      const verification = this.verifyMissionCompletion(mission, currentSteps, qaVerdict);
+      if (verification.enforced && !verification.allowed) {
+        nextStatus = 'failed';
+        error = {
+          code: 'ECC_VERIFICATION_BLOCKED',
+          message:
+            verification.reason ??
+            'ECC post_mission_verify blocked release: engineering protocol is not ready.',
+          retryable: false,
+        };
+      }
     }
 
     const finalReport = consolidation

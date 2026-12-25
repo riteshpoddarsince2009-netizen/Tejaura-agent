@@ -1,0 +1,473 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, describe, it } from 'node:test';
+
+import express from 'express';
+
+import { WorkbenchService } from '../workbench/index.ts';
+import { registerWorkbenchRoutes } from '../server/workbench-routes.ts';
+
+const OWNER_ID = 'owner_workbench';
+const cleanups: Array<() => void> = [];
+
+function tempDir(prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function makeService(root: string, stateDir = tempDir('tejaura-wb-state-')): WorkbenchService {
+  return new WorkbenchService({ stateDir, allowedRoots: [root] });
+}
+
+function makeProject(): string {
+  const dir = tempDir('tejaura-wb-project-');
+  fs.writeFileSync(
+    path.join(dir, 'index.html'),
+    '<!doctype html><html><body><h1>Workbench fixture</h1></body></html>\n',
+  );
+  fs.writeFileSync(
+    path.join(dir, 'sample.test.mjs'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('fixture passes', () => { assert.equal(1 + 1, 2); });\n",
+  );
+  fs.mkdirSync(path.join(dir, 'src'));
+  fs.writeFileSync(path.join(dir, 'src', 'app.ts'), 'export const value = 1;\n');
+  return dir;
+}
+
+after(() => {
+  while (cleanups.length > 0) cleanups.pop()!();
+});
+
+describe('Live Workbench — filesystem, snapshots and commands', () => {
+  it('creates a session, lists the tree, and reads a file', () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Fixture project',
+      root_path: root,
+    });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    assert.equal(created.data.status, 'active');
+    const tree = workbench.listTree(created.data.session_id, OWNER_ID);
+    assert.equal(tree.ok, true);
+    if (!tree.ok) return;
+    assert.ok(tree.data.some((entry) => entry.path === 'index.html'));
+    assert.ok(tree.data.some((entry) => entry.path === 'src' && entry.type === 'directory'));
+    const read = workbench.readFile(created.data.session_id, OWNER_ID, 'src/app.ts');
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+    assert.match(read.data.content, /export const value = 1/);
+    assert.equal(read.data.sha256.length, 64);
+  });
+
+  it('rejects roots outside the allowed workspace', () => {
+    const root = makeProject();
+    const outside = tempDir('tejaura-wb-outside-');
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Outside',
+      root_path: outside,
+    });
+    assert.equal(created.ok, false);
+    if (created.ok) return;
+    assert.equal(created.code, 'ROOT_OUTSIDE_ALLOWED');
+  });
+
+  it('writes atomically with snapshots, detects conflicts, and rolls back', () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Rollback project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+
+    const first = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'export const value = 2;\n',
+    });
+    assert.ok(first.ok);
+    if (!first.ok) return;
+    assert.equal(first.data.added, 1);
+    assert.equal(first.data.removed, 1);
+
+    const second = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'export const value = 3;\n',
+    });
+    assert.ok(second.ok);
+    if (!second.ok) return;
+
+    const stale = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'export const value = 4;\n',
+      expected_sha256: 'deadbeef',
+    });
+    assert.equal(stale.ok, false);
+    if (stale.ok) return;
+    assert.equal(stale.code, 'FILE_VERSION_CONFLICT');
+
+    const rollback = workbench.rollback(
+      sessionId,
+      OWNER_ID,
+      second.data.snapshot_id!,
+    );
+    assert.ok(rollback.ok);
+    const read = workbench.readFile(sessionId, OWNER_ID, 'src/app.ts');
+    assert.ok(read.ok);
+    if (!read.ok) return;
+    assert.equal(read.data.content, 'export const value = 2;\n');
+
+    const createdFile = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/created.ts',
+      content: 'export const created = true;\n',
+    });
+    assert.ok(createdFile.ok);
+    if (!createdFile.ok) return;
+    assert.equal(createdFile.data.before_sha, null);
+    const deleted = workbench.rollback(sessionId, OWNER_ID, createdFile.data.snapshot_id!);
+    assert.ok(deleted.ok);
+    assert.equal(fs.existsSync(path.join(root, 'src', 'created.ts')), false);
+  });
+
+  it('blocks traversal, secret material, blocked files, and unsupported extensions', () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Policy project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+
+    const traversal = workbench.readFile(sessionId, OWNER_ID, '../../etc/passwd');
+    assert.equal(traversal.ok, false);
+    if (traversal.ok) return;
+    assert.ok(['PATH_TRAVERSAL_BLOCKED', 'PATH_BLOCKED'].includes(traversal.code));
+
+    const env = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: '.env',
+      content: 'TOKEN=abc\n',
+    });
+    assert.equal(env.ok, false);
+
+    const secret = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'const token = "ghp_abcdefghijklmnopqrstuvwx";\n',
+    });
+    assert.equal(secret.ok, false);
+    if (secret.ok) return;
+    assert.equal(secret.code, 'SECRET_PATTERN_DETECTED');
+
+    const binary = workbench.writeFile({
+      session_id: sessionId,
+      owner_id: OWNER_ID,
+      path: 'src/logo.exe',
+      content: 'MZ',
+    });
+    assert.equal(binary.ok, false);
+    if (binary.ok) return;
+    assert.equal(binary.code, 'EXTENSION_NOT_ALLOWED');
+  });
+
+  it('runs a real allowlisted command and rejects everything else', async () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Command project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+
+    const denied = workbench.runCommand(sessionId, OWNER_ID, 'rm -rf /');
+    assert.equal(denied.ok, false);
+    if (denied.ok) return;
+    assert.equal(denied.code, 'COMMAND_NOT_ALLOWED');
+
+    const started = workbench.runCommand(sessionId, OWNER_ID, 'node --test');
+    assert.ok(started.ok);
+    if (!started.ok) return;
+    const finished = await workbench.waitForCommand(started.data.command_id, 30_000);
+    assert.ok(finished);
+    assert.equal(finished!.status, 'succeeded', finished!.stderr);
+    assert.match(finished!.stdout, /fixture passes/);
+  });
+
+  it('blocks commands while paused and cannot reopen a closed session', () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Lifecycle project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+    assert.ok(workbench.updateSessionStatus(sessionId, OWNER_ID, 'paused').ok);
+    const blocked = workbench.runCommand(sessionId, OWNER_ID, 'node --test');
+    assert.equal(blocked.ok, false);
+    if (blocked.ok) return;
+    assert.equal(blocked.code, 'SESSION_NOT_ACTIVE');
+    assert.ok(workbench.updateSessionStatus(sessionId, OWNER_ID, 'closed').ok);
+    const reopen = workbench.updateSessionStatus(sessionId, OWNER_ID, 'active');
+    assert.equal(reopen.ok, false);
+  });
+
+  it('resolves preview files and blocks traversal', () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Preview project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const sessionId = created.data.session_id;
+    const index = workbench.resolvePreviewFile(sessionId, OWNER_ID, '');
+    assert.ok(index.ok);
+    if (!index.ok) return;
+    assert.match(index.data.content_type, /text\/html/);
+    const traversal = workbench.resolvePreviewFile(
+      sessionId,
+      OWNER_ID,
+      '..%2f..%2fetc%2fpasswd',
+    );
+    assert.equal(traversal.ok, false);
+  });
+
+  it('scopes the command environment and refuses preview symlink escapes', async () => {
+    const root = tempDir('tejaura-wb-env-');
+    fs.writeFileSync(
+      path.join(root, 'env.test.mjs'),
+      "import test from 'node:test';\ntest('env', () => { console.log('HOME=' + process.env.HOME); });\n",
+    );
+    const stateDir = tempDir('tejaura-wb-env-state-');
+    const workbench = new WorkbenchService({ stateDir, allowedRoots: [root] });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Env project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const started = workbench.runCommand(created.data.session_id, OWNER_ID, 'node --test');
+    assert.ok(started.ok);
+    if (!started.ok) return;
+    const finished = await workbench.waitForCommand(started.data.command_id, 30_000);
+    assert.equal(finished?.status, 'succeeded', finished?.stderr);
+    assert.match(finished!.stdout, new RegExp(`HOME=${path.join(stateDir, 'command-home')}`));
+
+    const outside = tempDir('tejaura-wb-outside-file-');
+    const secretPath = path.join(outside, 'secret.txt');
+    fs.writeFileSync(secretPath, 'TOP SECRET\n');
+    const linkRoot = tempDir('tejaura-wb-link-');
+    fs.symlinkSync(secretPath, path.join(linkRoot, 'leak.txt'));
+    const linkService = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-link-state-'),
+      allowedRoots: [linkRoot],
+    });
+    const linked = linkService.createSession({
+      owner_id: OWNER_ID,
+      name: 'Link project',
+      root_path: linkRoot,
+    });
+    assert.ok(linked.ok);
+    if (!linked.ok) return;
+    const escaped = linkService.resolvePreviewFile(linked.data.session_id, OWNER_ID, 'leak.txt');
+    assert.equal(escaped.ok, false);
+  });
+
+  it('fails closed when the ECC guard denies a write or command', () => {
+    const root = makeProject();
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-guard-state-'),
+      allowedRoots: [root],
+      guard: (input) => ({
+        allow: input.point === 'post_tool_use',
+        reason: 'ECC_TEST_DENY',
+      }),
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Guarded project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const write = workbench.writeFile({
+      session_id: created.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'export const value = 5;\n',
+    });
+    assert.equal(write.ok, false);
+    if (write.ok) return;
+    assert.equal(write.code, 'ECC_BLOCKED');
+    const command = workbench.runCommand(created.data.session_id, OWNER_ID, 'node --test');
+    assert.equal(command.ok, false);
+    if (command.ok) return;
+    assert.equal(command.code, 'ECC_BLOCKED');
+  });
+
+  it('persists sessions and snapshots across a restart', () => {
+    const root = makeProject();
+    const stateDir = tempDir('tejaura-wb-persist-');
+    const first = makeService(root, stateDir);
+    const created = first.createSession({
+      owner_id: OWNER_ID,
+      name: 'Persistent project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const write = first.writeFile({
+      session_id: created.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'src/app.ts',
+      content: 'export const value = 9;\n',
+    });
+    assert.ok(write.ok);
+    first.close();
+
+    const second = makeService(root, stateDir);
+    const sessions = second.listSessions(OWNER_ID);
+    assert.equal(sessions.length, 1);
+    const snapshots = second.listSnapshots(sessions[0].session_id, OWNER_ID);
+    assert.ok(snapshots.ok);
+    if (!snapshots.ok) return;
+    assert.ok(snapshots.data.length >= 1);
+  });
+});
+
+describe('Live Workbench — owner routes and sandboxed preview', () => {
+  it('serves session, tree, file, command, and preview endpoints', async () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const app = express();
+    app.use(express.json({ limit: '2mb' }));
+    app.use((req, _res, next) => {
+      (req as unknown as { tejauraSession: unknown }).tejauraSession = {
+        owner_id: OWNER_ID,
+      };
+      next();
+    });
+    registerWorkbenchRoutes({
+      app,
+      requireOwnerAuth: () => (_req, _res, next) => next(),
+      workbench,
+    });
+    const server = app.listen(0);
+    cleanups.push(() => server.close());
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const createdRes = await fetch(`${base}/api/v1/workbench/sessions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'HTTP project', root_path: root }),
+    });
+    assert.equal(createdRes.status, 200);
+    const createdJson = (await createdRes.json()) as {
+      data: { session_id: string };
+    };
+    const sessionId = createdJson.data.session_id;
+
+    const treeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/tree`);
+    assert.equal(treeRes.status, 200);
+
+    const writeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/file`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: 'src/app.ts', content: 'export const value = 7;\n' }),
+    });
+    assert.equal(writeRes.status, 200);
+
+    const readRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/file?path=src%2Fapp.ts`,
+    );
+    assert.equal(readRes.status, 200);
+    const readJson = (await readRes.json()) as { data: { content: string } };
+    assert.match(readJson.data.content, /value = 7/);
+
+    const largeContent = `export const padding = ${JSON.stringify('x'.repeat(200_000))};\n`;
+    const largeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/file`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: 'src/large.ts', content: largeContent }),
+    });
+    assert.equal(largeRes.status, 200);
+
+    const commandRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/commands`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ command: 'node --test' }),
+    });
+    assert.equal(commandRes.status, 200);
+    const commandJson = (await commandRes.json()) as { data: { command_id: string } };
+    const finished = await workbench.waitForCommand(commandJson.data.command_id, 30_000);
+    assert.equal(finished?.status, 'succeeded', finished?.stderr);
+
+    const previewRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/preview/index.html`,
+    );
+    assert.equal(previewRes.status, 200);
+    assert.match(previewRes.headers.get('content-security-policy') ?? '', /sandbox/);
+    assert.match(await previewRes.text(), /Workbench fixture/);
+
+    const traversalRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/preview/..%2f..%2fetc%2fpasswd`,
+    );
+    assert.equal(traversalRes.status, 400);
+
+    const deniedCommand = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/commands`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ command: 'curl http://example.com' }),
+      },
+    );
+    assert.equal(deniedCommand.status, 403);
+
+    const controller = new AbortController();
+    const eventsRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/events`,
+      { signal: controller.signal },
+    );
+    assert.equal(eventsRes.status, 200);
+    const reader = eventsRes.body!.getReader();
+    const chunk = await reader.read();
+    controller.abort();
+    assert.match(new TextDecoder().decode(chunk.value), /event: ready/);
+  });
+});

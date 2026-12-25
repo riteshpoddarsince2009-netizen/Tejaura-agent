@@ -408,6 +408,55 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (pathname === '/api/v1/workbench/sessions') {
+      await json({
+        ok: true,
+        sessions: [
+          {
+            session_id: 'wbs_e2e',
+            owner_id: overview.owner.owner_id,
+            project_id: null,
+            name: 'Fixture project',
+            root_path: '/tmp/fixture',
+            status: 'active',
+            created_at: '2026-12-25T08:00:00.000Z',
+            updated_at: '2026-12-25T08:00:00.000Z',
+          },
+        ],
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e/tree') {
+      await json({
+        ok: true,
+        data: [
+          { path: 'index.html', name: 'index.html', type: 'file', size: 120 },
+          { path: 'src', name: 'src', type: 'directory', size: null },
+          { path: 'src/app.ts', name: 'app.ts', type: 'file', size: 40 },
+        ],
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e/commands') {
+      await json({ ok: true, data: [] });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e/events') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: 'event: ready\ndata: {"session_id":"wbs_e2e"}\n\n',
+      });
+      return;
+    }
+    if (pathname.startsWith('/api/v1/workbench/sessions/wbs_e2e/preview/')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><body><h1>Fixture preview</h1></body></html>',
+      });
+      return;
+    }
     const ops = emptyOps(pathname);
     if (ops) {
       await json(ops);
@@ -419,7 +468,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Business Ops dashboard loads and the kill switch pauses outbound work', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'What should we create?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What can I help you with?' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Workspaces', exact: true }).click();
   await page.getByRole('button', { name: 'Business Ops', exact: true }).click();
@@ -444,16 +493,16 @@ test('Business Ops dashboard loads and the kill switch pauses outbound work', as
 
 test('Intelligence turns an owner request into an owner-gated mission draft', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'What should we create?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What can I help you with?' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Build a new business' }).click();
+  await page.getByRole('button', { name: 'Build something with me' }).click();
   await page.getByRole('button', { name: 'Send message' }).click();
 
-  await expect(page.getByText('MISSION DRAFT · BUILD')).toBeVisible();
+  await expect(page.getByText(/Mission draft · Build/i)).toBeVisible();
   await expect(page.getByText('External actions still require owner approval.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Begin mission' }).click();
-  await expect(page.getByText('MISSION CREATED')).toBeVisible();
+  await expect(page.getByText('Mission created')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open mission' })).toBeVisible();
 });
 
@@ -462,7 +511,7 @@ test.describe('mobile navigation', () => {
 
   test('keeps every destination reachable from the bottom bar and More sheet', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Intelligence', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Activity', exact: true })).toBeVisible();
 
@@ -484,6 +533,16 @@ test.describe('mobile navigation', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   });
+});
+
+test('Forge workbench shows real files, preview, and command controls', async ({ page }) => {
+  await page.goto('/#/forge');
+  await expect(page.getByRole('heading', { name: 'Live Workbench' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New session' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'index.html' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Build' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mobile 390px' })).toBeVisible();
+  await expect(page.getByTitle('Live project preview')).toBeVisible();
 });
 
 test('billing intents open a detail pane', async ({ page }) => {
@@ -844,7 +903,7 @@ test('audit ledger opens the selected event detail', async ({ page }) => {
 
 test('skip link moves focus to main content', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'What should we create?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What can I help you with?' })).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await expect(skip).toBeFocused();
@@ -913,6 +972,7 @@ test('revenue payments rank above routine activity', async ({ page }) => {
   });
 
   await page.goto('/');
+  await page.getByText('Business activity and payment alerts').click();
   const rows = page.locator('section[aria-label="Revenue signals"] li');
   await expect(rows.first()).toContainText('Payment received · Payoneer');
   await expect(rows.first()).toContainText('1,250.00');

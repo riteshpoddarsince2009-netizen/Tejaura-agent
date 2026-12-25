@@ -229,6 +229,7 @@ export interface AgentLoopOptions {
   defaultDeadlineMs?: number;
   maxConsecutiveErrors?: number;
   loopGuard?: AgentLoopGuardOptions;
+  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   onRunCompleted?: (run: AgentRunRecord, steps: AgentStepRecord[]) => void;
 }
 

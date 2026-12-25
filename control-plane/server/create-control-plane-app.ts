@@ -148,6 +148,10 @@ import { registerEvolutionRoutes } from './evolution-routes.ts';
 import { registerMcpRoutes } from './mcp-routes.ts';
 import { registerVoiceRoutes } from './voice-routes.ts';
 import { registerPersonalizationRoutes } from './personalization-routes.ts';
+import { registerEccRoutes } from './ecc-routes.ts';
+import { EccService } from '../ecc/index.ts';
+import { registerWorkbenchRoutes } from './workbench-routes.ts';
+import { WorkbenchService } from '../workbench/index.ts';
 import { registerWebhookRoutes } from './webhook-routes.ts';
 import {
   DailyBriefService,
@@ -401,6 +405,8 @@ export interface ControlPlaneAppBundle {
   killSwitch: OperationalKillSwitch;
   contextService: ContextService;
   instinctService: InstinctService;
+  ecc: EccService;
+  workbench: WorkbenchService;
   personalizationStore: SqlitePersonalizationStore;
   personalization: PersonalizationService;
   toolSelector: ToolSelector;
@@ -1059,6 +1065,8 @@ export function createControlPlaneApp(
   });
   const workspaceRoot = path.resolve(stateDir, 'workspace');
   fs.mkdirSync(workspaceRoot, { recursive: true });
+  const workbenchProjectsRoot = path.resolve(stateDir, 'workbench-projects');
+  fs.mkdirSync(workbenchProjectsRoot, { recursive: true });
   const contextService = new ContextService({
     store: missionStore,
     auditLogger,
@@ -1286,6 +1294,34 @@ export function createControlPlaneApp(
     },
   });
 
+  const eccService = new EccService({ auditLogger, clock });
+
+  const workbench = new WorkbenchService({
+    stateDir: path.resolve(stateDir, 'workbench'),
+    allowedRoots: [
+      workspaceRoot,
+      workbenchProjectsRoot,
+      ...(process.env.TEJAURA_WORKBENCH_ROOTS ?? '')
+        .split(path.delimiter)
+        .map((root) => root.trim())
+        .filter(Boolean),
+    ],
+    auditLogger,
+    clock,
+    guard: (input) => {
+      const result = eccService.evaluate(input.point, {
+        actorId: input.actorId,
+        toolId: input.toolId,
+        payload: input.payload,
+      });
+      return {
+        allow: result.allow,
+        reason: result.reason,
+        blocked_by: result.blocked_by,
+      };
+    },
+  });
+
   const toolStore = new SqliteToolStore({ dbPath: resolvedDbPath });
   seedBuiltinTools(toolStore, clock().toISOString());
   let modesForTools: OperatingModeService | null = null;
@@ -1298,6 +1334,7 @@ export function createControlPlaneApp(
     executors: createBuiltinExecutors(),
     workspaceRoot,
     clock,
+    lifecycleHooks: eccService.hooks,
     modeGuard: {
       canAct: (ctx, action) =>
         modesForTools?.canAct(ctx, action) ?? {
@@ -1370,6 +1407,7 @@ export function createControlPlaneApp(
     memoryAccessResolver: (agentId) => organisationMemoryAccessResolver(agentId),
     skillCatalog: skills,
     clock,
+    lifecycleHooks: eccService.hooks,
     onRunCompleted: (run, steps) => {
       const toolSteps = steps.filter(
         (step) => step.status === 'complete' && step.tool_name !== null,
@@ -1760,6 +1798,7 @@ export function createControlPlaneApp(
     toolSelector,
     auditLogger,
     skillCatalog: skills,
+    lifecycleHooks: eccService.hooks,
     clock,
     listProjects: (ctx) => {
       if (!ctx) return [];
@@ -1834,6 +1873,8 @@ export function createControlPlaneApp(
     clock,
     maxConcurrentMissions: options.maxConcurrentMissions ?? 4,
     onEvent: emitTriggerEvent,
+    verifyMissionCompletion: (mission, steps, qaVerdict) =>
+      eccService.verifyMissionCompletion(mission, steps, qaVerdict),
     validateProjectForStart: (projectId, actor, correlation_id) => {
       const checked = projectService.validateProjectExecution(
         projectId,
@@ -1902,12 +1943,17 @@ export function createControlPlaneApp(
     if (req.secure || req.header('x-forwarded-proto')?.split(',')[0]?.trim() === 'https') {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
-    if (req.path.startsWith('/api/')) {
+    // The Forge preview is the only API surface the owner may frame. It is
+    // served with a sandbox CSP so project code runs in an opaque origin.
+    const isWorkbenchPreview = /^\/api\/v1\/workbench\/sessions\/[^/]+\/preview\//.test(
+      req.path,
+    );
+    if (req.path.startsWith('/api/') && !isWorkbenchPreview) {
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Cache-Control', 'no-store, max-age=0');
       res.setHeader('Pragma', 'no-cache');
     }
-    if (isDeployment) {
+    if (isDeployment && !isWorkbenchPreview) {
       // Deployment UI is never embeddable; local preview keeps iframe support.
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
@@ -1972,6 +2018,8 @@ export function createControlPlaneApp(
   });
 
   app.use('/api/voice/transcribe', express.json({ limit: '12mb', strict: true }));
+  // Workbench file writes can carry up to 512KB of source, above the global 64KB cap.
+  app.use('/api/v1/workbench', express.json({ limit: '2mb', strict: true }));
 
   app.use(
     '/api',
@@ -5492,6 +5540,26 @@ export function createControlPlaneApp(
     personalization,
   });
 
+  registerWorkbenchRoutes({ app, requireOwnerAuth, workbench });
+
+  registerEccRoutes({
+    app,
+    requireOwnerAuth,
+    ecc: eccService,
+    collectScanInput: (ownerId) => ({
+      hooks: eccService.hooks,
+      tools: toolStore.listTools().map((tool) => ({
+        id: tool.name,
+        permission_scope: tool.permission_scope,
+        enabled: tool.enabled,
+      })),
+      mcpServers: mcpRegistry.list(ownerId).map((server) => ({
+        id: server.server_id,
+        endpoint: server.url,
+      })),
+    }),
+  });
+
   registerM2Routes({
     app,
     requireOwnerAuth,
@@ -5819,6 +5887,8 @@ export function createControlPlaneApp(
     voice,
     contextService,
     instinctService,
+    ecc: eccService,
+    workbench,
     personalizationStore,
     personalization,
     toolSelector,
@@ -5829,6 +5899,7 @@ export function createControlPlaneApp(
     close: () => {
       missionRuntime.stop();
       orchestrator.stopWorkerLoop();
+      workbench.close();
       closeStores();
     },
     shutdown: async (shutdownOptions = {}) => {
@@ -5868,6 +5939,7 @@ export function createControlPlaneApp(
       } catch (err) {
         errors.push(err instanceof Error ? err.message : 'execution shutdown failed');
       }
+      workbench.close();
       closeStores();
       return {
         mission_runtime_drained: missionDrain.drained,

@@ -50,6 +50,7 @@ export class ReactAgentLoop {
   private readonly maxConsecutiveErrors: number;
   private readonly loopGuardOptions: AgentLoopOptions['loopGuard'];
   private readonly loopGuards = new Map<string, AgentLoopGuard>();
+  private readonly lifecycleHooks?: AgentLoopOptions['lifecycleHooks'];
   private readonly onRunCompleted?: AgentLoopOptions['onRunCompleted'];
 
   constructor(options: AgentLoopOptions) {
@@ -69,6 +70,7 @@ export class ReactAgentLoop {
       1,
     );
     this.loopGuardOptions = options.loopGuard;
+    this.lifecycleHooks = options.lifecycleHooks;
     this.onRunCompleted = options.onRunCompleted;
   }
 
@@ -110,6 +112,27 @@ export class ReactAgentLoop {
       return this.finish(created, 'blocked', {
         error: { code: 'AUDIT_STORAGE_FAILURE', message: 'Audit logging failed.' },
       });
+    }
+    if (this.lifecycleHooks) {
+      const startHook = this.lifecycleHooks.evaluate({
+        point: 'session_start',
+        actorId: created.agent_id,
+        missionId: created.mission_id ?? undefined,
+        payload: {
+          run_id: created.run_id,
+          agent_id: created.agent_id,
+          project_id: created.project_id,
+          objective: created.objective,
+        },
+      });
+      if (!startHook.allow) {
+        return this.finish(created, 'blocked', {
+          error: {
+            code: 'ECC_SESSION_START_BLOCKED',
+            message: startHook.reason ?? 'Blocked by session_start lifecycle hook.',
+          },
+        });
+      }
     }
     this.loopGuards.set(created.run_id, new AgentLoopGuard(this.loopGuardOptions));
     return this.advance(created);
@@ -660,6 +683,14 @@ export class ReactAgentLoop {
       status === 'done' ? 'success' : status === 'blocked' ? 'failure' : 'pending',
       'agent:plan',
     );
+    if (this.lifecycleHooks) {
+      this.lifecycleHooks.evaluate({
+        point: 'session_end',
+        actorId: run.agent_id,
+        missionId: run.mission_id ?? undefined,
+        payload: { run_id: run.run_id, status, error: options.error ?? null },
+      });
+    }
     this.loopGuards.delete(run.run_id);
     if (status === 'done') {
       try {

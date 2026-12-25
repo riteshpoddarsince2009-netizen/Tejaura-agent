@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 import type { AuditLogger } from '../../core/audit/index.ts';
+import { createDefaultLifecycleHookRegistry } from '../../core/hooks/index.ts';
 import type { SkillCatalog } from '../skills/index.ts';
 import { POLICY_ACTION_CATALOG } from '../../core/policy/index.ts';
 import {
@@ -51,6 +52,7 @@ export interface MissionCompilerOptions {
   ) => MissionProjectSummary | null;
   auditLogger?: AuditLogger | null;
   skillCatalog?: SkillCatalog | null;
+  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   clock?: () => Date;
   maxSteps?: number;
 }
@@ -344,6 +346,7 @@ export class MissionCompiler {
   private readonly resolveProjectById: MissionCompilerOptions['resolveProject'];
   private readonly auditLogger: AuditLogger | null;
   private readonly skillCatalog: SkillCatalog | null;
+  private readonly lifecycleHooks: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   private readonly clock: () => Date;
   private readonly maxSteps: number;
 
@@ -355,6 +358,8 @@ export class MissionCompiler {
     this.resolveProjectById = options.resolveProject;
     this.auditLogger = options.auditLogger ?? null;
     this.skillCatalog = options.skillCatalog ?? null;
+    this.lifecycleHooks =
+      options.lifecycleHooks ?? createDefaultLifecycleHookRegistry();
     this.clock = options.clock ?? (() => new Date());
     this.maxSteps = Math.max(1, Math.min(12, options.maxSteps ?? 8));
   }
@@ -409,6 +414,19 @@ export class MissionCompiler {
         ok: false,
         code: 'INVALID_TEST_COMMAND',
         error: 'test_command may contain only letters, numbers, spaces, and safe path characters.',
+      };
+    }
+
+    const compileHook = this.lifecycleHooks.evaluate({
+      point: 'pre_mission_compile',
+      actorId: ctx.actor.id,
+      payload: { instruction, project_id: input.project_id ?? null },
+    });
+    if (!compileHook.allow) {
+      return {
+        ok: false,
+        code: 'ECC_PRE_MISSION_COMPILE_BLOCKED',
+        error: compileHook.reason ?? 'Blocked by pre_mission_compile lifecycle hook.',
       };
     }
 

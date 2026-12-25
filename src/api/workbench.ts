@@ -1,0 +1,143 @@
+import { apiRequestWithMeta } from './client.ts';
+import type {
+  WorkbenchCommand,
+  WorkbenchDiff,
+  WorkbenchFileEntry,
+  WorkbenchFileRead,
+  WorkbenchFileSnapshot,
+  WorkbenchSession,
+} from '../types/workbench.ts';
+
+const BASE = '/api/v1/workbench';
+
+export async function listWorkbenchSessions(): Promise<WorkbenchSession[]> {
+  const res = await apiRequestWithMeta<{ ok: true; sessions: WorkbenchSession[] }>(
+    `${BASE}/sessions`,
+  );
+  return res.data.sessions;
+}
+
+export async function createWorkbenchSession(input: {
+  name: string;
+  root_path: string;
+  project_id?: string | null;
+}): Promise<WorkbenchSession> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchSession }>(
+    `${BASE}/sessions`,
+    { method: 'POST', body: input },
+  );
+  return res.data.data;
+}
+
+export async function setWorkbenchSessionStatus(
+  sessionId: string,
+  action: 'pause' | 'resume' | 'close',
+): Promise<WorkbenchSession> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchSession }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/${action}`,
+    { method: 'POST', body: {} },
+  );
+  return res.data.data;
+}
+
+export async function listWorkbenchTree(sessionId: string): Promise<WorkbenchFileEntry[]> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchFileEntry[] }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/tree`,
+  );
+  return res.data.data;
+}
+
+export async function readWorkbenchFile(
+  sessionId: string,
+  filePath: string,
+): Promise<WorkbenchFileRead> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchFileRead }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(filePath)}`,
+  );
+  return res.data.data;
+}
+
+export async function writeWorkbenchFile(input: {
+  sessionId: string;
+  path: string;
+  content: string;
+  expected_sha256?: string | null;
+  reason?: string;
+}): Promise<WorkbenchDiff> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchDiff }>(
+    `${BASE}/sessions/${encodeURIComponent(input.sessionId)}/file`,
+    {
+      method: 'PUT',
+      body: {
+        path: input.path,
+        content: input.content,
+        expected_sha256: input.expected_sha256 ?? null,
+        reason: input.reason,
+      },
+    },
+  );
+  return res.data.data;
+}
+
+export async function listWorkbenchSnapshots(
+  sessionId: string,
+  filePath?: string,
+): Promise<WorkbenchFileSnapshot[]> {
+  const suffix = filePath ? `?path=${encodeURIComponent(filePath)}` : '';
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchFileSnapshot[] }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/snapshots${suffix}`,
+  );
+  return res.data.data;
+}
+
+export async function rollbackWorkbenchFile(
+  sessionId: string,
+  snapshotId: string,
+): Promise<WorkbenchDiff> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchDiff }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/rollback`,
+    { method: 'POST', body: { snapshot_id: snapshotId } },
+  );
+  return res.data.data;
+}
+
+export async function runWorkbenchCommand(
+  sessionId: string,
+  command: string,
+): Promise<WorkbenchCommand> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchCommand }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/commands`,
+    { method: 'POST', body: { command } },
+  );
+  return res.data.data;
+}
+
+export async function listWorkbenchCommands(sessionId: string): Promise<WorkbenchCommand[]> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchCommand[] }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/commands`,
+  );
+  return res.data.data;
+}
+
+export async function getWorkbenchCommand(commandId: string): Promise<WorkbenchCommand> {
+  const res = await apiRequestWithMeta<{ ok: true; command: WorkbenchCommand }>(
+    `${BASE}/commands/${encodeURIComponent(commandId)}`,
+  );
+  return res.data.command;
+}
+
+export async function cancelWorkbenchCommand(commandId: string): Promise<WorkbenchCommand> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchCommand }>(
+    `${BASE}/commands/${encodeURIComponent(commandId)}/cancel`,
+    { method: 'POST', body: {} },
+  );
+  return res.data.data;
+}
+
+export function workbenchPreviewUrl(sessionId: string, cacheKey: number): string {
+  return `${BASE}/sessions/${encodeURIComponent(sessionId)}/preview/index.html?t=${cacheKey}`;
+}
+
+export function workbenchEventsUrl(sessionId: string): string {
+  return `${BASE}/sessions/${encodeURIComponent(sessionId)}/events`;
+}
