@@ -165,6 +165,35 @@ describe('Owner HQ autonomous mission loop', () => {
     assert.equal(started.status, 202);
   });
 
+  it('serves an evidence report from persisted mission state', async () => {
+    const harness = await startHarness();
+    cleanups.push(harness.close);
+    const cookie = await login(harness.baseUrl);
+    const compiled = await compileMission(
+      harness.baseUrl,
+      cookie,
+      'Research the local AI market and produce an evidence brief with metrics',
+      'hq-report-1',
+    );
+    const response = await fetch(
+      `${harness.baseUrl}/api/missions/${compiled.mission.mission_id}/report`,
+      { headers: headers(cookie) },
+    );
+    assert.equal(response.status, 200);
+    const payload = (await response.json()) as {
+      report: {
+        mission_id: string;
+        markdown: string;
+        limitations: string[];
+        test_results: unknown[];
+      };
+    };
+    assert.equal(payload.report.mission_id, compiled.mission.mission_id);
+    assert.match(payload.report.markdown, /Mission report/);
+    assert.equal(payload.report.test_results.length, 0);
+    assert.ok(payload.report.limitations.some((item) => item.includes('test execution evidence')));
+  });
+
   it('records plan rejection and blocks execution', async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);

@@ -78,8 +78,8 @@ the owner to sign-in. Transient network errors do not sign the owner out.
 | --- | --- |
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass |
-| `npm test` | 766 tests, 766 pass, 0 fail, 0 skipped |
-| `npx tsx --test control-plane/tests/owner-hq.test.ts` | 4 pass |
+| `npm test` | 767 tests, 767 pass, 0 fail, 0 skipped |
+| `npx tsx --test control-plane/tests/owner-hq.test.ts` | 5 pass |
 | `npx tsx --test control-plane/tests/ui-render.test.ts` | 8 pass |
 | `npx playwright test -c playwright.control-plane.config.ts` | 31 pass |
 | `npm run test:e2e:preview` | 110 pass |
