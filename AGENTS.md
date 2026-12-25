@@ -1120,7 +1120,7 @@ introduced the canonical project links below. It adds `project_id` to organisati
   scanning, one snapshot per file, and restore-on-failure. The Forge UI has no
   multi-file patch composer yet.
 - `npm run verify:workbench` now checks context retrieval. `npm run verify:model-security`
-  runs the 8-case advanced security probe. Latest `qwen2.5:7b` result is 1/8, so
+  runs the 8-case advanced security probe. Latest `qwen2.5:7b` result is 3/8, so
   `local_security` stays `advanced` and `compliance` / `risk_management` stay blocked.
 - Verified: typecheck pass; `npm test` 743/743; build pass; control-plane E2E 30/30;
   preview E2E 110/110; workbench live context 200 with fenced blocks.

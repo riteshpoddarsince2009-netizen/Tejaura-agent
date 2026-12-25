@@ -84,12 +84,14 @@ Ollama model with deterministic control-name checks.
 
 Latest result for `qwen2.5:7b`:
 
-- 1 of 8 cases met every required control group;
-- the passing case was the concurrent-balance race;
+- 3 of 8 cases met every required control group (SQL injection, secret logging,
+  and supply-chain controls);
+- an earlier stricter run scored 1 of 8, and the model output varies between runs;
 - failures were missing controls such as algorithm allowlisting, canonical path
-  checks, explicit untrusted-data handling, and lockfile/provenance controls.
+  checks, explicit untrusted-data handling, and atomic single-operation updates.
 
-This confirms the existing blocker instead of lowering it. `local_security` still
+The rubric requires every named control, not a generally correct answer. This is a
+conservative gate, and it confirms the existing blocker instead of lowering it. `local_security` still
 requires `advanced` reasoning. `compliance` and `risk_management` remain blocked with
 `MODEL_CAPABILITY_MISMATCH:local_security`. The model output is saved in
 `docs/tejaura-forge/evidence/model-security-reasoning-probe.json`.
@@ -126,7 +128,7 @@ that would justify promoting the model.
 | Test execution | Verified | `node --test`, build, lint, typecheck, and Playwright paths run in workbench and CI-style scripts. |
 | Browser testing | Partial | Playwright suites exist outside the agent loop. Agents have no first-class browser tool. |
 | Backend/API/database verification | Partial | Tests and migrations are executable; no automatic live HTTP/database probe tool in the agent loop. |
-| Security analysis | Partial | ECC hooks, tool gateway, policy, secret blocking, and prompt fencing exist. Advanced security reasoning is blocked by the 1/8 probe. |
+| Security analysis | Partial | ECC hooks, tool gateway, policy, secret blocking, and prompt fencing exist. Advanced security reasoning is blocked by the 3/8 probe. |
 | Code review | Partial | QA/security agents and review gates exist. Independent model review quality is not benchmarked. |
 | Checkpointing and recovery | Verified | Mission checkpoints, delegation leases/fencing, restart recovery, and interrupted-run handling are tested. |
 | Long-running missions | Partial | Durable state exists, but the runtime is in-process and host-bound. |

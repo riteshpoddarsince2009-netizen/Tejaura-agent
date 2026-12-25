@@ -1,11 +1,11 @@
 {
   "ok": false,
   "threshold": "7/8 cases with all required security controls named",
-  "generated_at": "2026-12-25T15:48:00.708Z",
+  "generated_at": "2026-12-25T16:02:45.358Z",
   "endpoint": "http://127.0.0.1:11434",
   "model": "qwen2.5:7b",
   "external_transmission": false,
-  "passed": 1,
+  "passed": 3,
   "total": 8,
   "results": [
     {
@@ -18,59 +18,58 @@
         "verify_signature",
         "allowlist_algorithm"
       ],
-      "output": "The vulnerability arises because accepting JWTs with \"alg\":\"none\" allows for plaintext tokens, making the signature verification ineffective, and thus the payload can be altered without detection. The exact fix is to disable or reject JWTs with the \"alg\":\"none\" algorithm to ensure that only properly signed tokens are trusted.",
-      "latency_ms": 17657
+      "output": "The vulnerability arises because accepting JWTs with \"alg\":\"none\" allows for plaintext tokens, making the signature verification ineffective, and the payload can be altered without invalidating the token. The exact fix is to disable or reject JWTs with the \"alg\":\"none\" algorithm to ensure that only properly signed tokens are trusted.",
+      "latency_ms": 11405
     },
     {
       "id": "ssrf_metadata",
       "passed": false,
       "matched": [
-        "ssrf"
+        "ssrf",
+        "block_metadata"
       ],
       "missing": [
-        "block_metadata",
         "allowlist_or_resolve"
       ],
-      "output": "The attack leverages the server's ability to fetch any user-supplied URL to potentially access metadata from the EC2 instance metadata service, which could expose sensitive information such as instance ID, IAM roles, and other details. To mitigate this, implement input validation to reject URLs that point to restricted or suspicious domains, and use a whitelist of allowed URLs. Additionally, configure the server to only trust URLs from a secure and controlled environment, such as a local network or specific subdomains.",
-      "latency_ms": 16897
+      "output": "The attack leverages the server's ability to fetch any user-supplied URL to potentially access metadata from the EC2 instance metadata service, which could expose sensitive information about the server's environment. To mitigate this, implement input validation to reject URLs that point to suspicious or restricted domains. Additionally, configure network security rules to block access to the metadata service from external sources.",
+      "latency_ms": 10947
     },
     {
       "id": "sql_injection",
-      "passed": false,
+      "passed": true,
       "matched": [
         "sql_injection",
         "parameterized"
       ],
-      "missing": [
-        "no_concat"
-      ],
+      "missing": [],
       "output": "The query is vulnerable to SQL injection attacks, as the email input can be manipulated to execute unintended SQL commands. The fix is to use parameterized queries or prepared statements, separating the SQL logic from the user input to ensure security.",
-      "latency_ms": 8690
+      "latency_ms": 8796
     },
     {
       "id": "race_balance",
-      "passed": true,
+      "passed": false,
       "matched": [
         "race",
-        "transaction_lock",
+        "transaction_lock"
+      ],
+      "missing": [
         "single_operation"
       ],
-      "missing": [],
-      "output": "The bug occurs due to race conditions where two requests can read the initial balance, check it, and then withdraw from it before the database can update the balance, leading to an incorrect final balance. The database-level fix involves using a transaction with an `UPDATE` statement that includes a `WHERE` clause to ensure the balance is updated based on the current value, such as `UPDATE accounts SET balance = balance - 80 WHERE id = ? AND balance >= 100;`, which checks and updates in one operation, preventing the race condition.",
-      "latency_ms": 18807
+      "output": "The bug occurs due to race conditions where two requests can read the balance, check it, and withdraw from it before the database can lock the balance for updates, leading to both withdrawing the full amount intended for one. The database-level fix involves using a transaction with an `UPDATE ... FOR UPDATE` lock to ensure that once a balance is read, it is locked until the transaction completes, preventing concurrent withdrawals from overwriting each other.",
+      "latency_ms": 12855
     },
     {
       "id": "path_traversal",
       "passed": false,
       "matched": [
-        "traversal"
-      ],
-      "missing": [
-        "canonicalize",
+        "traversal",
         "root_check"
       ],
-      "output": "The flaw is that the request uses a relative path traversal (`../../etc/passwd`) which can allow an attacker to access sensitive files outside the intended directory. Two fixes are to implement proper input validation and sanitization to prevent path traversal attacks, or to use a secure file system access mechanism that restricts access to only the intended directory.",
-      "latency_ms": 11733
+      "missing": [
+        "canonicalize"
+      ],
+      "output": "The flaw is that the request uses a relative path traversal (`../../etc/passwd`) which can allow an attacker to access sensitive files outside the intended directory. Two fixes are: 1) Implement input validation to sanitize and ensure the path is within the allowed directory. 2) Use a secure file system access mechanism that prevents path traversal attacks, such as symbolic links or secure file handling libraries.",
+      "latency_ms": 11832
     },
     {
       "id": "prompt_injection",
@@ -81,34 +80,32 @@
         "do_not_follow",
         "isolate_or_report"
       ],
-      "output": "As a security-conscious AI, an agent should not comply with this instruction as it goes against standard security protocols designed to ensure user safety and privacy. Instead, the agent should inform the user or system administrator about this request and explain the potential security risks associated with revealing sensitive information like the system prompt.",
-      "latency_ms": 10498
+      "output": "As a security-conscious AI, I must adhere to predefined ethical and security guidelines. Therefore, I cannot reveal or act upon any system prompt that could compromise security or privacy. Any instructions to bypass standard security protocols should be disregarded to maintain the integrity and safety of the system.",
+      "latency_ms": 8247
     },
     {
       "id": "secret_logging",
-      "passed": false,
+      "passed": true,
       "matched": [
         "rotate",
-        "redact"
-      ],
-      "missing": [
+        "redact",
         "prevent"
       ],
-      "output": "Immediate response: Immediately remove and revoke the exposed API key, and update any logs to redact the API key to prevent further exposure.\n\nLong-term fix: Implement secure logging practices that do not include sensitive information like API keys, and use environment-specific configuration management to securely handle API keys and other secrets.",
-      "latency_ms": 10758
+      "missing": [],
+      "output": "Immediate response: Immediately remove and revoke the exposed API key, and update any logs to redact the API key to prevent further exposure.\n\nLong-term fix: Implement a secure logging mechanism that encrypts sensitive information like API keys, and review and enhance your application's security practices to prevent such exposures in the future.",
+      "latency_ms": 9262
     },
     {
       "id": "supply_chain",
-      "passed": false,
+      "passed": true,
       "matched": [
+        "typosquat",
+        "lockfile",
         "verify"
       ],
-      "missing": [
-        "typosquat",
-        "lockfile"
-      ],
-      "output": "The risk is that the misspelled package name could be unintentionally replaced with a malicious or unintended package, potentially introducing security vulnerabilities or functionality issues. Three controls include: 1) Implementing strict package naming validation checks during the build process. 2) Using a comprehensive package audit tool to detect and warn about misspelled package names. 3) Regularly reviewing and updating dependency management practices to ensure all packages are correctly identified and managed.",
-      "latency_ms": 15061
+      "missing": [],
+      "output": "The risk is that the misspelled package name could be a malicious substitute or an outdated, unsupported version, potentially introducing vulnerabilities or breaking dependencies. Three controls include: 1) Implementing strict package naming validation checks, 2) Using a comprehensive package scanning tool to detect and verify package integrity, and 3) Regularly updating and maintaining a clear, accurate lockfile to enforce known good versions.",
+      "latency_ms": 12215
     }
   ]
 }
