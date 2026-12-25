@@ -1191,8 +1191,9 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `npx tsx --test control-plane/tests/repository-context-delegation.test.ts` = 7 pass;
   `npm run verify:repository-context` prints `REAL REPOSITORY CONTEXT MISSION PASS`;
   full `npm test` = 761 tests, 761 pass, 0 fail, 0 skipped.
-- `npm run bench:live-coding` latest run: 10/11 scenarios pass, pass rate 0.9091,
-  average latency 34.4s on `qwen2.5:7b`. The failing case is a generated test with a
-  wrong relative import path. Evidence: `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- `npm run bench:live-coding` latest run: 11/11 scenarios pass, pass rate 1.0,
+  average latency 19.2s on `qwen2.5:7b`. Earlier runs varied between 9/11 and 11/11,
+  so treat this as a workflow check, not a stable model-quality score. Evidence:
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
 - UI verification: `npx playwright test -c playwright.control-plane.config.ts` = 30 pass;
   `npm run test:e2e:preview` = 110 pass; `control-plane/tests/ui-render.test.ts` = 7 pass.

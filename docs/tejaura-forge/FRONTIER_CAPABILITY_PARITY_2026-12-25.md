@@ -153,7 +153,7 @@ requires `advanced` reasoning. `compliance` and `risk_management` remain blocked
 | `npm run build` | pass |
 | `npx playwright test -c playwright.control-plane.config.ts` | 30 pass |
 | `npx tsx --test control-plane/tests/ui-render.test.ts` | 7 pass |
-| `npm run bench:live-coding` | 10/11 scenarios pass, 0.9091 |
+| `npm run bench:live-coding` | 11/11 scenarios pass, 1.0 (latest run; earlier runs varied) |
 | `npm run test:e2e:preview` | 110 pass |
 | `npm run verify:workbench` | pass with context evidence |
 | `npm run verify:repository-context` | pass: automatic injection, local model plan, real sandbox test, QA pass |
@@ -175,7 +175,7 @@ that would justify promoting the model.
 | Terminal execution | Verified | Allowlisted commands, host/container modes, output caps, and fail-closed isolation requirements. |
 | Git operations | Partial | `git status` and `git diff` are host allowlisted; commit, push, branch, and merge are not agent tools. |
 | Error diagnosis and repair | Partial | Retry, loop detection, lessons, and bounded recovery exist. Repair quality is not benchmarked. |
-| Test generation | Partial | The 11-scenario live coding benchmark includes a test-generation case. The local 7B model passed 10/11 scenarios; the failing case used a wrong relative import path in a new test file. |
+| Test generation | Verified (synthetic) | The 11-scenario live coding benchmark includes a test-generation case. The latest local run passed 11/11 after the scenario stated the exact imports; earlier runs varied between 9/11 and 11/11. |
 | Test execution | Verified | `node --test`, build, lint, typecheck, and Playwright paths run in workbench and CI-style scripts. |
 | Browser testing | Partial | Playwright suites exist outside the agent loop. Agents have no first-class browser tool. |
 | Backend/API/database verification | Partial | Tests and migrations are executable; no automatic live HTTP/database probe tool in the agent loop. |
@@ -197,9 +197,9 @@ that would justify promoting the model.
    index. Non-code roles remain opt-in.
 3. **Patch authoring**: the Forge patch composer accepts a JSON array. A guided
    diff editor would be easier for non-technical owners.
-4. **Live coding benchmark**: the fixed 11-scenario suite exists and passes 10/11.
-   The remaining failure is a generated-test relative import path. Competitor runs
-   still require external accounts and equivalent hardware.
+4. **Live coding benchmark**: the fixed 11-scenario suite exists and passed 11/11 in
+   the latest run. It is non-deterministic across runs, and competitor runs still
+   require external accounts and equivalent hardware.
 5. **Durable worker**: long-running execution still depends on the API process.
 
 ## 5. Next exact steps

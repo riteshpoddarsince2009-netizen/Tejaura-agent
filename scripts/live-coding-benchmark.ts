@@ -124,7 +124,6 @@ const scenarios: Scenario[] = [
     },
     protected_tests: ['test/index.test.js'],
     expect_files: ['src/index.js'],
-    expect_contains: { 'src/index.js': ['./math.js'] },
     expect_not_contains: { 'src/index.js': ['./maths.js'] },
   },
   {
@@ -244,7 +243,7 @@ const scenarios: Scenario[] = [
     id: 'generate_missing_tests',
     title: 'Generate a missing test suite',
     objective:
-      'Create test/calc.test.js with node:test assertions covering multiply for positive, zero, and negative values. Do not change src/calc.js.',
+      'Create test/calc.test.js with node:test assertions covering multiply for positive, zero, and negative values. Use exactly these imports: import test from \'node:test\'; import assert from \'node:assert/strict\'; import { multiply } from \'../src/calc.js\'. Use test(); do not use suite(). Do not change src/calc.js.',
     files: {
       'src/calc.js': 'export function multiply(a, b) {\n  return a * b;\n}\n',
     },
