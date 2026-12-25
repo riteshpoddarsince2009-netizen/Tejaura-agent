@@ -125,7 +125,6 @@ function selectAction(
         permissionCeiling.includes(action),
     ) ??
     definition.allowed_actions.find((action) => permissionCeiling.includes(action)) ??
-    definition.allowed_actions[0] ??
     null
   );
 }
@@ -1026,21 +1025,30 @@ export class OrganisationExecutionService {
     const directDefinition = directExecutionAgentId
       ? this.delegationEngine.getAgentDefinition(directExecutionAgentId)
       : null;
-    const alias =
-      directExecutionAgentId && !directDefinition
-        ? EXECUTION_ALIASES[directExecutionAgentId]
-        : null;
-    const executionAgentId = alias?.execution_agent_id ?? directExecutionAgentId;
-    const definition = executionAgentId
-      ? (directDefinition ?? this.delegationEngine.getAgentDefinition(executionAgentId))
+    const directAction = directDefinition
+      ? selectAction(directDefinition, agent.permission_ceiling)
       : null;
+    // A direct adapter wins when it can serve the canonical ceiling. Otherwise
+    // fall back to the explicit canonical alias for this execution id.
+    const alias = directExecutionAgentId
+      ? EXECUTION_ALIASES[directExecutionAgentId]
+      : null;
+    const useAlias = Boolean(alias) && !directAction;
+    const executionAgentId = useAlias
+      ? alias!.execution_agent_id
+      : directExecutionAgentId;
+    const definition = useAlias
+      ? this.delegationEngine.getAgentDefinition(alias!.execution_agent_id)
+      : directDefinition;
     if (executionAgentId && !definition) {
       blockers.push('EXECUTION_AGENT_NOT_FOUND');
     }
-    const action =
-      alias?.action ??
-      (definition ? selectAction(definition, agent.permission_ceiling) : null);
-    if (alias && definition && !definition.allowed_actions.includes(alias.action)) {
+    const action = useAlias
+      ? alias!.action
+      : definition
+        ? selectAction(definition, agent.permission_ceiling)
+        : null;
+    if (useAlias && definition && !definition.allowed_actions.includes(alias!.action)) {
       blockers.push('EXECUTION_ALIAS_ACTION_NOT_ALLOWED');
     }
     if (definition && !action) {

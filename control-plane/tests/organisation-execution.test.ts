@@ -87,6 +87,7 @@ function makeHarness(
     useRoleCatalogue?: boolean;
     sandboxExecutor?: DelegationSandboxExecutor;
     canonicalProjectIntegration?: boolean;
+    modelVerifier?: (modelIds: string[]) => { ready: boolean; blockers: string[] };
   } = {},
 ) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-organisation-execution-'));
@@ -142,6 +143,7 @@ function makeHarness(
     delegationEngine,
     auditLogger,
     clock: NOW,
+    modelVerifier: options.modelVerifier,
     linkDelegationProject: projectService
       ? (projectId, delegationProjectId, ctx) => {
           const linked = projectService!.attachDelegationProject(
@@ -396,7 +398,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.equal(strategist.ok, true);
     if (strategist.ok) {
       assert.equal(strategist.data.ready, false);
-      assert.ok(strategist.data.blockers.includes('NO_MODEL_POLICY'));
+      assert.ok(strategist.data.blockers.includes('MODEL_VERIFICATION_UNAVAILABLE'));
     }
 
     const workflowManager = execution.checkAgent('workflow_manager');
@@ -413,7 +415,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
       assert.equal(backendEngineer.data.ready, false);
       assert.equal(backendEngineer.data.execution_agent_id, 'engineering');
       assert.equal(backendEngineer.data.action, 'agent:write_code');
-      assert.ok(backendEngineer.data.blockers.includes('NO_MODEL_POLICY'));
+      assert.ok(backendEngineer.data.blockers.includes('MODEL_VERIFICATION_UNAVAILABLE'));
       assert.equal(
         backendEngineer.data.blockers.includes('EXECUTION_AGENT_NOT_FOUND'),
         false,
@@ -425,6 +427,34 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     if (redTeam.ok) {
       assert.equal(redTeam.data.ready, false);
       assert.ok(redTeam.data.blockers.includes('RUNTIME_BINDING_SECURITY_DIVISION'));
+    }
+
+    const verified = makeHarness({
+      modelVerifier: () => ({ ready: true, blockers: [] }),
+    });
+    for (const agentId of [
+      'business_development',
+      'partnership_research',
+      'devops_engineer',
+      'growth_marketing',
+      'risk_management',
+    ]) {
+      const readiness = verified.execution.checkAgent(agentId);
+      assert.equal(readiness.ok, true, agentId);
+      if (!readiness.ok) continue;
+      assert.equal(
+        readiness.data.ready,
+        true,
+        `${agentId}: ${readiness.data.blockers.join('; ')}`,
+      );
+      assert.ok(readiness.data.execution_agent_id, agentId);
+      assert.ok(readiness.data.action, agentId);
+    }
+    const blueTeam = verified.execution.checkAgent('blue_team_defence');
+    assert.equal(blueTeam.ok, true);
+    if (blueTeam.ok) {
+      assert.equal(blueTeam.data.ready, false);
+      assert.ok(blueTeam.data.blockers.includes('RUNTIME_BINDING_SECURITY_DIVISION'));
     }
 
     const updated = organisation.updateAgentStatus(

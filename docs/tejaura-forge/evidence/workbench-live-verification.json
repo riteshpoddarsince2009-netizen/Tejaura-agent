@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-25T09:19:50.781Z",
+  "results": {
+    "setup": {
+      "status": 201
+    },
+    "login": {
+      "status": 200,
+      "cookie": true
+    },
+    "project": {
+      "status": 200,
+      "id": "live-verify-site"
+    },
+    "session": {
+      "status": 200,
+      "id": "wbs_6f2ee61c-b88e-4556-9b89-71059a8ff833"
+    },
+    "write": {
+      "status": 200
+    },
+    "secretWrite": {
+      "status": 400,
+      "code": "SECRET_PATTERN_DETECTED"
+    },
+    "commandStart": {
+      "status": 200,
+      "id": "wbc_602f662c-990d-469d-888e-52bc8c0ef82a"
+    },
+    "command": {
+      "status": "succeeded",
+      "exit_code": 0,
+      "sawPass": true,
+      "stdoutHead": "✔ live (0.67046ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 63.378839\n"
+    },
+    "preview": {
+      "status": 200,
+      "csp": "sandbox allow-scripts allow-forms allow-modals allow-popups; frame-ancestors 'self'; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'",
+      "isHtml": true
+    },
+    "unauthPreview": {
+      "status": 401
+    },
+    "rollback": {
+      "status": 200,
+      "snapshotId": "wbsnap_53dd6f27-dcef-4226-9944-ef299badb012",
+      "ok": true
+    },
+    "ecc": {
+      "status": 200,
+      "evaluations": 4,
+      "blocks": 0
+    },
+    "rollbackRemovedFile": {
+      "status": 404
+    }
+  }
+}

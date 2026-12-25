@@ -67,6 +67,17 @@ after(() => {
 });
 
 describe('Phase 3 organisation registry', () => {
+  it('binds every agent model policy to a preferred model id', () => {
+    const agents = ORGANISATION_AGENTS;
+    assert.ok(agents.length >= 62);
+    for (const agent of agents) {
+      assert.ok(
+        agent.preferred_model_ids.includes(agent.model_policy),
+        `${agent.agent_id} must prefer its declared model policy`,
+      );
+    }
+  });
+
   it('seeds 9 departments, 61 departmental agents and a separate CEO', () => {
     const { organisation, validation } = makeHarness();
     assert.equal(validation.valid, true, validation.errors.join('; '));

@@ -1007,7 +1007,7 @@ function buildAgent(row: AgentRow): OrganisationAgentDefinition {
       'cannot publish, deploy, spend or access secrets without owner approval',
     ],
     model_policy: modelPolicy,
-    preferred_model_ids: [],
+    preferred_model_ids: [modelPolicy],
     fallback_model_ids: [],
     requires_model: row.runtime_binding === 'agent_loop',
     tool_ids: tools,

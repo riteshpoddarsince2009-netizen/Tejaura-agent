@@ -409,6 +409,8 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 
 ## Verification Checklist
 
+Current migration head: **57** (`057_instinct_engine`).
+
 1. `npx tsc --noEmit`
 2. `npm test`
 3. `npm run build`
@@ -954,7 +956,8 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 
 ## P0.2 Canonical Project Integration
 
-- Migration head is **56** (`056_canonical_project_integration`). It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
+- Migration head is **57** (`057_instinct_engine`); `056_canonical_project_integration`
+introduced the canonical project links below. It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
 - `ProjectService.resolveProject()` resolves canonical `proj_` IDs, managed IDs, and delegation IDs under owner scope; legacy records are materialised once and remain aliases.
 - `MissionCompiler` resolves the canonical project before planning and stores the canonical ID on the mission and plan. `CeoOrchestrator` validates project lifecycle before start.
 - Organisation route plans and dispatch records carry `project_id`; `OrganisationExecutionService` links the start-time delegation project back to the canonical project.
@@ -1034,15 +1037,35 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   recovery, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
   `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
   route, preview, command controls, and project creation, and is 30/30.
-- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 711
-  tests, 700 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
-  E2E 30/30.
+- Organisation readiness now prefers a direct execution adapter only when it can
+  serve the canonical permission ceiling, then falls back to the explicit
+  `EXECUTION_ALIASES` bridge; `selectAction` never returns an action outside the
+  ceiling. Every organisation agent binds `preferred_model_ids` to its declared
+  model policy so `NO_MODEL_POLICY` means "no model configured", not "no policy".
+- Verification scripts: `npm run verify:ecosystem` seeds a temp database and
+  writes `docs/tejaura-forge/evidence/ecosystem-verification.json` (per-agent
+  readiness and blockers); `npm run verify:workbench` boots the real app, logs in,
+  creates a project/session, writes a file, rejects a secret write, runs
+  `node --test`, serves the sandboxed preview, rolls back, and writes
+  `docs/tejaura-forge/evidence/workbench-live-verification.json`.
+- `control-plane/tests/route-auth.test.ts` probes 16 owner GET routes, 8 owner
+  POST routes, health, auth status, and the Telegram webhook without a session;
+  every owner surface returns 401 and the webhook fails closed.
+- Ecosystem-wide verification report:
+  `docs/tejaura-forge/ECOSYSTEM_VERIFICATION_2026-12-25.md` (status labels,
+  agent readiness, benchmarks, blockers, production NO-GO).
+- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 713
+  tests, 702 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
+  E2E 30/30; preview E2E 109/109; voice 7/7; backup drill pass.
 - Runtime smoke (development, temp `TEJAURA_STATE_DIR`, port 3999): server booted,
   `GET /api/health` returned 200 `{"ok":true,...}`, and unauthenticated
   `GET /api/v1/workbench/sessions`, `GET /api/v1/ecc/status`, and a preview path
   all returned 401 `MISSING_SESSION_COOKIE`.
 - Known limits: previews that emit root-absolute asset URLs (Vite default
   `base: '/'`) need a relative base; command execution is not container-isolated;
+  preview element selection is not implemented; 37 agent-loop roles remain
+  blocked until a verified local model exists; the 3 security-division roles run
+  through the division workflow rather than the delegation readiness path;
   SSE is per-process; the diff panel trims common prefix/suffix and shows the
   changed block, not a minimal line-level LCS diff; the stale control-plane E2E
   selectors were aligned to the current UI (Chat label, "What can I help you

@@ -761,9 +761,10 @@ export function WorkbenchView() {
                           Close diff
                         </button>
                       </div>
-                      <pre
+                      <div
+                        role="group"
                         aria-label="Snapshot diff"
-                        className="px-3 pb-2 font-mono text-[10px] leading-relaxed"
+                        className="whitespace-pre px-3 pb-2 font-mono text-[10px] leading-relaxed"
                       >
                         {buildDiffLines(diff.before, diff.after).map((line, index) => (
                           <div
@@ -777,10 +778,10 @@ export function WorkbenchView() {
                             }
                           >
                             {line.type === 'add' ? '+ ' : line.type === 'remove' ? '- ' : '  '}
-                            {line.text}
+                            {line.text || ' '}
                           </div>
                         ))}
-                      </pre>
+                      </div>
                     </div>
                   )}
                 </div>

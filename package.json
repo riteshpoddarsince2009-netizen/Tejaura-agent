@@ -25,6 +25,8 @@
     "backup:state": "bash scripts/backup-state.sh",
     "restore:state": "bash scripts/restore-state.sh",
     "test:backup": "bash scripts/test-backup-restore.sh",
+    "verify:ecosystem": "tsx scripts/ecosystem-verify.ts",
+    "verify:workbench": "tsx scripts/workbench-live-verify.ts",
     "test:local-model": "tsx scripts/local-model-smoke.ts",
     "docker:status": "bash scripts/docker-daemon.sh status",
     "docker:start": "bash scripts/docker-daemon.sh start",
