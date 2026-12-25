@@ -43,6 +43,24 @@ export interface WorkbenchCommandRecord {
   stderr: string;
   truncated: boolean;
   timeout_ms: number | null;
+  isolation: 'host_process' | 'isolated_container';
+}
+
+export interface WorkbenchSelectionQuery {
+  selector?: string;
+  tag?: string;
+  element_id?: string;
+  classes?: string[];
+  text?: string;
+}
+
+export interface WorkbenchSelectionMatch {
+  path: string;
+  line: number;
+  column: number;
+  snippet: string;
+  reason: 'id' | 'class' | 'selector' | 'text';
+  score: number;
 }
 
 export interface WorkbenchFileSnapshot {
@@ -101,6 +119,10 @@ export interface WorkbenchServiceOptions {
   defaultCommandTimeoutMs?: number;
   spawn?: typeof import('node:child_process').spawn;
   guard?: WorkbenchGuard;
+  commandIsolation?: 'host' | 'container';
+  containerImage?: string;
+  dockerCommand?: string[];
+  requireIsolation?: boolean;
 }
 
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';

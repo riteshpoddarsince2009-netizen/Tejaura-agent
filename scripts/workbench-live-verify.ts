@@ -94,7 +94,13 @@ try {
       headers: { cookie },
     });
     const pollJson = (await poll.json()) as {
-      command?: { status: string; exit_code: number | null; stdout: string };
+      command?: {
+        status: string;
+        exit_code: number | null;
+        stdout: string;
+        stderr?: string;
+        isolation?: string;
+      };
     };
     commandState = pollJson.command ?? {};
     if (pollJson.command && ['completed', 'failed', 'cancelled', 'interrupted'].includes(pollJson.command.status)) {
@@ -109,6 +115,7 @@ try {
       /pass 1/.test(`${commandState.stdout ?? ''}${commandState.stderr ?? ''}`) &&
       /fail 0/.test(`${commandState.stdout ?? ''}${commandState.stderr ?? ''}`),
     stdoutHead: String(commandState.stdout ?? '').slice(0, 200),
+    isolation: commandState.isolation ?? null,
   };
 
   const preview = await fetch(

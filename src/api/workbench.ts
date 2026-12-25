@@ -8,6 +8,8 @@ import type {
   WorkbenchSession,
   WorkbenchSnapshotDiff,
   WorkbenchProject,
+  WorkbenchSelectionMatch,
+  WorkbenchSelectionQuery,
 } from '../types/workbench.ts';
 
 const BASE = '/api/v1/workbench';
@@ -134,6 +136,20 @@ export async function cancelWorkbenchCommand(commandId: string): Promise<Workben
     { method: 'POST', body: {} },
   );
   return res.data.data;
+}
+
+export async function locateWorkbenchSelection(
+  sessionId: string,
+  query: WorkbenchSelectionQuery,
+): Promise<WorkbenchSelectionMatch[]> {
+  const res = await apiRequestWithMeta<{
+    ok: true;
+    data: { matches: WorkbenchSelectionMatch[] };
+  }>(`${BASE}/sessions/${encodeURIComponent(sessionId)}/selection`, {
+    method: 'POST',
+    body: query,
+  });
+  return res.data.data.matches;
 }
 
 export function workbenchPreviewUrl(sessionId: string, cacheKey: number): string {

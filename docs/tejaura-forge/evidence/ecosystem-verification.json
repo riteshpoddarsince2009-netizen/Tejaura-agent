@@ -1,88 +1,80 @@
 {
-  "generated_at": "2026-12-25T09:19:32.531Z",
-  "commit": "df440329319c1414872a36a95460ee92ff969343",
+  "generated_at": "2026-12-25T14:52:21.698Z",
+  "commit": "ec28c64833b8f2dfb2dd1897d94de034f0496a77",
   "environment": {
-    "docker_available": false,
+    "docker_available": true,
     "node": "v24.22.3"
   },
   "counts": {
     "departments": 9,
     "agents": 62,
-    "ready_agents": 22,
-    "blocked_agents": 40,
-    "local_models": 0,
-    "enabled_models": 0,
-    "verified_models": 0,
+    "ready_agents": 57,
+    "blocked_agents": 5,
+    "local_models": 1,
+    "enabled_models": 1,
+    "verified_models": 1,
     "skills": 0
   },
   "blocker_histogram": {
-    "MODEL_NOT_VERIFIED:local_ops": 8,
-    "MODEL_NOT_VERIFIED:local_code": 6,
-    "MODEL_NOT_VERIFIED:local_analysis": 5,
-    "MODEL_NOT_VERIFIED:local_research": 5,
-    "MODEL_NOT_VERIFIED:local_design": 4,
-    "MODEL_NOT_VERIFIED:local_content": 4,
-    "MODEL_NOT_VERIFIED:local_reasoning": 3,
     "RUNTIME_BINDING_SECURITY_DIVISION": 3,
-    "MODEL_NOT_VERIFIED:local_security": 2,
-    "NO_ALLOWED_ACTION": 1
+    "MODEL_CAPABILITY_MISMATCH:local_security": 2
   },
   "departments": [
     {
       "department_id": "business_operations",
       "name": "Business & Operations",
       "agents": 7,
-      "ready": 4,
-      "blocked": 3
+      "ready": 7,
+      "blocked": 0
     },
     {
       "department_id": "customer_intelligence_support",
       "name": "Customer Intelligence & Support",
       "agents": 7,
-      "ready": 2,
-      "blocked": 5
+      "ready": 7,
+      "blocked": 0
     },
     {
       "department_id": "design_experience",
       "name": "Design & Experience",
       "agents": 6,
-      "ready": 2,
-      "blocked": 4
+      "ready": 6,
+      "blocked": 0
     },
     {
       "department_id": "engineering_development",
       "name": "Engineering & Development",
       "agents": 8,
-      "ready": 2,
-      "blocked": 6
+      "ready": 8,
+      "blocked": 0
     },
     {
       "department_id": "finance_administration",
       "name": "Finance & Administration",
       "agents": 6,
-      "ready": 1,
-      "blocked": 5
+      "ready": 6,
+      "blocked": 0
     },
     {
       "department_id": "intelligence_strategy",
       "name": "Intelligence & Strategy",
       "agents": 7,
-      "ready": 2,
-      "blocked": 5
+      "ready": 7,
+      "blocked": 0
     },
     {
       "department_id": "marketing_growth",
       "name": "Marketing & Growth",
       "agents": 7,
-      "ready": 3,
-      "blocked": 4
+      "ready": 7,
+      "blocked": 0
     },
     {
       "department_id": "product_innovation",
       "name": "Product & Innovation",
       "agents": 6,
-      "ready": 3,
-      "blocked": 3
+      "ready": 6,
+      "blocked": 0
     },
     {
       "department_id": "security_governance",
@@ -141,10 +133,8 @@
         "agent:monitor"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "chief_operating_officer",
@@ -178,10 +168,8 @@
         "agent:monitor"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "project_manager",
@@ -213,10 +201,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "workflow_manager",
@@ -266,10 +252,8 @@
         "support:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "customer_research",
@@ -284,10 +268,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "customer_success",
@@ -302,10 +284,8 @@
         "support:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "customer_support",
@@ -336,10 +316,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "knowledge_management",
@@ -354,10 +332,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_ops"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "brand_identity",
@@ -372,10 +348,8 @@
         "design:write"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_design"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "chief_design_officer",
@@ -408,10 +382,8 @@
         "design:write"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_design"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "ui_designer",
@@ -426,10 +398,8 @@
         "design:write"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_design"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "ux_designer",
@@ -460,10 +430,8 @@
         "design:write"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_design"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "ai_ml_engineer",
@@ -480,10 +448,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "backend_engineer",
@@ -500,10 +466,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "chief_technology_officer",
@@ -540,10 +504,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "frontend_engineer",
@@ -560,10 +522,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "full_stack_developer",
@@ -598,10 +558,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "software_architect",
@@ -618,10 +576,8 @@
         "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_code"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "accounting",
@@ -636,10 +592,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_analysis"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "administration",
@@ -654,10 +608,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_analysis"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "budget_management",
@@ -672,10 +624,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_analysis"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "chief_financial_officer",
@@ -708,10 +658,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_analysis"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "revenue_analyst",
@@ -726,10 +674,8 @@
         "analytics:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_analysis"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "business_intelligence",
@@ -778,10 +724,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_research"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "continuous_learning",
@@ -796,10 +740,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_research"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "market_research",
@@ -814,10 +756,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_research"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "opportunity_research",
@@ -832,10 +772,8 @@
         "research:read"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_research"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "strategic_planning",
@@ -849,10 +787,8 @@
         "agent:plan"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_research"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "brand_marketing",
@@ -867,10 +803,8 @@
         "content:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_content"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "chief_marketing_officer",
@@ -903,10 +837,8 @@
         "content:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_content"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "conversion_optimisation",
@@ -921,10 +853,8 @@
         "content:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_content"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "growth_marketing",
@@ -939,10 +869,8 @@
         "content:draft"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_content"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "seo_specialist",
@@ -1007,10 +935,8 @@
         "agent:research"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_reasoning"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "product_manager",
@@ -1041,10 +967,8 @@
         "agent:research"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_reasoning"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "product_roadmap",
@@ -1075,10 +999,8 @@
         "agent:research"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "blockers": [
-        "MODEL_NOT_VERIFIED:local_reasoning"
-      ]
+      "ready": true,
+      "blockers": []
     },
     {
       "agent_id": "application_security",
@@ -1105,14 +1027,14 @@
       "requires_model": false,
       "execution_agent_id": "blue_team_defender",
       "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
+        "agent:write_code",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
       ],
       "max_autonomy": "L2",
       "ready": false,
       "blockers": [
-        "RUNTIME_BINDING_SECURITY_DIVISION",
-        "NO_ALLOWED_ACTION"
+        "RUNTIME_BINDING_SECURITY_DIVISION"
       ]
     },
     {
@@ -1148,7 +1070,7 @@
       "max_autonomy": "L2",
       "ready": false,
       "blockers": [
-        "MODEL_NOT_VERIFIED:local_security"
+        "MODEL_CAPABILITY_MISMATCH:local_security"
       ]
     },
     {
@@ -1184,7 +1106,7 @@
       "max_autonomy": "L2",
       "ready": false,
       "blockers": [
-        "MODEL_NOT_VERIFIED:local_security"
+        "MODEL_CAPABILITY_MISMATCH:local_security"
       ]
     },
     {

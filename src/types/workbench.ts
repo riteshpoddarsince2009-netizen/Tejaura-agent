@@ -47,6 +47,33 @@ export interface WorkbenchCommand {
   stderr: string;
   truncated: boolean;
   timeout_ms: number | null;
+  isolation?: 'host_process' | 'isolated_container';
+}
+
+export interface WorkbenchSelectionQuery {
+  selector?: string;
+  tag?: string;
+  element_id?: string;
+  classes?: string[];
+  text?: string;
+}
+
+export interface WorkbenchSelectionMatch {
+  path: string;
+  line: number;
+  column: number;
+  snippet: string;
+  reason: 'id' | 'class' | 'selector' | 'text';
+  score: number;
+}
+
+export interface WorkbenchSelection extends WorkbenchSelectionQuery {
+  selector: string;
+  tag: string;
+  element_id: string;
+  classes: string[];
+  text: string;
+  rect: { x: number; y: number; width: number; height: number };
 }
 
 export interface WorkbenchFileSnapshot {

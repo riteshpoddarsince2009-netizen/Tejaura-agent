@@ -169,6 +169,7 @@ import type {
   OrganisationRoutePlanItem,
   OrganisationRuntimeTickItem,
 } from '../types/controlPlane.ts';
+import { redactErrorText } from './error-details.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -177,6 +178,10 @@ export class ApiError extends Error {
   readonly approvalId?: string;
   readonly requiresApproval?: boolean;
   readonly retryable: boolean;
+  readonly component: string;
+  readonly timestamp: string;
+  readonly diagnosticId: string | null;
+  readonly recovery: string;
 
   constructor(
     status: number,
@@ -186,14 +191,24 @@ export class ApiError extends Error {
     approvalId?: string,
     requiresApproval?: boolean,
     retryable = false,
+    meta: {
+      component?: string;
+      timestamp?: string;
+      diagnosticId?: string | null;
+      recovery?: string;
+    } = {},
   ) {
-    super(message);
+    super(redactErrorText(message));
     this.status = status;
     this.code = code;
     this.mfaRequired = mfaRequired;
     this.approvalId = approvalId;
     this.requiresApproval = requiresApproval;
     this.retryable = retryable;
+    this.component = meta.component ?? 'web-ui';
+    this.timestamp = meta.timestamp ?? new Date().toISOString();
+    this.diagnosticId = meta.diagnosticId ?? null;
+    this.recovery = meta.recovery ?? 'Review the message and retry.';
   }
 }
 
@@ -298,14 +313,37 @@ export async function apiRequestWithMeta<T>(
       typeof data.error === 'object' && data.error !== null
         ? (data.error as Record<string, unknown>)
         : null;
-    throw new ApiError(
-      res.status,
-      typeof data.code === 'string' ? data.code : 'REQUEST_FAILED',
+    const code =
+      typeof data.code === 'string' && data.code.trim().length > 0
+        ? data.code
+        : 'REQUEST_FAILED';
+    const diagnosticId =
+      typeof data.diagnostic_id === 'string'
+        ? data.diagnostic_id
+        : res.headers.get('X-TEJAURA-DIAGNOSTIC');
+    const component =
+      typeof data.component === 'string'
+        ? data.component
+        : (res.headers.get('X-TEJAURA-COMPONENT') ?? 'control-plane-api');
+    const timestamp =
+      typeof data.timestamp === 'string'
+        ? data.timestamp
+        : (res.headers.get('Date') ?? new Date().toISOString());
+    const recovery =
+      typeof data.recovery === 'string' ? data.recovery : undefined;
+    const rawMessage =
       typeof data.error === 'string'
         ? data.error
         : typeof nestedError?.message === 'string'
           ? nestedError.message
-          : `Control plane request failed with HTTP ${res.status}.`,
+          : null;
+    const fallbackMessage = `Request failed (${code}, HTTP ${res.status})${
+      diagnosticId ? ` · diagnostic ${diagnosticId}` : ''
+    }.`;
+    throw new ApiError(
+      res.status,
+      code,
+      rawMessage ?? fallbackMessage,
       data.mfa_required === true,
       typeof data.approval_id === 'string'
         ? data.approval_id
@@ -314,6 +352,7 @@ export async function apiRequestWithMeta<T>(
           : undefined,
       data.requires_approval === true,
       data.retryable === true || nestedError?.retryable === true,
+      { component, timestamp, diagnosticId, recovery },
     );
   }
 

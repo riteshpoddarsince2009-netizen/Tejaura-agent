@@ -19,6 +19,8 @@ import type {
   WorkbenchGuard,
   WorkbenchSnapshotDiff,
   WorkbenchProject,
+  WorkbenchSelectionMatch,
+  WorkbenchSelectionQuery,
 } from './workbench-types.ts';
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
 import { WORKBENCH_COMMAND_STATUSES } from './workbench-types.ts';
@@ -97,6 +99,15 @@ const COMMAND_ALLOWLIST = new Set([
 ]);
 
 const LONG_RUNNING_COMMANDS = new Set(['npm run dev', 'npm run preview']);
+const CONTAINER_SAFE_COMMANDS = new Set([
+  'npm test',
+  'npm run build',
+  'npm run lint',
+  'npm run typecheck',
+  'npm run test:e2e',
+  'npx tsc --noEmit',
+  'node --test',
+]);
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -188,6 +199,10 @@ export class WorkbenchService {
   private readonly maxSnapshotsPerSession: number;
   private readonly defaultCommandTimeoutMs: number;
   private readonly spawnProcess: typeof defaultSpawn;
+  private readonly commandIsolation: 'host' | 'container';
+  private readonly containerImage: string;
+  private readonly dockerCommand: string[];
+  private readonly requireIsolation: boolean;
   private readonly sessions = new Map<string, SessionState>();
   private readonly commands = new Map<string, WorkbenchCommandRecord>();
   private readonly snapshots = new Map<string, WorkbenchFileSnapshot>();
@@ -240,6 +255,10 @@ export class WorkbenchService {
       options.defaultCommandTimeoutMs ?? 120_000,
     );
     this.spawnProcess = options.spawn ?? defaultSpawn;
+    this.commandIsolation = options.commandIsolation ?? 'host';
+    this.containerImage = options.containerImage ?? 'node:22-alpine';
+    this.dockerCommand = options.dockerCommand ?? ['docker'];
+    this.requireIsolation = options.requireIsolation ?? false;
     this.loadSessions();
     this.loadCommands();
     this.loadSnapshots();
@@ -544,6 +563,99 @@ p { line-height: 1.6; color: #a9b0b6; }
     };
   }
 
+  locateSelection(
+    sessionId: string,
+    ownerId: string,
+    query: WorkbenchSelectionQuery,
+  ): WorkbenchOutcome<{ matches: WorkbenchSelectionMatch[]; query: WorkbenchSelectionQuery }> {
+    const state = this.sessions.get(sessionId);
+    if (!state || state.record.owner_id !== ownerId) {
+      return this.fail('SESSION_NOT_FOUND', 'Workbench session not found.', 404);
+    }
+    const needles: Array<{ value: string; reason: WorkbenchSelectionMatch['reason']; score: number }> = [];
+    const elementId = query.element_id?.trim();
+    if (elementId) {
+      needles.push({ value: `id="${elementId}"`, reason: 'id', score: 30 });
+      needles.push({ value: `id='${elementId}'`, reason: 'id', score: 30 });
+    }
+    for (const className of query.classes ?? []) {
+      const trimmed = className.trim();
+      if (trimmed) needles.push({ value: trimmed, reason: 'class', score: 20 });
+    }
+    const selector = query.selector?.trim();
+    if (selector) {
+      const token = selector.split(/[\s>+~]+/).filter(Boolean).pop() ?? '';
+      const idMatch = token.match(/#([A-Za-z0-9_-]+)/);
+      if (idMatch) needles.push({ value: `id="${idMatch[1]}"`, reason: 'id', score: 30 });
+      for (const classMatch of token.matchAll(/\.([A-Za-z0-9_-]+)/g)) {
+        needles.push({ value: classMatch[1]!, reason: 'class', score: 20 });
+      }
+      if (!idMatch && !token.includes('.')) {
+        needles.push({ value: token, reason: 'selector', score: 10 });
+      }
+    }
+    const text = query.text?.trim().slice(0, 80);
+    if (text) needles.push({ value: text, reason: 'text', score: 5 });
+    const usable = needles.filter((needle) => needle.value.length >= 2);
+    if (usable.length === 0) {
+      return { ok: true, data: { matches: [], query } };
+    }
+    const matches: WorkbenchSelectionMatch[] = [];
+    let scanned = 0;
+    const visit = (dir: string): void => {
+      if (scanned >= 500 || matches.length >= 40) return;
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (scanned >= 500 || matches.length >= 40) return;
+        if (entry.isSymbolicLink()) continue;
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (!SKIP_DIRS.has(entry.name) && !BLOCKED_SEGMENTS.has(entry.name)) visit(abs);
+          continue;
+        }
+        if (!entry.isFile() || !WRITABLE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+          continue;
+        }
+        scanned += 1;
+        let content: string;
+        try {
+          const stat = fs.statSync(abs);
+          if (stat.size > Math.min(this.maxFileBytes, 512 * 1024)) continue;
+          content = fs.readFileSync(abs, 'utf8');
+        } catch {
+          continue;
+        }
+        if (content.includes('\u0000')) continue;
+        const rel = path.relative(state.record.root_path, abs).split(path.sep).join('/');
+        const lines = content.split(/\r?\n/);
+        for (let index = 0; index < lines.length; index += 1) {
+          const line = lines[index]!;
+          for (const needle of usable) {
+            const column = line.indexOf(needle.value);
+            if (column === -1) continue;
+            matches.push({
+              path: rel,
+              line: index + 1,
+              column: column + 1,
+              snippet: line.trim().slice(0, 200),
+              reason: needle.reason,
+              score: needle.score,
+            });
+            break;
+          }
+        }
+      }
+    };
+    visit(state.record.root_path);
+    matches.sort((left, right) => right.score - left.score || left.path.localeCompare(right.path) || left.line - right.line);
+    return { ok: true, data: { matches: matches.slice(0, 12), query } };
+  }
+
   writeFile(input: {
     session_id: string;
     owner_id: string;
@@ -773,6 +885,20 @@ p { line-height: 1.6; color: #a9b0b6; }
       return this.fail('ECC_BLOCKED', `Command blocked by ECC: ${guardDenied}`, 403);
     }
     const argv = canonical.split(' ');
+    if (this.requireIsolation && this.commandIsolation !== 'container') {
+      return this.fail(
+        'WORKBENCH_ISOLATION_REQUIRED',
+        'Project commands require container isolation in this environment.',
+        409,
+      );
+    }
+    if (this.commandIsolation === 'container' && !CONTAINER_SAFE_COMMANDS.has(canonical)) {
+      return this.fail(
+        'WORKBENCH_COMMAND_NOT_ISOLATABLE',
+        `Command "${canonical}" is not supported by the isolated workbench image.`,
+        409,
+      );
+    }
     const now = this.clock().toISOString();
     const timeoutMs = LONG_RUNNING_COMMANDS.has(canonical)
       ? null
@@ -794,16 +920,65 @@ p { line-height: 1.6; color: #a9b0b6; }
       stderr: '',
       truncated: false,
       timeout_ms: timeoutMs,
+      isolation:
+        this.commandIsolation === 'container' ? 'isolated_container' : 'host_process',
     };
     this.commands.set(record.command_id, record);
     let child: ChildProcess;
+    let containerName: string | null = null;
     try {
-      child = this.spawnProcess(argv[0], argv.slice(1), {
-        cwd: state.record.root_path,
-        env: minimalEnv(this.commandHome, this.commandTmp),
-        shell: false,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      if (this.commandIsolation === 'container') {
+        containerName = `tejaura-wb-${record.command_id.slice(4, 16)}`;
+        const uid = typeof process.getuid === 'function' ? process.getuid() : 10001;
+        const gid = typeof process.getgid === 'function' ? process.getgid() : 10001;
+        const dockerArgs = [
+          'run',
+          '--rm',
+          '--name',
+          containerName,
+          '--network=none',
+          '--read-only',
+          '--cap-drop=ALL',
+          '--security-opt',
+          'no-new-privileges',
+          '--pids-limit',
+          '128',
+          '--memory',
+          '1g',
+          '--cpus',
+          '1',
+          '--tmpfs',
+          '/tmp:rw,noexec,nosuid,size=128m',
+          '-e',
+          'HOME=/tmp',
+          '-e',
+          'npm_config_cache=/tmp/.npm',
+          '-u',
+          `${uid}:${gid}`,
+          '-v',
+          `${state.record.root_path}:/workspace:rw`,
+          '-w',
+          '/workspace',
+          this.containerImage,
+          ...argv,
+        ];
+        child = this.spawnProcess(this.dockerCommand[0]!, [
+          ...this.dockerCommand.slice(1),
+          ...dockerArgs,
+        ], {
+          cwd: this.commandTmp,
+          env: minimalEnv(this.commandHome, this.commandTmp),
+          shell: false,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      } else {
+        child = this.spawnProcess(argv[0], argv.slice(1), {
+          cwd: state.record.root_path,
+          env: minimalEnv(this.commandHome, this.commandTmp),
+          shell: false,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      }
     } catch (error) {
       record.status = 'failed';
       record.exit_code = null;
@@ -876,6 +1051,17 @@ p { line-height: 1.6; color: #a9b0b6; }
         if (record.status !== 'running') return;
         record.status = 'timed_out';
         this.persistCommands();
+        if (containerName) {
+          try {
+            this.spawnProcess(this.dockerCommand[0]!, [
+              ...this.dockerCommand.slice(1),
+              'kill',
+              containerName,
+            ], { shell: false, stdio: 'ignore' });
+          } catch {
+            // The CLI kill below still terminates the docker client.
+          }
+        }
         try {
           child.kill('SIGKILL');
         } catch {

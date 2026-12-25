@@ -455,6 +455,19 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     if (blueTeam.ok) {
       assert.equal(blueTeam.data.ready, false);
       assert.ok(blueTeam.data.blockers.includes('RUNTIME_BINDING_SECURITY_DIVISION'));
+      assert.equal(blueTeam.data.blockers.includes('NO_ALLOWED_ACTION'), false);
+    }
+    const blueTeamWithCatalogue = makeHarness({
+      useRoleCatalogue: true,
+      modelVerifier: () => ({ ready: true, blockers: [] }),
+    }).execution.checkAgent('blue_team_defence');
+    assert.equal(blueTeamWithCatalogue.ok, true);
+    if (blueTeamWithCatalogue.ok) {
+      assert.equal(
+        blueTeamWithCatalogue.data.blockers.includes('NO_ALLOWED_ACTION'),
+        false,
+      );
+      assert.equal(blueTeamWithCatalogue.data.action, 'agent:write_code');
     }
 
     const updated = organisation.updateAgentStatus(

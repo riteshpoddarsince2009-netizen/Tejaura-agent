@@ -1,10 +1,147 @@
 {
   "schema_version": "1.0.0",
-  "registry_version": "0.3.0",
-  "last_updated": "2026-11-20T00:00:00Z",
+  "registry_version": "0.4.0",
+  "last_updated": "2026-12-25T14:51:19Z",
   "preferred_runtime": "airllm",
   "local_first_only": true,
   "allow_paid_third_party_apis": false,
   "allow_secrets": false,
-  "models": []
+  "models": [
+    {
+      "model_id": "qwen2.5-7b-instruct",
+      "model_name": "qwen2.5:7b",
+      "model_family": "qwen2.5",
+      "model_version": "7b-instruct-q4_K_M",
+      "model_repository": {
+        "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+        "revision": "main",
+        "source": "huggingface"
+      },
+      "local_model_path": null,
+      "controlled_runtime_endpoint": "http://127.0.0.1:11434",
+      "runtime_type": "ollama",
+      "compatibility_status": "verified",
+      "modality": "text",
+      "capabilities": [
+        "text_generation",
+        "chat",
+        "code",
+        "reasoning",
+        "structured_output"
+      ],
+      "hardware_requirements": {
+        "min_ram_mb": 8192,
+        "min_vram_mb": 0,
+        "min_storage_mb": 6000,
+        "requires_gpu": false,
+        "recommended_ram_mb": 12288
+      },
+      "quantization": "Q4_K_M",
+      "context_length": 4096,
+      "enabled": true,
+      "availability": "available",
+      "license": {
+        "name": "Apache License 2.0",
+        "spdx_id": "Apache-2.0",
+        "open_weight": true,
+        "commercial_use_allowed": true,
+        "source_url": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct"
+      },
+      "size_mb": 4812,
+      "format": "gguf",
+      "node_id": "local_host_airllm",
+      "capability_profile": {
+        "declared": {
+          "capabilities": [
+            "text_generation",
+            "chat",
+            "code",
+            "reasoning",
+            "structured_output"
+          ],
+          "task_categories": [
+            "chat",
+            "classification",
+            "coding",
+            "reasoning",
+            "research",
+            "planning",
+            "summarization",
+            "extraction"
+          ],
+          "reasoning_level": "standard",
+          "coding_level": "standard",
+          "input_modalities": [
+            "text"
+          ],
+          "output_modalities": [
+            "text"
+          ],
+          "context_length": 4096,
+          "max_output_tokens": 2048,
+          "cost_per_1k_tokens_usd": 0,
+          "limitations": [
+            "7B parameter model running on CPU; advanced security reasoning is not verified.",
+            "Tool calling and vision are not verified on this host.",
+            "Runtime context is configured to 4096 tokens even though the model supports more."
+          ],
+          "model_version": "7b-instruct-q4_K_M"
+        },
+        "verified": {
+          "capabilities": [
+            "text_generation",
+            "chat",
+            "code",
+            "reasoning",
+            "structured_output"
+          ],
+          "task_categories": [
+            "chat",
+            "coding",
+            "reasoning",
+            "summarization",
+            "extraction",
+            "classification",
+            "research"
+          ],
+          "reasoning_level": "standard",
+          "coding_level": "standard",
+          "input_modalities": [
+            "text"
+          ],
+          "output_modalities": [
+            "text"
+          ],
+          "context_length": 4096,
+          "max_output_tokens": 2048,
+          "cost_per_1k_tokens_usd": 0,
+          "limitations": [
+            "7B parameter model running on CPU; advanced security reasoning is not verified.",
+            "Tool calling and vision are not verified on this host.",
+            "Runtime context is configured to 4096 tokens even though the model supports more."
+          ],
+          "model_version": "7b-instruct-q4_K_M",
+          "verified_at": "2026-12-25T14:51:19Z",
+          "verification_method": "runtime_probe",
+          "verified_by": "openhands-agent",
+          "evidence": [
+            "docs/tejaura-forge/evidence/model-inference-evidence.json",
+            "Ollama 0.40.26 /api/generate on 127.0.0.1:11434 returned chat, JSON, reasoning, and executable JavaScript samples.",
+            "docs/tejaura-forge/evidence/model-capability-probe.json"
+          ],
+          "latency": {
+            "p50_ms": 1207.91,
+            "p95_ms": 1313.42,
+            "sample_size": 5
+          },
+          "reliability": {
+            "success_rate": 1,
+            "timeout_rate": 0,
+            "error_rate": 0,
+            "sample_size": 5
+          }
+        }
+      }
+    }
+  ]
 }

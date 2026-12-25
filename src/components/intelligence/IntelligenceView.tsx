@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Plus,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { controlPlaneApi, createIdempotencyKey } from '../../api/client.ts';
 import type {
@@ -18,6 +17,7 @@ import type {
   PersonalizationProfile,
 } from '../../types/controlPlane.ts';
 import { formatTimestamp } from '../formatters.ts';
+import { ErrorNotice } from '../ErrorNotice.tsx';
 import { Composer } from './Composer.tsx';
 import { IntelligencePresence, type PresenceState } from './IntelligencePresence.tsx';
 import { MissionDraftCard, type MissionDraft } from './MissionDraftCard.tsx';
@@ -25,6 +25,18 @@ import { RevenueSignals } from './RevenueSignals.tsx';
 import { MessageContent } from './MessageContent.tsx';
 import { detectMissionIntent } from './mission-intent.ts';
 import { HistoryDrawer, type HistoryTab } from './HistoryDrawer.tsx';
+import { describeGenerationError } from './generation-error.ts';
+
+function GenerationErrorNote({ code, message }: { code: string | null; message: string | null }) {
+  const details = describeGenerationError(code, message);
+  return (
+    <div role="alert" className="mt-2 border-l-2 border-rust/60 pl-3 text-xs leading-relaxed">
+      <p className="font-medium text-rust">{details.title}</p>
+      <p className="mt-1 text-muted">{details.message}</p>
+      <p className="mt-1 text-[11px] text-quiet">Next: {details.recovery}</p>
+    </div>
+  );
+}
 
 const SUGGESTIONS = [
   'Help me think through an idea',
@@ -61,7 +73,7 @@ export function IntelligenceView({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [streamingId, setStreamingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [missionDrafts, setMissionDrafts] = useState<MissionDraft[]>([]);
   const [recentMissions, setRecentMissions] = useState<DelegationProjectItem[]>([]);
@@ -84,7 +96,7 @@ export function IntelligenceView({
       });
       setConversations(result.conversations);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load conversations.');
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -161,7 +173,7 @@ export function IntelligenceView({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load messages.');
+          setError(err);
         }
       });
     return () => {
@@ -290,7 +302,7 @@ export function IntelligenceView({
 
       attachStream(result.assistant_message.message_id, conversationId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send the message.');
+      setError(err);
     } finally {
       setBusy(false);
     }
@@ -310,7 +322,7 @@ export function IntelligenceView({
     try {
       await controlPlaneApi.stopConversationMessage(streamingId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to stop generation.');
+      setError(err);
     }
   }
 
@@ -421,21 +433,13 @@ export function IntelligenceView({
 
   return (
     <div className="relative flex min-h-[calc(100dvh-8rem)] flex-col">
-      {error && (
-        <div
-          role="alert"
-          className="mb-4 flex items-start justify-between gap-4 border border-rust/40 bg-[#1d1110] px-4 py-3 text-xs leading-relaxed text-rust"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            aria-label="Dismiss error"
-            className="shrink-0 opacity-70 hover:opacity-100"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+      {error !== null && (
+        <ErrorNotice
+          error={error}
+          fallback="The conversation action could not be completed."
+          onDismiss={() => setError(null)}
+          className="mb-4"
+        />
       )}
 
       {historyOpen && (
@@ -681,10 +685,10 @@ export function IntelligenceView({
                         <p className="text-muted">Thinking…</p>
                       ) : null}
                       {message.status === 'failed' && (
-                        <p className="mt-2 text-xs text-rust">
-                          {message.error_code ?? 'Generation failed'}
-                          {message.error_message ? `: ${message.error_message}` : ''}
-                        </p>
+                        <GenerationErrorNote
+                          code={message.error_code}
+                          message={message.error_message}
+                        />
                       )}
                       {message.status === 'stopped' && (
                         <p className="mt-2 text-xs text-amber">Response stopped by owner.</p>

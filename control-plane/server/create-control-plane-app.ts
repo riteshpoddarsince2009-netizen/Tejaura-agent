@@ -64,6 +64,7 @@ import {
   LocalModelRegistry,
   type LocalModelRegistryDocument,
 } from '../../intelligence/model-registry/local-model-registry.ts';
+import { resolveModelPolicyReadiness } from '../../intelligence/model-registry/model-policy-resolver.ts';
 import { ModelRouter } from '../../intelligence/router/index.ts';
 import {
   PRIMARY_LOCAL_RUNTIME,
@@ -539,6 +540,17 @@ function getDefaultTrustedEndpoints(): TrustedRuntimeEndpoint[] {
       enabled: true,
       requires_auth: true,
       auth_token_env_var: 'TEJAURA_AIRLLM_WORKER_TOKEN',
+    });
+  }
+  const ollamaUrl = process.env.TEJAURA_OLLAMA_URL;
+  if (typeof ollamaUrl === 'string' && ollamaUrl.trim().length > 0) {
+    endpoints.push({
+      endpoint_id: 'ollama_local',
+      runtime_type: 'ollama',
+      base_url: ollamaUrl.trim(),
+      node_id: 'local_host_ollama',
+      enabled: true,
+      requires_auth: false,
     });
   }
   return endpoints;
@@ -1309,6 +1321,15 @@ export function createControlPlaneApp(
     projectsRoot: workbenchProjectsRoot,
     auditLogger,
     clock,
+    commandIsolation:
+      process.env.TEJAURA_WORKBENCH_ISOLATION === 'container' ||
+      (envMode === 'production' && process.env.TEJAURA_WORKBENCH_ISOLATION !== 'host')
+        ? 'container'
+        : 'host',
+    requireIsolation:
+      envMode === 'production' || process.env.TEJAURA_WORKBENCH_REQUIRE_ISOLATION === '1',
+    dockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? 'docker').split(/\s+/).filter(Boolean),
+    containerImage: process.env.TEJAURA_CONTAINER_IMAGE ?? 'node:22-alpine',
     guard: (input) => {
       const result = eccService.evaluate(input.point, {
         actorId: input.actorId,
@@ -1694,14 +1715,8 @@ export function createControlPlaneApp(
         : { ok: false, code: linked.code, error: linked.error };
     },
     modelVerifier: (modelIds) => {
-      const missing = modelIds.filter((modelId) => {
-        const model = registry.getModel(modelId);
-        return !model || !model.enabled || model.compatibility_status !== 'verified';
-      });
-      return {
-        ready: missing.length === 0,
-        blockers: missing.map((modelId) => `MODEL_NOT_VERIFIED:${modelId}`),
-      };
+      const result = resolveModelPolicyReadiness(registry, modelIds);
+      return { ready: result.ready, blockers: result.blockers };
     },
   });
   organisationMemoryAccessResolver = (agentId) =>
@@ -1962,8 +1977,25 @@ export function createControlPlaneApp(
     next();
   });
 
+  const apiErrorBody = (
+    req: Request & { tejauraCorrelationId?: string },
+    code: string,
+    message: string,
+    recovery: string,
+  ): Record<string, unknown> => ({
+    ok: false,
+    code,
+    error: message,
+    component: 'control-plane-api',
+    timestamp: clock().toISOString(),
+    diagnostic_id: req.tejauraCorrelationId ?? null,
+    recovery,
+  });
+
   app.use('/api', (req: AuthedRequest, res: Response, next: NextFunction) => {
     req.tejauraCorrelationId = `corr_http_${crypto.randomUUID().slice(0, 12)}`;
+    res.setHeader('X-TEJAURA-DIAGNOSTIC', req.tejauraCorrelationId);
+    res.setHeader('X-TEJAURA-COMPONENT', 'control-plane-api');
     const trace = traces.startTrace({
       owner_id: req.tejauraSession?.owner_id ?? 'anonymous',
       correlation_id: req.tejauraCorrelationId,
@@ -2047,26 +2079,35 @@ export function createControlPlaneApp(
       }
       const typed = err as { type?: string; status?: number };
       if (typed?.type === 'entity.too.large' || typed?.status === 413) {
-        res.status(413).json({
-          ok: false,
-          code: 'PAYLOAD_TOO_LARGE',
-          error: 'Request JSON payload exceeds the 64KB control plane limit.',
-        });
+        res.status(413).json(
+          apiErrorBody(
+            req,
+            'PAYLOAD_TOO_LARGE',
+            'Request JSON payload exceeds the 64KB control plane limit.',
+            'Reduce the request body and retry. Large source files belong in the workbench file route.',
+          ),
+        );
         return;
       }
       if (err instanceof SyntaxError || typed?.status === 400) {
-        res.status(400).json({
-          ok: false,
-          code: 'INVALID_JSON',
-          error: 'Malformed JSON request body.',
-        });
+        res.status(400).json(
+          apiErrorBody(
+            req,
+            'INVALID_JSON',
+            'Malformed JSON request body.',
+            'Send a valid JSON object with a Content-Type of application/json.',
+          ),
+        );
         return;
       }
-      res.status(500).json({
-        ok: false,
-        code: 'INTERNAL_CONTROL_PLANE_ERROR',
-        error: 'Internal control plane error.',
-      });
+      res.status(500).json(
+        apiErrorBody(
+          req,
+          'INTERNAL_CONTROL_PLANE_ERROR',
+          'Internal control plane error.',
+          'Retry once. If it persists, quote the diagnostic reference when reporting it.',
+        ),
+      );
     },
   );
 
@@ -5728,18 +5769,21 @@ export function createControlPlaneApp(
   });
 
   // Any unmatched /api route fails closed with JSON 404.
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({
-      ok: false,
-      code: 'API_ROUTE_NOT_FOUND',
-      error: 'Control plane API endpoint not found.',
-    });
+  app.use('/api', (req: Request, res: Response) => {
+    res.status(404).json(
+      apiErrorBody(
+        req,
+        'API_ROUTE_NOT_FOUND',
+        'Control plane API endpoint not found.',
+        'Check the endpoint path and method against the owner API contract.',
+      ),
+    );
   });
 
   app.use(
     (
       err: unknown,
-      _req: Request,
+      req: Request,
       res: Response,
       next: (error?: unknown) => void,
     ) => {
@@ -5747,11 +5791,14 @@ export function createControlPlaneApp(
         next(err);
         return;
       }
-      res.status(500).json({
-        ok: false,
-        code: 'INTERNAL_CONTROL_PLANE_ERROR',
-        error: 'Internal control-plane error.',
-      });
+      res.status(500).json(
+        apiErrorBody(
+          req,
+          'INTERNAL_CONTROL_PLANE_ERROR',
+          'Internal control-plane error.',
+          'Retry once. If it persists, quote the diagnostic reference when reporting it.',
+        ),
+      );
     },
   );
 

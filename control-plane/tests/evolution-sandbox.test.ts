@@ -29,12 +29,23 @@ describe('Evolution Phase 3 — real container sandbox', () => {
   it('runs baseline and candidate tests in the isolated container sandbox', async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-evolution-sandbox-'));
     cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
-    const sandbox = new ContainerSandboxAdapter({
-      sandboxRoot: path.join(dir, 'sandbox'),
-    });
-    const capabilities = await sandbox.getCapabilities();
-    if (!capabilities.available) {
-      t.skip(`Container sandbox unavailable: ${capabilities.reasons.join(' ')}`);
+    let sandbox: ContainerSandboxAdapter | null = null;
+    let capabilities: Awaited<ReturnType<ContainerSandboxAdapter['getCapabilities']>> | null = null;
+    for (const dockerCommand of [['docker'], ['sudo', '-n', 'docker']]) {
+      const candidate = new ContainerSandboxAdapter({
+        sandboxRoot: path.join(dir, 'sandbox'),
+        dockerCommand,
+      });
+      const result = await candidate.getCapabilities();
+      if (result.available) {
+        sandbox = candidate;
+        capabilities = result;
+        break;
+      }
+      capabilities = result;
+    }
+    if (!sandbox || !capabilities?.available) {
+      t.skip(`Container sandbox unavailable: ${capabilities?.reasons.join(' ') ?? 'unknown'}`);
       return;
     }
 

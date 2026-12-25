@@ -69,12 +69,18 @@ async function main(): Promise<void> {
     commit: gitCommit(),
     environment: {
       docker_available: (() => {
-        try {
-          execFileSync('docker', ['info'], { stdio: 'ignore' });
-          return true;
-        } catch {
-          return false;
+        for (const [command, args] of [
+          ['docker', ['info']],
+          ['sudo', ['-n', 'docker', 'info']],
+        ] as const) {
+          try {
+            execFileSync(command, [...args], { stdio: 'ignore' });
+            return true;
+          } catch {
+            // Try the next supported access path.
+          }
         }
+        return false;
       })(),
       node: process.version,
     },

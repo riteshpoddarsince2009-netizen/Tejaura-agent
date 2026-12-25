@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 
+import { EventEmitter } from 'node:events';
+
 import express from 'express';
 
 import { WorkbenchService } from '../workbench/index.ts';
@@ -284,6 +286,104 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.ok(finished);
     assert.equal(finished!.status, 'succeeded', finished!.stderr);
     assert.match(finished!.stdout, /fixture passes/);
+  });
+
+  it('runs commands in an isolated container with network and capability restrictions', async () => {
+    const root = makeProject();
+    const calls: Array<{ command: string; args: string[] }> = [];
+    const fakeSpawn = ((command: string, args: string[]) => {
+      calls.push({ command, args });
+      const child = new EventEmitter() as EventEmitter & {
+        stdout: EventEmitter;
+        stderr: EventEmitter;
+        kill: () => void;
+      };
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.kill = () => {};
+      setImmediate(() => {
+        child.stdout.emit('data', Buffer.from('isolated pass\n'));
+        child.emit('close', 0);
+      });
+      return child;
+    }) as unknown as typeof import('node:child_process').spawn;
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-container-state-'),
+      allowedRoots: [root],
+      spawn: fakeSpawn,
+      commandIsolation: 'container',
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Container project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const started = workbench.runCommand(created.data.session_id, OWNER_ID, 'node --test');
+    assert.ok(started.ok);
+    if (!started.ok) return;
+    const finished = await workbench.waitForCommand(started.data.command_id, 5_000);
+    assert.equal(finished?.status, 'succeeded');
+    assert.equal(finished?.isolation, 'isolated_container');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].command, 'docker');
+    const args = calls[0].args.join(' ');
+    assert.match(args, /--network=none/);
+    assert.match(args, /--read-only/);
+    assert.match(args, /--cap-drop=ALL/);
+    assert.match(args, /no-new-privileges/);
+    assert.match(args, /-v .*:\/workspace:rw/);
+    assert.match(args, /node:22-alpine node --test/);
+  });
+
+  it('fails closed when isolation is required but only host execution is configured', () => {
+    const root = makeProject();
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-isolation-state-'),
+      allowedRoots: [root],
+      requireIsolation: true,
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Host project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const denied = workbench.runCommand(created.data.session_id, OWNER_ID, 'node --test');
+    assert.equal(denied.ok, false);
+    if (denied.ok) return;
+    assert.equal(denied.code, 'WORKBENCH_ISOLATION_REQUIRED');
+  });
+
+  it('maps a selected preview element back to candidate source files', () => {
+    const root = makeProject();
+    fs.writeFileSync(
+      path.join(root, 'index.html'),
+      '<!doctype html><html><body><section id="hero" class="hero-panel">Welcome</section></body></html>\n',
+    );
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Selection project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const located = workbench.locateSelection(created.data.session_id, OWNER_ID, {
+      selector: '#hero',
+      tag: 'section',
+      element_id: 'hero',
+      classes: ['hero-panel'],
+      text: 'Welcome',
+    });
+    assert.equal(located.ok, true);
+    if (!located.ok) return;
+    assert.ok(located.data.matches.length > 0);
+    assert.equal(located.data.matches[0].path, 'index.html');
+    assert.equal(located.data.matches[0].line, 1);
+    assert.equal(located.data.matches[0].reason, 'id');
   });
 
   it('blocks commands while paused and cannot reopen a closed session', () => {
@@ -636,12 +736,29 @@ describe('Live Workbench — owner routes and sandboxed preview', () => {
     const finished = await workbench.waitForCommand(commandJson.data.command_id, 30_000);
     assert.equal(finished?.status, 'succeeded', finished?.stderr);
 
+    const selectionRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/selection`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ selector: 'h1', tag: 'h1', text: 'Workbench fixture' }),
+      },
+    );
+    assert.equal(selectionRes.status, 200);
+    const selectionJson = (await selectionRes.json()) as {
+      data: { matches: Array<{ path: string; line: number }> };
+    };
+    assert.ok(selectionJson.data.matches.length > 0);
+    assert.equal(selectionJson.data.matches[0].path, 'index.html');
+
     const previewRes = await fetch(
       `${base}/api/v1/workbench/sessions/${sessionId}/preview/index.html`,
     );
     assert.equal(previewRes.status, 200);
     assert.match(previewRes.headers.get('content-security-policy') ?? '', /sandbox/);
-    assert.match(await previewRes.text(), /Workbench fixture/);
+    const previewHtml = await previewRes.text();
+    assert.match(previewHtml, /Workbench fixture/);
+    assert.match(previewHtml, /data-tejaura-inspector/);
 
     const traversalRes = await fetch(
       `${base}/api/v1/workbench/sessions/${sessionId}/preview/..%2f..%2fetc%2fpasswd`,

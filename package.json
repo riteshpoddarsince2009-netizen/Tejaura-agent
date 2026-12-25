@@ -28,6 +28,7 @@
     "verify:ecosystem": "tsx scripts/ecosystem-verify.ts",
     "verify:workbench": "tsx scripts/workbench-live-verify.ts",
     "test:local-model": "tsx scripts/local-model-smoke.ts",
+    "verify:local-inference": "tsx scripts/verify-local-inference.ts",
     "docker:status": "bash scripts/docker-daemon.sh status",
     "docker:start": "bash scripts/docker-daemon.sh start",
     "docker:ensure": "bash scripts/docker-daemon.sh ensure",
@@ -36,7 +37,8 @@
     "bench:phase23:routing": "tsx scripts/phase23-routing-benchmark.ts",
     "bench:phase23:memory": "tsx scripts/phase233-memory-benchmark.ts",
     "bench:phase23:interop": "tsx scripts/phase235-interop-benchmark.ts",
-    "bench:phase23:operations": "tsx scripts/phase236-operations-benchmark.ts"
+    "bench:phase23:operations": "tsx scripts/phase236-operations-benchmark.ts",
+    "verify:model-capabilities": "tsx scripts/probe-ollama-capabilities.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

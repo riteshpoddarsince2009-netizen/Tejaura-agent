@@ -493,6 +493,41 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (
+      pathname === '/api/v1/workbench/sessions/wbs_e2e/selection' &&
+      request.method() === 'POST'
+    ) {
+      await json({
+        ok: true,
+        data: {
+          matches: [
+            {
+              path: 'index.html',
+              line: 1,
+              column: 1,
+              snippet: '<h1>Fixture preview</h1>',
+              reason: 'text',
+              score: 5,
+            },
+          ],
+          query: {},
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e/file') {
+      await json({
+        ok: true,
+        data: {
+          path: 'index.html',
+          content: '<!doctype html><html><body><h1>Fixture preview</h1></body></html>',
+          sha256: 'a'.repeat(64),
+          size: 70,
+          updated_at: '2026-12-25T08:00:00.000Z',
+        },
+      });
+      return;
+    }
     if (pathname.startsWith('/api/v1/workbench/sessions/wbs_e2e/preview/')) {
       await route.fulfill({
         status: 200,
@@ -587,6 +622,32 @@ test('Forge workbench shows real files, preview, and command controls', async ({
   await expect(page.getByRole('button', { name: 'Build' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mobile 390px' })).toBeVisible();
   await expect(page.getByTitle('Live project preview')).toBeVisible();
+
+  const inspect = page.getByRole('button', { name: 'Select an element in the preview' });
+  await expect(inspect).toHaveAttribute('aria-pressed', 'false');
+  await inspect.click();
+  await expect(inspect).toHaveAttribute('aria-pressed', 'true');
+  const previewFrame = page.frames().find((frame) => frame.url().includes('/preview/'));
+  expect(previewFrame).toBeTruthy();
+  await previewFrame!.evaluate(() => {
+    window.parent.postMessage(
+      {
+        type: 'tejaura:selection',
+        payload: {
+          tag: 'h1',
+          element_id: '',
+          classes: [],
+          selector: 'h1',
+          text: 'Fixture preview',
+          rect: { x: 0, y: 0, width: 100, height: 20 },
+        },
+      },
+      '*',
+    );
+  });
+  await expect(page.getByText('index.html:1')).toBeVisible();
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText('Editor — index.html')).toBeVisible();
 
   await page.getByRole('button', { name: 'New session' }).click();
   await page.getByLabel('New project name').fill('Demo site');

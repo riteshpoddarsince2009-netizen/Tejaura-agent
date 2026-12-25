@@ -142,9 +142,12 @@ function ConversationRow({
         <span className="block truncate text-[13px] font-medium text-[var(--tj-text)]">
           {conversation.title}
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[var(--tj-text-tertiary)]">
+        <span
+          className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--tj-text-tertiary)]"
+          title={conversation.updatedLabel}
+        >
           {conversation.archived && <Archive className="h-3 w-3" aria-hidden="true" />}
-          <span className="truncate">{conversation.updatedLabel}</span>
+          <span className="min-w-0 break-words">{conversation.updatedLabel}</span>
         </span>
       </button>
       <div ref={menuRef} className="relative flex items-center pr-1">

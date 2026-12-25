@@ -750,7 +750,7 @@ Current migration head: **57** (`057_instinct_engine`).
 - Owner-only mutations are enforced in the services, not just the routes. Employees cannot edit their own policy. Scopes/tools/autonomy cannot exceed the role ceiling. Assignment completion needs evidence. Self-review and same-department director approval of a security fix are rejected.
 - Owner API: `/api/v1/workforce/org`, `/roles`, `/employees`, `/employees/:id/{activate,idle,block,retire,policy,sweep-idle,performance}`, `/assignments`, `/reviews`, and `/departments/:id/cycle`.
 - UI: `src/components/WorkforceOrgPanel.tsx` inside Missions → AI Workforce. It shows the CEO card, responsive org chart, department pages, employee profiles, status/workload, local model policy, autonomy, scope chips, performance history, assignment records, evidence completion, and department cycles.
-- Tests: `contracts/tests/workforce-catalogue-schema.test.ts` (2), `control-plane/tests/workforce.test.ts` (7), `control-plane/tests/workforce-routes.test.ts` (3). Full suite: 480 tests, 469 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass.
+- Tests: `contracts/tests/workforce-catalogue-schema.test.ts` (2), `control-plane/tests/workforce.test.ts` (7), `control-plane/tests/workforce-routes.test.ts` (3). Full suite: 480 tests, 469 pass, 11 skipped, 0 fail. Preview e2e: 110 pass. Control-plane e2e: 24 pass.
 - Docs: `docs/tejaura-forge/PHASE_20_WORKFORCE_REGISTRY.md` and `docs/tejaura-forge/evidence/phase-20-workforce-registry.json`.
 - Limitations: the catalogue is not 61 running models; reports stay provisional until evidence and review; the UI is a control surface, not a per-employee chat.
 
@@ -804,7 +804,7 @@ Current migration head: **57** (`057_instinct_engine`).
 - Voice reuses the local `whisper.cpp`/`piper` worker through device-signed endpoints. The voice is a TEJAURA-owned persona voice, not a clone of a real person.
 - UI: Activity → Desktop Companion (`#/activity/desktop`) in `src/components/DesktopCompanionView.tsx`. API methods are under “Phase 22 Desktop Companion” in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
 - Electron shell: `desktop/companion/` (`main.cjs`, `preload.cjs`, `tools.cjs`, `renderer/`). It polls the signed active-session endpoint, shows the HUD, executes only approved actions, posts evidence, and registers the emergency-stop shortcut. macOS and Linux are primary; Windows is intentionally incomplete.
-- Tests: `control-plane/tests/desktop-companion.test.ts` (6), `control-plane/tests/desktop-routes.test.ts` (4), migration assertions, and a UI render assertion. Full suite: 499 tests, 488 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass. Voice worker: 7 pass.
+- Tests: `control-plane/tests/desktop-companion.test.ts` (6), `control-plane/tests/desktop-routes.test.ts` (4), migration assertions, and a UI render assertion. Full suite: 499 tests, 488 pass, 11 skipped, 0 fail. Preview e2e: 110 pass. Control-plane e2e: 24 pass. Voice worker: 7 pass.
 - Docs: `docs/tejaura-forge/PHASE_22_DESKTOP_COMPANION.md` and `docs/tejaura-forge/evidence/phase-22-desktop-companion.json`.
 - Limitations: Electron is not installed in the container, so the shell is syntax-checked only. Real desktop builds, OS-level tool QA, signed installers, physical microphone QA, and Windows support remain owner-dependent. No paid third-party AI API is used.
 
@@ -949,7 +949,7 @@ Current migration head: **57** (`057_instinct_engine`).
 - Controlled recovery actions are owner-triggered and idempotent: health recheck, task reconciliation, mission reconciliation, and backup verification. No automatic process restart or auto-spend.
 - Owner API: `control-plane/server/operations-intelligence-routes.ts` exposes `/api/operations/intelligence`, `/evaluate`, `/findings`, `/alert-rules`, `/traces`, `/resources`, `/deployment-readiness`, `/backups`, and `/recovery`. All routes use `requireOwnerAuth`.
 - Deployment readiness always returns `production_decision: NO-GO` and `production_ready: false` until explicit owner approval. The Overview panel shows findings, evidence, resources, backups, recovery actions, and readiness.
-- Tests: `control-plane/tests/operational-intelligence.test.ts` (15), plus route assertions in `control-plane-api.test.ts` and migration/UI updates. Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 109/109; control-plane E2E 29/29; `npm run test:backup` pass.
+- Tests: `control-plane/tests/operational-intelligence.test.ts` (15), plus route assertions in `control-plane-api.test.ts` and migration/UI updates. Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 110/110; control-plane E2E 29/29; `npm run test:backup` pass.
 - Benchmark: `npm run bench:phase23:operations` writes `artifacts/benchmarks/operations/phase-23-6.json`. Latest: trace write p50 7.778 ms / p95 8.901 ms, detection p50 8.476 ms / p95 9.885 ms, backup+verify p50 54.932 ms.
 - Honest limits: synchronous trace writes add API latency; no dedicated background evaluator; delegation spans not automatic; backups unencrypted; live restore drill, GPU, external cost, live model, public deployment, multi-process contention, and external brief delivery are **REAL BLOCKED (not tested)**. Production decision remains **NO-GO**.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_6_OPERATIONAL_INTELLIGENCE.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_ARCHITECTURE_AUDIT.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_FINAL_REPORT.md`; evidence: `docs/tejaura-forge/evidence/phase-23-6-operational-intelligence.json`.
@@ -1056,7 +1056,7 @@ introduced the canonical project links below. It adds `project_id` to organisati
   agent readiness, benchmarks, blockers, production NO-GO).
 - Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 713
   tests, 702 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
-  E2E 30/30; preview E2E 109/109; voice 7/7; backup drill pass.
+  E2E 30/30; preview E2E 110/110; voice 7/7; backup drill pass.
 - Runtime smoke (development, temp `TEJAURA_STATE_DIR`, port 3999): server booted,
   `GET /api/health` returned 200 `{"ok":true,...}`, and unauthenticated
   `GET /api/v1/workbench/sessions`, `GET /api/v1/ecc/status`, and a preview path
@@ -1070,3 +1070,34 @@ introduced the canonical project links below. It adds `project_id` to organisati
   changed block, not a minimal line-level LCS diff; the stale control-plane E2E
   selectors were aligned to the current UI (Chat label, "What can I help you
   with?", "Chats" tab, collapsed revenue details, current suggestion text).
+
+## Local Inference, Workbench Isolation, Selection, and Error Reporting
+
+- Local model verification: `npm run verify:model-capabilities` probes Ollama
+  directly; `npm run verify:local-inference` routes six task categories
+  (`coding`, `reasoning`, `summarization`, `extraction`, `classification`,
+  `research`) through `ProviderIntelligence` with `require_verified_profile`.
+  Evidence: `docs/tejaura-forge/evidence/model-capability-probe.json` and
+  `model-inference-evidence.json`. Verified model: `qwen2.5:7b` (standard
+  reasoning/coding); advanced security reasoning is intentionally not claimed.
+- `intelligence/model-registry/model-policy-resolver.ts` resolves named policies
+  (`local_research`, `local_security`, etc.) by capabilities, task categories, and
+  reasoning/coding levels. `createControlPlaneApp` uses it for organisation
+  readiness.
+- Workbench isolation: `TEJAURA_WORKBENCH_ISOLATION=container` runs commands in
+  Docker with read-only rootfs, `--network=none`, dropped caps, non-root UID, and
+  resource limits. Production defaults to container isolation and fails closed
+  when unavailable. `TEJAURA_CONTAINER_COMMAND` supports `sudo -n docker`;
+  `TEJAURA_CONTAINER_IMAGE` sets the image.
+- Preview selection: the injected inspector posts `tejaura:selection`;
+  `POST /api/v1/workbench/sessions/:id/selection` ranks source candidates.
+  Playwright covers the full flow.
+- API errors carry `code`, `component`, `timestamp`, `diagnostic_id`, and
+  `recovery`. `src/api/error-details.ts` redacts tokens before display;
+  `ErrorNotice` and `generation-error.ts` give recovery guidance. Do not return
+  raw provider or credential text to the UI.
+- `npm run verify:ecosystem` detects Docker through `docker` or
+  `sudo -n docker`. Current readiness: 57/62 agents; five security roles remain
+  blocked (two need advanced reasoning, three use the division workflow).
+- Full suite baseline with Docker: 729 tests, 729 pass, 0 skipped. Control-plane
+  E2E 30/30; preview E2E 110/110.

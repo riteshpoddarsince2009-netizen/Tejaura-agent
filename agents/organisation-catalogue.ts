@@ -785,6 +785,11 @@ const AGENT_ROWS: AgentRow[] = [
     runtime_binding: 'security_division',
     execution_agent_id: 'blue_team_defender',
     output_schema: REVIEW_OUTPUT_SCHEMA,
+    permission_ceiling: [
+      'agent:write_code',
+      'fs:write:sandbox',
+      'exec:run:sandbox',
+    ],
     capabilities: ['defence', 'remediation', 'retest_evidence'],
   },
   {

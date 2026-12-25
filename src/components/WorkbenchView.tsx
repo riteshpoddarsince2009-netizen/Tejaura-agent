@@ -10,6 +10,7 @@ import {
   Hammer,
   Loader2,
   Monitor,
+  MousePointerClick,
   Pause,
   Play,
   Plus,
@@ -35,6 +36,7 @@ import {
   listWorkbenchSessions,
   listWorkbenchSnapshots,
   listWorkbenchTree,
+  locateWorkbenchSelection,
   readWorkbenchFile,
   rollbackWorkbenchFile,
   runWorkbenchCommand,
@@ -47,6 +49,8 @@ import type {
   WorkbenchCommand,
   WorkbenchEvent,
   WorkbenchFileEntry,
+  WorkbenchSelection,
+  WorkbenchSelectionMatch,
   WorkbenchSession,
   WorkbenchSnapshotDiff,
 } from '../types/workbench.ts';
@@ -123,7 +127,12 @@ export function WorkbenchView() {
   const [newName, setNewName] = useState('');
   const [newRoot, setNewRoot] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
+  const [inspectMode, setInspectMode] = useState(false);
+  const [selection, setSelection] = useState<WorkbenchSelection | null>(null);
+  const [selectionMatches, setSelectionMatches] = useState<WorkbenchSelectionMatch[]>([]);
+  const [selectionBusy, setSelectionBusy] = useState(false);
   const terminalRef = useRef<HTMLPreElement | null>(null);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
 
   const session = useMemo(
     () => sessions.find((entry) => entry.session_id === activeSessionId) ?? null,
@@ -168,6 +177,53 @@ export function WorkbenchView() {
   useEffect(() => {
     void loadSessions();
   }, [loadSessions]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== previewFrameRef.current?.contentWindow) return;
+      const data = event.data as { type?: string; payload?: Partial<WorkbenchSelection> } | null;
+      if (!data || data.type !== 'tejaura:selection' || !data.payload) return;
+      const payload = data.payload;
+      if (typeof payload.selector !== 'string' || typeof payload.tag !== 'string') return;
+      const normalized: WorkbenchSelection = {
+        tag: payload.tag.slice(0, 40),
+        element_id: typeof payload.element_id === 'string' ? payload.element_id.slice(0, 120) : '',
+        classes: Array.isArray(payload.classes)
+          ? payload.classes.filter((entry): entry is string => typeof entry === 'string').slice(0, 20)
+          : [],
+        selector: payload.selector.slice(0, 300),
+        text: typeof payload.text === 'string' ? payload.text.slice(0, 500) : '',
+        rect: {
+          x: Number(payload.rect?.x) || 0,
+          y: Number(payload.rect?.y) || 0,
+          width: Number(payload.rect?.width) || 0,
+          height: Number(payload.rect?.height) || 0,
+        },
+      };
+      setSelection(normalized);
+      if (!activeSessionId) return;
+      setSelectionBusy(true);
+      void locateWorkbenchSelection(activeSessionId, {
+        selector: normalized.selector,
+        tag: normalized.tag,
+        element_id: normalized.element_id,
+        classes: normalized.classes,
+        text: normalized.text,
+      })
+        .then((matches) => setSelectionMatches(matches))
+        .catch(() => setSelectionMatches([]))
+        .finally(() => setSelectionBusy(false));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    previewFrameRef.current?.contentWindow?.postMessage(
+      { type: 'tejaura:inspect', enabled: inspectMode },
+      '*',
+    );
+  }, [inspectMode, centerTab, previewKey]);
 
   useEffect(() => {
     if (!activeSessionId) return;
@@ -668,6 +724,15 @@ export function WorkbenchView() {
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setInspectMode((value) => !value)}
+                    aria-label="Select an element in the preview"
+                    aria-pressed={inspectMode}
+                    className={`p-1.5 ${inspectMode ? 'text-jade' : 'text-quiet hover:text-ivory'}`}
+                  >
+                    <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                   {VIEWPORTS.map((mode) => {
                     const Icon = mode.icon;
                     return (
@@ -694,15 +759,74 @@ export function WorkbenchView() {
                 </div>
               </div>
               {centerTab === 'preview' ? (
-                <div className="flex justify-center overflow-auto bg-[#0a0c0d] p-2">
-                  <iframe
-                    key={previewKey}
-                    title="Live project preview"
-                    src={workbenchPreviewUrl(session.session_id, previewKey)}
-                    sandbox="allow-scripts allow-forms allow-modals allow-popups"
-                    className="h-[520px] border border-line bg-white"
-                    style={{ width: viewport }}
-                  />
+                <div>
+                  <div className="flex justify-center overflow-auto bg-[#0a0c0d] p-2">
+                    <iframe
+                      key={previewKey}
+                      ref={previewFrameRef}
+                      title="Live project preview"
+                      src={workbenchPreviewUrl(session.session_id, previewKey)}
+                      sandbox="allow-scripts allow-forms allow-modals allow-popups"
+                      className="h-[520px] border border-line bg-white"
+                      style={{ width: viewport }}
+                      onLoad={() =>
+                        previewFrameRef.current?.contentWindow?.postMessage(
+                          { type: 'tejaura:inspect', enabled: inspectMode },
+                          '*',
+                        )
+                      }
+                    />
+                  </div>
+                  {selection && (
+                    <div className="border-t border-line bg-surface/40 px-3 py-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-jade">
+                          {selection.tag}
+                          {selection.element_id ? `#${selection.element_id}` : ''}
+                          {selection.classes.length > 0 ? `.${selection.classes.join('.')}` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelection(null);
+                            setSelectionMatches([]);
+                          }}
+                          className="text-quiet hover:text-ivory"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      {selection.text && (
+                        <p className="mt-1 line-clamp-2 text-quiet">{selection.text}</p>
+                      )}
+                      <div className="mt-2 space-y-1">
+                        {selectionBusy && <p className="text-quiet">Finding source…</p>}
+                        {!selectionBusy && selectionMatches.length === 0 && (
+                          <p className="text-quiet">No matching source file found.</p>
+                        )}
+                        {selectionMatches.slice(0, 5).map((match) => (
+                          <div
+                            key={`${match.path}:${match.line}`}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="min-w-0 truncate font-mono text-quiet">
+                              {match.path}:{match.line} · {match.snippet}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void openFile(match.path);
+                                setCenterTab('editor');
+                              }}
+                              className="shrink-0 text-jade hover:text-ivory"
+                            >
+                              Open
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex h-[520px] flex-col">
@@ -839,6 +963,15 @@ export function WorkbenchView() {
                       }`}
                     >
                       <span className="truncate font-mono">{command.command}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${
+                          command.isolation === 'isolated_container'
+                            ? 'bg-jade/10 text-jade'
+                            : 'bg-amber/10 text-amber'
+                        }`}
+                      >
+                        {command.isolation === 'isolated_container' ? 'container' : 'host'}
+                      </span>
                       <span
                         className={
                           command.status === 'succeeded'

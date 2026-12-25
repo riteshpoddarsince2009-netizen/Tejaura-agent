@@ -47,6 +47,22 @@ test.describe('responsive layout', () => {
     });
   }
 
+  test('conversation metadata labels wrap without clipping', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await gotoRoute(page, '#/chat/conv-atlas');
+    const labels = page.locator('aside').getByText(/^Sample ·/);
+    await expect(labels.first()).toBeVisible();
+    const clipped = await labels.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => node.scrollWidth > node.clientWidth + 1)
+        .map((node) => node.textContent ?? ''),
+    );
+    expect(clipped).toEqual([]);
+    const texts = await labels.allTextContents();
+    expect(texts).toContain('Sample · just now');
+    expect(texts.some((text) => text.includes('…'))).toBe(false);
+  });
+
   test('navigation adapts between mobile drawer and desktop rail', async ({ page }) => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

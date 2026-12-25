@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import type { Express, Request, RequestHandler, Response } from 'express';
 
 import type { AuthenticatedSessionContext } from '../../core/auth/index.ts';
@@ -27,6 +29,62 @@ function sendOutcome<T>(res: Response, outcome: WorkbenchOutcome<T>): void {
     return;
   }
   res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+}
+
+const INSPECTOR_SCRIPT = `<script data-tejaura-inspector>(function(){
+  var enabled=false;
+  var outlined=null;
+  function cssPath(el){
+    if(!el||el.nodeType!==1) return '';
+    if(el.id) return '#'+el.id;
+    var parts=[];
+    while(el&&el.nodeType===1&&parts.length<5){
+      var part=el.tagName.toLowerCase();
+      if(el.classList&&el.classList.length){part+='.'+Array.from(el.classList).slice(0,3).join('.');}
+      var parent=el.parentElement;
+      if(parent){var siblings=Array.from(parent.children).filter(function(c){return c.tagName===el.tagName;});if(siblings.length>1){part+=':nth-of-type('+(siblings.indexOf(el)+1)+')';}}
+      parts.unshift(part);
+      el=parent;
+    }
+    return parts.join(' > ');
+  }
+  function clearOutline(){if(outlined){outlined.style.outline='';outlined=null;}}
+  window.addEventListener('message',function(event){
+    var data=event.data||{};
+    if(data.type==='tejaura:inspect'){
+      enabled=!!data.enabled;
+      document.documentElement.style.cursor=enabled?'crosshair':'';
+      if(!enabled) clearOutline();
+    }
+  });
+  document.addEventListener('mouseover',function(event){
+    if(!enabled||!(event.target instanceof Element))return;
+    clearOutline();
+    outlined=event.target;
+    outlined.style.outline='2px solid #8fb9ae';
+  },true);
+  document.addEventListener('mouseout',function(){if(enabled) clearOutline();},true);
+  document.addEventListener('click',function(event){
+    if(!enabled||!(event.target instanceof Element))return;
+    event.preventDefault();
+    event.stopPropagation();
+    var el=event.target;
+    var rect=el.getBoundingClientRect();
+    parent.postMessage({type:'tejaura:selection',payload:{
+      tag:el.tagName.toLowerCase(),
+      element_id:el.id||'',
+      classes:Array.from(el.classList),
+      selector:cssPath(el),
+      text:(el.textContent||'').trim().slice(0,200),
+      rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}
+    }},'*');
+  },true);
+})();</script>`;
+
+function injectInspector(html: string): string {
+  if (html.includes('data-tejaura-inspector')) return html;
+  if (html.includes('</body>')) return html.replace('</body>', `${INSPECTOR_SCRIPT}</body>`);
+  return `${html}${INSPECTOR_SCRIPT}`;
 }
 
 export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void {
@@ -272,6 +330,30 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     },
   );
 
+  app.post(
+    '/api/v1/workbench/sessions/:id/selection',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON body required.' });
+        return;
+      }
+      sendOutcome(
+        res,
+        workbench.locateSelection(sessionId(req), ownerId(req), {
+          selector: typeof req.body.selector === 'string' ? req.body.selector : undefined,
+          tag: typeof req.body.tag === 'string' ? req.body.tag : undefined,
+          element_id:
+            typeof req.body.element_id === 'string' ? req.body.element_id : undefined,
+          classes: Array.isArray(req.body.classes)
+            ? req.body.classes.filter((entry): entry is string => typeof entry === 'string')
+            : undefined,
+          text: typeof req.body.text === 'string' ? req.body.text : undefined,
+        }),
+      );
+    },
+  );
+
   app.get(
     '/api/v1/workbench/sessions/:id/preview/*',
     requireOwnerAuth('governance:read'),
@@ -294,6 +376,17 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
         'Content-Security-Policy',
         "sandbox allow-scripts allow-forms allow-modals allow-popups; frame-ancestors 'self'; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'",
       );
+      if (resolved.data.content_type.startsWith('text/html')) {
+        try {
+          if (fs.statSync(resolved.data.abs).size <= 2 * 1024 * 1024) {
+            const html = fs.readFileSync(resolved.data.abs, 'utf8');
+            res.send(injectInspector(html));
+            return;
+          }
+        } catch {
+          // Fall back to sendFile; the preview must not fail because injection did.
+        }
+      }
       res.sendFile(resolved.data.abs);
     },
   );
