@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:50:30.737Z",
+  "generated_at": "2026-12-25T15:58:14.144Z",
   "results": {
     "setup": {
       "status": 201
@@ -14,7 +14,7 @@
     },
     "session": {
       "status": 200,
-      "id": "wbs_2a67c627-ec95-4d62-8df2-59fafe17c4cd"
+      "id": "wbs_d7bf8fe7-73d0-47b3-805c-38dc971bfdf7"
     },
     "write": {
       "status": 200
@@ -32,7 +32,7 @@
     },
     "patch": {
       "status": 200,
-      "transaction_id": "wbpatch_1a30132a-41b2-4cf0-8b87-598b5107164f",
+      "transaction_id": "wbpatch_2096266c-3832-49f6-b0e7-ac7e301722d3",
       "files": [
         "patch-a.js",
         "patch-b.js"
@@ -44,13 +44,13 @@
     },
     "commandStart": {
       "status": 200,
-      "id": "wbc_9d2c9f5a-0814-490e-8005-cf025c16f441"
+      "id": "wbc_4a37abd0-1b75-44ad-8803-7d1a18c53115"
     },
     "command": {
       "status": "succeeded",
       "exit_code": 0,
       "sawPass": true,
-      "stdoutHead": "✔ live (0.63594ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.619799\n",
+      "stdoutHead": "✔ live (0.63646ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.244859\n",
       "isolation": "host_process"
     },
     "preview": {
@@ -63,7 +63,7 @@
     },
     "rollback": {
       "status": 200,
-      "snapshotId": "wbsnap_e4ecbc48-b5a7-4513-ad27-a2d68e910b01",
+      "snapshotId": "wbsnap_d9faa472-70b7-4278-8f16-6a451023f02e",
       "ok": true
     },
     "ecc": {
