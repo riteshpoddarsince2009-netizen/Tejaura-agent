@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T14:52:21.698Z",
-  "commit": "ec28c64833b8f2dfb2dd1897d94de034f0496a77",
+  "generated_at": "2026-12-25T15:22:09.856Z",
+  "commit": "96f8648a1bb6b2a2a4cbb4143e92453bc18632dd",
   "environment": {
     "docker_available": true,
     "node": "v24.22.3"
@@ -9,15 +9,24 @@
     "departments": 9,
     "agents": 62,
     "ready_agents": 57,
-    "blocked_agents": 5,
+    "operational_agents": 60,
+    "blocked_agents": 2,
     "local_models": 1,
     "enabled_models": 1,
     "verified_models": 1,
     "skills": 0
   },
   "blocker_histogram": {
+    "MODEL_CAPABILITY_MISMATCH:local_security": 2
+  },
+  "delegation_blocker_histogram": {
     "RUNTIME_BINDING_SECURITY_DIVISION": 3,
     "MODEL_CAPABILITY_MISMATCH:local_security": 2
+  },
+  "readiness_paths": {
+    "delegation": 57,
+    "security_division": 3,
+    "blocked": 2
   },
   "departments": [
     {
@@ -25,6 +34,7 @@
       "name": "Business & Operations",
       "agents": 7,
       "ready": 7,
+      "operational": 7,
       "blocked": 0
     },
     {
@@ -32,6 +42,7 @@
       "name": "Customer Intelligence & Support",
       "agents": 7,
       "ready": 7,
+      "operational": 7,
       "blocked": 0
     },
     {
@@ -39,6 +50,7 @@
       "name": "Design & Experience",
       "agents": 6,
       "ready": 6,
+      "operational": 6,
       "blocked": 0
     },
     {
@@ -46,6 +58,7 @@
       "name": "Engineering & Development",
       "agents": 8,
       "ready": 8,
+      "operational": 8,
       "blocked": 0
     },
     {
@@ -53,6 +66,7 @@
       "name": "Finance & Administration",
       "agents": 6,
       "ready": 6,
+      "operational": 6,
       "blocked": 0
     },
     {
@@ -60,6 +74,7 @@
       "name": "Intelligence & Strategy",
       "agents": 7,
       "ready": 7,
+      "operational": 7,
       "blocked": 0
     },
     {
@@ -67,6 +82,7 @@
       "name": "Marketing & Growth",
       "agents": 7,
       "ready": 7,
+      "operational": 7,
       "blocked": 0
     },
     {
@@ -74,6 +90,7 @@
       "name": "Product & Innovation",
       "agents": 6,
       "ready": 6,
+      "operational": 6,
       "blocked": 0
     },
     {
@@ -81,7 +98,8 @@
       "name": "Cybersecurity, Ethical Hacking & Governance",
       "agents": 7,
       "ready": 2,
-      "blocked": 5
+      "operational": 5,
+      "blocked": 2
     }
   ],
   "agents": [
@@ -100,6 +118,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -117,6 +137,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -134,6 +156,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -152,6 +176,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -169,6 +195,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -186,6 +214,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -202,6 +232,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -219,6 +251,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -237,6 +271,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -253,6 +289,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -269,6 +307,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -285,6 +325,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -301,6 +343,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -317,6 +361,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -333,6 +379,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -349,6 +397,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -367,6 +417,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -383,6 +435,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -399,6 +453,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -415,6 +471,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -431,6 +489,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -449,6 +509,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -467,6 +529,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -487,6 +551,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -505,6 +571,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -523,6 +591,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -541,6 +611,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -559,6 +631,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -577,6 +651,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -593,6 +669,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -609,6 +687,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -625,6 +705,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -643,6 +725,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -659,6 +743,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -675,6 +761,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -691,6 +779,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -709,6 +799,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -725,6 +817,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -741,6 +835,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -757,6 +853,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -773,6 +871,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -788,6 +888,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -804,6 +906,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -822,6 +926,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -838,6 +944,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -854,6 +962,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -870,6 +980,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -886,6 +998,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -902,6 +1016,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -920,6 +1036,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -936,6 +1054,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -952,6 +1072,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -968,6 +1090,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -984,6 +1108,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -1000,6 +1126,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -1016,6 +1144,8 @@
       ],
       "max_autonomy": "L2",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -1033,6 +1163,8 @@
       ],
       "max_autonomy": "L2",
       "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
       "blockers": [
         "RUNTIME_BINDING_SECURITY_DIVISION"
       ]
@@ -1053,6 +1185,8 @@
       ],
       "max_autonomy": "L3",
       "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
       "blockers": []
     },
     {
@@ -1069,6 +1203,8 @@
       ],
       "max_autonomy": "L2",
       "ready": false,
+      "operational": false,
+      "readiness_path": "blocked",
       "blockers": [
         "MODEL_CAPABILITY_MISMATCH:local_security"
       ]
@@ -1087,6 +1223,8 @@
       ],
       "max_autonomy": "L2",
       "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
       "blockers": [
         "RUNTIME_BINDING_SECURITY_DIVISION"
       ]
@@ -1105,6 +1243,8 @@
       ],
       "max_autonomy": "L2",
       "ready": false,
+      "operational": false,
+      "readiness_path": "blocked",
       "blockers": [
         "MODEL_CAPABILITY_MISMATCH:local_security"
       ]
@@ -1123,6 +1263,8 @@
       ],
       "max_autonomy": "L2",
       "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
       "blockers": [
         "RUNTIME_BINDING_SECURITY_DIVISION"
       ]

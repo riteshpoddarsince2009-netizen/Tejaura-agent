@@ -1097,7 +1097,8 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `ErrorNotice` and `generation-error.ts` give recovery guidance. Do not return
   raw provider or credential text to the UI.
 - `npm run verify:ecosystem` detects Docker through `docker` or
-  `sudo -n docker`. Current readiness: 57/62 agents; five security roles remain
-  blocked (two need advanced reasoning, three use the division workflow).
+  `sudo -n docker`. Current readiness: 60/62 agents operational (57 delegation-ready, 3 through
+  the security division); only `compliance` and `risk_management` remain blocked
+  because they need an advanced-reasoning local model.
 - Full suite baseline with Docker: 729 tests, 729 pass, 0 skipped. Control-plane
   E2E 30/30; preview E2E 110/110.

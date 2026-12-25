@@ -44,7 +44,7 @@ Status labels: **VERIFIED**, **PARTIALLY VERIFIED**, **IMPLEMENTED, NOT VERIFIED
 | Model capability probe | `npm run verify:model-capabilities` | 4/4 new task categories pass |
 | Forge boundary | `phase-2-5a-ui-boundary.test.ts` | 2/2 pass |
 | Migration assertions | `m1-migrations.test.ts` | migrations 1–57 applied |
-| Ecosystem readiness | `npm run verify:ecosystem` | 57/62 agents ready; 5 blocked with exact reasons |
+| Ecosystem readiness | `npm run verify:ecosystem` | 60/62 agents operational (57 delegation-ready + 3 division-backed); 2 blocked with exact reasons |
 | Live workbench | `npm run verify:workbench` | real `node --test` inside `isolated_container_v1` |
 | Container sandbox | `evolution-sandbox.test.ts` | pass in the real Docker sandbox |
 
@@ -59,28 +59,33 @@ Evidence: `docs/tejaura-forge/evidence/ecosystem-verification.json` and
 
 | Status | Count |
 | --- | --- |
+| Operational | **60** |
 | Ready for delegation | 57 (CEO + 9 chiefs + 47 specialists) |
+| Operational through the security division | 3 (`RUNTIME_BINDING_SECURITY_DIVISION`) |
 | Blocked on advanced security reasoning | 2 (`MODEL_CAPABILITY_MISMATCH:local_security`) |
-| Security-division roles routed through the division workflow | 3 (`RUNTIME_BINDING_SECURITY_DIVISION`) |
 
-Every department except security has all roles ready. The security department has
-two ready roles plus the five-role Red/Blue/Auditor division: three division roles
-execute through the Phase 21 workflow rather than the delegation readiness path,
-and two agent-loop roles require an advanced-reasoning model. The verified
+Every department except security has all roles delegation-ready. The security
+department has two delegation-ready roles plus the five-role Red/Blue/Auditor
+division: three division roles execute through the Phase 21 workflow rather than
+the delegation readiness path, and two agent-loop roles (`compliance`,
+`risk_management`) require an advanced-reasoning model. The verified
 `qwen2.5:7b` profile is `standard`, so those two stay blocked instead of being
-silently downgraded.
+silently downgraded. Evidence records `readiness_paths` as 57 `delegation`,
+3 `security_division`, and 2 `blocked`; the separate
+`delegation_blocker_histogram` keeps the division routing note visible without
+counting it as an operational blocker.
 
-| Department | Agents | Ready | Blocked |
-| --- | --- | --- | --- |
-| business_operations | 7 | 7 | 0 |
-| customer_intelligence_support | 7 | 7 | 0 |
-| design_experience | 6 | 6 | 0 |
-| engineering_development | 8 | 8 | 0 |
-| finance_administration | 6 | 6 | 0 |
-| intelligence_strategy | 7 | 7 | 0 |
-| marketing_growth | 7 | 7 | 0 |
-| product_innovation | 6 | 6 | 0 |
-| security_governance | 7 | 2 | 5 |
+| Department | Agents | Delegation-ready | Operational | Blocked |
+| --- | --- | --- | --- | --- |
+| business_operations | 7 | 7 | 7 | 0 |
+| customer_intelligence_support | 7 | 7 | 7 | 0 |
+| design_experience | 6 | 6 | 6 | 0 |
+| engineering_development | 8 | 8 | 8 | 0 |
+| finance_administration | 6 | 6 | 6 | 0 |
+| intelligence_strategy | 7 | 7 | 7 | 0 |
+| marketing_growth | 7 | 7 | 7 | 0 |
+| product_innovation | 6 | 6 | 6 | 0 |
+| security_governance | 7 | 2 | 5 | 2 |
 
 Readiness is honest, not cosmetic: a role without an adapter, a
 ceiling-compatible action, a model policy, or a capability-verified model is
@@ -89,8 +94,9 @@ named policies against verified model capabilities, task categories, and
 reasoning/coding levels rather than requiring a literal model id.
 
 **Partially verified:** the 61 roles have definitions, permissions, tools,
-contracts, and department routing. 57 can execute a delegation task in this
-environment; the five security exceptions are listed above and are not hidden.
+contracts, and department routing. 60 are operational in this environment (57
+delegation-ready, 3 through the security division); the two advanced-security
+exceptions are listed above and are not hidden.
 
 ## 4. ECC verification
 
@@ -202,7 +208,7 @@ superiority claim is made.
 
 | Severity | Finding | Status |
 | --- | --- | --- |
-| High (operational) | 2 security agent-loop roles require advanced reasoning; the verified 7B profile is standard | BLOCKED on a stronger verified local model |
+| High (operational) | 2 security agent-loop roles (`compliance`, `risk_management`) require advanced reasoning; the verified 7B profile is standard | BLOCKED on a stronger verified local model |
 | Medium | 3 security-division roles execute through the division workflow, not delegation readiness | BY DESIGN; documented |
 | Medium | No trained semantic embedding model; hybrid memory uses local hash n-gram vectors | PARTIALLY VERIFIED |
 | Medium | No image-generation/design model is registered; design roles produce specs and UI code, not generated images | BLOCKED |
