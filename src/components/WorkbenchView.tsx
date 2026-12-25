@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileCode2,
   Folder,
+  GitCompareArrows,
   Hammer,
   Loader2,
   Monitor,
@@ -28,6 +29,7 @@ import {
   cancelWorkbenchCommand,
   createWorkbenchSession,
   getWorkbenchCommand,
+  getWorkbenchSnapshotDiff,
   listWorkbenchCommands,
   listWorkbenchSessions,
   listWorkbenchSnapshots,
@@ -45,8 +47,39 @@ import type {
   WorkbenchEvent,
   WorkbenchFileEntry,
   WorkbenchSession,
+  WorkbenchSnapshotDiff,
 } from '../types/workbench.ts';
 import { formatTimestamp } from './formatters.ts';
+
+function buildDiffLines(
+  before: string | null,
+  after: string | null,
+): Array<{ type: 'context' | 'add' | 'remove'; text: string }> {
+  const a = (before ?? '').split('\n');
+  const b = (after ?? '').split('\n');
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
+  let endA = a.length - 1;
+  let endB = b.length - 1;
+  while (endA >= start && endB >= start && a[endA] === b[endB]) {
+    endA -= 1;
+    endB -= 1;
+  }
+  const lines: Array<{ type: 'context' | 'add' | 'remove'; text: string }> = [];
+  for (let i = Math.max(0, start - 3); i < start; i += 1) {
+    lines.push({ type: 'context', text: a[i] });
+  }
+  for (let i = start; i <= endA; i += 1) {
+    lines.push({ type: 'remove', text: a[i] });
+  }
+  for (let i = start; i <= endB; i += 1) {
+    lines.push({ type: 'add', text: b[i] });
+  }
+  for (let i = endA + 1; i <= Math.min(a.length - 1, endA + 3); i += 1) {
+    lines.push({ type: 'context', text: a[i] });
+  }
+  return lines;
+}
 
 const COMMAND_BUTTONS: Array<{
   label: string;
@@ -84,6 +117,7 @@ export function WorkbenchView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [diff, setDiff] = useState<WorkbenchSnapshotDiff | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newRoot, setNewRoot] = useState('');
@@ -212,6 +246,7 @@ export function WorkbenchView() {
       setFileContent(file.content);
       setSavedContent(file.content);
       setFileSha(file.sha256);
+      setDiff(null);
       setCenterTab('editor');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to open the file.');
@@ -232,6 +267,7 @@ export function WorkbenchView() {
       });
       setSavedContent(fileContent);
       setFileSha(diff.after_sha);
+      setDiff(null);
       setNotice(`Saved ${diff.path}: +${diff.added} / -${diff.removed} lines.`);
       setPreviewKey(Date.now());
       await loadTree(activeSessionId);
@@ -261,6 +297,25 @@ export function WorkbenchView() {
       setNotice(`Rolled back ${selectedPath} to the previous snapshot.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to roll back the file.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reviewDiff() {
+    if (!activeSessionId || !selectedPath || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const snapshots = await listWorkbenchSnapshots(activeSessionId, selectedPath);
+      if (snapshots.length === 0) {
+        setNotice('No snapshot exists for this file yet.');
+        setDiff(null);
+        return;
+      }
+      setDiff(await getWorkbenchSnapshotDiff(activeSessionId, snapshots[0].snapshot_id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load the diff.');
     } finally {
       setBusy(false);
     }
@@ -610,6 +665,14 @@ export function WorkbenchView() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => void reviewDiff()}
+                        disabled={!selectedPath || busy}
+                        className="inline-flex items-center gap-1 text-[10px] text-muted disabled:opacity-40"
+                      >
+                        <GitCompareArrows className="h-3 w-3" aria-hidden="true" /> Review diff
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void rollbackFile()}
                         disabled={!selectedPath || busy}
                         className="inline-flex items-center gap-1 text-[10px] text-amber disabled:opacity-40"
@@ -634,6 +697,42 @@ export function WorkbenchView() {
                     disabled={!selectedPath}
                     className="h-full w-full resize-none bg-transparent px-4 py-3 font-mono text-[11px] leading-relaxed text-ivory outline-none disabled:opacity-40"
                   />
+                  {diff && (
+                    <div className="max-h-44 overflow-auto border-t border-line bg-[#0b0e10]">
+                      <div className="flex items-center justify-between px-3 py-1.5">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
+                          {diff.path} · {diff.reason} · +{diff.added} / -{diff.removed}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setDiff(null)}
+                          className="text-[10px] text-quiet hover:text-ivory"
+                        >
+                          Close diff
+                        </button>
+                      </div>
+                      <pre
+                        aria-label="Snapshot diff"
+                        className="px-3 pb-2 font-mono text-[10px] leading-relaxed"
+                      >
+                        {buildDiffLines(diff.before, diff.after).map((line, index) => (
+                          <div
+                            key={`${index}-${line.type}`}
+                            className={
+                              line.type === 'add'
+                                ? 'text-jade'
+                                : line.type === 'remove'
+                                  ? 'text-rust'
+                                  : 'text-quiet'
+                            }
+                          >
+                            {line.type === 'add' ? '+ ' : line.type === 'remove' ? '- ' : '  '}
+                            {line.text}
+                          </div>
+                        ))}
+                      </pre>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

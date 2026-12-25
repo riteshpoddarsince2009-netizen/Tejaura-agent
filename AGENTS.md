@@ -988,9 +988,10 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   atomic and snapshotted so `rollback` can restore or delete the previous state;
   `expected_sha256` gives optimistic concurrency (`FILE_VERSION_CONFLICT`).
 - Workbench writes and commands call the injected `guard`, which
-  `createControlPlaneApp` maps to `EccService.evaluate('pre_tool_use', ...)`;
-  command completion calls `post_tool_use` with byte counts only. A denied hook
-  fails closed with `ECC_BLOCKED` and an audit entry.
+  `createControlPlaneApp` maps to `EccService.evaluate(...)`. Session creation
+  runs `session_start`, writes/commands run `pre_tool_use`, command completion
+  runs `post_tool_use` with byte counts only, and closing runs `session_end`.
+  A denied hook fails closed with `ECC_BLOCKED` and an audit entry.
 - Command policy is an exact allowlist (`npm test`, `npm run build`, `npm run lint`,
   `npm run dev`, `npm run preview`, `npm run typecheck`, `npm run test:e2e`,
   `npx tsc --noEmit`, `node --test`, `python3 -m pytest`, `python3 -m unittest`,
@@ -1005,26 +1006,32 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Owner routes (all `requireOwnerAuth`): `GET/POST /api/v1/workbench/sessions`,
   `GET/PATCH /sessions/:id`, `POST /sessions/:id/{pause,resume,close}`,
   `GET /sessions/:id/tree`, `GET/PUT /sessions/:id/file`, `GET /sessions/:id/snapshots`,
-  `POST /sessions/:id/rollback`, `GET/POST /sessions/:id/commands`,
+  `GET /sessions/:id/snapshots/:snapshotId/diff`, `POST /sessions/:id/rollback`,
+  `GET/POST /sessions/:id/commands`,
   `POST /sessions/:id/commands/:commandId/cancel`, `GET /sessions/:id/events` (SSE),
   `GET /commands/:commandId`, and the preview route.
 - `express.json({ limit: '2mb' })` is mounted for `/api/v1/workbench` ahead of the
   global 64KB parser so a 512KB source write is accepted; the route test covers a
   200KB write.
 - UI: `src/components/WorkbenchView.tsx` is the Forge destination (`#/forge`) with
-  file tree, editor with save/rollback, sandboxed responsive preview, build/test/
-  lint/typecheck buttons, live event feed, command history, terminal output, and
-  pause/resume/close controls. API helpers: `src/api/workbench.ts`; types:
+  file tree, editor with save/rollback and a before/after diff review panel,
+  sandboxed responsive preview, build/test/lint/typecheck buttons, live event feed,
+  command history, terminal output, and pause/resume/close controls. API helpers: `src/api/workbench.ts`; types:
   `src/types/workbench.ts`.
-- Verification: `control-plane/tests/workbench.test.ts` (11 tests: real files,
-  snapshots/rollback, conflict detection, traversal/secret/extension rejection,
-  real `node --test`, pause/close, preview resolution, scoped command HOME,
-  preview symlink-escape refusal, ECC guard denial, restart persistence, HTTP
-  routes + SSE + sandbox header). UI render assertion in
+- Verification: `control-plane/tests/workbench.test.ts` (13 tests: real files,
+  snapshots/rollback/diff, conflict detection, snapshot retention, traversal/
+  secret/extension rejection, real `node --test`, pause/close, preview resolution,
+  scoped command HOME, preview symlink-escape refusal, ECC write/command/session
+  denial, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
   `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
   route and is 30/30.
-- Latest run: `npx tsc --noEmit` exit 0; `npm test` 706 tests, 695 pass, 0 fail,
-  11 Docker skips; `npm run build` pass; control-plane E2E 30/30.
+- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 708
+  tests, 697 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
+  E2E 30/30.
+- Runtime smoke (development, temp `TEJAURA_STATE_DIR`, port 3999): server booted,
+  `GET /api/health` returned 200 `{"ok":true,...}`, and unauthenticated
+  `GET /api/v1/workbench/sessions`, `GET /api/v1/ecc/status`, and a preview path
+  all returned 401 `MISSING_SESSION_COOKIE`.
 - Known limits: previews that emit root-absolute asset URLs (Vite default
   `base: '/'`) need a relative base; command execution is not container-isolated;
   SSE is per-process; the editor shows added/removed counts, not a full diff view;

@@ -95,9 +95,23 @@ export interface WorkbenchServiceOptions {
   maxFileBytes?: number;
   maxTreeEntries?: number;
   maxOutputBytes?: number;
+  maxSnapshotsPerSession?: number;
   defaultCommandTimeoutMs?: number;
   spawn?: typeof import('node:child_process').spawn;
   guard?: WorkbenchGuard;
+}
+
+import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
+
+export interface WorkbenchSnapshotDiff {
+  snapshot_id: string;
+  path: string;
+  before: string | null;
+  after: string | null;
+  added: number;
+  removed: number;
+  reason: string;
+  created_at: string;
 }
 
 export interface WorkbenchGuardDecision {
@@ -107,7 +121,7 @@ export interface WorkbenchGuardDecision {
 }
 
 export type WorkbenchGuard = (input: {
-  point: 'pre_tool_use' | 'post_tool_use';
+  point: LifecycleHookPoint;
   toolId: string;
   actorId: string;
   payload: unknown;

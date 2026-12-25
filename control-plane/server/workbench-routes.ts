@@ -136,6 +136,21 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     },
   );
 
+  app.get(
+    '/api/v1/workbench/sessions/:id/snapshots/:snapshotId/diff',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      sendOutcome(
+        res,
+        workbench.diffSnapshot(
+          sessionId(req),
+          ownerId(req),
+          String(req.params.snapshotId ?? '').trim(),
+        ),
+      );
+    },
+  );
+
   app.post(
     '/api/v1/workbench/sessions/:id/rollback',
     requireOwnerAuth('governance:write'),

@@ -111,6 +111,21 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.ok(second.ok);
     if (!second.ok) return;
 
+    const snapshots = workbench.listSnapshots(sessionId, OWNER_ID, 'src/app.ts');
+    assert.ok(snapshots.ok);
+    if (!snapshots.ok) return;
+    const diff = workbench.diffSnapshot(
+      sessionId,
+      OWNER_ID,
+      snapshots.data[0].snapshot_id,
+    );
+    assert.ok(diff.ok);
+    if (!diff.ok) return;
+    assert.match(diff.data.before ?? '', /value = 2/);
+    assert.match(diff.data.after ?? '', /value = 3/);
+    assert.equal(diff.data.added, 1);
+    assert.equal(diff.data.removed, 1);
+
     const stale = workbench.writeFile({
       session_id: sessionId,
       owner_id: OWNER_ID,
@@ -311,7 +326,7 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
       stateDir: tempDir('tejaura-wb-guard-state-'),
       allowedRoots: [root],
       guard: (input) => ({
-        allow: input.point === 'post_tool_use',
+        allow: input.point === 'post_tool_use' || input.point === 'session_start',
         reason: 'ECC_TEST_DENY',
       }),
     });
@@ -335,6 +350,61 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.equal(command.ok, false);
     if (command.ok) return;
     assert.equal(command.code, 'ECC_BLOCKED');
+  });
+
+  it('refuses to start a session when the ECC session_start hook denies', () => {
+    const root = makeProject();
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-session-guard-state-'),
+      allowedRoots: [root],
+      guard: (input) =>
+        input.point === 'session_start'
+          ? { allow: false, reason: 'SESSION_START_REQUIRES_ACTOR' }
+          : { allow: true },
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Blocked project',
+      root_path: root,
+    });
+    assert.equal(created.ok, false);
+    if (created.ok) return;
+    assert.equal(created.code, 'ECC_BLOCKED');
+    assert.equal(workbench.listSessions(OWNER_ID).length, 0);
+  });
+
+  it('prunes snapshots beyond the per-session retention limit', () => {
+    const root = makeProject();
+    const stateDir = tempDir('tejaura-wb-retention-state-');
+    const workbench = new WorkbenchService({
+      stateDir,
+      allowedRoots: [root],
+      maxSnapshotsPerSession: 10,
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Retention project',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    for (let index = 0; index < 12; index += 1) {
+      const written = workbench.writeFile({
+        session_id: created.data.session_id,
+        owner_id: OWNER_ID,
+        path: 'src/app.ts',
+        content: `export const value = ${index};\n`,
+      });
+      assert.ok(written.ok);
+    }
+    const snapshots = workbench.listSnapshots(created.data.session_id, OWNER_ID);
+    assert.ok(snapshots.ok);
+    if (!snapshots.ok) return;
+    assert.equal(snapshots.data.length, 10);
+    const files = fs.readdirSync(
+      path.join(stateDir, 'workbench-snapshots', created.data.session_id),
+    );
+    assert.equal(files.length, 10);
   });
 
   it('persists sessions and snapshots across a restart', () => {
@@ -418,6 +488,23 @@ describe('Live Workbench — owner routes and sandboxed preview', () => {
     assert.equal(readRes.status, 200);
     const readJson = (await readRes.json()) as { data: { content: string } };
     assert.match(readJson.data.content, /value = 7/);
+
+    const snapshotsRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/snapshots?path=src%2Fapp.ts`,
+    );
+    assert.equal(snapshotsRes.status, 200);
+    const snapshotsJson = (await snapshotsRes.json()) as {
+      data: Array<{ snapshot_id: string }>;
+    };
+    const diffRes = await fetch(
+      `${base}/api/v1/workbench/sessions/${sessionId}/snapshots/${snapshotsJson.data[0].snapshot_id}/diff`,
+    );
+    assert.equal(diffRes.status, 200);
+    const diffJson = (await diffRes.json()) as {
+      data: { before: string | null; after: string | null };
+    };
+    assert.match(diffJson.data.before ?? '', /value = 1/);
+    assert.match(diffJson.data.after ?? '', /value = 7/);
 
     const largeContent = `export const padding = ${JSON.stringify('x'.repeat(200_000))};\n`;
     const largeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/file`, {

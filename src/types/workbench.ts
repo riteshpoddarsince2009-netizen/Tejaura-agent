@@ -74,3 +74,14 @@ export interface WorkbenchEvent {
   payload: Record<string, unknown>;
   created_at: string;
 }
+
+export interface WorkbenchSnapshotDiff {
+  snapshot_id: string;
+  path: string;
+  before: string | null;
+  after: string | null;
+  added: number;
+  removed: number;
+  reason: string;
+  created_at: string;
+}

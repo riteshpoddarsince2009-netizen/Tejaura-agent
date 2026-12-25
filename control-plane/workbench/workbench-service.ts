@@ -17,7 +17,9 @@ import type {
   WorkbenchSessionRecord,
   WorkbenchSessionStatus,
   WorkbenchGuard,
+  WorkbenchSnapshotDiff,
 } from './workbench-types.ts';
+import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
 
 export type WorkbenchOutcome<T> =
   | { ok: true; data: T }
@@ -179,6 +181,7 @@ export class WorkbenchService {
   private readonly maxFileBytes: number;
   private readonly maxTreeEntries: number;
   private readonly maxOutputBytes: number;
+  private readonly maxSnapshotsPerSession: number;
   private readonly defaultCommandTimeoutMs: number;
   private readonly spawnProcess: typeof defaultSpawn;
   private readonly sessions = new Map<string, SessionState>();
@@ -213,6 +216,10 @@ export class WorkbenchService {
     this.maxFileBytes = Math.max(1_024, options.maxFileBytes ?? 512 * 1_024);
     this.maxTreeEntries = Math.max(50, options.maxTreeEntries ?? 1_500);
     this.maxOutputBytes = Math.max(1_024, options.maxOutputBytes ?? 200 * 1_024);
+    this.maxSnapshotsPerSession = Math.max(
+      10,
+      options.maxSnapshotsPerSession ?? 200,
+    );
     this.defaultCommandTimeoutMs = Math.max(
       1_000,
       options.defaultCommandTimeoutMs ?? 120_000,
@@ -252,6 +259,13 @@ export class WorkbenchService {
     }
     const rootResult = this.validateRoot(input.root_path);
     if (!rootResult.ok) return rootResult;
+    const startDenied = this.evaluateGuard('session_start', 'workbench.session', {
+      owner_id: input.owner_id,
+      root_path: rootResult.data,
+    });
+    if (startDenied) {
+      return this.fail('ECC_BLOCKED', `Session start blocked by ECC: ${startDenied}`, 403);
+    }
     const now = this.clock().toISOString();
     const record: WorkbenchSessionRecord = {
       session_id: `wbs_${crypto.randomUUID()}`,
@@ -304,6 +318,13 @@ export class WorkbenchService {
     this.persistSessions();
     this.emit('session.updated', sessionId, { status });
     this.audit('workbench.session.updated', state.record, 'success', { status });
+    if (status === 'closed') {
+      this.evaluateGuard('session_end', 'workbench.session', {
+        owner_id: ownerId,
+        session_id: sessionId,
+        project_id: state.record.project_id,
+      });
+    }
     return { ok: true, data: state.record };
   }
 
@@ -490,6 +511,51 @@ export class WorkbenchService {
       )
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     return { ok: true, data: snapshots };
+  }
+
+  diffSnapshot(
+    sessionId: string,
+    ownerId: string,
+    snapshotId: string,
+  ): WorkbenchOutcome<WorkbenchSnapshotDiff> {
+    const state = this.sessions.get(sessionId);
+    if (!state || state.record.owner_id !== ownerId) {
+      return this.fail('SESSION_NOT_FOUND', 'Workbench session not found.', 404);
+    }
+    const snapshot = this.snapshots.get(snapshotId);
+    if (!snapshot || snapshot.session_id !== sessionId) {
+      return this.fail('SNAPSHOT_NOT_FOUND', 'Snapshot not found.', 404);
+    }
+    const resolved = this.resolveSessionFile(sessionId, ownerId, snapshot.path);
+    if (!resolved.ok) return resolved;
+    const { abs, rel } = resolved.data;
+    let after: string | null = null;
+    if (fs.existsSync(abs)) {
+      const stat = fs.lstatSync(abs);
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        return this.fail('SYMLINK_NOT_ALLOWED', 'Symbolic links cannot be reviewed.', 400);
+      }
+      if (stat.size > this.maxFileBytes) {
+        return this.fail('FILE_TOO_LARGE', `File exceeds ${this.maxFileBytes} bytes.`, 413);
+      }
+      const buffer = fs.readFileSync(abs);
+      if (buffer.includes(0)) {
+        return this.fail('BINARY_FILE', 'Binary files cannot be reviewed.', 415);
+      }
+      after = buffer.toString('utf8');
+    }
+    return {
+      ok: true,
+      data: {
+        snapshot_id: snapshot.snapshot_id,
+        path: rel,
+        before: snapshot.content,
+        after,
+        ...countLineChanges(snapshot.content, after),
+        reason: snapshot.reason,
+        created_at: snapshot.created_at,
+      },
+    };
   }
 
   rollback(
@@ -822,7 +888,7 @@ export class WorkbenchService {
   }
 
   private evaluateGuard(
-    point: 'pre_tool_use' | 'post_tool_use',
+    point: LifecycleHookPoint,
     toolId: string,
     payload: unknown,
   ): string | null {
@@ -957,7 +1023,26 @@ export class WorkbenchService {
       `${JSON.stringify(snapshot, null, 2)}\n`,
       { encoding: 'utf8', mode: 0o600 },
     );
+    this.pruneSnapshots(state.record.session_id);
     return snapshot;
+  }
+
+  private pruneSnapshots(sessionId: string): void {
+    const owned = [...this.snapshots.values()]
+      .filter((snapshot) => snapshot.session_id === sessionId)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const excess = owned.length - this.maxSnapshotsPerSession;
+    for (let index = 0; index < excess; index += 1) {
+      const snapshot = owned[index];
+      this.snapshots.delete(snapshot.snapshot_id);
+      try {
+        fs.unlinkSync(
+          path.join(this.snapshotDir, sessionId, `${snapshot.snapshot_id}.json`),
+        );
+      } catch {
+        // A missing snapshot file is already effectively pruned.
+      }
+    }
   }
 
   private loadSnapshots(): void {

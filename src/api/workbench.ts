@@ -6,6 +6,7 @@ import type {
   WorkbenchFileRead,
   WorkbenchFileSnapshot,
   WorkbenchSession,
+  WorkbenchSnapshotDiff,
 } from '../types/workbench.ts';
 
 const BASE = '/api/v1/workbench';
@@ -140,4 +141,14 @@ export function workbenchPreviewUrl(sessionId: string, cacheKey: number): string
 
 export function workbenchEventsUrl(sessionId: string): string {
   return `${BASE}/sessions/${encodeURIComponent(sessionId)}/events`;
+}
+
+export async function getWorkbenchSnapshotDiff(
+  sessionId: string,
+  snapshotId: string,
+): Promise<WorkbenchSnapshotDiff> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchSnapshotDiff }>(
+    `${BASE}/sessions/${encodeURIComponent(sessionId)}/snapshots/${encodeURIComponent(snapshotId)}/diff`,
+  );
+  return res.data.data;
 }
