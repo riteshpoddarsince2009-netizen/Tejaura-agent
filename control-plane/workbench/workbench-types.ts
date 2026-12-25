@@ -7,6 +7,7 @@ export const WORKBENCH_COMMAND_STATUSES = [
   'failed',
   'cancelled',
   'timed_out',
+  'interrupted',
 ] as const;
 export type WorkbenchCommandStatus = (typeof WORKBENCH_COMMAND_STATUSES)[number];
 
@@ -96,12 +97,20 @@ export interface WorkbenchServiceOptions {
   maxTreeEntries?: number;
   maxOutputBytes?: number;
   maxSnapshotsPerSession?: number;
+  projectsRoot?: string | null;
   defaultCommandTimeoutMs?: number;
   spawn?: typeof import('node:child_process').spawn;
   guard?: WorkbenchGuard;
 }
 
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
+
+export interface WorkbenchProject {
+  project_id: string;
+  name: string;
+  root_path: string;
+  created_at: string;
+}
 
 export interface WorkbenchSnapshotDiff {
   snapshot_id: string;

@@ -27,6 +27,7 @@ import {
 
 import {
   cancelWorkbenchCommand,
+  createWorkbenchProject,
   createWorkbenchSession,
   getWorkbenchCommand,
   getWorkbenchSnapshotDiff,
@@ -121,6 +122,7 @@ export function WorkbenchView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newRoot, setNewRoot] = useState('');
+  const [newProjectName, setNewProjectName] = useState('');
   const terminalRef = useRef<HTMLPreElement | null>(null);
 
   const session = useMemo(
@@ -232,6 +234,29 @@ export function WorkbenchView() {
       setNotice(`Session "${created.name}" created.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create the session.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createProject() {
+    if (busy || newProjectName.trim().length < 2) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const project = await createWorkbenchProject(newProjectName.trim());
+      const created = await createWorkbenchSession({
+        name: project.name,
+        root_path: project.root_path,
+        project_id: project.project_id,
+      });
+      setSessions((current) => [created, ...current]);
+      setActiveSessionId(created.session_id);
+      setCreateOpen(false);
+      setNewProjectName('');
+      setNotice(`Project "${project.project_id}" created and opened.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create the project.');
     } finally {
       setBusy(false);
     }
@@ -463,6 +488,31 @@ export function WorkbenchView() {
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               Create
             </button>
+          </div>
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
+              Start a new project
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input
+                aria-label="New project name"
+                value={newProjectName}
+                onChange={(event) => setNewProjectName(event.target.value)}
+                className="min-w-[14rem] flex-1 border border-line bg-transparent px-3 py-2 text-sm text-ivory outline-none focus:border-jade/50"
+                placeholder="Portfolio site"
+              />
+              <button
+                type="button"
+                onClick={() => void createProject()}
+                disabled={busy || newProjectName.trim().length < 2}
+                className="inline-flex h-9 items-center gap-2 border border-line px-3 text-xs font-medium text-ivory disabled:opacity-40"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Create project
+              </button>
+            </div>
+            <p className="mt-2 text-[10px] text-quiet">
+              Creates a starter site under the workbench projects root and opens it as a session.
+            </p>
           </div>
         </section>
       )}

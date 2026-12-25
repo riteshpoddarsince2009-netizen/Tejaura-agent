@@ -79,6 +79,57 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.equal(created.code, 'ROOT_OUTSIDE_ALLOWED');
   });
 
+  it('creates starter projects inside the configured projects root', () => {
+    const root = makeProject();
+    const projectsRoot = tempDir('tejaura-wb-projects-');
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-project-state-'),
+      allowedRoots: [root, projectsRoot],
+      projectsRoot,
+    });
+    const created = workbench.createProject({ owner_id: OWNER_ID, name: 'My Site' });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    assert.equal(created.data.project_id, 'my-site');
+    assert.ok(fs.existsSync(path.join(created.data.root_path, 'index.html')));
+    assert.ok(fs.existsSync(path.join(created.data.root_path, 'styles.css')));
+    const duplicate = workbench.createProject({ owner_id: OWNER_ID, name: 'My Site' });
+    assert.ok(duplicate.ok);
+    if (!duplicate.ok) return;
+    assert.equal(duplicate.data.project_id, 'my-site-2');
+    const invalid = workbench.createProject({ owner_id: OWNER_ID, name: '!!!' });
+    assert.equal(invalid.ok, false);
+    if (invalid.ok) return;
+    assert.equal(invalid.code, 'INVALID_PROJECT_NAME');
+
+    const session = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'My Site',
+      root_path: created.data.root_path,
+    });
+    assert.ok(session.ok);
+    if (!session.ok) return;
+    const preview = workbench.resolvePreviewFile(
+      session.data.session_id,
+      OWNER_ID,
+      'index.html',
+    );
+    assert.ok(preview.ok);
+  });
+
+  it('refuses a projects root outside the allowed roots', () => {
+    const root = makeProject();
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-project-denied-state-'),
+      allowedRoots: [root],
+      projectsRoot: tempDir('tejaura-wb-project-denied-'),
+    });
+    const created = workbench.createProject({ owner_id: OWNER_ID, name: 'Nope' });
+    assert.equal(created.ok, false);
+    if (created.ok) return;
+    assert.equal(created.code, 'PROJECTS_ROOT_NOT_ALLOWED');
+  });
+
   it('writes atomically with snapshots, detects conflicts, and rolls back', () => {
     const root = makeProject();
     const workbench = makeService(root);
@@ -114,11 +165,12 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     const snapshots = workbench.listSnapshots(sessionId, OWNER_ID, 'src/app.ts');
     assert.ok(snapshots.ok);
     if (!snapshots.ok) return;
-    const diff = workbench.diffSnapshot(
-      sessionId,
-      OWNER_ID,
-      snapshots.data[0].snapshot_id,
+    const target = snapshots.data.find(
+      (snapshot) => snapshot.sha256 === first.data.after_sha,
     );
+    assert.ok(target);
+    if (!target) return;
+    const diff = workbench.diffSnapshot(sessionId, OWNER_ID, target.snapshot_id);
     assert.ok(diff.ok);
     if (!diff.ok) return;
     assert.match(diff.data.before ?? '', /value = 2/);
@@ -407,6 +459,49 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
     assert.equal(files.length, 10);
   });
 
+  it('persists command history and marks interrupted runs on restart', async () => {
+    const root = makeProject();
+    const stateDir = tempDir('tejaura-wb-command-state-');
+    const workbench = new WorkbenchService({ stateDir, allowedRoots: [root] });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Command history',
+      root_path: root,
+    });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    const started = workbench.runCommand(created.data.session_id, OWNER_ID, 'node --test');
+    assert.ok(started.ok);
+    if (!started.ok) return;
+    const finished = await workbench.waitForCommand(started.data.command_id, 30_000);
+    assert.equal(finished?.status, 'succeeded');
+    workbench.close();
+
+    const restarted = new WorkbenchService({ stateDir, allowedRoots: [root] });
+    const restored = restarted.getCommand(started.data.command_id, OWNER_ID);
+    assert.equal(restored?.status, 'succeeded');
+    assert.match(restored?.stdout ?? '', /pass/);
+
+    fs.writeFileSync(
+      path.join(stateDir, 'workbench-commands.json'),
+      `${JSON.stringify({
+        version: 1,
+        commands: [
+          {
+            ...restored,
+            command_id: 'wbc_interrupted',
+            status: 'running',
+            finished_at: null,
+          },
+        ],
+      })}\n`,
+    );
+    const third = new WorkbenchService({ stateDir, allowedRoots: [root] });
+    const interrupted = third.getCommand('wbc_interrupted', OWNER_ID);
+    assert.equal(interrupted?.status, 'interrupted');
+    assert.match(interrupted?.stderr ?? '', /interrupted by control-plane restart/);
+  });
+
   it('persists sessions and snapshots across a restart', () => {
     const root = makeProject();
     const stateDir = tempDir('tejaura-wb-persist-');
@@ -440,7 +535,12 @@ describe('Live Workbench — filesystem, snapshots and commands', () => {
 describe('Live Workbench — owner routes and sandboxed preview', () => {
   it('serves session, tree, file, command, and preview endpoints', async () => {
     const root = makeProject();
-    const workbench = makeService(root);
+    const projectsRoot = tempDir('tejaura-wb-route-projects-');
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-route-state-'),
+      allowedRoots: [root, projectsRoot],
+      projectsRoot,
+    });
     const app = express();
     app.use(express.json({ limit: '2mb' }));
     app.use((req, _res, next) => {
@@ -474,6 +574,18 @@ describe('Live Workbench — owner routes and sandboxed preview', () => {
 
     const treeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/tree`);
     assert.equal(treeRes.status, 200);
+
+    const projectRes = await fetch(`${base}/api/v1/workbench/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Route project' }),
+    });
+    assert.equal(projectRes.status, 200);
+    const projectJson = (await projectRes.json()) as {
+      data: { project_id: string; root_path: string };
+    };
+    assert.equal(projectJson.data.project_id, 'route-project');
+    assert.ok(fs.existsSync(path.join(projectJson.data.root_path, 'index.html')));
 
     const writeRes = await fetch(`${base}/api/v1/workbench/sessions/${sessionId}/file`, {
       method: 'PUT',

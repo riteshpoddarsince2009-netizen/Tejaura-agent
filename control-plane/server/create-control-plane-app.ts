@@ -1306,6 +1306,7 @@ export function createControlPlaneApp(
         .map((root) => root.trim())
         .filter(Boolean),
     ],
+    projectsRoot: workbenchProjectsRoot,
     auditLogger,
     clock,
     guard: (input) => {

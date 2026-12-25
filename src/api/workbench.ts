@@ -7,6 +7,7 @@ import type {
   WorkbenchFileSnapshot,
   WorkbenchSession,
   WorkbenchSnapshotDiff,
+  WorkbenchProject,
 } from '../types/workbench.ts';
 
 const BASE = '/api/v1/workbench';
@@ -149,6 +150,14 @@ export async function getWorkbenchSnapshotDiff(
 ): Promise<WorkbenchSnapshotDiff> {
   const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchSnapshotDiff }>(
     `${BASE}/sessions/${encodeURIComponent(sessionId)}/snapshots/${encodeURIComponent(snapshotId)}/diff`,
+  );
+  return res.data.data;
+}
+
+export async function createWorkbenchProject(name: string): Promise<WorkbenchProject> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchProject }>(
+    `${BASE}/projects`,
+    { method: 'POST', body: { name } },
   );
   return res.data.data;
 }

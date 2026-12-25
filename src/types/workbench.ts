@@ -85,3 +85,10 @@ export interface WorkbenchSnapshotDiff {
   reason: string;
   created_at: string;
 }
+
+export interface WorkbenchProject {
+  project_id: string;
+  name: string;
+  root_path: string;
+  created_at: string;
+}

@@ -44,6 +44,21 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
   );
 
   app.post(
+    '/api/v1/workbench/projects',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body) || typeof req.body.name !== 'string') {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'name is required.' });
+        return;
+      }
+      sendOutcome(
+        res,
+        workbench.createProject({ owner_id: ownerId(req), name: req.body.name }),
+      );
+    },
+  );
+
+  app.post(
     '/api/v1/workbench/sessions',
     requireOwnerAuth('governance:write'),
     (req: AuthedRequest, res: Response) => {

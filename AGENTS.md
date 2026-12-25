@@ -1003,7 +1003,15 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `Content-Security-Policy: sandbox ...; frame-ancestors 'self'` so project code
   runs in an opaque origin. The global frame-deny headers explicitly exempt this
   one route; every other API route keeps `X-Frame-Options: DENY`.
+- `POST /api/v1/workbench/projects` creates a slugged starter site (`index.html`,
+  `styles.css`, `README.md`) under the configured projects root; the UI opens it
+  as a session. Names are slug-limited and collisions get `-2`, `-3`, and so on.
+  A projects root outside the allowed roots is refused.
+- Command history persists to `<stateDir>/workbench/workbench-commands.json`
+  (mode 0600, latest 200). A record left `running` by a restart loads as
+  `interrupted` with a stderr note.
 - Owner routes (all `requireOwnerAuth`): `GET/POST /api/v1/workbench/sessions`,
+  `POST /api/v1/workbench/projects`,
   `GET/PATCH /sessions/:id`, `POST /sessions/:id/{pause,resume,close}`,
   `GET /sessions/:id/tree`, `GET/PUT /sessions/:id/file`, `GET /sessions/:id/snapshots`,
   `GET /sessions/:id/snapshots/:snapshotId/diff`, `POST /sessions/:id/rollback`,
@@ -1018,15 +1026,16 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   sandboxed responsive preview, build/test/lint/typecheck buttons, live event feed,
   command history, terminal output, and pause/resume/close controls. API helpers: `src/api/workbench.ts`; types:
   `src/types/workbench.ts`.
-- Verification: `control-plane/tests/workbench.test.ts` (13 tests: real files,
-  snapshots/rollback/diff, conflict detection, snapshot retention, traversal/
-  secret/extension rejection, real `node --test`, pause/close, preview resolution,
-  scoped command HOME, preview symlink-escape refusal, ECC write/command/session
-  denial, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
+- Verification: `control-plane/tests/workbench.test.ts` (16 tests: real files,
+  snapshots/rollback/diff, conflict detection, snapshot retention, project
+  creation and slug collisions, traversal/secret/extension rejection, real
+  `node --test`, pause/close, preview resolution, scoped command HOME, preview
+  symlink-escape refusal, ECC write/command/session denial, command-history
+  recovery, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
   `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
   route and is 30/30.
-- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 708
-  tests, 697 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
+- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 711
+  tests, 700 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
   E2E 30/30.
 - Runtime smoke (development, temp `TEJAURA_STATE_DIR`, port 3999): server booted,
   `GET /api/health` returned 200 `{"ok":true,...}`, and unauthenticated

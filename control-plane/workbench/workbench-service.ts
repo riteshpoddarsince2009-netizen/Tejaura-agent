@@ -18,8 +18,10 @@ import type {
   WorkbenchSessionStatus,
   WorkbenchGuard,
   WorkbenchSnapshotDiff,
+  WorkbenchProject,
 } from './workbench-types.ts';
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';
+import { WORKBENCH_COMMAND_STATUSES } from './workbench-types.ts';
 
 export type WorkbenchOutcome<T> =
   | { ok: true; data: T }
@@ -171,10 +173,12 @@ function minimalEnv(home: string, tmpDir: string): NodeJS.ProcessEnv {
 export class WorkbenchService {
   private readonly stateDir: string;
   private readonly sessionsFile: string;
+  private readonly commandsFile: string;
   private readonly snapshotDir: string;
   private readonly commandHome: string;
   private readonly commandTmp: string;
   private readonly allowedRoots: string[];
+  private readonly projectsRoot: string | null;
   private readonly auditLogger: AuditLogger | null;
   private readonly guard: WorkbenchGuard | null;
   private readonly clock: () => Date;
@@ -193,6 +197,7 @@ export class WorkbenchService {
     this.stateDir = path.resolve(options.stateDir);
     fs.mkdirSync(this.stateDir, { recursive: true, mode: 0o700 });
     this.sessionsFile = path.join(this.stateDir, 'workbench-sessions.json');
+    this.commandsFile = path.join(this.stateDir, 'workbench-commands.json');
     this.snapshotDir = path.join(this.stateDir, 'workbench-snapshots');
     fs.mkdirSync(this.snapshotDir, { recursive: true, mode: 0o700 });
     // Commands get a scoped HOME so npm and test runners cannot read the
@@ -210,6 +215,16 @@ export class WorkbenchService {
         }
       })
       .filter(Boolean);
+    this.projectsRoot = options.projectsRoot
+      ? (() => {
+          const resolved = path.resolve(options.projectsRoot);
+          try {
+            return fs.realpathSync(resolved);
+          } catch {
+            return resolved;
+          }
+        })()
+      : null;
     this.auditLogger = options.auditLogger ?? null;
     this.guard = options.guard ?? null;
     this.clock = options.clock ?? (() => new Date());
@@ -226,6 +241,7 @@ export class WorkbenchService {
     );
     this.spawnProcess = options.spawn ?? defaultSpawn;
     this.loadSessions();
+    this.loadCommands();
     this.loadSnapshots();
   }
 
@@ -292,6 +308,125 @@ export class WorkbenchService {
       project_id: record.project_id,
     });
     return { ok: true, data: record };
+  }
+
+  createProject(input: {
+    owner_id: string;
+    name: string;
+  }): WorkbenchOutcome<WorkbenchProject> {
+    if (!this.projectsRoot) {
+      return this.fail(
+        'PROJECTS_ROOT_NOT_CONFIGURED',
+        'No workbench projects root is configured.',
+        409,
+      );
+    }
+    const insideAllowed = this.allowedRoots.some(
+      (root) =>
+        this.projectsRoot === root ||
+        this.projectsRoot!.startsWith(`${root}${path.sep}`),
+    );
+    if (!insideAllowed) {
+      return this.fail(
+        'PROJECTS_ROOT_NOT_ALLOWED',
+        'The projects root is outside the owner-approved workspace roots.',
+        403,
+      );
+    }
+    const name = input.name.trim();
+    if (name.length < 2 || name.length > 80) {
+      return this.fail('INVALID_PROJECT_NAME', 'Project name must be 2-80 characters.', 400);
+    }
+    const base = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
+    if (!base) {
+      return this.fail(
+        'INVALID_PROJECT_NAME',
+        'Project name needs at least one letter or number.',
+        400,
+      );
+    }
+    let slug = base;
+    let suffix = 2;
+    while (fs.existsSync(path.join(this.projectsRoot, slug))) {
+      slug = `${base}-${suffix}`;
+      suffix += 1;
+      if (suffix > 99) {
+        return this.fail('PROJECT_NAME_EXHAUSTED', 'Too many projects share this name.', 409);
+      }
+    }
+    const root = path.join(this.projectsRoot, slug);
+    const now = this.clock().toISOString();
+    try {
+      fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+    } catch (error) {
+      return this.fail(
+        'PROJECT_CREATE_FAILED',
+        error instanceof Error ? error.message : 'Unable to create the project directory.',
+        500,
+      );
+    }
+    const starterFiles: Array<[string, string]> = [
+      [
+        'index.html',
+        `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${name.replace(/[<>&"]/g, '')}</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">TEJAURA Forge</p>
+      <h1>${name.replace(/[<>&"]/g, '')}</h1>
+      <p>This project was created in the Live Workbench. Edit files, run checks, and preview it here.</p>
+    </main>
+  </body>
+</html>
+`,
+      ],
+      [
+        'styles.css',
+        `:root { color-scheme: dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0e1012; color: #ece8e0; font-family: ui-sans-serif, system-ui, sans-serif; }
+main { max-width: 40rem; padding: 3rem 1.5rem; }
+.eyebrow { font-family: ui-monospace, monospace; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8fb9ae; }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 300; margin: 0.5rem 0 1rem; }
+p { line-height: 1.6; color: #a9b0b6; }
+`,
+      ],
+      ['README.md', `# ${name}\n\nCreated in the TEJAURA Live Workbench.\n`],
+    ];
+    try {
+      for (const [file, content] of starterFiles) {
+        fs.writeFileSync(path.join(root, file), content, {
+          encoding: 'utf8',
+          mode: 0o644,
+        });
+      }
+    } catch (error) {
+      fs.rmSync(root, { recursive: true, force: true });
+      return this.fail(
+        'PROJECT_CREATE_FAILED',
+        error instanceof Error ? error.message : 'Unable to write the starter files.',
+        500,
+      );
+    }
+    this.audit(
+      'workbench.project.created',
+      { session_id: slug, owner_id: input.owner_id, project_id: slug },
+      'success',
+      { root_path: root, name },
+    );
+    return {
+      ok: true,
+      data: { project_id: slug, name, root_path: root, created_at: now },
+    };
   }
 
   updateSessionStatus(
@@ -674,6 +809,7 @@ export class WorkbenchService {
       record.exit_code = null;
       record.finished_at = this.clock().toISOString();
       record.stderr = error instanceof Error ? error.message : String(error);
+      this.persistCommands();
       this.emit('command.finished', sessionId, {
         command_id: record.command_id,
         status: record.status,
@@ -726,6 +862,7 @@ export class WorkbenchService {
         exit_code: record.exit_code,
         status: record.status,
       });
+      this.persistCommands();
       this.evaluateGuard('post_tool_use', 'workbench.command.run', {
         owner_id: record.owner_id,
         command: record.command,
@@ -738,6 +875,7 @@ export class WorkbenchService {
       const timer = setTimeout(() => {
         if (record.status !== 'running') return;
         record.status = 'timed_out';
+        this.persistCommands();
         try {
           child.kill('SIGKILL');
         } catch {
@@ -775,6 +913,7 @@ export class WorkbenchService {
           // Already gone.
         }
       }
+      this.persistCommands();
       this.emit('command.finished', record.session_id, {
         command_id: record.command_id,
         status: record.status,
@@ -1045,6 +1184,42 @@ export class WorkbenchService {
     }
   }
 
+  private loadCommands(): void {
+    if (!fs.existsSync(this.commandsFile)) return;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.commandsFile, 'utf8')) as {
+        commands?: WorkbenchCommandRecord[];
+      };
+      for (const record of parsed.commands ?? []) {
+        if (!record?.command_id || !record.session_id) continue;
+        if (!this.sessions.has(record.session_id)) continue;
+        if (!(WORKBENCH_COMMAND_STATUSES as readonly string[]).includes(record.status)) {
+          continue;
+        }
+        if (record.status === 'running') {
+          record.status = 'interrupted';
+          record.finished_at = record.finished_at ?? this.clock().toISOString();
+          record.stderr = `${record.stderr}\n[interrupted by control-plane restart]\n`;
+        }
+        this.commands.set(record.command_id, record);
+      }
+    } catch {
+      // A corrupt command history yields no history rather than guessed state.
+    }
+  }
+
+  private persistCommands(): void {
+    const commands = [...this.commands.values()]
+      .sort((a, b) => b.started_at.localeCompare(a.started_at))
+      .slice(0, 200);
+    const tmp = `${this.commandsFile}.${crypto.randomUUID()}.tmp`;
+    fs.writeFileSync(tmp, `${JSON.stringify({ version: 1, commands }, null, 2)}\n`, {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+    fs.renameSync(tmp, this.commandsFile);
+  }
+
   private loadSnapshots(): void {
     let sessions: string[];
     try {
@@ -1128,7 +1303,7 @@ export class WorkbenchService {
 
   private audit(
     eventType: string,
-    session: WorkbenchSessionRecord,
+    session: Pick<WorkbenchSessionRecord, 'owner_id' | 'session_id' | 'project_id'>,
     outcome: 'success' | 'failure' | 'denied',
     metadata: Record<string, unknown>,
   ): void {
