@@ -236,6 +236,7 @@ export interface MissionCompileInput {
   workspace_files?: MissionWorkspaceFile[];
   test_command?: string | null;
   live_test?: boolean;
+  engineering_model?: boolean;
 }
 
 export interface MissionCompileContext {

@@ -1,0 +1,152 @@
+{
+  "capability": "automatic_repository_context_injection",
+  "status": "VERIFIED_BOUNDED",
+  "date": "2026-12-25",
+  "branch": "integration/tejaura-ecosystem",
+  "version": "repository-context-v1",
+  "scope": {
+    "roles": [
+      "engineering"
+    ],
+    "task_actions": [
+      "agent:write_code",
+      "agent:test"
+    ],
+    "agent_loop": "runs with project_id and an owner-scoped workbench session",
+    "not_in_scope": [
+      "design",
+      "seo",
+      "content_social",
+      "security",
+      "qa_reviewer"
+    ]
+  },
+  "limits": {
+    "max_files": 8,
+    "max_context_chars": 12000,
+    "max_prompt_chars": 14000,
+    "max_file_bytes": 24576,
+    "max_total_bytes": 2097152
+  },
+  "security": {
+    "owner_roots": [
+      "workspace",
+      "workbench-projects",
+      "TEJAURA_WORKBENCH_ROOTS"
+    ],
+    "rejects": [
+      "missing root",
+      "file root",
+      "symlink root",
+      "root outside owner-approved roots",
+      "invalid objective",
+      "builder failure",
+      "sensitive data remaining in prompt text"
+    ],
+    "skips": [
+      ".git",
+      ".env",
+      "credentials",
+      "private keys",
+      "binaries",
+      "database files",
+      "dependency and build caches"
+    ],
+    "redaction": "existing sensitive-data guard plus repository-index secret redaction",
+    "prompt_treatment": "fenced as UNTRUSTED EXTERNAL CONTENT with injection flags and suspicious-source labels",
+    "model_hierarchy": "host policy, approval, and permission decisions remain authoritative"
+  },
+  "evidence_envelope": {
+    "fields": [
+      "version",
+      "hash",
+      "root_label",
+      "files_indexed",
+      "files_skipped",
+      "bytes_indexed",
+      "files_included",
+      "total_chars",
+      "truncated",
+      "injection_flags",
+      "generated_at"
+    ],
+    "audit_events": [
+      "delegation.repository_context.injected",
+      "delegation.repository_context.unavailable",
+      "agent.repository_context.injected",
+      "agent.repository_context.unavailable"
+    ]
+  },
+  "integration": {
+    "package": "control-plane/context/repository-context-package.ts",
+    "delegation": "agents/delegation-engine.ts buildTaskInput",
+    "sandbox": "agents/sandbox-executor.ts",
+    "agent_loop": "control-plane/agent-loop/react-loop.ts",
+    "prompt_contract": "control-plane/agent-loop/prompt-contract.ts",
+    "server_wiring": "control-plane/server/create-control-plane-app.ts",
+    "engineering_model_flag": "MissionCompileInput.engineering_model"
+  },
+  "tests": {
+    "repository_context_package": {
+      "file": "control-plane/tests/repository-context-package.test.ts",
+      "tests": 5,
+      "result": "pass"
+    },
+    "repository_context_delegation": {
+      "file": "control-plane/tests/repository-context-delegation.test.ts",
+      "tests": 4,
+      "result": "pass"
+    },
+    "agent_loop": {
+      "file": "control-plane/tests/agent-loop.test.ts",
+      "new_tests": 2,
+      "result": "pass"
+    },
+    "prompt_contract": {
+      "file": "control-plane/tests/agent-prompt-contract.test.ts",
+      "new_tests": 3,
+      "result": "pass"
+    }
+  },
+  "verification": {
+    "typecheck": "npx tsc --noEmit exit 0",
+    "unit_and_integration": "npm test 757 tests, 757 pass, 0 fail, 0 skipped",
+    "build": "npm run build exit 0",
+    "control_plane_e2e": "30 passed",
+    "live_mission": "docs/tejaura-forge/evidence/repository-context-e2e.json",
+    "live_command": "npm run verify:repository-context"
+  },
+  "live_result": {
+    "mission_status": "completed",
+    "engineering_task_status": "COMPLETED",
+    "repository_context_status": "injected",
+    "files_indexed": 4,
+    "files_skipped": 1,
+    "files_included": 3,
+    "paths": [
+      "src/app.js",
+      "test/app.test.js",
+      "README.md"
+    ],
+    "injection_flags": [
+      "instruction_override",
+      "system_prompt_probe"
+    ],
+    "model": "qwen2.5:1.5b",
+    "model_assisted": true,
+    "test_evidence": {
+      "executed": true,
+      "command": "node --test",
+      "exit_code": 0,
+      "simulated": false
+    },
+    "qa_verdict": "pass",
+    "total_chars": 1033
+  },
+  "known_limits": [
+    "Only engineering delegation and agent-loop runs receive repository context.",
+    "The live mission is one synthetic scenario, not a full coding benchmark.",
+    "The local model produced a plan only; it did not edit files.",
+    "Retrieval is lexical and dependency-aware, not a semantic or symbol-graph index."
+  ]
+}

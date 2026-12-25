@@ -1083,6 +1083,7 @@ export class MissionCompiler {
           workspace_files: workspace.files,
           test_command: testCommand,
           live_test: input.live_test === true,
+          engineering_model: input.engineering_model === true,
         },
       ),
     );
@@ -1361,6 +1362,7 @@ export class MissionCompiler {
       workspace_files: MissionWorkspaceFile[];
       test_command: string | null;
       live_test: boolean;
+      engineering_model: boolean;
     },
   ): DelegationRequest {
     const stepContext = step.context_entry_ids
@@ -1396,6 +1398,9 @@ export class MissionCompiler {
       execution.live_test &&
       (step.key === 'research' || step.key === 'analytics' || step.key === 'deliverable')
     ) {
+      input.use_model = true;
+    }
+    if (execution.engineering_model && step.key === 'engineering') {
       input.use_model = true;
     }
     if (step.key === 'deliverable') {

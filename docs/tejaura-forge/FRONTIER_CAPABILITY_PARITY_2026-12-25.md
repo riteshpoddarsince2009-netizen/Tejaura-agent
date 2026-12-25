@@ -29,7 +29,7 @@ The contract:
 - writes `agent.prompt.built` and `agent.prompt.blocked` audit events with the
   version, hash, size, truncation state, and flags.
 
-Tests: `control-plane/tests/agent-prompt-contract.test.ts` (5 tests).
+Tests: `control-plane/tests/agent-prompt-contract.test.ts` (8 tests).
 
 ### 1.2 Repository context index and Forge retrieval
 
@@ -62,7 +62,55 @@ Integration:
 Tests: `control-plane/tests/repository-index.test.ts` (6), workbench service and route
 coverage (2 new cases), and a control-plane browser test for the panel.
 
-### 1.3 Live workbench evidence
+### 1.3 Automatic repository context injection
+
+Engineering work no longer depends on an owner pressing a Forge retrieval button.
+
+- `control-plane/context/repository-context-package.ts` wraps the bounded repository
+  index in a versioned envelope (`repository-context-v1`), caps it at 8 files and
+  14,000 prompt characters, and records version, SHA-256, indexed/skipped files,
+  included files, characters, truncation, injection flags, and a timestamp.
+- `DelegationEngine.buildTaskInput()` automatically builds and attaches
+  `repository_context` to every `agent:write_code` and `agent:test` task. It rejects
+  missing, outside-root, symlink, failed, or sensitive context before injection and
+  records `delegation.repository_context.injected` or
+  `delegation.repository_context.unavailable` with the evidence hash.
+- `AgentSandboxExecutor` forwards the envelope to the execution job. The sandbox
+  reports `repository_context_received` in its result evidence.
+- `ReactAgentLoop` loads owner-scoped workbench context for every run with a
+  `project_id`, injects it into each `AgentBrainInput`, and audits
+  `agent.repository_context.injected` or `agent.repository_context.unavailable`.
+- `buildAgentDecisionPrompt()` fences repository context with
+  `[UNTRUSTED EXTERNAL CONTENT — source: repository context]`, caps it at 14,000
+  characters, records injection flags and suspicious sources, and keeps host policy,
+  approval, and permission decisions authoritative. Secret-like repository text is
+  blocked before the model call.
+- `engineering_model: true` on a mission compile request enables a bounded local-model
+  engineering plan. The model receives the fenced repository context, cannot claim a
+  file change or test run, and the sandbox still executes the allowlisted tests.
+- `control-plane/server/create-control-plane-app.ts` wires the workbench-session
+  provider and the owner-approved workspace roots.
+
+Tests: `control-plane/tests/repository-context-package.test.ts` (5),
+`control-plane/tests/repository-context-delegation.test.ts` (4),
+`control-plane/tests/agent-loop.test.ts` (2 new), and
+`control-plane/tests/agent-prompt-contract.test.ts` (3 new).
+
+Live verification: `npm run verify:repository-context` runs a real website mission
+through the mission compiler, CEO orchestrator, delegation engine, local Ollama model,
+and the `isolated_container_v1` Docker sandbox. The latest run completed with:
+
+- repository context injected for `src/app.js`, `test/app.test.js`, and `README.md`;
+- 4 files indexed, `.env` skipped, 3 included, 1,033 characters;
+- injection flags `instruction_override` and `system_prompt_probe` from the adversarial
+  README;
+- a real local model engineering plan (`qwen2.5:1.5b`);
+- `node --test` exit 0 with 1 pass and 0 fail in the isolated container;
+- QA verdict `pass` and mission status `completed`.
+
+Evidence: `docs/tejaura-forge/evidence/repository-context-e2e.json`.
+
+### 1.4 Live workbench evidence
 
 `npm run verify:workbench` now exercises context retrieval in addition to project
 creation, file write, command execution, preview isolation, rollback, and ECC status.
@@ -101,11 +149,12 @@ requires `advanced` reasoning. `compliance` and `risk_management` remain blocked
 | Check | Result |
 | --- | --- |
 | `npx tsc --noEmit` | pass |
-| `npm test` | 743 tests, 743 pass, 0 fail, 0 skipped |
+| `npm test` | 757 tests, 757 pass, 0 fail, 0 skipped |
 | `npm run build` | pass |
 | `npx playwright test -c playwright.control-plane.config.ts` | 30 pass |
 | `npm run test:e2e:preview` | 110 pass |
 | `npm run verify:workbench` | pass with context evidence |
+| `npm run verify:repository-context` | pass: automatic injection, local model plan, real sandbox test, QA pass |
 | `npm run verify:ecosystem` | 9 departments, 62 agents, 60 operational, 57 delegation-ready, 3 division-backed, 2 blocked |
 
 The ecosystem counts are unchanged because the security model probe failed the
@@ -116,7 +165,7 @@ that would justify promoting the model.
 
 | Capability | State | Evidence or gap |
 | --- | --- | --- |
-| Repository understanding | Partial | Bounded index and dependency-aware retrieval are implemented and tested. Retrieval is owner-triggered in Forge; it is not yet automatically injected into every agent step. |
+| Repository understanding | Verified (bounded) | Bounded index and dependency-aware retrieval are implemented and tested. Engineering delegation and agent-loop runs now receive automatic, fenced, redacted context with evidence. The other 52 non-engineering roles do not receive repository context yet. |
 | Whole-project context | Partial | Ranking, dependency neighbours, caps, redaction, and injection flags exist. No symbol graph, call graph, or cross-language semantic index yet. |
 | Multi-file editing | Verified | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has a Patch composer that posts the JSON array and refreshes the tree. |
 | Architecture planning | Partial | Deterministic mission compiler and CEO routing plans exist. Live-model architecture quality is not benchmarked. |
@@ -141,23 +190,23 @@ that would justify promoting the model.
 
 1. **Advanced security model**: no local model has passed the 7/8 threshold. The
    7B model remains `standard`. Do not relabel it.
-2. **Automatic context injection**: Forge retrieval is owner-triggered. The next step
-   is to pass a bounded `RepositoryContextBundle` into the engineering delegation
-   envelope and the agent prompt contract.
+2. **Non-engineering context**: design, SEO, content, security, and QA roles do not
+   receive automatic repository context yet. Extend the envelope only where the role
+   needs code and keep the same fencing and evidence rules.
 3. **Patch authoring**: the Forge patch composer accepts a JSON array. A guided
    diff editor would be easier for non-technical owners.
-4. **Live coding benchmark**: no fixed task suite with pass/fail assertions has been
-   run against a live local model.
+4. **Live coding benchmark**: the context mission is one scenario. A fixed multi-task
+   suite with pass/fail assertions is still required.
 5. **Competitor benchmarks**: require external accounts, equivalent hardware, and
    owner authorization.
 6. **Durable worker**: long-running execution still depends on the API process.
 
 ## 5. Next exact steps
 
-1. Add `repository_context` to the engineering delegation envelope, sourced from
-   `buildRepositoryContext()` with owner approval and a 12,000-character cap.
-2. Inject that bundle into `buildAgentDecisionPrompt()` as a fenced block and add a
-   regression test that a malicious source cannot change the decision contract.
+1. Extend automatic context to the next role that genuinely needs code context
+   (security review or QA) behind the same owner-root and evidence rules.
+2. Build the fixed live coding benchmark so model-assisted engineering plans are
+   measured across more than one scenario.
 3. Add a multi-file patch transaction to `WorkbenchService` with one snapshot,
    per-file expected hashes, and all-or-nothing rollback.
 4. Create a 12-task live coding benchmark with deterministic assertions, run it

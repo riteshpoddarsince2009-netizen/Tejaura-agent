@@ -95,6 +95,7 @@ import {
   type DelegationSkillExecutor,
   type DelegationStore,
   type ModelWorkerClient,
+  type RepositoryContextBuilder,
 } from '../../agents/index.ts';
 import { ManagementService } from '../management/index.ts';
 import {
@@ -102,7 +103,7 @@ import {
   SqliteConversationStore,
   type ConversationStore,
 } from '../conversations/index.ts';
-import { ContextService } from '../context/index.ts';
+import { buildRepositoryContextPackage, ContextService } from '../context/index.ts';
 import type { ContextMemoryAccess } from '../context/index.ts';
 import {
   PersonalizationService,
@@ -902,6 +903,41 @@ export function createControlPlaneApp(
       'LIVE_TEST requires a trusted Ollama endpoint or an AirLLM worker endpoint.',
     );
   }
+  const workspaceRoot = path.resolve(stateDir, 'workspace');
+  fs.mkdirSync(workspaceRoot, { recursive: true });
+  const workbenchProjectsRoot = path.resolve(stateDir, 'workbench-projects');
+  fs.mkdirSync(workbenchProjectsRoot, { recursive: true });
+  const repositoryContextAllowedRoots = [
+    workspaceRoot,
+    workbenchProjectsRoot,
+    ...(process.env.TEJAURA_WORKBENCH_ROOTS ?? '')
+      .split(path.delimiter)
+      .map((root) => root.trim())
+      .filter(Boolean),
+  ];
+  const repositoryContextBuilder: RepositoryContextBuilder = (request) => {
+    const built = buildRepositoryContextPackage(request.root_path, request.objective, {
+      allowedRoots: repositoryContextAllowedRoots,
+    });
+    if (!built.ok) return built;
+    const pkg = built.package;
+    return {
+      ok: true,
+      context: {
+        version: pkg.version,
+        objective: pkg.objective,
+        root_label: pkg.root_label,
+        paths: pkg.paths,
+        prompt_text: pkg.prompt_text,
+        total_chars: pkg.total_chars,
+        files_included: pkg.files_included,
+        truncated: pkg.truncated,
+        warnings: pkg.warnings,
+        injection_flags: pkg.injection_flags,
+        evidence: pkg.evidence,
+      },
+    };
+  };
   const sandboxExecutor = new AgentSandboxExecutor({
     executionEngine,
     providerId: requestedSandboxProvider,
@@ -929,6 +965,7 @@ export function createControlPlaneApp(
     modelWorker,
     sandboxExecutor,
     skillExecutor: delegationSkillExecutor,
+    repositoryContextBuilder,
     liveTest,
     maxConcurrentTasks: options.maxConcurrentDelegationTasks ?? 2,
     maxTotalTasksPerProject: options.maxTotalDelegationTasksPerProject ?? 40,
@@ -1075,10 +1112,6 @@ export function createControlPlaneApp(
           })
         : undefined,
   });
-  const workspaceRoot = path.resolve(stateDir, 'workspace');
-  fs.mkdirSync(workspaceRoot, { recursive: true });
-  const workbenchProjectsRoot = path.resolve(stateDir, 'workbench-projects');
-  fs.mkdirSync(workbenchProjectsRoot, { recursive: true });
   const contextService = new ContextService({
     store: missionStore,
     auditLogger,
@@ -1310,14 +1343,7 @@ export function createControlPlaneApp(
 
   const workbench = new WorkbenchService({
     stateDir: path.resolve(stateDir, 'workbench'),
-    allowedRoots: [
-      workspaceRoot,
-      workbenchProjectsRoot,
-      ...(process.env.TEJAURA_WORKBENCH_ROOTS ?? '')
-        .split(path.delimiter)
-        .map((root) => root.trim())
-        .filter(Boolean),
-    ],
+    allowedRoots: repositoryContextAllowedRoots,
     projectsRoot: workbenchProjectsRoot,
     auditLogger,
     clock,
@@ -1430,6 +1456,23 @@ export function createControlPlaneApp(
     skillCatalog: skills,
     clock,
     lifecycleHooks: eccService.hooks,
+    repositoryContextProvider: (run) => {
+      if (!run.project_id) return null;
+      const session = workbench
+        .listSessions(run.owner_id)
+        .find((item) => item.project_id === run.project_id);
+      if (!session) return null;
+      const built = buildRepositoryContextPackage(session.root_path, run.objective, {
+        allowedRoots: repositoryContextAllowedRoots,
+      });
+      if (!built.ok) return null;
+      return {
+        prompt_text: built.package.prompt_text,
+        paths: built.package.paths,
+        warnings: built.package.warnings,
+        evidence: { ...built.package.evidence },
+      };
+    },
     onRunCompleted: (run, steps) => {
       const toolSteps = steps.filter(
         (step) => step.status === 'complete' && step.tool_name !== null,

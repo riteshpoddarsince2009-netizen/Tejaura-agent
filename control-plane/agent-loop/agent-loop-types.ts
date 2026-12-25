@@ -85,6 +85,17 @@ export type AgentDecision =
       question: string;
     };
 
+export interface AgentRepositoryContext {
+  prompt_text: string;
+  paths: string[];
+  warnings: string[];
+  evidence: Record<string, unknown> | null;
+}
+
+export type AgentRepositoryContextProvider = (
+  run: AgentRunRecord,
+) => Promise<AgentRepositoryContext | null> | AgentRepositoryContext | null;
+
 export interface AgentBrainInput {
   run: AgentRunRecord;
   stepNumber: number;
@@ -99,6 +110,7 @@ export interface AgentBrainInput {
   business_grounding: string;
   lessons: string;
   available_skills?: SkillCatalogEntry[];
+  repository_context?: string | null;
 }
 
 export interface AgentBrain {
@@ -231,6 +243,7 @@ export interface AgentLoopOptions {
   loopGuard?: AgentLoopGuardOptions;
   lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   onRunCompleted?: (run: AgentRunRecord, steps: AgentStepRecord[]) => void;
+  repositoryContextProvider?: AgentRepositoryContextProvider | null;
 }
 
 export interface StartAgentRunInput {

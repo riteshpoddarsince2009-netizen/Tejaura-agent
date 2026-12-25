@@ -835,6 +835,42 @@ Current migration head: **57** (`057_instinct_engine`).
 - Docs: `docs/tejaura-forge/PHASE_24_REFERENCE_HARDENING.md` and `docs/tejaura-forge/evidence/phase-24-reference-hardening.json`.
 - Stage B/C reference items remain deferred: prompt-budgeted context index, outcome-based routing feedback, explicit delegation/QA transition graph, structured lessons with TTL/dedupe, declarative skill manifests, and hash-chained audit log.
 
+## Automatic Repository Context (2026-12-25)
+
+- `control-plane/context/repository-context-package.ts` wraps `buildRepositoryContext()` in
+  `repository-context-v1`: max 8 files, 12,000 context characters, 14,000 prompt characters,
+  SHA-256, indexed/skipped counts, truncation, injection flags, and timestamp.
+- `DelegationEngine.buildTaskInput()` automatically attaches `repository_context` to every
+  `agent:write_code` and `agent:test` task. Roots come from `code_workspace` or
+  `project_context.workspace_path`; `allowedRoots` rejects symlinks, missing paths, and
+  cross-project roots. Injected text is checked again for sensitive data and rejected with
+  `REPOSITORY_CONTEXT_SENSITIVE_DATA` if any category remains. Audit events:
+  `delegation.repository_context.injected` / `delegation.repository_context.unavailable`.
+- `AgentSandboxExecutor` forwards the envelope into the execution job; sandbox results report
+  `repository_context_received`.
+- `ReactAgentLoop` takes an optional `repositoryContextProvider`, loads owner-scoped workbench
+  context for runs with a `project_id`, injects it into each `AgentBrainInput`, and audits
+  `agent.repository_context.injected` / `agent.repository_context.unavailable`.
+- `buildAgentDecisionPrompt()` fences repository context as untrusted data, caps it, records
+  injection flags and suspicious sources, and states that host policy, approval, and permission
+  decisions are authoritative. Secret-like context is blocked before the model call.
+- `MissionCompileInput.engineering_model: true` enables a bounded local-model engineering plan.
+  The model gets the fenced context and cannot claim file changes or test runs; the sandbox still
+  runs the allowlisted tests. `live_test` keeps its existing research/analytics/deliverable scope.
+- Owner-approved roots: `workspace`, `workbench-projects`, plus `TEJAURA_WORKBENCH_ROOTS`.
+- Tests: `control-plane/tests/repository-context-package.test.ts` (5),
+  `control-plane/tests/repository-context-delegation.test.ts` (4),
+  `control-plane/tests/agent-loop.test.ts` (2 new), and
+  `control-plane/tests/agent-prompt-contract.test.ts` (3 new).
+- Live verification: `npm run verify:repository-context` runs a real website mission through
+  `MissionCompiler`, `CeoOrchestrator`, `DelegationEngine`, local Ollama, and the
+  `isolated_container_v1` sandbox. Latest: mission `completed`, context injected (3 files,
+  `.env` skipped, `instruction_override` + `system_prompt_probe`), local model plan present,
+  `node --test` exit 0, QA `pass`. Evidence:
+  `docs/tejaura-forge/evidence/repository-context-e2e.json`.
+- Honest limit: only engineering delegation and agent-loop runs receive repository context.
+  Design, SEO, content, security, and QA roles still do not.
+
 ## Phase 23.1 Benchmark Harness
 
 - Module: `control-plane/benchmark/`; migration **49** (`049_benchmark_harness`) adds
