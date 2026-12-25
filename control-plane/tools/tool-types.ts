@@ -86,6 +86,7 @@ export interface ToolGatewayOptions {
   clock?: () => Date;
   approvalTtlMs?: number;
   modeGuard?: ToolModeGuard;
+  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   packAccess?: {
     resolve(
       toolName: string,

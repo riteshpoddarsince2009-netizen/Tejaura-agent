@@ -44,3 +44,10 @@ export type {
   UntrustedContentScan,
   UntrustedSourceInput,
 } from './untrusted-content.ts';
+
+export {
+  runEccSecurityScan,
+  type EccSecurityScanInput,
+  type EccSecurityScanReport,
+  type SecurityScanFinding,
+} from './ecc-security-scanner.ts';

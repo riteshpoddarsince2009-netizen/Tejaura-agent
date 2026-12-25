@@ -30,6 +30,11 @@ import {
 } from '../../core/audit/index.ts';
 import systemConfigDefault from '../../core/configuration/system.json' with { type: 'json' };
 import { McpRegistry } from '../mcp/index.ts';
+import {
+  InstinctService,
+  INSTINCT_REVIEW_STATUSES,
+  INSTINCT_SCOPES,
+} from '../instincts/index.ts';
 import { VoiceService } from '../voice/index.ts';
 import { OperationalKillSwitch } from '../../core/operations/index.ts';
 import { POLICY_ACTION_CATALOG } from '../../core/policy/index.ts';
@@ -395,6 +400,7 @@ export interface ControlPlaneAppBundle {
   voice: VoiceService;
   killSwitch: OperationalKillSwitch;
   contextService: ContextService;
+  instinctService: InstinctService;
   personalizationStore: SqlitePersonalizationStore;
   personalization: PersonalizationService;
   toolSelector: ToolSelector;
@@ -1059,6 +1065,11 @@ export function createControlPlaneApp(
     clock,
     embeddings: embeddingService,
     workspaceRoot,
+  });
+  const instinctService = new InstinctService({
+    dbPath: resolvedDbPath,
+    auditLogger,
+    clock,
   });
   orchestrator.bindContextService(contextService);
   const personalizationStore = new SqlitePersonalizationStore({ dbPath: resolvedDbPath });
@@ -5119,6 +5130,133 @@ export function createControlPlaneApp(
   );
 
   app.get(
+    '/api/v1/instincts',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const ownerId = req.tejauraSession!.owner_id;
+      const scope =
+        typeof req.query.scope === 'string' &&
+        (INSTINCT_SCOPES as readonly string[]).includes(req.query.scope)
+          ? (req.query.scope as (typeof INSTINCT_SCOPES)[number])
+          : undefined;
+      const reviewStatus =
+        typeof req.query.review_status === 'string' &&
+        (INSTINCT_REVIEW_STATUSES as readonly string[]).includes(req.query.review_status)
+          ? (req.query.review_status as (typeof INSTINCT_REVIEW_STATUSES)[number])
+          : undefined;
+      const projectId =
+        typeof req.query.project_id === 'string' && req.query.project_id.trim().length > 0
+          ? req.query.project_id.trim()
+          : undefined;
+      const instincts = instinctService.listInstincts({
+        owner_id: ownerId,
+        scope,
+        project_id: projectId,
+        review_status: reviewStatus,
+      });
+      res.json({ ok: true, instincts });
+    },
+  );
+
+  app.post(
+    '/api/v1/instincts',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON body required.' });
+        return;
+      }
+      const ownerId = req.tejauraSession!.owner_id;
+      const scope =
+        typeof req.body.scope === 'string' &&
+        (INSTINCT_SCOPES as readonly string[]).includes(req.body.scope)
+          ? (req.body.scope as (typeof INSTINCT_SCOPES)[number])
+          : null;
+      if (!scope) {
+        res.status(400).json({ ok: false, code: 'INVALID_SCOPE', error: 'Valid scope is required.' });
+        return;
+      }
+      const evidenceRefs = Array.isArray(req.body.evidence_refs)
+        ? req.body.evidence_refs.filter((item): item is string => typeof item === 'string')
+        : [];
+      const result = instinctService.recordOrReinforce({
+        owner_id: ownerId,
+        scope,
+        project_id: typeof req.body.project_id === 'string' ? req.body.project_id : null,
+        domain: typeof req.body.domain === 'string' ? req.body.domain : '',
+        pattern: typeof req.body.pattern === 'string' ? req.body.pattern : '',
+        action: typeof req.body.action === 'string' ? req.body.action : '',
+        evidence_refs: evidenceRefs,
+        initial_confidence:
+          typeof req.body.initial_confidence === 'number'
+            ? req.body.initial_confidence
+            : undefined,
+        decay_rate:
+          typeof req.body.decay_rate === 'number' ? req.body.decay_rate : undefined,
+      });
+      if (!result.ok) {
+        res.status(400).json(result);
+        return;
+      }
+      res.status(result.reinforced ? 200 : 201).json(result);
+    },
+  );
+
+  app.post(
+    '/api/v1/instincts/decay',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const ownerId = req.tejauraSession!.owner_id;
+      const nowIso =
+        isPlainObject(req.body) && typeof req.body.now_iso === 'string'
+          ? req.body.now_iso
+          : undefined;
+      const report = instinctService.applyDecay(ownerId, nowIso);
+      res.json({ ok: true, report });
+    },
+  );
+
+  app.post(
+    '/api/v1/instincts/:id/review',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON body required.' });
+        return;
+      }
+      const instinctId = sanitizeString(req.params.id, 3, 128);
+      if (!instinctId) {
+        res.status(400).json({ ok: false, code: 'INVALID_INSTINCT_ID', error: 'Invalid instinct ID.' });
+        return;
+      }
+      const decision =
+        req.body.decision === 'approved' || req.body.decision === 'rejected'
+          ? req.body.decision
+          : null;
+      if (!decision) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_DECISION',
+          error: 'Decision must be "approved" or "rejected".',
+        });
+        return;
+      }
+      const result = instinctService.reviewInstinct({
+        instinct_id: instinctId,
+        owner_id: req.tejauraSession!.owner_id,
+        decision,
+        reason: typeof req.body.reason === 'string' ? req.body.reason : '',
+        actor_id: req.tejauraSession!.owner_id,
+      });
+      if (!result.ok) {
+        res.status(result.code === 'INSTINCT_NOT_FOUND' ? 404 : 400).json(result);
+        return;
+      }
+      res.json(result);
+    },
+  );
+
+  app.get(
     '/api/stage46/tasks',
     requireOwnerAuth('governance:read'),
     (req: Request, res: Response) => {
@@ -5556,6 +5694,7 @@ export function createControlPlaneApp(
     conversationService.close();
     if (ownsConversationStore) conversationStore.close();
     missionStore.close();
+    instinctService.close();
     personalizationStore.close();
     if (ownsProjectStore) projectStore.close();
     businessStore.close();
@@ -5679,6 +5818,7 @@ export function createControlPlaneApp(
     mcpRegistry,
     voice,
     contextService,
+    instinctService,
     personalizationStore,
     personalization,
     toolSelector,

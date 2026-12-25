@@ -22,13 +22,14 @@ after(() => {
 });
 
 describe('M1 — persistence migrations and record versioning', () => {
-  it('applies migrations 1 through 56 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, and canonical-project-integration tables', () => {
+  it('applies migrations 1 through 57 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, and instinct-engine tables', () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
       const applied = store.getAppliedMigrations();
       const versions = applied.map((entry) => entry.version);
-      assert.deepEqual(versions, Array.from({ length: 56 }, (_, index) => index + 1));
+      assert.deepEqual(versions, Array.from({ length: 57 }, (_, index) => index + 1));
+      assert.ok(applied.some((entry) => entry.name.includes('instinct_engine')));
       assert.ok(applied.some((entry) => entry.name.includes('conversations_and_messages')));
       assert.ok(applied.some((entry) => entry.name.includes('approval_subjects_and_versions')));
       assert.ok(applied.some((entry) => entry.name.includes('idempotency_and_artifacts')));

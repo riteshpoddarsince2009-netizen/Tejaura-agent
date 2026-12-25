@@ -46,3 +46,9 @@ export {
   type EngineeringProtocolStageStatus,
   type EngineeringProtocolSummary,
 } from './engineering-protocol.ts';
+export {
+  evaluateTddVerificationLoop,
+  type TddVerificationLoopInput,
+  type TddVerificationLoopReport,
+  type VerificationGateStatus,
+} from './verification-loop.ts';

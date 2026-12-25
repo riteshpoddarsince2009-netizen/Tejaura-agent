@@ -907,7 +907,6 @@ export class AgentInteropService {
       timedOut = true;
       controller.abort('timeout');
     }, message.timeout_ms);
-    timeout.unref?.();
     let execution: AgentMessageExecutionResult;
     try {
       execution = await Promise.race([

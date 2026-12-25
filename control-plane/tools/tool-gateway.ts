@@ -4,6 +4,10 @@ import Ajv2020Module from 'ajv/dist/2020.js';
 import type { AnySchema } from 'ajv';
 
 import type { ApprovalService } from '../../core/approvals/index.ts';
+import {
+  createDefaultLifecycleHookRegistry,
+  type LifecycleHookRegistry,
+} from '../../core/hooks/index.ts';
 import { evaluatePolicyWithAudit } from '../../core/policy/index.ts';
 import { redactSensitiveData } from '../../core/privacy/index.ts';
 import type {
@@ -101,6 +105,7 @@ export class ToolGateway {
   private readonly approvalTtlMs: number;
   private readonly modeGuard: ToolGatewayOptions['modeGuard'];
   private readonly packAccess: ToolGatewayOptions['packAccess'];
+  private readonly lifecycleHooks: LifecycleHookRegistry;
   private readonly ajv = new Ajv2020({ allErrors: true, strict: false, coerceTypes: false });
 
   constructor(options: ToolGatewayOptions) {
@@ -114,6 +119,7 @@ export class ToolGateway {
     this.approvalTtlMs = Math.max(options.approvalTtlMs ?? 24 * 60 * 60_000, 60_000);
     this.modeGuard = options.modeGuard;
     this.packAccess = options.packAccess;
+    this.lifecycleHooks = options.lifecycleHooks ?? createDefaultLifecycleHookRegistry();
   }
 
   registerExecutor(name: string, executor: ToolExecutor): void {
@@ -175,6 +181,22 @@ export class ToolGateway {
     const schemaError = this.validateArgs(tool, request.args);
     if (schemaError) {
       return this.deny(request, tool, 'INVALID_TOOL_ARGS', schemaError, started);
+    }
+
+    const preHook = this.lifecycleHooks.evaluate({
+      point: 'pre_tool_use',
+      actorId: request.actor.id,
+      toolId: tool.name,
+      payload: request.args,
+    });
+    if (!preHook.allow) {
+      return this.deny(
+        request,
+        tool,
+        'LIFECYCLE_HOOK_BLOCKED',
+        preHook.reason ?? 'Blocked by pre_tool_use lifecycle hook.',
+        started,
+      );
     }
 
     if (this.packAccess) {
@@ -323,6 +345,21 @@ export class ToolGateway {
       const observation = asObservation(
         redactValue(raw, this.knownSecrets()),
       );
+      const postHook = this.lifecycleHooks.evaluate({
+        point: 'post_tool_use',
+        actorId: request.actor.id,
+        toolId: tool.name,
+        payload: observation,
+      });
+      if (!postHook.allow) {
+        return this.deny(
+          request,
+          tool,
+          'LIFECYCLE_HOOK_BLOCKED',
+          postHook.reason ?? 'Blocked by post_tool_use lifecycle hook.',
+          started,
+        );
+      }
       this.record(request, tool, started, 'success', observation, null, approval?.id ?? null);
       this.audit(request, tool, 'success', approval?.id ?? null, started, {});
       return { status: 'success', observation };

@@ -3738,6 +3738,36 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON organisation_dispatches (owner_id, project_id);
     `,
   },
+  {
+    version: 57,
+    name: '057_instinct_engine',
+    sql: `
+      CREATE TABLE IF NOT EXISTS instincts (
+        instinct_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        project_id TEXT,
+        domain TEXT NOT NULL,
+        pattern TEXT NOT NULL,
+        action TEXT NOT NULL,
+        confidence REAL NOT NULL,
+        evidence_refs_json TEXT NOT NULL,
+        reinforcement_count INTEGER NOT NULL,
+        decay_rate REAL NOT NULL,
+        review_status TEXT NOT NULL,
+        review_reason TEXT,
+        reviewed_by TEXT,
+        reviewed_at TEXT,
+        last_reinforced_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_instincts_owner_scope_status
+        ON instincts (owner_id, scope, review_status);
+      CREATE INDEX IF NOT EXISTS idx_instincts_owner_project
+        ON instincts (owner_id, project_id);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {
