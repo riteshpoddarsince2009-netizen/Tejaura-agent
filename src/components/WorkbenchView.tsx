@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import {
+  applyWorkbenchPatch,
   buildWorkbenchContext,
   cancelWorkbenchCommand,
   createWorkbenchProject,
@@ -139,6 +140,9 @@ export function WorkbenchView() {
   const [contextObjective, setContextObjective] = useState('');
   const [contextBusy, setContextBusy] = useState(false);
   const [contextBundle, setContextBundle] = useState<RepositoryContextBundle | null>(null);
+  const [patchOpen, setPatchOpen] = useState(false);
+  const [patchText, setPatchText] = useState('');
+  const [patchBusy, setPatchBusy] = useState(false);
   const terminalRef = useRef<HTMLPreElement | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -342,6 +346,58 @@ export function WorkbenchView() {
     }
   }
 
+  async function applyPatch() {
+    if (!activeSessionId || patchBusy) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(patchText);
+    } catch {
+      setError('Patch JSON is invalid.');
+      return;
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      setError('Patch JSON must be a non-empty array of { path, content } objects.');
+      return;
+    }
+    const files = parsed
+      .filter(
+        (entry): entry is { path: string; content: string; expected_sha256?: string | null } =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          typeof (entry as { path?: unknown }).path === 'string' &&
+          typeof (entry as { content?: unknown }).content === 'string',
+      )
+      .map((entry) => ({
+        path: entry.path,
+        content: entry.content,
+        expected_sha256: entry.expected_sha256 ?? null,
+      }));
+    if (files.length !== parsed.length) {
+      setError('Every patch entry needs a string path and content.');
+      return;
+    }
+    setPatchBusy(true);
+    setError(null);
+    try {
+      const result = await applyWorkbenchPatch({
+        sessionId: activeSessionId,
+        files,
+        reason: 'owner multi-file patch',
+      });
+      setNotice(
+        `Applied ${result.files.length} files as ${result.transaction_id} (+${result.total_added} / -${result.total_removed}).`,
+      );
+      setPatchOpen(false);
+      setPatchText('');
+      setPreviewKey(Date.now());
+      await loadTree(activeSessionId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to apply the patch.');
+    } finally {
+      setPatchBusy(false);
+    }
+  }
+
   async function findContext() {
     if (!activeSessionId || contextBusy || contextObjective.trim().length < 3) return;
     setContextBusy(true);
@@ -518,6 +574,16 @@ export function WorkbenchView() {
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             New session
           </button>
+          {session && (
+            <button
+              type="button"
+              onClick={() => setPatchOpen((current) => !current)}
+              className="inline-flex items-center gap-2 border border-line px-3 py-2 text-xs font-medium text-ivory transition-colors hover:border-jade/50 hover:text-jade"
+            >
+              <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+              Patch
+            </button>
+          )}
         </div>
       </header>
 
@@ -539,6 +605,59 @@ export function WorkbenchView() {
         >
           {notice}
         </div>
+      )}
+
+      {patchOpen && session && (
+        <section aria-label="Apply multi-file patch" className="border border-line bg-surface/20 p-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
+                Multi-file patch
+              </p>
+              <p className="mt-1 text-[11px] text-muted">
+                Paste a JSON array of files. The patch is atomic: every file is validated,
+                snapshotted, and restored if any write fails.
+              </p>
+            </div>
+            <span className="font-mono text-[10px] text-quiet">{session.root_path}</span>
+          </div>
+          <label htmlFor="workbench-patch-json" className="sr-only">
+            Patch JSON
+          </label>
+          <textarea
+            id="workbench-patch-json"
+            value={patchText}
+            onChange={(event) => setPatchText(event.target.value)}
+            spellCheck={false}
+            placeholder={'[{"path":"src/app.ts","content":"export const value = 2;\n"}]'}
+            className="mt-3 h-32 w-full resize-y border border-line bg-transparent px-3 py-2 font-mono text-[11px] text-ivory outline-none focus:border-jade/50"
+          />
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void applyPatch()}
+              disabled={patchBusy || patchText.trim().length === 0}
+              className="inline-flex items-center gap-2 border border-jade/50 px-3 py-1.5 text-[11px] text-jade disabled:opacity-40"
+            >
+              {patchBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Apply patch
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPatchOpen(false);
+                setPatchText('');
+              }}
+              className="border border-line px-3 py-1.5 text-[11px] text-muted"
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
       )}
 
       {createOpen && (

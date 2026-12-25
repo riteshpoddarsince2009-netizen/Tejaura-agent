@@ -549,6 +549,39 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (
+      pathname === '/api/v1/workbench/sessions/wbs_e2e/patch' &&
+      request.method() === 'POST'
+    ) {
+      await json({
+        ok: true,
+        data: {
+          transaction_id: 'wbpatch_e2e',
+          files: [
+            {
+              path: 'src/app.ts',
+              before_sha: 'a'.repeat(64),
+              after_sha: 'b'.repeat(64),
+              added: 1,
+              removed: 1,
+              snapshot_id: 'wbsnap_patch_1',
+            },
+            {
+              path: 'src/patch.ts',
+              before_sha: null,
+              after_sha: 'c'.repeat(64),
+              added: 1,
+              removed: 0,
+              snapshot_id: 'wbsnap_patch_2',
+            },
+          ],
+          snapshot_ids: ['wbsnap_patch_1', 'wbsnap_patch_2'],
+          total_added: 2,
+          total_removed: 1,
+        },
+      });
+      return;
+    }
     if (pathname === '/api/v1/workbench/sessions/wbs_e2e/file') {
       const filePath = new URL(request.url()).searchParams.get('path') ?? 'index.html';
       await json({
@@ -694,6 +727,16 @@ test('Forge workbench shows real files, preview, and command controls', async ({
   await expect(page.getByText(/files indexed/)).toBeVisible();
   await contextResult.click();
   await expect(page.getByText('Editor — src/app.ts')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Patch', exact: true }).click();
+  await page.getByLabel('Patch JSON').fill(
+    JSON.stringify([
+      { path: 'src/app.ts', content: 'export const value = 2;' },
+      { path: 'src/patch.ts', content: 'export const patched = true;' },
+    ]),
+  );
+  await page.getByRole('button', { name: 'Apply patch' }).click();
+  await expect(page.getByText(/Applied 2 files as wbpatch_e2e/)).toBeVisible();
 
   await page.getByRole('button', { name: 'New session' }).click();
   await page.getByLabel('New project name').fill('Demo site');

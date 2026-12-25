@@ -64,14 +64,14 @@
     "atomic multi-file workbench patch API with per-file hashes and rollback",
     "owner-scoped workbench context endpoint and Forge retrieval panel",
     "workbench live verification now checks context retrieval",
-    "advanced security reasoning probe and npm script"
+    "advanced security reasoning probe and npm script",
+    "Forge multi-file patch composer with browser coverage"
   ],
   "not_verified": [
     "automatic context injection into every agent step",
     "live-model coding benchmark",
     "first-class agent browser tool",
     "competitor benchmark runs",
-    "advanced security reasoning for the two blocked governance agents",
-    "multi-file patch composer in the Forge UI"
+    "advanced security reasoning for the two blocked governance agents"
   ]
 }

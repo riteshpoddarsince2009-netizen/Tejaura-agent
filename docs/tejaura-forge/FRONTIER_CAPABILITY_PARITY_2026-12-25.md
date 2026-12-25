@@ -118,7 +118,7 @@ that would justify promoting the model.
 | --- | --- | --- |
 | Repository understanding | Partial | Bounded index and dependency-aware retrieval are implemented and tested. Retrieval is owner-triggered in Forge; it is not yet automatically injected into every agent step. |
 | Whole-project context | Partial | Ranking, dependency neighbours, caps, redaction, and injection flags exist. No symbol graph, call graph, or cross-language semantic index yet. |
-| Multi-file editing | Verified (API) | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has no multi-file patch composer yet. |
+| Multi-file editing | Verified | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has a Patch composer that posts the JSON array and refreshes the tree. |
 | Architecture planning | Partial | Deterministic mission compiler and CEO routing plans exist. Live-model architecture quality is not benchmarked. |
 | Autonomous engineering tasks | Partial | Agent loop, tool gateway, policy, approvals, and recovery exist. Live-model task success is not benchmarked against a fixed suite. |
 | Terminal execution | Verified | Allowlisted commands, host/container modes, output caps, and fail-closed isolation requirements. |
@@ -144,8 +144,8 @@ that would justify promoting the model.
 2. **Automatic context injection**: Forge retrieval is owner-triggered. The next step
    is to pass a bounded `RepositoryContextBundle` into the engineering delegation
    envelope and the agent prompt contract.
-3. **Multi-file UI**: the atomic patch API exists and is tested, but Forge has no
-   multi-file patch composer yet.
+3. **Patch authoring**: the Forge patch composer accepts a JSON array. A guided
+   diff editor would be easier for non-technical owners.
 4. **Live coding benchmark**: no fixed task suite with pass/fail assertions has been
    run against a live local model.
 5. **Competitor benchmarks**: require external accounts, equivalent hardware, and

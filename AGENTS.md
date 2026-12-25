@@ -1117,8 +1117,8 @@ introduced the canonical project links below. It adds `project_id` to organisati
   expose the index to the owner. `WorkbenchView` has a "Find relevant files" panel.
 - `WorkbenchService.applyPatch()` and `POST /api/v1/workbench/sessions/:id/patch`
   apply 1-20 files under one transaction with per-file expected hashes, secret
-  scanning, one snapshot per file, and restore-on-failure. The Forge UI has no
-  multi-file patch composer yet.
+  scanning, one snapshot per file, and restore-on-failure. The Forge Patch composer
+  posts a JSON array and refreshes the tree.
 - `npm run verify:workbench` now checks context retrieval. `npm run verify:model-security`
   runs the 8-case advanced security probe. Latest `qwen2.5:7b` result is 3/8, so
   `local_security` stays `advanced` and `compliance` / `risk_management` stay blocked.
@@ -1126,6 +1126,6 @@ introduced the canonical project links below. It adds `project_id` to organisati
   preview E2E 110/110; workbench live context 200 with fenced blocks.
 - Report: `docs/tejaura-forge/FRONTIER_CAPABILITY_PARITY_2026-12-25.md`; evidence:
   `docs/tejaura-forge/evidence/frontier-capability-parity.json`.
-- Still not verified: automatic context injection into every agent step, a
-  multi-file patch UI, live-model coding benchmark, first-class agent browser tool,
+- Still not verified: automatic context injection into every agent step,
+  live-model coding benchmark, first-class agent browser tool,
   competitor benchmark runs, and advanced security reasoning for the two blocked agents.
