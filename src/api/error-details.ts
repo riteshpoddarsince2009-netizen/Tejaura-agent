@@ -14,6 +14,12 @@ const TOKEN_PATTERNS: Array<[RegExp, string]> = [
   [/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, '[redacted-token]'],
   [/\bsk-[A-Za-z0-9_-]{16,}\b/g, '[redacted-key]'],
   [/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-key]'],
+  [/\bAIza[0-9A-Za-z_-]{35}\b/g, '[redacted-key]'],
+  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[redacted-jwt]'],
+  [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[redacted-email]'],
+  [/https?:\/\/[^\s/@]+:[^\s/@]+@/gi, 'https://[redacted]@'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[redacted-private-key]'],
+  [/\b(x-api-key|authorization)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]'],
   [
     /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret)\b\s*[:=]\s*[^\s,;]+/gi,
     '$1=[redacted]',

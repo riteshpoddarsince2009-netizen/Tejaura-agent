@@ -45,6 +45,19 @@ describe('error reporting', () => {
     assert.match(text, /\[redacted/);
   });
 
+  it('redacts emails, URL credentials, JWTs, and private keys from error text', () => {
+    const text = redactErrorText(
+      'owner@example.com failed at https://user:pass@example.com/x with ' +
+        'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop ' +
+        'and -----BEGIN RSA PRIVATE KEY-----\nsecret\n-----END RSA PRIVATE KEY-----',
+    );
+    assert.doesNotMatch(text, /owner@example\.com/);
+    assert.doesNotMatch(text, /user:pass/);
+    assert.doesNotMatch(text, /eyJhbGciOiJIUzI1NiJ9/);
+    assert.doesNotMatch(text, /secret/);
+    assert.match(text, /\[redacted/);
+  });
+
   it('turns a bare "Code" generation failure into an actionable message', () => {
     for (const code of ['Code', 'ERROR', '', null]) {
       const details = describeGenerationError(code, null);

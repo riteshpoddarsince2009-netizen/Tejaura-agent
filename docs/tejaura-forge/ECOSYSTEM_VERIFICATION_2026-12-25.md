@@ -32,9 +32,9 @@ Status labels: **VERIFIED**, **PARTIALLY VERIFIED**, **IMPLEMENTED, NOT VERIFIED
 | Typecheck | `npx tsc --noEmit` | exit 0 |
 | Lint (typecheck) | `npm run lint` | exit 0 |
 | Production build | `npm run build` | exit 0 |
-| Full unit/integration | `npm test` | **729 tests, 729 pass, 0 fail, 0 skipped** |
+| Full unit/integration | `npm test` | **730 tests, 730 pass, 0 fail, 0 skipped** |
 | Targeted ECC/security/workbench | `npx tsx --test ...` | 60 pass, 0 fail |
-| Error reporting | `npx tsx --test control-plane/tests/error-reporting.test.ts` | 6 pass |
+| Error reporting | `npx tsx --test control-plane/tests/error-reporting.test.ts` | 7 pass |
 | Control-plane browser E2E | `npx playwright test -c playwright.control-plane.config.ts` | **30/30 pass** |
 | Prototype preview E2E | `npm run test:e2e:preview` | **110/110 pass** |
 | Voice worker | `npm run test:voice` | 7/7 pass |
