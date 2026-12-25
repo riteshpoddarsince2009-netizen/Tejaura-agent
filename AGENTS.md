@@ -1033,7 +1033,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   symlink-escape refusal, ECC write/command/session denial, command-history
   recovery, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
   `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
-  route and is 30/30.
+  route, preview, command controls, and project creation, and is 30/30.
 - Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 711
   tests, 700 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
   E2E 30/30.
@@ -1043,7 +1043,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   all returned 401 `MISSING_SESSION_COOKIE`.
 - Known limits: previews that emit root-absolute asset URLs (Vite default
   `base: '/'`) need a relative base; command execution is not container-isolated;
-  SSE is per-process; the editor shows added/removed counts, not a full diff view;
-  the stale control-plane E2E selectors were aligned to the current UI (Chat label,
-  "What can I help you with?", "Chats" tab, collapsed revenue details, current
-  suggestion text).
+  SSE is per-process; the diff panel trims common prefix/suffix and shows the
+  changed block, not a minimal line-level LCS diff; the stale control-plane E2E
+  selectors were aligned to the current UI (Chat label, "What can I help you
+  with?", "Chats" tab, collapsed revenue details, current suggestion text).

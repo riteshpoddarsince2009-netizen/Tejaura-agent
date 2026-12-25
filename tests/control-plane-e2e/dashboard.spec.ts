@@ -408,6 +408,34 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (pathname === '/api/v1/workbench/projects' && request.method() === 'POST') {
+      await json({
+        ok: true,
+        data: {
+          project_id: 'demo-site',
+          name: 'Demo site',
+          root_path: '/tmp/demo-site',
+          created_at: '2026-12-25T08:05:00.000Z',
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions' && request.method() === 'POST') {
+      await json({
+        ok: true,
+        data: {
+          session_id: 'wbs_e2e_new',
+          owner_id: overview.owner.owner_id,
+          project_id: 'demo-site',
+          name: 'Demo site',
+          root_path: '/tmp/demo-site',
+          status: 'active',
+          created_at: '2026-12-25T08:05:00.000Z',
+          updated_at: '2026-12-25T08:05:00.000Z',
+        },
+      });
+      return;
+    }
     if (pathname === '/api/v1/workbench/sessions') {
       await json({
         ok: true,
@@ -423,6 +451,22 @@ test.beforeEach(async ({ page }) => {
             updated_at: '2026-12-25T08:00:00.000Z',
           },
         ],
+      });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e_new/tree') {
+      await json({ ok: true, data: [] });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e_new/commands') {
+      await json({ ok: true, data: [] });
+      return;
+    }
+    if (pathname === '/api/v1/workbench/sessions/wbs_e2e_new/events') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: 'event: ready\ndata: {"session_id":"wbs_e2e_new"}\n\n',
       });
       return;
     }
@@ -543,6 +587,11 @@ test('Forge workbench shows real files, preview, and command controls', async ({
   await expect(page.getByRole('button', { name: 'Build' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mobile 390px' })).toBeVisible();
   await expect(page.getByTitle('Live project preview')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New session' }).click();
+  await page.getByLabel('New project name').fill('Demo site');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Project "demo-site" created and opened.')).toBeVisible();
 });
 
 test('billing intents open a detail pane', async ({ page }) => {
