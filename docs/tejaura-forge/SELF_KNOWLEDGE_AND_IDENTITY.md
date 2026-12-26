@@ -145,6 +145,7 @@ Executed on 2026-12-25:
 | `npm run lint` | exit 0 |
 | `npx playwright test -c playwright.control-plane.config.ts` | 32 tests, 32 pass |
 | `npm run test:e2e:preview` | 110 tests, 110 pass |
+| `npm run verify:launch-readiness` | `REAL PASS`, `qwen2.5:7b`, 4/4 steps, isolated container |
 
 The integration test asserts owner-only reads, honest `NOT IMPLEMENTED` file
 support, snapshot hash shape, draft immutability, owner activation, context

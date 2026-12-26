@@ -93,6 +93,17 @@
       "tests": 1,
       "passed": 1,
       "failed": 0
+    },
+    {
+      "command": "npm run verify:launch-readiness",
+      "status": "REAL PASS",
+      "exit_code": 0,
+      "model": "qwen2.5:7b",
+      "runtime": "ollama",
+      "sandbox_provider": "isolated_container_v1",
+      "completed_steps": 4,
+      "failed_steps": 0,
+      "finished_at": "2026-12-26T07:16:18.163Z"
     }
   ],
   "regressions_repaired": [

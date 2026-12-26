@@ -1266,9 +1266,10 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - UI: Owner HQ → **Self-knowledge** in `src/components/SelfKnowledgeView.tsx`. It shows
   identity/constitution versions, architecture, capability gaps, file support,
   governance state, limitations, verification snapshots, and owner amendment controls.
-- Verification (2026-12-25): `npx tsc --noEmit` and `npm run lint` pass; `npm test`
+- Verification (2026-12-25/26): `npx tsc --noEmit` and `npm run lint` pass; `npm test`
   769 pass, 0 fail, 0 skipped; control-plane E2E 32 pass; preview E2E 110 pass;
-  `npm run build` pass.
+  `npm run build` pass; `npm run verify:launch-readiness` `REAL PASS` with
+  `qwen2.5:7b`, 4/4 steps.
 - Docs: `docs/tejaura-forge/SELF_KNOWLEDGE_AND_IDENTITY.md`; evidence:
   `docs/tejaura-forge/evidence/phase-25-self-knowledge.json`.
 - Known limits: audit writes occur after SQLite persistence; a failed audit write returns
