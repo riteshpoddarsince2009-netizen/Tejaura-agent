@@ -172,14 +172,17 @@ import type {
   MemoryVerificationStatus,
   ConversationSummary,
   OrganisationAgentItem,
+  OrganisationCeoAnalysisItem,
   OrganisationDepartmentItem,
   OrganisationDispatchItem,
+  OrganisationDispatchRecoveryItem,
   OrganisationExecutionReadinessItem,
   OrganisationHealthItem,
   OrganisationOrgViewItem,
   OrganisationPlanReadinessItem,
   OrganisationRoutePlanItem,
   OrganisationRuntimeTickItem,
+  OrganisationWorkforceInventoryItem,
   SelfKnowledgeDocumentItem,
   SelfKnowledgeOverviewItem,
 } from '../types/controlPlane.ts';
@@ -1116,6 +1119,30 @@ export const controlPlaneApi = {
     );
   },
 
+  analyzeOrganisationMission(input: {
+    objective: string;
+    mission_id?: string | null;
+    priority?: number;
+    deadline_at?: string | null;
+    requested_department_ids?: string[];
+    max_departments?: number;
+  }): Promise<{
+    ok: true;
+    data: { analysis: OrganisationCeoAnalysisItem; department_ids: string[] };
+  }> {
+    return apiRequest('/api/v1/organisation/analyze', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  getOrganisationWorkforce(): Promise<{
+    ok: true;
+    data: OrganisationWorkforceInventoryItem;
+  }> {
+    return apiRequest('/api/v1/organisation/workforce');
+  },
+
   routeOrganisationMission(input: {
     objective: string;
     mission_id?: string | null;
@@ -1171,6 +1198,27 @@ export const controlPlaneApi = {
   ): Promise<{ ok: true; data: { dispatch: OrganisationDispatchItem } }> {
     return apiRequest(
       `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}`,
+    );
+  },
+
+  getOrganisationDispatchRecovery(
+    dispatchId: string,
+  ): Promise<{ ok: true; data: { recovery: OrganisationDispatchRecoveryItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/recovery`,
+    );
+  },
+
+  cancelOrganisationDispatch(
+    dispatchId: string,
+    reason: string,
+  ): Promise<{
+    ok: true;
+    data: { dispatch: OrganisationDispatchItem; cancelled_count: number };
+  }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/cancel`,
+      { method: 'POST', body: { reason } },
     );
   },
 

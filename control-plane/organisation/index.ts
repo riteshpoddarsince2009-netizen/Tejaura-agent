@@ -6,3 +6,7 @@ export {
   type OrganisationExecutionServiceOptions,
   type OrganisationModelVerification,
 } from './organisation-execution-service.ts';
+export {
+  OrganisationWorkforceService,
+  type OrganisationWorkforceServiceOptions,
+} from './organisation-workforce-service.ts';

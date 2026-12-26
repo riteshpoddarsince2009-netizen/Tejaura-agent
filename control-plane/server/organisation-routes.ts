@@ -13,6 +13,7 @@ import type {
 import type { CeoRoutingService } from '../organisation/ceo-routing-service.ts';
 import type { OrganisationExecutionService } from '../organisation/organisation-execution-service.ts';
 import type { OrganisationService } from '../organisation/organisation-service.ts';
+import type { OrganisationWorkforceService } from '../organisation/organisation-workforce-service.ts';
 
 type Permission = Parameters<typeof authorizeRbac>[0]['permission'];
 
@@ -26,6 +27,7 @@ export interface OrganisationRouteDependencies {
   requireOwnerAuth: (permission: Permission) => RequestHandler;
   organisation: OrganisationService;
   organisationExecution: OrganisationExecutionService;
+  organisationWorkforce: OrganisationWorkforceService;
   ceoRouting: CeoRoutingService;
 }
 
@@ -41,7 +43,11 @@ function context(req: AuthedRequest): OrganisationContext {
 function statusForCode(code: string): number {
   if (code.endsWith('_NOT_FOUND')) return 404;
   if (code === 'ORGANISATION_OWNER_ONLY' || code.includes('_FORBIDDEN')) return 403;
-  if (code === 'ORGANISATION_PLAN_BLOCKED' || code === 'ORGANISATION_DISPATCH_RUNNING') {
+  if (
+    code === 'ORGANISATION_PLAN_BLOCKED' ||
+    code === 'ORGANISATION_DISPATCH_RUNNING' ||
+    code === 'ORGANISATION_DISPATCH_ALREADY_COMPLETED'
+  ) {
     return 409;
   }
   if (code.includes('_INVALID') || code.includes('_UNMATCHED')) return 400;
@@ -65,13 +71,47 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function registerOrganisationRoutes(deps: OrganisationRouteDependencies): void {
-  const { app, requireOwnerAuth, organisation, organisationExecution, ceoRouting } = deps;
+  const {
+    app,
+    requireOwnerAuth,
+    organisation,
+    organisationExecution,
+    organisationWorkforce,
+    ceoRouting,
+  } = deps;
 
   app.get(
     '/api/v1/organisation/org',
     requireOwnerAuth('governance:read'),
     (_req: AuthedRequest, res: Response) => {
       res.json({ ok: true, data: organisation.getOrgView() });
+    },
+  );
+
+  app.get(
+    '/api/v1/organisation/workforce',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      sendOutcome(res, organisationWorkforce.inventory(context(req)));
+    },
+  );
+
+  app.post(
+    '/api/v1/organisation/analyze',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({
+          ok: false,
+          code: 'ORGANISATION_ROUTE_INVALID',
+          error: 'Analysis body must be a JSON object.',
+        });
+        return;
+      }
+      sendOutcome(
+        res,
+        ceoRouting.analyze(context(req), req.body as unknown as OrganisationRouteInput),
+      );
     },
   );
 
@@ -291,6 +331,33 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
           error: error instanceof Error ? error.message : 'Dispatch processing failed.',
         });
       }
+    },
+  );
+
+  app.get(
+    '/api/v1/organisation/dispatches/:dispatchId/recovery',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      sendOutcome(
+        res,
+        organisationExecution.getDispatchRecovery(context(req), req.params.dispatchId),
+      );
+    },
+  );
+
+  app.post(
+    '/api/v1/organisation/dispatches/:dispatchId/cancel',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const reason = isPlainObject(req.body) ? req.body.reason : undefined;
+      sendOutcome(
+        res,
+        organisationExecution.cancelDispatch(
+          context(req),
+          req.params.dispatchId,
+          typeof reason === 'string' ? reason : '',
+        ),
+      );
     },
   );
 

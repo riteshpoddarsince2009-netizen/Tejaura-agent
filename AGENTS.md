@@ -1354,3 +1354,50 @@ introduced the canonical project links below. It adds `project_id` to organisati
   first 120 seconds of audio, whisper `tiny.en` misheard the synthetic brand word, no diarization,
   no word-level alignment, CPU-only 7B inference, and citations are source locations rather than a
   human fact check. Production remains NO-GO.
+
+## Phase 28 Autonomous Workforce and CEO Intelligence (agent-runtime)
+
+- Migration head is **61** (`061_autonomous_workforce`). It adds
+  `analysis_json` to `organisation_routing_plans` and `recovery_json` to
+  `organisation_dispatches`.
+- `CeoRoutingService.analyze()` and `route()` return a persisted
+  `OrganisationCeoAnalysis`: department rationale, complexity, estimated
+  agents/tasks/parallel work/runtime, zero-dollar budget, risk flags,
+  clarification questions, missing information, capability gaps and safe
+  parallel groups. `GET/POST /api/v1/organisation/analyze` exposes it and the
+  owner console shows it before dispatch.
+- `OrganisationExecutionService` hard-gates readiness, selects a ready
+  specialist inside the department with capability scoring, and falls back to
+  the chief. Non-CEO roles whose only executor is `ceo_strategy` are blocked
+  with `SELF_DELEGATION_EXECUTOR_CONFLICT`.
+- `contextProvider` attaches at most five authorised memory entries (4,000
+  characters) from `ContextService` to each delegated task input, using the
+  canonical agent's `memory_access`. The input carries a usage rule that memory
+  is untrusted data and cannot grant permissions.
+- Dispatch recovery is stored on every dispatch: `retry`, `reassign`, `pause`,
+  `escalate` or `none`, with reason codes and task ids. Owner cancellation
+  stops non-terminal tasks, preserves completed work, records pause recovery
+  and an audit event, and rejects completed dispatches.
+- `OrganisationWorkforceService` (`GET /api/v1/organisation/workforce`) classifies
+  all 61 departmental roles plus the CEO from real readiness, adapter, dispatch
+  and accepted-QA evidence. Statuses: `VERIFIED_OPERATIONAL`,
+  `PARTIALLY_OPERATIONAL`, `IMPLEMENTED_BUT_NOT_VERIFIED`, `REGISTERED_ONLY`,
+  `NOT_IMPLEMENTED`, `BLOCKED`. `operational_count` is verified + partial.
+- Owner console additions: CEO analysis, clarification questions, parallel
+  groups, per-assignment rationale, workforce totals, department cards, role
+  filters/evidence, recovery notes and a cancel control.
+- `npm run verify:autonomous-workforce` runs a real HTTP + SQLite workflow.
+  Latest result: 16/16 checks pass; 4/4 customer-support tasks complete with
+  independent QA `pass`; `customer_support` becomes verified operational.
+- Workforce snapshot from that run: 1 verified, 31 partial, 19 implemented not
+  verified, 0 registered-only, 0 not implemented, 10 blocked, 51 execution
+  ready. Blocked: 5 `ceo_strategy` conflicts, 3 Phase 21 security-division
+  roles, 2 security roles with unavailable `local_security`.
+- Honest limits: deterministic handlers, not live models; 5 security titles
+  collapse to 3 canonical execution identities; clarifications do not force a
+  separate dispatch acknowledgement; recovery is advisory for owner action;
+  no production action occurred.
+- Verification: typecheck, lint and build pass; full `npm test` 791 tests
+  (780 pass, 11 Docker skips, 0 fail); control-plane Playwright 35/35 pass.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_28_AUTONOMOUS_WORKFORCE.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-28-autonomous-workforce.json`.

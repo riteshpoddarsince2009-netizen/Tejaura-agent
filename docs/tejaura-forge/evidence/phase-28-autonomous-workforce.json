@@ -1,0 +1,550 @@
+{
+  "phase": 28,
+  "title": "Autonomous workforce and CEO intelligence",
+  "generated_at": "2026-12-26T17:17:09.296Z",
+  "mode": "REAL HTTP + REAL SQLITE DISPATCH PATH",
+  "base_url": "http://127.0.0.1:42983",
+  "model_runtime": {
+    "local_models_configured": 1,
+    "model_worker": null,
+    "sandbox_provider": "isolated_container_v1",
+    "sandbox_isolation": "isolated_container"
+  },
+  "checks": {
+    "unauthorized_workforce_denied": true,
+    "analysis_returned_questions": true,
+    "analysis_zero_cost_budget": true,
+    "plan_execution_ready": true,
+    "plan_has_parallel_groups": true,
+    "dispatch_completed": true,
+    "independent_qa_accepted": true,
+    "task_summary_complete": true,
+    "recovery_none_after_success": true,
+    "completed_cancel_denied": true,
+    "workforce_has_61_departmental_roles": true,
+    "workforce_has_ceo": true,
+    "customer_support_verified": true,
+    "customer_support_evidence_linked": true,
+    "product_manager_self_delegation_blocked": true,
+    "context_snapshot_attached": true
+  },
+  "evidence": {
+    "owner_auth": {
+      "setup_status": 201,
+      "login_status": 200
+    },
+    "unauthorized_workforce": {
+      "status": 401,
+      "code": "MISSING_SESSION_COOKIE"
+    },
+    "ceo_analysis": {
+      "analysis": {
+        "objective": "Handle incoming customer support complaints and prepare a response plan",
+        "summary": "The CEO will coordinate 1 department through 4 bounded tasks, with independent QA before completion.",
+        "mission_type": "customer",
+        "complexity": "low",
+        "estimated_agents": 3,
+        "estimated_tasks": 4,
+        "max_parallel_tasks": 1,
+        "estimated_runtime_minutes": 3,
+        "budget_usd": 0,
+        "clarification_required": true,
+        "clarification_questions": [
+          "Is there a deadline, or may the CEO schedule the work without one?"
+        ],
+        "missing_information": [
+          "DEADLINE"
+        ],
+        "risk_flags": [],
+        "approval_checkpoints": [],
+        "department_rationales": [
+          {
+            "department_id": "customer_intelligence_support",
+            "rationale": "The objective explicitly matches Customer Intelligence & Support responsibilities.",
+            "capabilities": [
+              "customer_leadership",
+              "experience_governance",
+              "support_quality"
+            ],
+            "chief_agent_id": "chief_customer_officer",
+            "chief_ready": true,
+            "blockers": []
+          }
+        ],
+        "parallel_groups": [
+          [
+            "customer_intelligence_support"
+          ]
+        ],
+        "capability_gaps": []
+      },
+      "department_ids": [
+        "customer_intelligence_support"
+      ]
+    },
+    "routing_plan": {
+      "plan_id": "orgplan_c84ab245-7e14-4e8f-a191-67130bef922e",
+      "status": "planned",
+      "execution_ready": true,
+      "mission_type": "customer",
+      "complexity": "low",
+      "clarification_required": true,
+      "clarification_questions": [
+        "Is there a deadline, or may the CEO schedule the work without one?"
+      ],
+      "estimated_tasks": 4,
+      "parallel_groups": [
+        [
+          "customer_intelligence_support"
+        ]
+      ],
+      "assignments": [
+        {
+          "department_id": "customer_intelligence_support",
+          "chief_agent_id": "chief_customer_officer",
+          "status": "planned",
+          "parallel_group": 0
+        }
+      ]
+    },
+    "plan_readiness": {
+      "status": 200,
+      "data": {
+        "ready": true,
+        "blockers": [],
+        "assignments": [
+          {
+            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "department_id": "customer_intelligence_support",
+            "readiness": {
+              "agent_id": "chief_customer_officer",
+              "execution_agent_id": "customer_support",
+              "action": "agent:support_draft",
+              "ready": true,
+              "blockers": []
+            },
+            "executor": {
+              "agent_id": "customer_support",
+              "execution_agent_id": "customer_support",
+              "action": "agent:support_draft",
+              "ready": true,
+              "blockers": [],
+              "kind": "specialist"
+            }
+          }
+        ]
+      }
+    },
+    "dispatch": {
+      "dispatch_id": "orgdispatch_a7893f86-41d1-4b49-93de-6104cd50b3c9",
+      "status": "completed",
+      "qa": {
+        "delegation_key": "qa",
+        "task_id": "dtask_2d4485b8-899b-4eef-982e-a7129cb815b3",
+        "status": "accepted",
+        "accepted": true,
+        "verdict": "pass",
+        "findings": [],
+        "reason": "QA_ACCEPTED"
+      },
+      "qa_verdict": "pass",
+      "qa_accepted": true,
+      "project_tasks": {
+        "total": 4,
+        "completed": 4,
+        "failed": 0,
+        "waiting_for_approval": 0,
+        "queued": 0,
+        "running": 0,
+        "cancelled": 0
+      },
+      "context": {
+        "assignments": [
+          {
+            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "canonical_agent_id": "customer_support",
+            "status": "available",
+            "memory_access": "project",
+            "entry_count": 0,
+            "error_code": null
+          }
+        ],
+        "available_assignments": 1,
+        "unavailable_assignments": 0,
+        "note": "Per-assignment authorised context is stored in the delegated task input."
+      },
+      "recovery": {
+        "recommendation": "none",
+        "reason_codes": [],
+        "retryable_task_ids": [],
+        "non_retryable_task_ids": [],
+        "failed_task_ids": [],
+        "approval_blocked_task_ids": [],
+        "notes": []
+      }
+    },
+    "recovery_read": {
+      "status": 200,
+      "data": {
+        "recovery": {
+          "recommendation": "none",
+          "reason_codes": [],
+          "retryable_task_ids": [],
+          "non_retryable_task_ids": [],
+          "failed_task_ids": [],
+          "approval_blocked_task_ids": [],
+          "notes": []
+        }
+      }
+    },
+    "completed_cancel": {
+      "status": 409,
+      "code": "ORGANISATION_DISPATCH_ALREADY_COMPLETED"
+    },
+    "workforce": {
+      "counts": {
+        "departments": 9,
+        "departmental_roles": 61,
+        "total_roles_including_ceo": 62,
+        "by_classification": {
+          "VERIFIED_OPERATIONAL": 1,
+          "PARTIALLY_OPERATIONAL": 31,
+          "IMPLEMENTED_BUT_NOT_VERIFIED": 19,
+          "REGISTERED_ONLY": 0,
+          "NOT_IMPLEMENTED": 0,
+          "BLOCKED": 10
+        },
+        "verified_operational": 1,
+        "partially_operational": 31,
+        "blocked": 10,
+        "execution_ready": 51,
+        "active_assignments": 0
+      },
+      "execution_adapter_coverage": {
+        "direct": 6,
+        "domain_shared": 15,
+        "shared": 40,
+        "missing": 0
+      },
+      "model_availability": [
+        {
+          "model_policy": "local_analysis",
+          "roles": 6,
+          "ready": 6,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_code",
+          "roles": 8,
+          "ready": 8,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_content",
+          "roles": 7,
+          "ready": 7,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_design",
+          "roles": 6,
+          "ready": 6,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_ops",
+          "roles": 14,
+          "ready": 14,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_reasoning",
+          "roles": 6,
+          "ready": 6,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_research",
+          "roles": 7,
+          "ready": 7,
+          "blocked": 0
+        },
+        {
+          "model_policy": "local_security",
+          "roles": 7,
+          "ready": 5,
+          "blocked": 2
+        }
+      ],
+      "agent_health": {
+        "healthy": 3,
+        "degraded": 0,
+        "offline": 0,
+        "unknown": 58
+      },
+      "dispatches": {
+        "total": 1,
+        "queued": 0,
+        "running": 0,
+        "completed": 1,
+        "failed": 0,
+        "blocked": 0,
+        "stale": 0,
+        "open": 0
+      },
+      "blocked_roles": [
+        {
+          "agent_id": "project_manager",
+          "department_id": "business_operations",
+          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+          "blockers": [
+            "SELF_DELEGATION_EXECUTOR_CONFLICT"
+          ]
+        },
+        {
+          "agent_id": "strategic_planning",
+          "department_id": "intelligence_strategy",
+          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+          "blockers": [
+            "SELF_DELEGATION_EXECUTOR_CONFLICT"
+          ]
+        },
+        {
+          "agent_id": "product_manager",
+          "department_id": "product_innovation",
+          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+          "blockers": [
+            "SELF_DELEGATION_EXECUTOR_CONFLICT"
+          ]
+        },
+        {
+          "agent_id": "product_roadmap",
+          "department_id": "product_innovation",
+          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+          "blockers": [
+            "SELF_DELEGATION_EXECUTOR_CONFLICT"
+          ]
+        },
+        {
+          "agent_id": "product_strategy",
+          "department_id": "product_innovation",
+          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+          "blockers": [
+            "SELF_DELEGATION_EXECUTOR_CONFLICT"
+          ]
+        },
+        {
+          "agent_id": "blue_team_defence",
+          "department_id": "security_governance",
+          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
+          "blockers": [
+            "RUNTIME_BINDING_SECURITY_DIVISION"
+          ]
+        },
+        {
+          "agent_id": "compliance",
+          "department_id": "security_governance",
+          "classification_reason": "MODEL_CAPABILITY_MISMATCH:local_security",
+          "blockers": [
+            "MODEL_CAPABILITY_MISMATCH:local_security"
+          ]
+        },
+        {
+          "agent_id": "red_team_ethical_hacker",
+          "department_id": "security_governance",
+          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
+          "blockers": [
+            "RUNTIME_BINDING_SECURITY_DIVISION"
+          ]
+        },
+        {
+          "agent_id": "risk_management",
+          "department_id": "security_governance",
+          "classification_reason": "MODEL_CAPABILITY_MISMATCH:local_security",
+          "blockers": [
+            "MODEL_CAPABILITY_MISMATCH:local_security"
+          ]
+        },
+        {
+          "agent_id": "security_auditor",
+          "department_id": "security_governance",
+          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
+          "blockers": [
+            "RUNTIME_BINDING_SECURITY_DIVISION"
+          ]
+        }
+      ],
+      "departments": [
+        {
+          "department_id": "business_operations",
+          "health": "degraded",
+          "role_count": 7,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 4,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 1
+          },
+          "execution_ready_count": 6,
+          "operational_count": 4
+        },
+        {
+          "department_id": "customer_intelligence_support",
+          "health": "healthy",
+          "role_count": 7,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 1,
+            "PARTIALLY_OPERATIONAL": 5,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 0
+          },
+          "execution_ready_count": 7,
+          "operational_count": 6
+        },
+        {
+          "department_id": "design_experience",
+          "health": "healthy",
+          "role_count": 6,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 3,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 3,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 0
+          },
+          "execution_ready_count": 6,
+          "operational_count": 3
+        },
+        {
+          "department_id": "engineering_development",
+          "health": "healthy",
+          "role_count": 8,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 4,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 4,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 0
+          },
+          "execution_ready_count": 8,
+          "operational_count": 4
+        },
+        {
+          "department_id": "finance_administration",
+          "health": "healthy",
+          "role_count": 6,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 5,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 0
+          },
+          "execution_ready_count": 6,
+          "operational_count": 5
+        },
+        {
+          "department_id": "intelligence_strategy",
+          "health": "degraded",
+          "role_count": 7,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 5,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 1
+          },
+          "execution_ready_count": 6,
+          "operational_count": 5
+        },
+        {
+          "department_id": "marketing_growth",
+          "health": "healthy",
+          "role_count": 7,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 3,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 4,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 0
+          },
+          "execution_ready_count": 7,
+          "operational_count": 3
+        },
+        {
+          "department_id": "product_innovation",
+          "health": "degraded",
+          "role_count": 6,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 2,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 3
+          },
+          "execution_ready_count": 3,
+          "operational_count": 2
+        },
+        {
+          "department_id": "security_governance",
+          "health": "degraded",
+          "role_count": 7,
+          "classifications": {
+            "VERIFIED_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 0,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
+            "REGISTERED_ONLY": 0,
+            "NOT_IMPLEMENTED": 0,
+            "BLOCKED": 5
+          },
+          "execution_ready_count": 2,
+          "operational_count": 0
+        }
+      ],
+      "customer_support": {
+        "classification": "VERIFIED_OPERATIONAL",
+        "review_status": "accepted",
+        "completed_dispatches": 1,
+        "execution_evidence": [
+          {
+            "dispatch_id": "orgdispatch_a7893f86-41d1-4b49-93de-6104cd50b3c9",
+            "plan_id": "orgplan_c84ab245-7e14-4e8f-a191-67130bef922e",
+            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "dispatch_status": "completed",
+            "qa_accepted": true,
+            "updated_at": "2026-12-26T17:17:10.877Z"
+          }
+        ]
+      },
+      "product_manager": {
+        "classification": "BLOCKED",
+        "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
+        "blockers": [
+          "SELF_DELEGATION_EXECUTOR_CONFLICT"
+        ]
+      }
+    }
+  },
+  "honest_limits": [
+    "The application uses the deterministic department handlers on this path; it does not call a live local model.",
+    "agent_loop roles remain blocked unless a verified local model is configured.",
+    "The security division roles execute through the Phase 21 workflow, not organisation dispatch.",
+    "Roles whose only executor is ceo_strategy are blocked by the anti-self-delegation guard.",
+    "Authorised memory is attached to task input as untrusted data; deterministic handlers record the snapshot but may not consume every entry.",
+    "Clarification questions are returned and shown before dispatch but do not silently block an owner-requested dispatch.",
+    "No production deployment, publishing, purchase or credential action is performed."
+  ],
+  "limitations": [],
+  "completed": true,
+  "status": "REAL PASS"
+}

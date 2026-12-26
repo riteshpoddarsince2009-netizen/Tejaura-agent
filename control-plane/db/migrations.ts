@@ -3910,6 +3910,16 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
       ALTER TABLE file_analyses ADD COLUMN grounding_json TEXT NOT NULL DEFAULT '{}';
     `,
   },
+  {
+    version: 61,
+    name: '061_autonomous_workforce',
+    sql: `
+      ALTER TABLE organisation_routing_plans ADD COLUMN analysis_json TEXT NOT NULL DEFAULT '{}';
+      ALTER TABLE organisation_dispatches ADD COLUMN recovery_json TEXT NOT NULL DEFAULT '{}';
+      CREATE INDEX IF NOT EXISTS idx_organisation_dispatches_status
+        ON organisation_dispatches (owner_id, status, updated_at DESC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

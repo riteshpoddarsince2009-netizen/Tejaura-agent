@@ -258,6 +258,7 @@ import {
   CeoRoutingService,
   OrganisationExecutionService,
   OrganisationService,
+  OrganisationWorkforceService,
   SqliteOrganisationStore,
 } from '../organisation/index.ts';
 import { SettingsService, SqliteSettingsStore } from '../settings/index.ts';
@@ -406,6 +407,7 @@ export interface ControlPlaneAppBundle {
   organisationStore: SqliteOrganisationStore;
   organisation: OrganisationService;
   organisationExecution: OrganisationExecutionService;
+  organisationWorkforce: OrganisationWorkforceService;
   ceoRouting: CeoRoutingService;
   securityDivisionStore: SqliteSecurityDivisionStore;
   securityDivision: SecurityDivisionService;
@@ -1842,6 +1844,69 @@ export function createControlPlaneApp(
       const result = resolveModelPolicyReadiness(registry, modelIds);
       return { ready: result.ready, blockers: result.blockers };
     },
+    contextProvider: (request) => {
+      try {
+        const selection = contextService.retrieve(
+          {
+            actor: {
+              id: request.agent_id,
+              type: 'agent',
+              trusted_autonomy_level: request.max_autonomy,
+              trusted_authenticated: false,
+            },
+            owner_id: request.ctx.owner_id,
+            correlation_id: request.ctx.correlation_id,
+            memory_access: request.memory_access as ContextMemoryAccess,
+          },
+          {
+            query: request.objective,
+            project_id: request.project_id,
+            mission_id: request.mission_id,
+            agent_id: request.agent_id,
+            strategy: 'hybrid',
+            memory_access: request.memory_access as ContextMemoryAccess,
+            include_restricted: false,
+            include_observed: true,
+            limit: 5,
+            max_chars: 4_000,
+          },
+        );
+        return {
+          status: 'available',
+          memory_access: request.memory_access,
+          entries: selection.entries.map((entry) => ({
+            entry_id: entry.entry_id,
+            title: entry.title,
+            content: entry.content,
+            authority: entry.authority,
+            confidence: entry.confidence,
+            entry_scope: entry.scope,
+            source_reference: entry.source_reference,
+          })),
+          total_chars: selection.total_chars,
+          truncated: selection.truncated,
+          excluded_count: selection.excluded.length,
+          error_code: null,
+        };
+      } catch {
+        return {
+          status: 'unavailable',
+          memory_access: request.memory_access,
+          entries: [],
+          total_chars: 0,
+          truncated: false,
+          excluded_count: 0,
+          error_code: 'CONTEXT_RETRIEVAL_FAILED',
+        };
+      }
+    },
+  });
+  const organisationWorkforce = new OrganisationWorkforceService({
+    organisation,
+    execution: organisationExecution,
+    store: organisationStore,
+    delegationEngine,
+    clock,
   });
   organisationMemoryAccessResolver = (agentId) =>
     (organisation.getAgent(agentId)?.memory_access as ContextMemoryAccess | undefined) ??
@@ -5841,6 +5906,7 @@ export function createControlPlaneApp(
     requireOwnerAuth,
     organisation,
     organisationExecution,
+    organisationWorkforce,
     ceoRouting,
   });
 
@@ -6076,6 +6142,7 @@ export function createControlPlaneApp(
     organisationStore,
     organisation,
     organisationExecution,
+    organisationWorkforce,
     ceoRouting,
     securityDivisionStore,
     securityDivision,

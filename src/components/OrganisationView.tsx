@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
+  GitBranch,
   Play,
   RefreshCw,
   Send,
   ShieldAlert,
+  UsersRound,
 } from 'lucide-react';
 
 import { controlPlaneApi } from '../api/client.ts';
@@ -15,7 +18,10 @@ import type {
   OrganisationHealthItem,
   OrganisationOrgViewItem,
   OrganisationPlanReadinessItem,
+  OrganisationRoleClassification,
+  OrganisationRoleInventoryItem,
   OrganisationRoutePlanItem,
+  OrganisationWorkforceInventoryItem,
 } from '../types/controlPlane.ts';
 import { formatTimestamp } from './formatters.ts';
 
@@ -30,6 +36,26 @@ const STATUS_CLASS: Record<OrganisationDispatchItem['status'], string> = {
   failed: 'border-rust/40 text-rust',
   blocked: 'border-rust/40 text-rust',
 };
+
+const CLASSIFICATION_CLASS: Record<OrganisationRoleClassification, string> = {
+  VERIFIED_OPERATIONAL: 'border-jade/45 text-jade',
+  PARTIALLY_OPERATIONAL: 'border-amber/40 text-amber',
+  IMPLEMENTED_BUT_NOT_VERIFIED: 'border-line-strong text-muted',
+  REGISTERED_ONLY: 'border-line text-quiet',
+  NOT_IMPLEMENTED: 'border-rust/35 text-rust',
+  BLOCKED: 'border-rust/45 text-rust',
+};
+
+function RoleBadge({ role }: { role: OrganisationRoleInventoryItem }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] ${CLASSIFICATION_CLASS[role.classification]}`}
+      title={role.classification_reason}
+    >
+      {role.classification.replaceAll('_', ' ')}
+    </span>
+  );
+}
 
 function taskCounts(summary: Record<string, unknown>) {
   const raw = summary.project_tasks;
@@ -72,6 +98,199 @@ function ReadinessBadge({
   );
 }
 
+function WorkforcePanel({
+  workforce,
+  selectedDepartmentId,
+  onSelectDepartment,
+  roleFilter,
+  onRoleFilter,
+}: {
+  workforce: OrganisationWorkforceInventoryItem;
+  selectedDepartmentId: string | null;
+  onSelectDepartment: (departmentId: string) => void;
+  roleFilter: 'all' | OrganisationRoleClassification;
+  onRoleFilter: (value: 'all' | OrganisationRoleClassification) => void;
+}) {
+  const selected = workforce.departments.find(
+    (department) => department.department_id === selectedDepartmentId,
+  );
+  const roles = (selected?.roles ?? []).filter(
+    (role) => roleFilter === 'all' || role.classification === roleFilter,
+  );
+  const summary: Array<[string, number]> = [
+    ['Verified', workforce.counts.verified_operational],
+    ['Partial', workforce.counts.partially_operational],
+    ['Ready', workforce.counts.execution_ready],
+    ['Blocked', workforce.counts.blocked],
+    ['Active', workforce.counts.active_assignments],
+    [
+      'Domain adapters',
+      workforce.execution_adapter_coverage.domain_shared +
+        workforce.execution_adapter_coverage.direct,
+    ],
+  ];
+  return (
+    <section
+      data-testid="organisation-workforce"
+      className="mt-5 border border-line bg-surface/30 p-5"
+      aria-labelledby="organisation-workforce-heading"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-jade">
+            <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
+            Workforce intelligence
+          </p>
+          <h2 id="organisation-workforce-heading" className="mt-1 font-serif text-2xl text-ivory">
+            Live role status
+          </h2>
+          <p className="mt-1 max-w-2xl text-[11px] font-light leading-relaxed text-muted">
+            Counts come from current readiness, adapters, dispatch evidence and accepted QA. A
+            registered role is not counted as operational.
+          </p>
+        </div>
+        <span className="font-mono text-[9px] text-quiet">
+          {workforce.counts.departmental_roles} roles + CEO
+        </span>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {summary.map(([label, value]) => (
+          <div key={label} className="border border-line bg-ink/50 p-2.5">
+            <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-quiet">{label}</p>
+            <p className="mt-1 font-serif text-xl text-ivory">{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        {workforce.departments.map((department) => (
+          <button
+            key={department.department_id}
+            type="button"
+            onClick={() => onSelectDepartment(department.department_id)}
+            className={`border p-3 text-left ${
+              selectedDepartmentId === department.department_id
+                ? 'border-jade/50 bg-[#0f1a16]'
+                : 'border-line bg-ink/30 hover:border-line-strong'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-medium text-ivory">{department.name}</p>
+                <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
+                  {department.health} · {department.role_count} roles
+                </p>
+              </div>
+              <span className="font-mono text-[9px] text-jade">{department.operational_count}</span>
+            </div>
+            <p className="mt-1.5 font-mono text-[9px] text-muted">
+              {department.classifications.VERIFIED_OPERATIONAL} verified ·{' '}
+              {department.classifications.PARTIALLY_OPERATIONAL} partial ·{' '}
+              {department.classifications.BLOCKED} blocked ·{' '}
+              {department.active_assignment_count} active
+            </p>
+            {department.blockers[0] && (
+              <p className="mt-1 truncate text-[9px] text-rust">{department.blockers[0]}</p>
+            )}
+          </button>
+        ))}
+      </div>
+      {selected && (
+        <div className="mt-4 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-ivory">{selected.name} roles</p>
+            <select
+              value={roleFilter}
+              onChange={(event) =>
+                onRoleFilter(event.target.value as 'all' | OrganisationRoleClassification)
+              }
+              aria-label="Filter roles by classification"
+              className="min-h-[34px] border border-line bg-ink px-2 text-[10px] text-ivory"
+            >
+              <option value="all">All classifications</option>
+              <option value="VERIFIED_OPERATIONAL">Verified operational</option>
+              <option value="PARTIALLY_OPERATIONAL">Partially operational</option>
+              <option value="IMPLEMENTED_BUT_NOT_VERIFIED">Implemented, not verified</option>
+              <option value="REGISTERED_ONLY">Registered only</option>
+              <option value="BLOCKED">Blocked</option>
+            </select>
+          </div>
+          <ul className="mt-2 divide-y divide-line border-y border-line">
+            {roles.map((role) => (
+              <li key={role.agent_id} className="py-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-[11px] font-medium text-ivory">{role.name}</p>
+                      <RoleBadge role={role} />
+                      {role.adapter_busy && (
+                        <span className="border border-jade/35 px-1.5 py-0.5 font-mono text-[8px] text-jade">
+                          busy
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-[8px] text-quiet">
+                      {role.agent_id} · {role.role}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
+                    {role.model_ready ? 'model ready' : 'model blocked'}
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] font-light leading-relaxed text-muted">
+                  {role.classification_reason}
+                </p>
+                <p className="mt-1 font-mono text-[8px] text-quiet">
+                  adapter {role.execution_adapter ?? 'missing'} · {role.action ?? 'no action'} ·{' '}
+                  {role.adapter_specificity} · memory {role.memory_access} ·{' '}
+                  {role.completed_dispatches} completed · {role.failed_dispatches} failed
+                </p>
+                {!role.readiness.ready && role.readiness.blockers.length > 0 && (
+                  <p className="mt-1 font-mono text-[8px] text-rust">
+                    {role.readiness.blockers.join(' · ')}
+                  </p>
+                )}
+                {role.execution_evidence.length > 0 && (
+                  <p className="mt-1 font-mono text-[8px] text-jade">
+                    evidence{' '}
+                    {role.execution_evidence
+                      .slice(0, 2)
+                      .map((item) => item.dispatch_id)
+                      .join(', ')}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          {roles.length === 0 && (
+            <p className="mt-2 text-[10px] text-quiet">No roles match this filter.</p>
+          )}
+        </div>
+      )}
+      <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
+        <div>
+          <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-quiet">
+            Adapter health
+          </p>
+          <p className="mt-1 font-mono text-[9px] text-muted">
+            healthy {workforce.agent_health.healthy} · degraded {workforce.agent_health.degraded} ·
+            offline {workforce.agent_health.offline} · unknown {workforce.agent_health.unknown}
+          </p>
+        </div>
+        <div>
+          <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-quiet">
+            Model policies
+          </p>
+          <p className="mt-1 font-mono text-[9px] leading-relaxed text-muted">
+            {workforce.model_availability
+              .map((item) => `${item.model_policy}: ${item.ready}/${item.roles}`)
+              .join(' · ')}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function OrganisationView() {
   const [org, setOrg] = useState<OrganisationOrgViewItem | null>(null);
   const [plans, setPlans] = useState<OrganisationRoutePlanItem[]>([]);
@@ -81,6 +300,11 @@ export function OrganisationView() {
   const [dispatches, setDispatches] = useState<OrganisationDispatchItem[]>([]);
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
   const [health, setHealth] = useState<OrganisationHealthItem | null>(null);
+  const [workforce, setWorkforce] =
+    useState<OrganisationWorkforceInventoryItem | null>(null);
+  const [workforceDepartment, setWorkforceDepartment] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] =
+    useState<'all' | OrganisationRoleClassification>('all');
   const [chiefReadiness, setChiefReadiness] = useState<
     Record<string, OrganisationExecutionReadinessItem>
   >({});
@@ -96,20 +320,36 @@ export function OrganisationView() {
     setLoading(true);
     setError(null);
     try {
-      const [orgResult, planResult, dispatchResult, runtimeResult, healthResult] =
-        await Promise.all([
-          controlPlaneApi.getOrganisation(),
-          controlPlaneApi.listOrganisationPlans(20),
-          controlPlaneApi.listOrganisationDispatches(50),
-          controlPlaneApi.getMissionRuntimeStatus().catch(() => null),
-          controlPlaneApi.getOrganisationHealth().catch(() => null),
-        ]);
+      const [
+        orgResult,
+        planResult,
+        dispatchResult,
+        runtimeResult,
+        healthResult,
+        workforceResult,
+      ] = await Promise.all([
+        controlPlaneApi.getOrganisation(),
+        controlPlaneApi.listOrganisationPlans(20),
+        controlPlaneApi.listOrganisationDispatches(50),
+        controlPlaneApi.getMissionRuntimeStatus().catch(() => null),
+        controlPlaneApi.getOrganisationHealth().catch(() => null),
+        controlPlaneApi.getOrganisationWorkforce().catch(() => null),
+      ]);
       setOrg(orgResult.data);
       setPlans(planResult.data.plans);
       setPlan((current) => current ?? planResult.data.plans[0] ?? null);
       setDispatches(dispatchResult.data.dispatches);
       setRuntime(runtimeResult?.runtime ?? null);
       setHealth(healthResult?.data ?? null);
+      setWorkforce(workforceResult?.data ?? null);
+      setWorkforceDepartment((current) =>
+        current &&
+        workforceResult?.data?.departments.some(
+          (department) => department.department_id === current,
+        )
+          ? current
+          : (workforceResult?.data?.departments[0]?.department_id ?? null),
+      );
 
       const entries = await Promise.all(
         orgResult.data.departments.map(async (department) => {
@@ -174,10 +414,13 @@ export function OrganisationView() {
         max_departments: maxDepartments,
       });
       setPlan(result.data.plan);
+      const questions = result.data.plan.analysis?.clarification_questions.length ?? 0;
       setNotice(
-        result.data.plan.execution_ready
-          ? `Plan ${result.data.plan.plan_id} is ready to dispatch.`
-          : `Plan ${result.data.plan.plan_id} is blocked by execution readiness.`,
+        questions > 0
+          ? `Plan ${result.data.plan.plan_id} is ready. The CEO has ${questions} clarification question(s) before dispatch.`
+          : result.data.plan.execution_ready
+            ? `Plan ${result.data.plan.plan_id} is ready to dispatch.`
+            : `Plan ${result.data.plan.plan_id} is blocked by execution readiness.`,
       );
       await load();
     } catch (err) {
@@ -224,6 +467,35 @@ export function OrganisationView() {
       setError(
         err instanceof Error ? err.message : 'Unable to process the dispatch.',
       );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancelDispatch(dispatch: OrganisationDispatchItem) {
+    const reason = window.prompt(
+      'Reason for cancelling this dispatch (3-500 characters):',
+      'Owner cancelled the dispatch.',
+    );
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setError('Cancellation reason must be at least 3 characters.');
+      return;
+    }
+    setBusy(`cancel:${dispatch.dispatch_id}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await controlPlaneApi.cancelOrganisationDispatch(
+        dispatch.dispatch_id,
+        reason.trim(),
+      );
+      setNotice(
+        `Dispatch ${dispatch.dispatch_id} cancelled with ${result.data.cancelled_count} task(s) stopped. Completed work is retained.`,
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to cancel the dispatch.');
     } finally {
       setBusy(null);
     }
@@ -368,6 +640,19 @@ export function OrganisationView() {
         </section>
       )}
 
+      {workforce && (
+        <WorkforcePanel
+          workforce={workforce}
+          selectedDepartmentId={workforceDepartment}
+          onSelectDepartment={(departmentId) => {
+            setWorkforceDepartment(departmentId);
+            setRoleFilter('all');
+          }}
+          roleFilter={roleFilter}
+          onRoleFilter={setRoleFilter}
+        />
+      )}
+
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
         <section className="border border-line bg-surface/30 p-5">
           <div className="flex items-center gap-2">
@@ -453,6 +738,74 @@ export function OrganisationView() {
               <p className="mt-3 text-xs font-light leading-relaxed text-muted">
                 {plan.objective}
               </p>
+              {plan.analysis && (
+                <div className="mt-3 border border-line bg-ink/40 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-jade">
+                      CEO analysis
+                    </p>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-quiet">
+                      {plan.analysis.complexity} complexity
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] font-light leading-relaxed text-muted">
+                    {plan.analysis.summary}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] text-quiet">
+                    <span className="border border-line px-1.5 py-0.5">
+                      {plan.analysis.estimated_agents} agents
+                    </span>
+                    <span className="border border-line px-1.5 py-0.5">
+                      {plan.analysis.estimated_tasks} tasks
+                    </span>
+                    <span className="border border-line px-1.5 py-0.5">
+                      {plan.analysis.max_parallel_tasks} parallel
+                    </span>
+                    <span className="border border-line px-1.5 py-0.5">
+                      ~{plan.analysis.estimated_runtime_minutes}m
+                    </span>
+                    <span className="border border-line px-1.5 py-0.5">
+                      ${plan.analysis.budget_usd} budget
+                    </span>
+                  </div>
+                  {plan.analysis.risk_flags.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {plan.analysis.risk_flags.map((flag) => (
+                        <span
+                          key={flag}
+                          className="border border-amber/35 px-1.5 py-0.5 font-mono text-[8px] text-amber"
+                        >
+                          {flag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {plan.analysis.clarification_questions.length > 0 && (
+                    <div className="mt-2 border-t border-line pt-2">
+                      <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
+                        Clarification before dispatch
+                      </p>
+                      <ul className="mt-1 space-y-1">
+                        {plan.analysis.clarification_questions.map((question) => (
+                          <li key={question} className="text-[10px] leading-relaxed text-amber">
+                            {question}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="mt-2 border-t border-line pt-2">
+                    <p className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-quiet">
+                      <GitBranch className="h-3 w-3" aria-hidden="true" /> Parallel groups
+                    </p>
+                    <p className="mt-1 font-mono text-[9px] leading-relaxed text-muted">
+                      {plan.analysis.parallel_groups
+                        .map((group, index) => `${index + 1}: ${group.join(' + ')}`)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                </div>
+              )}
               <ul className="mt-3 space-y-2">
                 {plan.assignments.map((assignment) => {
                   const executor = planReadiness?.assignments.find(
@@ -474,6 +827,11 @@ export function OrganisationView() {
                       <p className="mt-1 text-[11px] font-light leading-relaxed text-muted">
                         {assignment.objective}
                       </p>
+                      {assignment.rationale && (
+                        <p className="mt-1 text-[10px] leading-relaxed text-quiet">
+                          {assignment.rationale}
+                        </p>
+                      )}
                       <p className="mt-1 font-mono text-[9px] text-quiet">
                         {executor
                           ? `${executor.kind}: ${executor.agent_id} → ${executor.execution_agent_id} · ${executor.action}`
@@ -711,15 +1069,28 @@ export function OrganisationView() {
                         {formatTimestamp(dispatch.updated_at)}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void processDispatch(dispatch)}
-                      disabled={busy !== null || !['queued', 'running'].includes(dispatch.status)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 border border-line px-3 text-[9px] font-medium uppercase tracking-[0.1em] text-muted hover:border-line-strong hover:text-ivory disabled:opacity-40"
-                    >
-                      <Play className="h-3 w-3" aria-hidden="true" />
-                      {busy === dispatch.dispatch_id ? 'Processing…' : 'Process now'}
-                    </button>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void processDispatch(dispatch)}
+                        disabled={busy !== null || !['queued', 'running'].includes(dispatch.status)}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 border border-line px-3 text-[9px] font-medium uppercase tracking-[0.1em] text-muted hover:border-line-strong hover:text-ivory disabled:opacity-40"
+                      >
+                        <Play className="h-3 w-3" aria-hidden="true" />
+                        {busy === dispatch.dispatch_id ? 'Processing…' : 'Process now'}
+                      </button>
+                      {['queued', 'running'].includes(dispatch.status) && (
+                        <button
+                          type="button"
+                          onClick={() => void cancelDispatch(dispatch)}
+                          disabled={busy !== null}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 border border-rust/35 px-3 text-[9px] font-medium uppercase tracking-[0.1em] text-rust disabled:opacity-40"
+                        >
+                          <Ban className="h-3 w-3" aria-hidden="true" />
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {dispatch.assignments.map((assignment) => (
@@ -744,6 +1115,19 @@ export function OrganisationView() {
                         : ''}
                       {counts.failed > 0 ? ` · ${counts.failed} failed` : ''}
                     </p>
+                  )}
+                  {dispatch.recovery && dispatch.recovery.recommendation !== 'none' && (
+                    <div className="mt-2 border border-line bg-ink/40 p-2.5">
+                      <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
+                        Recovery: {dispatch.recovery.recommendation}
+                      </p>
+                      <p className="mt-1 text-[10px] font-light leading-relaxed text-muted">
+                        {dispatch.recovery.notes.join(' · ') || 'Owner review required.'}
+                      </p>
+                      <p className="mt-1 font-mono text-[8px] text-quiet">
+                        {dispatch.recovery.reason_codes.join(' · ')}
+                      </p>
+                    </div>
                   )}
                 </li>
               );

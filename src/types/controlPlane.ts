@@ -2345,6 +2345,35 @@ export interface OrganisationOrgViewItem {
   validation: { valid: boolean; errors: string[] };
 }
 
+export interface OrganisationCeoDepartmentRationaleItem {
+  department_id: OrganisationDepartmentId;
+  rationale: string;
+  capabilities: string[];
+  chief_agent_id: string;
+  chief_ready: boolean;
+  blockers: string[];
+}
+
+export interface OrganisationCeoAnalysisItem {
+  objective: string;
+  summary: string;
+  mission_type: string;
+  complexity: 'low' | 'moderate' | 'high';
+  estimated_agents: number;
+  estimated_tasks: number;
+  max_parallel_tasks: number;
+  estimated_runtime_minutes: number;
+  budget_usd: number;
+  clarification_required: boolean;
+  clarification_questions: string[];
+  missing_information: string[];
+  risk_flags: string[];
+  approval_checkpoints: string[];
+  department_rationales: OrganisationCeoDepartmentRationaleItem[];
+  parallel_groups: string[][];
+  capability_gaps: string[];
+}
+
 export interface OrganisationRouteAssignmentItem {
   assignment_id: string;
   department_id: OrganisationDepartmentId;
@@ -2359,6 +2388,8 @@ export interface OrganisationRouteAssignmentItem {
   deadline_at: string | null;
   acceptance_criteria: string[];
   approval_checkpoints: string[];
+  parallel_group?: number;
+  rationale?: string;
 }
 
 export interface OrganisationRoutePlanItem {
@@ -2371,6 +2402,7 @@ export interface OrganisationRoutePlanItem {
   execution_ready: boolean;
   assignments: OrganisationRouteAssignmentItem[];
   blockers: string[];
+  analysis: OrganisationCeoAnalysisItem;
   created_at: string;
 }
 
@@ -2408,17 +2440,139 @@ export interface OrganisationDispatchAssignmentItem {
   delegation_key: string;
 }
 
+export interface OrganisationDispatchRecoveryItem {
+  recommendation: 'none' | 'retry' | 'reassign' | 'pause' | 'escalate';
+  reason_codes: string[];
+  retryable_task_ids: string[];
+  non_retryable_task_ids: string[];
+  failed_task_ids: string[];
+  approval_blocked_task_ids: string[];
+  notes: string[];
+}
+
 export interface OrganisationDispatchItem {
   dispatch_id: string;
   owner_id: string;
   plan_id: string;
+  project_id: string | null;
   delegation_project_id: string;
   root_task_id: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'blocked';
   assignments: OrganisationDispatchAssignmentItem[];
   summary: Record<string, unknown>;
+  recovery: OrganisationDispatchRecoveryItem;
   created_at: string;
   updated_at: string;
+}
+
+export type OrganisationRoleClassification =
+  | 'VERIFIED_OPERATIONAL'
+  | 'PARTIALLY_OPERATIONAL'
+  | 'IMPLEMENTED_BUT_NOT_VERIFIED'
+  | 'REGISTERED_ONLY'
+  | 'NOT_IMPLEMENTED'
+  | 'BLOCKED';
+
+export interface OrganisationRoleInventoryItem {
+  agent_id: string;
+  name: string;
+  department_id: OrganisationDepartmentId | 'office_of_the_ceo';
+  role: string;
+  mission: string;
+  capabilities: string[];
+  limitations: string[];
+  model_policy: string;
+  preferred_model_ids: string[];
+  requires_model: boolean;
+  model_ready: boolean;
+  model_blockers: string[];
+  tool_ids: string[];
+  permission_ceiling: string[];
+  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  memory_access: string;
+  reports_to_agent_id: string | null;
+  runtime_binding: OrganisationRuntimeBinding;
+  execution_agent_id: string | null;
+  execution_adapter: string | null;
+  action: string | null;
+  input_schema: string;
+  output_schema: string;
+  acceptance_requirements: string[];
+  readiness: OrganisationExecutionReadinessItem;
+  adapter_specificity: 'direct' | 'domain_shared' | 'shared' | 'missing';
+  classification: OrganisationRoleClassification;
+  classification_reason: string;
+  current_status: OrganisationAgentStatus;
+  active_dispatch_ids: string[];
+  completed_dispatches: number;
+  failed_dispatches: number;
+  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
+  execution_evidence: Array<{
+    dispatch_id: string;
+    plan_id: string;
+    assignment_id: string;
+    dispatch_status: OrganisationDispatchItem['status'];
+    qa_accepted: boolean;
+    updated_at: string;
+  }>;
+  adapter_health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  adapter_busy: boolean;
+}
+
+export interface OrganisationDepartmentWorkforceItem {
+  department_id: OrganisationDepartmentId;
+  name: string;
+  mission: string;
+  chief_agent_id: string;
+  role_count: number;
+  classifications: Record<OrganisationRoleClassification, number>;
+  execution_ready_count: number;
+  operational_count: number;
+  active_assignment_count: number;
+  completed_dispatches: number;
+  failed_dispatches: number;
+  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
+  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  blockers: string[];
+  roles: OrganisationRoleInventoryItem[];
+}
+
+export interface OrganisationWorkforceInventoryItem {
+  generated_at: string;
+  owner_id: string;
+  departments: OrganisationDepartmentWorkforceItem[];
+  ceo: OrganisationRoleInventoryItem | null;
+  counts: {
+    departments: number;
+    departmental_roles: number;
+    total_roles_including_ceo: number;
+    by_classification: Record<OrganisationRoleClassification, number>;
+    verified_operational: number;
+    partially_operational: number;
+    blocked: number;
+    execution_ready: number;
+    active_assignments: number;
+  };
+  execution_adapter_coverage: {
+    direct: number;
+    domain_shared: number;
+    shared: number;
+    missing: number;
+  };
+  model_availability: Array<{
+    model_policy: string;
+    roles: number;
+    ready: number;
+    blocked: number;
+  }>;
+  agent_health: {
+    healthy: number;
+    degraded: number;
+    offline: number;
+    unknown: number;
+  };
+  dispatches: OrganisationHealthItem['dispatches'];
+  blockers: string[];
 }
 
 export interface OrganisationHealthItem {
