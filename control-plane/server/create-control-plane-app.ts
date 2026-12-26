@@ -152,6 +152,11 @@ import { registerVoiceRoutes } from './voice-routes.ts';
 import { registerPersonalizationRoutes } from './personalization-routes.ts';
 import { registerEccRoutes } from './ecc-routes.ts';
 import { EccService } from '../ecc/index.ts';
+import {
+  SelfKnowledgeService,
+  SqliteSelfKnowledgeStore,
+} from '../self-knowledge/index.ts';
+import { registerSelfKnowledgeRoutes } from './self-knowledge-routes.ts';
 import { registerWorkbenchRoutes } from './workbench-routes.ts';
 import { WorkbenchService } from '../workbench/index.ts';
 import { registerWebhookRoutes } from './webhook-routes.ts';
@@ -407,6 +412,8 @@ export interface ControlPlaneAppBundle {
   killSwitch: OperationalKillSwitch;
   contextService: ContextService;
   instinctService: InstinctService;
+  selfKnowledgeStore: SqliteSelfKnowledgeStore;
+  selfKnowledge: SelfKnowledgeService;
   ecc: EccService;
   workbench: WorkbenchService;
   personalizationStore: SqlitePersonalizationStore;
@@ -1859,6 +1866,7 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  let selfKnowledgeContext: (() => string) | null = null;
   const missionCompiler = new MissionCompiler({
     store: missionStore,
     contextService,
@@ -1868,6 +1876,7 @@ export function createControlPlaneApp(
     lifecycleHooks: eccService.hooks,
     clock,
     modelAssistAvailable: modelWorker !== null,
+    selfKnowledgeContext: () => selfKnowledgeContext?.() ?? '',
     listProjects: (ctx) => {
       if (!ctx) return [];
       const listed = projectService.listProjects(
@@ -1933,6 +1942,22 @@ export function createControlPlaneApp(
       mission_tokens: envPositiveInt('TEJAURA_PROVIDER_MISSION_TOKENS', 50_000),
     },
   });
+  const selfKnowledgeStore = new SqliteSelfKnowledgeStore({ dbPath: resolvedDbPath });
+  const selfKnowledge = new SelfKnowledgeService({
+    store: selfKnowledgeStore,
+    auditLogger,
+    registry,
+    providerIntelligence,
+    systemConfig,
+    repoRoot: process.cwd(),
+    environment: envMode,
+    buildCommit: process.env.TEJAURA_BUILD_COMMIT ?? null,
+    sandboxProvider: requestedSandboxProvider,
+    isOwnerInitialized: () => Boolean(identityStore.load().owner),
+    isKillSwitchPaused: () => killSwitch.isPaused(),
+    clock,
+  });
+  selfKnowledgeContext = () => selfKnowledge.controlContext();
   const ceoOrchestrator = new CeoOrchestrator({
     store: missionStore,
     delegationEngine,
@@ -5636,6 +5661,8 @@ export function createControlPlaneApp(
 
   registerWorkbenchRoutes({ app, requireOwnerAuth, workbench });
 
+  registerSelfKnowledgeRoutes({ app, requireOwnerAuth, selfKnowledge });
+
   registerEccRoutes({
     app,
     requireOwnerAuth,
@@ -5863,6 +5890,7 @@ export function createControlPlaneApp(
     if (ownsConversationStore) conversationStore.close();
     missionStore.close();
     instinctService.close();
+    selfKnowledgeStore.close();
     personalizationStore.close();
     if (ownsProjectStore) projectStore.close();
     businessStore.close();
@@ -5987,6 +6015,8 @@ export function createControlPlaneApp(
     voice,
     contextService,
     instinctService,
+    selfKnowledgeStore,
+    selfKnowledge,
     ecc: eccService,
     workbench,
     personalizationStore,

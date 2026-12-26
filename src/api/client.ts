@@ -173,6 +173,8 @@ import type {
   OrganisationPlanReadinessItem,
   OrganisationRoutePlanItem,
   OrganisationRuntimeTickItem,
+  SelfKnowledgeDocumentItem,
+  SelfKnowledgeOverviewItem,
 } from '../types/controlPlane.ts';
 import { redactErrorText } from './error-details.ts';
 
@@ -3215,6 +3217,61 @@ export const controlPlaneApi = {
     return apiRequest(`/api/operations/recovery/${encodeURIComponent(kind)}`, {
       method: 'POST',
       body: idempotencyKey ? { idempotency_key: idempotencyKey } : {},
+    });
+  },
+
+  getSelfKnowledgeOverview(): Promise<{ ok: true; data: { overview: SelfKnowledgeOverviewItem } }> {
+    return apiRequest('/api/v1/self-knowledge/overview');
+  },
+
+  verifySelfKnowledge(trigger = 'owner_request'): Promise<{
+    ok: true;
+    data: {
+      overview: SelfKnowledgeOverviewItem;
+      snapshot: { snapshot_id: string; snapshot_hash: string };
+    };
+  }> {
+    return apiRequest('/api/v1/self-knowledge/verify', {
+      method: 'POST',
+      body: { trigger },
+    });
+  },
+
+  getSelfKnowledgeDocuments(
+    documentType: 'identity' | 'constitution',
+  ): Promise<{
+    ok: true;
+    data: { documents: SelfKnowledgeDocumentItem[]; active: SelfKnowledgeDocumentItem | null };
+  }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}`);
+  },
+
+  getSelfKnowledgeActive(
+    documentType: 'identity' | 'constitution',
+  ): Promise<{
+    ok: true;
+    data: { document: SelfKnowledgeDocumentItem; content_md: string };
+  }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/active`);
+  },
+
+  createSelfKnowledgeDraft(
+    documentType: 'identity' | 'constitution',
+    input: { content_md: string; change_reason: string },
+  ): Promise<{ ok: true; data: { document: SelfKnowledgeDocumentItem } }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/drafts`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  activateSelfKnowledgeVersion(
+    documentType: 'identity' | 'constitution',
+    version: number,
+  ): Promise<{ ok: true; data: { document: SelfKnowledgeDocumentItem } }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/${version}/activate`, {
+      method: 'POST',
+      body: {},
     });
   },
 };

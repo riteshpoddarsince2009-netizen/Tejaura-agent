@@ -42,7 +42,7 @@ async function startHarness(options: { ollama?: boolean } = {}) {
             requires_auth: false,
           },
         ]
-      : undefined,
+      : [],
   });
   const server = http.createServer(bundle.app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

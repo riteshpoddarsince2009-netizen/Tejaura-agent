@@ -2890,3 +2890,161 @@ export interface MissionReportItem {
   limitations: string[];
   markdown: string;
 }
+
+/* Phase 25 Self-Knowledge */
+
+export type SelfKnowledgeStatus =
+  | 'VERIFIED OPERATIONAL'
+  | 'PARTIALLY OPERATIONAL'
+  | 'IMPLEMENTED BUT NOT VERIFIED'
+  | 'NOT IMPLEMENTED'
+  | 'BLOCKED';
+
+export interface SelfKnowledgeDocumentItem {
+  document_id: string;
+  document_type: 'identity' | 'constitution';
+  version: number;
+  content_hash: string;
+  status: 'active' | 'draft' | 'superseded';
+  created_by: string;
+  created_at: string;
+  activated_by: string | null;
+  activated_at: string | null;
+  change_reason: string;
+  creator: string;
+  owner: string;
+  preview: string;
+}
+
+export interface SelfKnowledgeComponentItem {
+  component_id: string;
+  name: string;
+  category: string;
+  purpose: string;
+  implementation_status: string;
+  verification_status: string;
+  status: SelfKnowledgeStatus;
+  dependencies: string[];
+  interfaces: string[];
+  permissions: string[];
+  health: string;
+  last_verified_at: string | null;
+  limitations: string[];
+  evidence: string[];
+}
+
+export interface SelfKnowledgeOverviewItem {
+  generated_at: string;
+  owner_id: string;
+  system: {
+    name: string;
+    nature: string;
+    creator: string;
+    owner: string;
+    environment: string;
+    version: string;
+    commit: string | null;
+  };
+  overall_status: SelfKnowledgeStatus;
+  identity: SelfKnowledgeDocumentItem;
+  constitution: SelfKnowledgeDocumentItem;
+  components: SelfKnowledgeComponentItem[];
+  models: {
+    registry_count: number;
+    verified_count: number;
+    paid_api_fallback_enabled: false;
+    providers: Array<{
+      provider_id: string;
+      provider_type: string;
+      name: string;
+      enabled: boolean;
+      health_status: string;
+      model_ids: string[];
+      verified_capabilities: string[];
+    }>;
+    models: Array<{
+      model_id: string;
+      model_name: string;
+      runtime_type: string;
+      endpoint: string | null;
+      enabled: boolean;
+      availability: string;
+      compatibility_status: string;
+      context_length: number;
+      task_categories: string[];
+      reasoning_level: string | null;
+      coding_level: string | null;
+      input_modalities: string[];
+      output_modalities: string[];
+      verified_at: string | null;
+      limitations: string[];
+    }>;
+  };
+  capabilities: Array<{
+    capability_id: string;
+    name: string;
+    category: string;
+    status: SelfKnowledgeStatus;
+    provider: string | null;
+    evidence: string[];
+    limitations: string[];
+  }>;
+  workforce: {
+    departments: number;
+    roles: number;
+    registered_employees: number;
+    active_employees: number;
+    execution_bridged_chiefs: number;
+    limitations: string[];
+  };
+  memory: {
+    entries: number;
+    fts_rows: number;
+    versions: number;
+    by_authority: Record<string, number>;
+    limitations: string[];
+  };
+  tools: {
+    total: number;
+    enabled: number;
+    high_risk: number;
+    destructive: number;
+    approval_required: number;
+    limitations: string[];
+  };
+  security: {
+    owner_initialized: boolean;
+    audit_ready: boolean;
+    kill_switch_paused: boolean;
+    policy_engine: string;
+    sandbox_provider: string;
+    limitations: string[];
+  };
+  autonomy: {
+    default_level: string;
+    max_autonomous_level: string;
+    owner_exclusive_actions: string[];
+    external_side_effects: string;
+    limitations: string[];
+  };
+  file_support: Array<{
+    family: string;
+    formats: string[];
+    upload: boolean;
+    extraction: boolean;
+    preview: boolean;
+    analysis: boolean;
+    export: boolean;
+    status: SelfKnowledgeStatus;
+    limitation: string;
+  }>;
+  recent_verifications: Array<{
+    snapshot_id: string;
+    generated_at: string;
+    overall_status: SelfKnowledgeStatus;
+    snapshot_hash: string;
+    trigger: string;
+  }>;
+  limitations: string[];
+  evidence: string[];
+}

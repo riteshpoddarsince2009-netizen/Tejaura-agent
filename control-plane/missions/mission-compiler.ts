@@ -57,6 +57,7 @@ export interface MissionCompilerOptions {
   clock?: () => Date;
   maxSteps?: number;
   modelAssistAvailable?: boolean;
+  selfKnowledgeContext?: () => string;
 }
 
 interface DraftStep extends MissionStepDefinition {
@@ -356,6 +357,7 @@ export class MissionCompiler {
   private readonly clock: () => Date;
   private readonly maxSteps: number;
   private readonly modelAssistAvailable: boolean;
+  private readonly selfKnowledgeContext?: () => string;
 
   constructor(options: MissionCompilerOptions) {
     this.store = options.store;
@@ -370,6 +372,7 @@ export class MissionCompiler {
     this.clock = options.clock ?? (() => new Date());
     this.maxSteps = Math.max(1, Math.min(12, options.maxSteps ?? 8));
     this.modelAssistAvailable = options.modelAssistAvailable === true;
+    this.selfKnowledgeContext = options.selfKnowledgeContext;
   }
 
   compile(
@@ -555,10 +558,41 @@ export class MissionCompiler {
         max_chars: 2_000,
       },
     );
+    const selfKnowledgeText = this.selfKnowledgeContext?.().trim() ?? '';
+    const selfKnowledgeEntryId = 'self_context_owner_identity';
+    const selfKnowledgeEntry = selfKnowledgeText
+      ? {
+          entry_id: selfKnowledgeEntryId,
+          owner_id: ctx.actor.id,
+          scope: 'company' as const,
+          project_id: null,
+          mission_id: null,
+          conversation_id: null,
+          agent_id: null,
+          title: 'Owner-controlled system identity and constitution',
+          content: selfKnowledgeText,
+          tags: ['identity', 'constitution', 'governance', 'self-knowledge'],
+          sensitivity: 'internal' as const,
+          source: 'self_knowledge.active_documents',
+          source_reference: 'self_identity_documents:active',
+          authority: 'owner_confirmed' as const,
+          confidence: 1,
+          memory_category: 'rules' as const,
+          verification_status: 'confirmed' as const,
+          superseded_by: null,
+          expires_at: null,
+          version: 1,
+          created_at: this.clock().toISOString(),
+          updated_at: this.clock().toISOString(),
+        }
+      : null;
     const planningEntries = [
+      ...(selfKnowledgeEntry ? [selfKnowledgeEntry] : []),
       ...lessonSelection.entries,
       ...contextSelection.entries.filter(
-        (entry) => !lessonSelection.entries.some((lesson) => lesson.entry_id === entry.entry_id),
+        (entry) =>
+          entry.entry_id !== selfKnowledgeEntryId &&
+          !lessonSelection.entries.some((lesson) => lesson.entry_id === entry.entry_id),
       ),
     ];
     const planningSelection: ContextSelection = {
@@ -641,6 +675,7 @@ export class MissionCompiler {
         approval_checkpoint: params.approvalCheckpoint === true,
         selected_tools: tools.tools.map((tool) => tool.id),
         context_entry_ids: unique([
+          ...(selfKnowledgeEntry ? [selfKnowledgeEntryId] : []),
           ...lessonSelection.entries.map((entry) => entry.entry_id),
           ...stepContext.entries.map((entry) => entry.entry_id),
         ]),

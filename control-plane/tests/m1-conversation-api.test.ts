@@ -28,6 +28,7 @@ async function startHarness() {
     securityConfig,
     environment: 'development',
     clock: () => new Date('2026-11-22T08:00:00.000Z'),
+    trustedEndpoints: [],
   });
   const server = http.createServer(bundle.app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));

@@ -668,6 +668,31 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
       assert.equal(forbiddenContext.code, 'FORBIDDEN_CONTEXT_FIELDS');
     }
 
+    const contextEntryScope = h.engine.createObjective(
+      {
+        name: 'Context entry scope',
+        objective: 'Allow memory-scope metadata on a bounded mission context entry.',
+        context: {
+          context_entries: [{ entry_id: 'ctx_1', scope: 'owner', content: 'Owner context.' }],
+        },
+      },
+      { actor: OWNER, correlation_id: 'corr_ctx_scope' },
+    );
+    assert.equal(contextEntryScope.ok, true);
+
+    const forbiddenNestedScope = h.engine.createObjective(
+      {
+        name: 'Nested scope',
+        objective: 'Attempt to smuggle an actor scope outside a mission context entry.',
+        context: { delegation: { scope: 'governance:write' } },
+      },
+      { actor: OWNER, correlation_id: 'corr_nested_scope' },
+    );
+    assert.equal(forbiddenNestedScope.ok, false);
+    if (!forbiddenNestedScope.ok) {
+      assert.equal(forbiddenNestedScope.code, 'FORBIDDEN_CONTEXT_FIELDS');
+    }
+
     let deep: Record<string, unknown> = { leaf: true };
     for (let i = 0; i < 15; i += 1) deep = { nested: deep };
     const tooDeep = h.engine.createObjective(

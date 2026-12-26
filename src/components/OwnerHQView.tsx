@@ -36,6 +36,7 @@ import { formatTimestamp } from './formatters.ts';
 import { ApprovalInboxView } from './ApprovalInboxView.tsx';
 import { EvolutionView } from './EvolutionView.tsx';
 import { MemoryView } from './MemoryView.tsx';
+import { SelfKnowledgeView } from './SelfKnowledgeView.tsx';
 import { WorkforceOrgPanel } from './WorkforceOrgPanel.tsx';
 
 type HqTab =
@@ -44,6 +45,7 @@ type HqTab =
   | 'approvals'
   | 'workforce'
   | 'memory'
+  | 'self-knowledge'
   | 'evolution'
   | 'reports'
   | 'controls';
@@ -54,6 +56,7 @@ const TABS: Array<{ id: HqTab; label: string }> = [
   { id: 'approvals', label: 'Approvals' },
   { id: 'workforce', label: 'Workforce' },
   { id: 'memory', label: 'Memory' },
+  { id: 'self-knowledge', label: 'Self-knowledge' },
   { id: 'evolution', label: 'Evolution' },
   { id: 'reports', label: 'Reports' },
   { id: 'controls', label: 'Controls' },
@@ -988,6 +991,8 @@ export function OwnerHQView({
           onOpenHistory={onOpenHistory ?? (() => undefined)}
         />
       )}
+
+      {tab === 'self-knowledge' && <SelfKnowledgeView />}
 
       {tab === 'evolution' && <EvolutionView />}
 

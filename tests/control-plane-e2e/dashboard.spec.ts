@@ -94,6 +94,134 @@ function emptyOps(pathname: string): Record<string, unknown> | null {
   }
 }
 
+const selfKnowledgeDocument = {
+  document_id: 'identity-v1',
+  document_type: 'identity' as const,
+  version: 1,
+  content_hash: 'a'.repeat(64),
+  status: 'active' as const,
+  created_by: 'owner_primary',
+  created_at: '2026-12-25T00:00:00.000Z',
+  activated_by: 'owner_primary',
+  activated_at: '2026-12-25T00:00:00.000Z',
+  change_reason: 'Bootstrap',
+  creator: 'Ritesh Poddar',
+  owner: 'Ritesh Poddar',
+  preview: '# TEJAURA',
+};
+
+function selfKnowledgeOverview() {
+  return {
+    generated_at: '2026-12-25T08:00:00.000Z',
+    owner_id: 'owner_primary',
+    system: {
+      name: 'TEJAURA',
+      nature: 'Human-governed AI operating ecosystem.',
+      creator: 'Ritesh Poddar',
+      owner: 'Ritesh Poddar',
+      environment: 'development',
+      version: '0.0.0',
+      commit: '706e53daf9b4',
+    },
+    overall_status: 'PARTIALLY OPERATIONAL',
+    identity: selfKnowledgeDocument,
+    constitution: { ...selfKnowledgeDocument, document_id: 'constitution-v1', document_type: 'constitution' },
+    components: [
+      {
+        component_id: 'identity_constitution',
+        name: 'Identity and constitution',
+        category: 'governance',
+        purpose: 'Defines who TEJAURA is and what it may do.',
+        implementation_status: 'IMPLEMENTED',
+        verification_status: 'VERIFIED',
+        status: 'VERIFIED OPERATIONAL',
+        dependencies: [],
+        interfaces: ['/api/v1/self-knowledge/overview'],
+        permissions: ['governance:read'],
+        health: 'active',
+        last_verified_at: '2026-12-25T08:00:00.000Z',
+        limitations: [],
+        evidence: ['test'],
+      },
+      {
+        component_id: 'file_media',
+        name: 'File and media',
+        category: 'data',
+        purpose: 'Ingest and edit files.',
+        implementation_status: 'NOT IMPLEMENTED',
+        verification_status: 'NOT VERIFIED',
+        status: 'NOT IMPLEMENTED',
+        dependencies: [],
+        interfaces: [],
+        permissions: [],
+        health: 'unknown',
+        last_verified_at: null,
+        limitations: ['No PDF or office document extraction.'],
+        evidence: [],
+      },
+    ],
+    models: {
+      registry_count: 0,
+      verified_count: 0,
+      paid_api_fallback_enabled: false,
+      providers: [],
+      models: [],
+    },
+    capabilities: [
+      {
+        capability_id: 'document_ingestion',
+        name: 'Document ingestion',
+        category: 'files',
+        status: 'NOT IMPLEMENTED',
+        provider: null,
+        evidence: [],
+        limitations: ['No PDF parser.'],
+      },
+    ],
+    workforce: {
+      departments: 9,
+      roles: 61,
+      registered_employees: 10,
+      active_employees: 10,
+      execution_bridged_chiefs: 10,
+      limitations: [],
+    },
+    memory: { entries: 0, fts_rows: 0, versions: 0, by_authority: {}, limitations: [] },
+    tools: { total: 10, enabled: 10, high_risk: 1, destructive: 1, approval_required: 2, limitations: [] },
+    security: {
+      owner_initialized: true,
+      audit_ready: true,
+      kill_switch_paused: false,
+      policy_engine: 'deterministic',
+      sandbox_provider: 'mock_sandbox_v1',
+      limitations: [],
+    },
+    autonomy: {
+      default_level: 'L2',
+      max_autonomous_level: 'L3',
+      owner_exclusive_actions: ['governance:write'],
+      external_side_effects: 'owner_approval_required',
+      limitations: [],
+    },
+    file_support: [
+      {
+        family: 'PDF and office documents',
+        formats: ['pdf', 'docx', 'xlsx'],
+        upload: true,
+        extraction: false,
+        preview: false,
+        analysis: false,
+        export: false,
+        status: 'NOT IMPLEMENTED',
+        limitation: 'No extractor is installed.',
+      },
+    ],
+    recent_verifications: [],
+    limitations: ['No live GPU inference test.'],
+    evidence: ['test'],
+  };
+}
+
 const businessBriefDefaults = {
   positioning: 'Company-wide positioning',
   offer: 'Company-wide offer',
@@ -715,6 +843,10 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (pathname === '/api/v1/self-knowledge/overview') {
+      await json({ ok: true, data: { overview: selfKnowledgeOverview() } });
+      return;
+    }
     const ops = emptyOps(pathname);
     if (ops) {
       await json(ops);
@@ -762,6 +894,25 @@ test('Owner HQ exposes the mission command surface, approvals, and controls', as
   await expect(page.getByRole('heading', { name: 'Mission runtime' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kill switch' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Emergency stop' })).toBeVisible();
+});
+
+test('Self-knowledge shows verified identity, architecture, and honest capability gaps', async ({ page }) => {
+  await page.goto('/#/intelligence/hq');
+  const hqNav = page.getByRole('navigation', { name: 'Owner HQ sections' });
+  await hqNav.getByRole('button', { name: 'Self-knowledge', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'What TEJAURA is, and what it can prove.' })).toBeVisible();
+  await expect(page.getByText('PARTIALLY OPERATIONAL', { exact: true })).toBeVisible();
+  await expect(page.getByText('9 / 61')).toBeVisible();
+  await expect(page.getByText('PDF and office documents')).toHaveCount(0);
+
+  const sections = page.getByRole('navigation', { name: 'Self-knowledge sections' });
+  await sections.getByRole('button', { name: 'File support', exact: true }).click();
+  await expect(page.getByText('PDF and office documents')).toBeVisible();
+  await expect(page.getByText('No extractor is installed.')).toBeVisible();
+
+  await sections.getByRole('button', { name: 'Capabilities', exact: true }).click();
+  await expect(page.getByText('Document ingestion')).toBeVisible();
+  await expect(page.getByText('No PDF parser.')).toBeVisible();
 });
 
 test('Intelligence turns an owner request into an owner-gated mission draft', async ({ page }) => {

@@ -99,6 +99,14 @@ function truncate(value: string, max = 2000): string {
   return value.length <= max ? value : `${value.slice(0, max)}...`;
 }
 
+const CONTEXT_ENTRY_CONTAINER_PATTERN = /\.(?:context_entries|context_snapshot\.entries)\[\d+\]$/;
+
+// `scope` on a mission context entry is memory-scope metadata, not an actor
+// permission. Keep rejecting `scope` everywhere else.
+function isContextEntryContainer(base: string): boolean {
+  return CONTEXT_ENTRY_CONTAINER_PATTERN.test(base);
+}
+
 function findForbiddenKeys(
   value: unknown,
   base = '$',
@@ -123,8 +131,9 @@ function findForbiddenKeys(
     return found;
   }
   for (const [key, nested] of Object.entries(value)) {
+    const contextScope = key === 'scope' && isContextEntryContainer(base);
     if (
-      FORBIDDEN_DELEGATION_INPUT_KEYS.has(key.toLowerCase()) ||
+      (!contextScope && FORBIDDEN_DELEGATION_INPUT_KEYS.has(key.toLowerCase())) ||
       SECRET_KEY_PATTERN.test(key)
     ) {
       found.push(`${base}.${key}`);

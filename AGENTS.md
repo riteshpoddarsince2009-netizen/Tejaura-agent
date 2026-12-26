@@ -1228,3 +1228,49 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `qwen2.5:7b`. Controlled local/staging launch is GO; public production remains NO-GO
   pending TLS, independent audit or waiver, live backup/restore, device QA, and runtime
   supervision.
+
+## Self-Knowledge and Identity Control Notes (2026-12-25)
+
+- Module: `control-plane/self-knowledge/`; migration **58**
+  (`058_identity_and_self_knowledge`) is the migration head. It adds
+  `self_identity_documents` and `self_knowledge_snapshots` plus version and
+  owner indexes. The instinct engine remains on migration 57.
+- Identity source: `core/identity/IDENTITY.md` v2.0.0. Constitution source:
+  `core/constitution/TEJAURA_CONSTITUTION.md` v1.1.0. On first boot the store imports
+  each as version 1 with a SHA-256 hash. Active identity is the runtime authority.
+- Ownership: creator and human owner are **Ritesh Poddar**. Agents remain capped at L3;
+  L4 actions require the authenticated owner.
+- Amendments are owner-only and two-step: create a draft with a required reason, then
+  activate that version. Only an active hash-bound version is read into mission context.
+  Agents have no write path.
+- `SelfKnowledgeService` reports deterministic component and capability status from
+  inspected runtime services: `VERIFIED OPERATIONAL`, `PARTIALLY OPERATIONAL`,
+  `IMPLEMENTED BUT NOT VERIFIED`, `NOT IMPLEMENTED`, or `BLOCKED`. Do not mark a
+  capability working because a config file or a route exists.
+- File/document ingestion is `NOT IMPLEMENTED`. PDF, Office, image/OCR, audio, and video
+  extraction/editing are not working. Text/Markdown/JSON/code upload is supported.
+  Image vision requires a verified model profile with an `image` modality; none is
+  registered by default.
+- `POST /api/v1/self-knowledge/verify` writes an immutable, deterministic SHA-256
+  snapshot to `self_knowledge_snapshots`. It is evidence of state, not a substitute for
+  tests or a security audit.
+- Owner API: `GET /api/v1/self-knowledge/overview`, `POST /verify`, `GET /identity`,
+  `GET /constitution`, `GET /:documentType/active`, `POST /:documentType/drafts`,
+  `POST /:documentType/:version/activate`.
+- Mission knowledge: `MissionCompiler` adds one `self_context_owner_identity` entry
+  before memory/lesson retrieval and copies it into every delegated step's
+  `context_entries`. The block is `OWNER-CONTROLLED SYSTEM IDENTITY` and carries
+  authority, model truth, capability truth, and limitations only.
+- Delegation validation allows `scope` only inside bounded `context_entries` and
+  `context_snapshot.entries` containers; `scope` remains forbidden elsewhere.
+- UI: Owner HQ → **Self-knowledge** in `src/components/SelfKnowledgeView.tsx`. It shows
+  identity/constitution versions, architecture, capability gaps, file support,
+  governance state, limitations, verification snapshots, and owner amendment controls.
+- Verification (2026-12-25): `npx tsc --noEmit` and `npm run lint` pass; `npm test`
+  769 pass, 0 fail, 0 skipped; control-plane E2E 32 pass; preview E2E 110 pass;
+  `npm run build` pass.
+- Docs: `docs/tejaura-forge/SELF_KNOWLEDGE_AND_IDENTITY.md`; evidence:
+  `docs/tejaura-forge/evidence/phase-25-self-knowledge.json`.
+- Known limits: audit writes occur after SQLite persistence; a failed audit write returns
+  `AUDIT_WRITE_FAILED` but does not roll back the row. The UI has no side-by-side diff.
+  Public production remains NO-GO.

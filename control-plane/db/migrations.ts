@@ -3768,6 +3768,44 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON instincts (owner_id, project_id);
     `,
   },
+  {
+    version: 58,
+    name: '058_identity_and_self_knowledge',
+    sql: `
+      CREATE TABLE IF NOT EXISTS self_identity_documents (
+        document_id TEXT PRIMARY KEY,
+        document_type TEXT NOT NULL CHECK (document_type IN ('identity', 'constitution')),
+        version INTEGER NOT NULL CHECK (version >= 1),
+        content_md TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active', 'draft', 'superseded')),
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        activated_by TEXT,
+        activated_at TEXT,
+        change_reason TEXT NOT NULL,
+        UNIQUE (document_type, version)
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_self_identity_one_active
+        ON self_identity_documents (document_type)
+        WHERE status = 'active';
+      CREATE INDEX IF NOT EXISTS idx_self_identity_type_version
+        ON self_identity_documents (document_type, version DESC);
+
+      CREATE TABLE IF NOT EXISTS self_knowledge_snapshots (
+        snapshot_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        generated_at TEXT NOT NULL,
+        overall_status TEXT NOT NULL,
+        snapshot_hash TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        trigger TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_self_knowledge_snapshots_owner
+        ON self_knowledge_snapshots (owner_id, generated_at DESC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {
