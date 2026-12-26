@@ -129,7 +129,7 @@ describe('TEJAURA self-knowledge and identity control', () => {
     assert.ok(componentIds.includes('file_media'));
     assert.equal(
       overview.components.find((component) => component.component_id === 'file_media')?.status,
-      'VERIFIED OPERATIONAL',
+      'PARTIALLY OPERATIONAL',
     );
     assert.equal(
       overview.capabilities.find((capability) => capability.capability_id === 'document_ingestion')?.status,

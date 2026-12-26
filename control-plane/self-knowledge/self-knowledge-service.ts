@@ -651,7 +651,13 @@ export class SelfKnowledgeService {
         purpose: 'Upload, extract, preview, analyze and export owner files.',
         implementation_status: fileCaps ? 'implemented' : 'partial',
         verification_status: fileCaps ? 'verified' : 'not_verified',
-        status: fileCaps?.document_status ?? 'NOT IMPLEMENTED',
+        status: fileCaps
+          ? (['document_status', 'image_status', 'audio_status', 'video_status'] as const).every(
+              (key) => fileCaps[key] === 'VERIFIED OPERATIONAL',
+            )
+            ? 'VERIFIED OPERATIONAL'
+            : 'PARTIALLY OPERATIONAL'
+          : 'NOT IMPLEMENTED',
         dependencies: [
           'owner upload and download API',
           'signature validation',
