@@ -1275,3 +1275,37 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - Known limits: audit writes occur after SQLite persistence; a failed audit write returns
   `AUDIT_WRITE_FAILED` but does not roll back the row. The UI has no side-by-side diff.
   Public production remains NO-GO.
+
+## Phase 26 Universal File and Media Ingestion
+
+- Module: `control-plane/files/`; migration head **59** (`059_file_media_ingestion`) adds
+  `ingested_files`, `file_events`, `file_chunks`, `file_chunks_fts`, `file_analyses`, and
+  `file_access_events`. The migration is additive and idempotent.
+- Formats: TXT, MD, CSV, JSON, XML, PDF, DOCX, XLSX, PPTX, PNG, JPEG, WEBP, GIF, MP3, WAV, M4A,
+  AAC, OGG, FLAC, MP4, MOV, WEBM, MKV. Validation checks extension, declared MIME type, real
+  signature, UTF-8 text, and required OOXML ZIP parts.
+- `FileIngestionService` orchestrates validation, owner-scoped storage, extraction, optional local
+  OCR/transcription/malware scan, chunking, FTS indexing, analysis, export, and deletion.
+- Owner API: `/api/v1/files/capabilities`, `POST /api/v1/files?filename=...` (raw binary body),
+  `GET /api/v1/files`, detail, events, search, content with range support, reindex, summarize, ask,
+  compare, analyses, analysis export, and delete. Reads need `governance:read`; mutations need
+  `governance:write` plus `X-TEJAURA-CSRF: 1` in the browser.
+- The global JSON parser skips `POST /api/v1/files` so an uploaded `.json` file stays a Buffer.
+  The route-level raw parser runs after owner auth.
+- Downloads set `nosniff`, `default-src 'none'` CSP, `private, no-store`, and sanitized
+  `Content-Disposition`. Invalid ranges return 416.
+- A configured local malware scanner fails closed and unlinks the blob. A stale processor cannot
+  resurrect a deleted file.
+- Conversation generation retrieves owner-private file passages for the latest user message and
+  injects them as fenced untrusted data with file-name citations.
+- Self-knowledge derives `file_media`, `document_ingestion`, `image_understanding`, and
+  `file_support` from `FileIngestionService.getCapabilities()`.
+- UI: Activity -> Files & Media (`#/activity/files`) in `src/components/FilesView.tsx`; API methods
+  are in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
+- `tesseract`, the local voice worker, and `ffmpeg` are unavailable on this host. Real OCR, speech,
+  and video frame extraction are **NOT TESTED**. `local-models.json` has no text model, so ask and
+  summarize return `NO_MODELS_REGISTERED`.
+- Verification: `npx tsc --noEmit` pass; `npm test` 780 tests, 780 pass, 0 fail, 0 skipped with
+  Docker available; `npm run build` pass; `npm run test:e2e:control-plane` 33/33 pass.
+- Docs: `docs/tejaura-forge/PHASE_26_FILE_MEDIA_INGESTION.md` and
+  `docs/tejaura-forge/evidence/phase-26-file-media-ingestion.json`.

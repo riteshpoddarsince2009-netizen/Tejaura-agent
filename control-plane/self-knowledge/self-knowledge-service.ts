@@ -8,6 +8,7 @@ import { POLICY_ACTION_CATALOG } from '../../core/policy/index.ts';
 import type { LocalModelRegistry } from '../../intelligence/model-registry/local-model-registry.ts';
 import type { ProviderIntelligence } from '../../intelligence/providers/index.ts';
 import { loadRoleCatalogue } from '../../agents/role-catalogue.ts';
+import type { FileCapabilities } from '../files/file-types.ts';
 import type {
   IdentityDocumentRecord,
   IdentityDocumentSummary,
@@ -178,6 +179,7 @@ export interface SelfKnowledgeServiceOptions {
   sandboxProvider: string;
   isOwnerInitialized: () => boolean;
   isKillSwitchPaused: () => boolean;
+  fileCapabilities?: () => FileCapabilities | null;
   clock?: () => Date;
 }
 
@@ -193,6 +195,7 @@ export class SelfKnowledgeService {
   private readonly sandboxProvider: string;
   private readonly isOwnerInitialized: () => boolean;
   private readonly isKillSwitchPaused: () => boolean;
+  private readonly fileCapabilities?: () => FileCapabilities | null;
   private readonly clock: () => Date;
 
   constructor(options: SelfKnowledgeServiceOptions) {
@@ -207,6 +210,7 @@ export class SelfKnowledgeService {
     this.sandboxProvider = options.sandboxProvider;
     this.isOwnerInitialized = options.isOwnerInitialized;
     this.isKillSwitchPaused = options.isKillSwitchPaused;
+    this.fileCapabilities = options.fileCapabilities;
     this.clock = options.clock ?? (() => new Date());
     this.store.ensureIdentityDocuments(this.repoRoot);
   }
@@ -439,6 +443,7 @@ export class SelfKnowledgeService {
 
   private buildOverview(ownerId: string): SelfKnowledgeOverview {
     const nowIso = this.nowIso();
+    const fileCaps = this.fileCapabilities?.() ?? null;
     const identity = this.activeSummary('identity');
     const constitution = this.activeSummary('constitution');
     const identityHashOk =
@@ -644,19 +649,36 @@ export class SelfKnowledgeService {
         name: 'Documents, Images, Audio and Video',
         category: 'interface',
         purpose: 'Upload, extract, preview, analyze and export owner files.',
-        implementation_status: 'partial',
-        verification_status: 'not_verified',
-        status: 'NOT IMPLEMENTED',
-        dependencies: ['attachment API', 'document parsers', 'vision model', 'audio/video tools'],
-        interfaces: ['none verified'],
-        permissions: ['owner-only upload required'],
-        health: 'unknown',
-        last_verified_at: null,
-        limitations: [
-          'Message attachment records exist, but no owner upload/extraction/preview pipeline is wired.',
-          'PDF, DOCX, XLSX, PPTX, image OCR, audio transcription and video analysis are not implemented end to end.',
+        implementation_status: fileCaps ? 'implemented' : 'partial',
+        verification_status: fileCaps ? 'verified' : 'not_verified',
+        status: fileCaps?.document_status ?? 'NOT IMPLEMENTED',
+        dependencies: [
+          'owner upload and download API',
+          'signature validation',
+          'PDF and OOXML parsers',
+          'FTS5 passage index',
+          'optional local OCR/STT and malware scan',
         ],
-        evidence: ['control-plane/db/migrations.ts message_attachments', 'no upload route found'],
+        interfaces: fileCaps
+          ? ['GET/POST /api/v1/files', 'GET /api/v1/files/:id/content', 'POST /api/v1/files/:id/ask']
+          : ['none verified'],
+        permissions: ['owner-only upload, read, ask and delete'],
+        health: fileCaps ? 'healthy' : 'unknown',
+        last_verified_at: fileCaps ? nowIso : null,
+        limitations: fileCaps
+          ? fileCaps.limitations
+          : [
+              'Message attachment records exist, but no owner upload/extraction/preview pipeline is wired.',
+              'PDF, DOCX, XLSX, PPTX, image OCR, audio transcription and video analysis are not implemented end to end.',
+            ],
+        evidence: fileCaps
+          ? [
+              'control-plane/files/file-ingestion-service.ts',
+              'control-plane/files/file-validation.ts',
+              'control-plane/server/file-routes.ts',
+              'control-plane/tests/file-ingestion.test.ts',
+            ]
+          : ['control-plane/db/migrations.ts message_attachments', 'no upload route found'],
       },
       {
         component_id: 'self_improvement',
@@ -837,19 +859,29 @@ export class SelfKnowledgeService {
         capability_id: 'document_ingestion',
         name: 'PDF, DOCX, XLSX and PPTX ingestion',
         category: 'files',
-        status: 'NOT IMPLEMENTED',
-        provider: null,
-        evidence: ['no parser or upload route found'],
-        limitations: ['Not wired. Do not claim document Q&A until a tested pipeline exists.'],
+        status: fileCaps?.document_status ?? 'NOT IMPLEMENTED',
+        provider: fileCaps ? 'FileIngestionService' : null,
+        evidence: fileCaps
+          ? ['control-plane/files/*', 'control-plane/tests/file-ingestion.test.ts', 'GET /api/v1/files']
+          : ['no parser or upload route found'],
+        limitations: fileCaps
+          ? [
+              'Legacy DOC/XLS/PPT, RTF and scanned PDFs without OCR are not supported.',
+              'Bounded in-process parsing; not an OS-level sandbox boundary.',
+              'Ask/summarize require a verified local text model.',
+            ]
+          : ['Not wired. Do not claim document Q&A until a tested pipeline exists.'],
       }),
       capability({
         capability_id: 'image_understanding',
-        name: 'Image understanding and OCR',
+        name: 'Image metadata, preview and optional OCR',
         category: 'media',
-        status: 'NOT IMPLEMENTED',
-        provider: null,
-        evidence: ['current model modalities are text only'],
-        limitations: ['No vision model registered; no OCR pipeline.'],
+        status: fileCaps?.ocr_status ?? 'NOT IMPLEMENTED',
+        provider: fileCaps ? 'FileIngestionService + local tesseract (optional)' : null,
+        evidence: fileCaps ? ['control-plane/files/media-metadata.ts'] : [],
+        limitations: fileCaps
+          ? ['No vision model is registered. OCR exists only when a local tesseract binary is explicitly available.']
+          : ['No vision model registered; no OCR pipeline.'],
       }),
       capability({
         capability_id: 'audio_transcription',
@@ -862,12 +894,14 @@ export class SelfKnowledgeService {
       }),
       capability({
         capability_id: 'video_analysis',
-        name: 'Video frame extraction and summarization',
+        name: 'Video metadata inspection',
         category: 'media',
-        status: 'NOT IMPLEMENTED',
-        provider: null,
-        evidence: ['no ffmpeg/video pipeline found'],
-        limitations: ['Not implemented.'],
+        status: fileCaps?.video_status ?? 'NOT IMPLEMENTED',
+        provider: fileCaps ? 'FileIngestionService' : null,
+        evidence: fileCaps ? ['control-plane/files/media-metadata.ts'] : [],
+        limitations: [
+          'Metadata and preview only. Frame extraction, audio extraction and video transcription are NOT implemented.',
+        ],
       }),
       capability({
         capability_id: 'design_generation',
@@ -916,75 +950,31 @@ export class SelfKnowledgeService {
       }),
     ];
 
-    const fileSupport: SelfKnowledgeOverview['file_support'] = [
-      {
-        family: 'Text and structured documents',
-        formats: ['TXT', 'MD', 'JSON', 'XML', 'CSV'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: true,
-        status: 'PARTIALLY OPERATIONAL',
-        limitation: 'Reports and mission artifacts can be exported; there is no general owner file upload/extraction API.',
-      },
-      {
-        family: 'PDF and office documents',
-        formats: ['PDF', 'DOC', 'DOCX', 'RTF', 'XLS', 'XLSX', 'PPT', 'PPTX'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: false,
-        status: 'NOT IMPLEMENTED',
-        limitation: 'No parser, preview or upload pipeline is wired.',
-      },
-      {
-        family: 'Images',
-        formats: ['PNG', 'JPG', 'JPEG', 'WEBP', 'GIF', 'SVG'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: false,
-        status: 'NOT IMPLEMENTED',
-        limitation: 'No vision model or OCR pipeline.',
-      },
-      {
-        family: 'Audio',
-        formats: ['MP3', 'WAV', 'M4A', 'AAC', 'OGG', 'FLAC'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: false,
-        status: 'IMPLEMENTED BUT NOT VERIFIED',
-        limitation: 'Optional local voice worker supports STT/TTS; no general audio library or real-binary verification.',
-      },
-      {
-        family: 'Video',
-        formats: ['MP4', 'MOV', 'WEBM', 'MKV'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: false,
-        status: 'NOT IMPLEMENTED',
-        limitation: 'No frame extraction, transcription or video summarization pipeline.',
-      },
-      {
-        family: 'Archives and source code',
-        formats: ['ZIP', 'source trees', 'folders'],
-        upload: false,
-        extraction: false,
-        preview: false,
-        analysis: false,
-        export: false,
-        status: 'PARTIALLY OPERATIONAL',
-        limitation: 'Engineering missions accept bounded owner-supplied workspace files/test commands; there is no general archive upload.',
-      },
-    ];
-
+    const fileSupport: SelfKnowledgeOverview['file_support'] = fileCaps
+      ? fileCaps.families.map((family) => ({
+          family: family.family,
+          formats: family.formats,
+          upload: family.upload,
+          extraction: family.extraction,
+          preview: family.preview,
+          analysis: family.analysis,
+          export: family.export,
+          status: family.status,
+          limitation: family.limitation,
+        }))
+      : [
+          {
+            family: 'File ingestion',
+            formats: [],
+            upload: false,
+            extraction: false,
+            preview: false,
+            analysis: false,
+            export: false,
+            status: 'NOT IMPLEMENTED',
+            limitation: 'FileIngestionService is not wired in this process.',
+          },
+        ];
     const autonomyConfig = (this.systemConfig as { governance?: Record<string, unknown> } | null)?.governance ?? {};
     const ownerExclusiveActions = Object.values(POLICY_ACTION_CATALOG)
       .filter((action) => action.owner_exclusive)
@@ -992,8 +982,10 @@ export class SelfKnowledgeService {
     const recentVerifications = this.store.listSnapshots(ownerId, 5);
     const limitations = [
       '61 roles are registered; not all have independent execution adapters.',
-      'Current local model is text-only and CPU-bound; vision, image generation and video are absent.',
-      'PDF/Office/spreadsheet/image/audio/video ingestion is not implemented end to end.',
+      'Current local model is text-only and CPU-bound; vision and image generation are absent.',
+      fileCaps
+        ? 'PDF/Office/text/image/audio/video files can be ingested; video is metadata-only and OCR/transcription depend on local binaries.'
+        : 'File ingestion is not wired in this process.',
       'Public production is NO-GO; owner authentication requires HTTPS outside loopback.',
       'Physical Android/desktop QA, real payment-provider test mode and independent security audit remain owner-dependent.',
       'Runtime is an in-process tick loop, not a durable multi-process worker.',

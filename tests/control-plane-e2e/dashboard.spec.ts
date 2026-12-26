@@ -369,6 +369,112 @@ test.beforeEach(async ({ page }) => {
       await json({ ok: true, data: { routines: [] } });
       return;
     }
+    if (pathname === '/api/v1/files/capabilities') {
+      await json({
+        ok: true,
+        data: {
+          max_file_bytes: 26214400,
+          max_text_chars: 600000,
+          processing_timeout_ms: 90000,
+          formats: ['TXT', 'PDF', 'DOCX', 'XLSX', 'PPTX', 'PNG'],
+          document_status: 'VERIFIED OPERATIONAL',
+          image_status: 'PARTIALLY OPERATIONAL',
+          ocr_status: 'NOT IMPLEMENTED',
+          audio_status: 'PARTIALLY OPERATIONAL',
+          transcription_status: 'NOT IMPLEMENTED',
+          video_status: 'PARTIALLY OPERATIONAL',
+          frame_extraction_status: 'NOT IMPLEMENTED',
+          malware_scanner: 'not_configured',
+          limitations: ['Images support metadata and preview; OCR is unavailable without a configured local tesseract binary.'],
+          families: [],
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/files') {
+      await json({
+        ok: true,
+        data: [
+          {
+            file_id: 'file_e2e_0001',
+            owner_id: 'owner_primary',
+            original_name: 'phase-26-brief.pdf',
+            safe_name: 'phase-26-brief.pdf',
+            extension: 'pdf',
+            format: 'PDF',
+            kind: 'document',
+            declared_mime: 'application/pdf',
+            detected_mime: 'application/pdf',
+            size_bytes: 2048,
+            sha256: 'b'.repeat(64),
+            status: 'ready',
+            stage: 'indexed',
+            error_code: null,
+            error_message: null,
+            metadata: {},
+            text_chars: 1420,
+            text_truncated: false,
+            summary: null,
+            malware_scan_status: 'not_configured',
+            created_at: '2026-12-25T08:00:00.000Z',
+            updated_at: '2026-12-25T08:00:02.000Z',
+            processed_at: '2026-12-25T08:00:02.000Z',
+          },
+        ],
+      });
+      return;
+    }
+    if (pathname === '/api/v1/files/file_e2e_0001') {
+      await json({
+        ok: true,
+        data: {
+          file_id: 'file_e2e_0001',
+          owner_id: 'owner_primary',
+          original_name: 'phase-26-brief.pdf',
+          safe_name: 'phase-26-brief.pdf',
+          extension: 'pdf',
+          format: 'PDF',
+          kind: 'document',
+          declared_mime: 'application/pdf',
+          detected_mime: 'application/pdf',
+          size_bytes: 2048,
+          sha256: 'b'.repeat(64),
+          status: 'ready',
+          stage: 'indexed',
+          error_code: null,
+          error_message: null,
+          metadata: {},
+          text_chars: 1420,
+          text_truncated: false,
+          summary: null,
+          malware_scan_status: 'not_configured',
+          created_at: '2026-12-25T08:00:00.000Z',
+          updated_at: '2026-12-25T08:00:02.000Z',
+          processed_at: '2026-12-25T08:00:02.000Z',
+          text_excerpt: 'Phase 26 ingestion extracts real text from owner files.',
+          source_count: 1,
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/files/file_e2e_0001/events') {
+      await json({
+        ok: true,
+        data: [
+          {
+            event_id: 'fevent_e2e_1',
+            file_id: 'file_e2e_0001',
+            stage: 'indexed',
+            status: 'ready',
+            code: null,
+            message: 'Searchable chunks indexed.',
+            detail: {},
+            created_at: '2026-12-25T08:00:02.000Z',
+          },
+        ],
+      });
+      return;
+    }
     if (pathname === '/api/schedules') {
       await json({ ok: true, schedules: [] });
       return;
@@ -2324,4 +2430,22 @@ test('Phone Agent shows a bounded preview and records an owner approval', async 
   await page.getByPlaceholder('Owner reason (required)').fill('Owner approved after preview');
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Action approved for the phone.')).toBeVisible();
+});
+
+test('Files & Media lists owner files with honest extraction and no overflow', async ({ page }) => {
+  await page.goto('/#/activity/files');
+  await expect(page.getByRole('heading', { name: /Files & media/i })).toBeVisible();
+  await expect(page.getByText('phase-26-brief.pdf').first()).toBeVisible();
+  await expect(page.getByText('Phase 26 ingestion extracts real text from owner files.')).toBeVisible();
+  await expect(page.getByText(/OCR: NOT IMPLEMENTED/)).toBeVisible();
+  await expect(page.getByText(/Processing timeline/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload files' })).toBeEnabled();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact ?? ''))).toEqual([]);
 });

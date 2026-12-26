@@ -3048,3 +3048,115 @@ export interface SelfKnowledgeOverviewItem {
   limitations: string[];
   evidence: string[];
 }
+
+export type FileIngestionStatus =
+  | 'pending'
+  | 'processing'
+  | 'ready'
+  | 'partial'
+  | 'failed'
+  | 'deleted';
+
+export type FileIngestionKind = 'document' | 'image' | 'audio' | 'video';
+
+export interface IngestedFileItem {
+  file_id: string;
+  owner_id: string;
+  original_name: string;
+  safe_name: string;
+  extension: string;
+  format: string;
+  kind: FileIngestionKind;
+  declared_mime: string | null;
+  detected_mime: string;
+  size_bytes: number;
+  sha256: string;
+  status: FileIngestionStatus;
+  stage: string;
+  error_code: string | null;
+  error_message: string | null;
+  metadata: Record<string, unknown>;
+  text_chars: number;
+  text_truncated: boolean;
+  summary: string | null;
+  malware_scan_status: string;
+  created_at: string;
+  updated_at: string;
+  processed_at: string | null;
+}
+
+export interface IngestedFileDetailItem extends IngestedFileItem {
+  text_excerpt: string;
+  source_count: number;
+}
+
+export interface FileEventItem {
+  event_id: string;
+  file_id: string;
+  stage: string;
+  status: FileIngestionStatus;
+  code: string | null;
+  message: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface FileSourceReferenceItem {
+  file_id: string;
+  file_name: string;
+  section_label: string;
+  chunk_index: number;
+  score: number;
+  snippet: string;
+}
+
+export interface FileAnalysisItem {
+  analysis_id: string;
+  kind: 'summary' | 'question' | 'compare' | 'extract';
+  file_ids: string[];
+  prompt: string | null;
+  output: string;
+  model_id: string | null;
+  runtime_type: string | null;
+  status: 'complete' | 'unavailable' | 'failed';
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface FileComparisonItem {
+  files: Array<{ file_id: string; file_name: string; format: string; text_chars: number }>;
+  common_terms: string[];
+  unique_terms: Record<string, string[]>;
+  similarity: Array<{ left: string; right: string; jaccard: number }>;
+  analysis: FileAnalysisItem | null;
+}
+
+export interface FileCapabilityFamilyItem {
+  family: string;
+  formats: string[];
+  upload: boolean;
+  extraction: boolean;
+  preview: boolean;
+  analysis: boolean;
+  export: boolean;
+  status: string;
+  limitation: string;
+}
+
+export interface FileCapabilitiesItem {
+  max_file_bytes: number;
+  max_text_chars: number;
+  processing_timeout_ms: number;
+  formats: string[];
+  document_status: string;
+  image_status: string;
+  ocr_status: string;
+  audio_status: string;
+  transcription_status: string;
+  video_status: string;
+  frame_extraction_status: string;
+  malware_scanner: 'configured' | 'not_configured';
+  limitations: string[];
+  families: FileCapabilityFamilyItem[];
+}

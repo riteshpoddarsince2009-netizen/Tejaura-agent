@@ -3806,6 +3806,102 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON self_knowledge_snapshots (owner_id, generated_at DESC);
     `,
   },
+  {
+    version: 59,
+    name: '059_file_media_ingestion',
+    sql: `
+      CREATE TABLE IF NOT EXISTS ingested_files (
+        file_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        original_name TEXT NOT NULL,
+        safe_name TEXT NOT NULL,
+        extension TEXT NOT NULL,
+        format TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('document', 'image', 'audio', 'video')),
+        declared_mime TEXT,
+        detected_mime TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+        sha256 TEXT NOT NULL,
+        storage_rel_path TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'ready', 'partial', 'failed', 'deleted')),
+        stage TEXT NOT NULL CHECK (stage IN ('uploaded', 'validated', 'stored', 'metadata_extracted', 'content_extracted', 'indexed', 'analyzed', 'failed')),
+        error_code TEXT,
+        error_message TEXT,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        text_content TEXT NOT NULL DEFAULT '',
+        text_chars INTEGER NOT NULL DEFAULT 0,
+        text_truncated INTEGER NOT NULL DEFAULT 0,
+        summary TEXT,
+        malware_scan_status TEXT NOT NULL DEFAULT 'not_configured',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        processed_at TEXT,
+        deleted_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_ingested_files_owner_sha_active
+        ON ingested_files (owner_id, sha256)
+        WHERE status IN ('pending', 'processing', 'ready', 'partial');
+      CREATE INDEX IF NOT EXISTS idx_ingested_files_owner_created
+        ON ingested_files (owner_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_ingested_files_owner_status
+        ON ingested_files (owner_id, status);
+
+      CREATE TABLE IF NOT EXISTS file_chunks (
+        file_id TEXT NOT NULL REFERENCES ingested_files(file_id) ON DELETE CASCADE,
+        owner_id TEXT NOT NULL,
+        chunk_index INTEGER NOT NULL,
+        section_label TEXT NOT NULL,
+        content TEXT NOT NULL,
+        char_count INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (file_id, chunk_index)
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_chunks_owner
+        ON file_chunks (owner_id, file_id);
+
+      CREATE VIRTUAL TABLE IF NOT EXISTS file_chunks_fts USING fts5(
+        file_id UNINDEXED,
+        owner_id UNINDEXED,
+        chunk_index UNINDEXED,
+        section_label UNINDEXED,
+        content,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+
+      CREATE TABLE IF NOT EXISTS file_events (
+        event_id TEXT PRIMARY KEY,
+        file_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        status TEXT NOT NULL,
+        code TEXT,
+        message TEXT,
+        detail_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_events_file_created
+        ON file_events (file_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_file_events_owner_created
+        ON file_events (owner_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS file_analyses (
+        analysis_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('summary', 'question', 'compare', 'extract')),
+        file_ids_json TEXT NOT NULL,
+        prompt TEXT,
+        output TEXT NOT NULL,
+        model_id TEXT,
+        runtime_type TEXT,
+        status TEXT NOT NULL CHECK (status IN ('complete', 'unavailable', 'failed')),
+        error_code TEXT,
+        error_message TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_analyses_owner_created
+        ON file_analyses (owner_id, created_at DESC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

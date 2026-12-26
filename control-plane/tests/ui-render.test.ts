@@ -21,6 +21,7 @@ import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.ts
 import { ProjectsManagementView } from '../../src/components/ProjectsManagementView.tsx';
 import { SecurityDivisionView } from '../../src/components/SecurityDivisionView.tsx';
 import { DesktopCompanionView } from '../../src/components/DesktopCompanionView.tsx';
+import { FilesView } from '../../src/components/FilesView.tsx';
 import { WorkbenchView } from '../../src/components/WorkbenchView.tsx';
 import { SecuritySettingsView } from '../../src/components/SecuritySettingsView.tsx';
 import { SystemAdminView } from '../../src/components/SystemAdminView.tsx';
@@ -399,6 +400,15 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(html, /Select an action to review evidence and decide/);
     assert.match(html, /Pair and start a visible session/);
     assert.match(html, /Request an approved desktop action/);
+  });
+
+  it('renders the files and media workspace with honest ingestion framing', () => {
+    const html = renderToStaticMarkup(React.createElement(FilesView));
+    assert.match(html, /Files &amp; media/);
+    assert.match(html, /Owner-private knowledge intake/);
+    assert.match(html, /Drop files here, choose them above, or paste from the clipboard/);
+    assert.match(html, /Missing OCR, speech and vision/);
+    assert.match(html, /Select a file to inspect its extraction, preview and analysis/);
   });
 
   it('renders the Owner HQ command surface with mission, approval, and control framing', () => {

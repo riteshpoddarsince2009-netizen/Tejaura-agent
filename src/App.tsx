@@ -19,6 +19,7 @@ import { ApprovalInboxView } from './components/ApprovalInboxView.tsx';
 import { PhoneAgentView } from './components/PhoneAgentView.tsx';
 import { SecurityDivisionView } from './components/SecurityDivisionView.tsx';
 import { DesktopCompanionView } from './components/DesktopCompanionView.tsx';
+import { FilesView } from './components/FilesView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { IntelligenceView } from './components/intelligence/IntelligenceView.tsx';
@@ -63,6 +64,7 @@ type ViewTab =
   | 'tasks'
   | 'approvals'
   | 'phone'
+  | 'files'
   | 'conversations'
   | 'hq'
   | 'schedules'
@@ -154,7 +156,7 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'activity',
     label: 'Activity',
     icon: Activity,
-    tabs: ['approvals', 'phone', 'desktop', 'audit', 'division', 'overview'],
+    tabs: ['approvals', 'files', 'phone', 'desktop', 'audit', 'division', 'overview'],
     defaultTab: 'approvals',
   },
   {
@@ -171,6 +173,7 @@ const TAB_LABELS: Record<ViewTab, string> = {
   tasks: 'Tasks',
   approvals: 'Approvals',
   phone: 'Phone Agent',
+  files: 'Files & Media',
   conversations: 'Chat',
   hq: 'Owner HQ',
   schedules: 'Schedules',
@@ -201,6 +204,7 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   tasks: 'missions',
   approvals: 'activity',
   phone: 'activity',
+  files: 'activity',
   conversations: 'intelligence',
   hq: 'intelligence',
   schedules: 'missions',
@@ -231,6 +235,7 @@ const TAB_HASH: Record<ViewTab, string> = {
   tasks: '#/missions/tasks',
   approvals: '#/activity',
   phone: '#/activity/phone',
+  files: '#/activity/files',
   conversations: '#/intelligence',
   hq: '#/intelligence/hq',
   schedules: '#/missions/schedules',
@@ -308,6 +313,7 @@ function parseTabHash(
   if (root === 'activity') {
     if (section === 'audit') return { tab: 'audit' };
     if (section === 'phone') return { tab: 'phone' };
+    if (section === 'files') return { tab: 'files' };
     if (section === 'division') return { tab: 'division' };
     if (section === 'desktop') return { tab: 'desktop' };
     if (section === 'system') return { tab: 'overview' };
@@ -985,6 +991,7 @@ export default function App() {
           )}
 
           {activeTab === 'phone' && <PhoneAgentView />}
+          {activeTab === 'files' && <FilesView />}
           {activeTab === 'conversations' && (
             <IntelligenceView
               pendingApprovals={pendingApprovalsCount}

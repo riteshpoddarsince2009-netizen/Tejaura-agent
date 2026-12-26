@@ -26,6 +26,13 @@ import type {
   ConnectorBindingItem,
   McpServerItem,
   VoiceStatusItem,
+  FileAnalysisItem,
+  FileCapabilitiesItem,
+  FileComparisonItem,
+  FileEventItem,
+  FileSourceReferenceItem,
+  IngestedFileDetailItem,
+  IngestedFileItem,
   ContentChannelItem,
   ContentItem,
   DailyBriefItem,
@@ -2850,6 +2857,110 @@ export const controlPlaneApi = {
     mime_type: string;
   }): Promise<{ ok: true; data: { text: string; language?: string } }> {
     return apiRequest('/api/voice/transcribe', { method: 'POST', body: input });
+  },
+
+  getFileCapabilities(): Promise<{ ok: true; data: FileCapabilitiesItem }> {
+    return apiRequest('/api/v1/files/capabilities');
+  },
+
+  listFiles(limit = 50): Promise<{ ok: true; data: IngestedFileItem[] }> {
+    return apiRequest(`/api/v1/files?limit=${encodeURIComponent(String(limit))}`);
+  },
+
+  getFile(fileId: string): Promise<{ ok: true; data: IngestedFileDetailItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}`);
+  },
+
+  getFileEvents(fileId: string): Promise<{ ok: true; data: FileEventItem[] }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/events`);
+  },
+
+  searchFiles(query: string, limit = 20): Promise<{ ok: true; data: FileSourceReferenceItem[] }> {
+    return apiRequest(
+      `/api/v1/files/search?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(String(limit))}`,
+    );
+  },
+
+  uploadFile(file: File): Promise<{
+    ok: true;
+    data: { file: IngestedFileItem; duplicate: boolean };
+  }> {
+    return (async () => {
+      const response = await fetch(`/api/v1/files?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-TEJAURA-CSRF': '1',
+        },
+        body: file,
+      });
+      const body = (await response.json().catch(() => null)) as
+        | { ok: true; data: { file: IngestedFileItem; duplicate: boolean } }
+        | { ok: false; code?: string; error?: string }
+        | null;
+      if (!response.ok || !body || body.ok !== true) {
+        throw new ApiError(
+          response.status,
+          body && body.ok === false ? body.code ?? 'FILE_UPLOAD_FAILED' : 'FILE_UPLOAD_FAILED',
+          body && body.ok === false ? body.error ?? 'File upload failed.' : 'File upload failed.',
+        );
+      }
+      return body;
+    })();
+  },
+
+  deleteFile(fileId: string): Promise<{ ok: true; data: { deleted: true } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' });
+  },
+
+  reindexFile(fileId: string): Promise<{ ok: true; data: { queued: true } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/reindex`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  summarizeFile(fileId: string): Promise<{ ok: true; data: FileAnalysisItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/summarize`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  askFile(fileId: string, question: string): Promise<{ ok: true; data: FileAnalysisItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/ask`, {
+      method: 'POST',
+      body: { question },
+    });
+  },
+
+  compareFiles(
+    fileIds: string[],
+    useModel = false,
+  ): Promise<{ ok: true; data: FileComparisonItem }> {
+    return apiRequest('/api/v1/files/compare', {
+      method: 'POST',
+      body: { file_ids: fileIds, use_model: useModel },
+    });
+  },
+
+  async getFileBlob(fileId: string, inline = false): Promise<Blob> {
+    const response = await fetch(
+      `/api/v1/files/${encodeURIComponent(fileId)}/content${inline ? '?inline=1' : ''}`,
+      { credentials: 'include' },
+    );
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as
+        | { code?: string; error?: string }
+        | null;
+      throw new ApiError(
+        response.status,
+        body?.code ?? 'FILE_READ_FAILED',
+        body?.error ?? 'File content could not be read.',
+      );
+    }
+    return response.blob();
   },
 
 

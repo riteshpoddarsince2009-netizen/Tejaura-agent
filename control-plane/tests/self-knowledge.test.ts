@@ -129,13 +129,14 @@ describe('TEJAURA self-knowledge and identity control', () => {
     assert.ok(componentIds.includes('file_media'));
     assert.equal(
       overview.components.find((component) => component.component_id === 'file_media')?.status,
-      'NOT IMPLEMENTED',
+      'VERIFIED OPERATIONAL',
     );
     assert.equal(
       overview.capabilities.find((capability) => capability.capability_id === 'document_ingestion')?.status,
-      'NOT IMPLEMENTED',
+      'VERIFIED OPERATIONAL',
     );
-    assert.ok(overview.file_support.some((row) => row.family === 'PDF and office documents' && row.status === 'NOT IMPLEMENTED'));
+    assert.ok(overview.file_support.some((row) => row.family === 'PDF and office documents' && row.status === 'VERIFIED OPERATIONAL'));
+    assert.ok(overview.file_support.some((row) => row.family === 'Images' && row.status === 'PARTIALLY OPERATIONAL'));
 
     const verifyResponse = await fetch(`${harness.baseUrl}/api/v1/self-knowledge/verify`, {
       method: 'POST',

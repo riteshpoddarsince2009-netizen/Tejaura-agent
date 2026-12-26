@@ -246,6 +246,54 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.match(setCookies[0]!, /SameSite=Strict/i);
     const cookie = extractCookiePair(setCookies);
 
+    // 2b. Owner-only file ingestion preserves a .json upload as binary and indexes it
+    const capabilityRes = await fetch(`${srv.baseUrl}/api/v1/files/capabilities`, {
+      headers: httpsHeaders(cookie),
+    });
+    assert.equal(capabilityRes.status, 200);
+    const deniedUpload = await fetch(`${srv.baseUrl}/api/v1/files?filename=denied.json`, {
+      method: 'POST',
+      headers: { 'x-forwarded-proto': 'https', 'Content-Type': 'application/json', 'X-TEJAURA-CSRF': '1' },
+      body: Buffer.from('{"denied":true}'),
+    });
+    assert.equal(deniedUpload.status, 401);
+    const uploadBytes = Buffer.from('{"owner":"primary","phase":26,"proof":"real ingestion"}', 'utf8');
+    const uploadRes = await fetch(`${srv.baseUrl}/api/v1/files?filename=phase26.json`, {
+      method: 'POST',
+      headers: {
+        ...httpsHeaders(cookie, true),
+      },
+      body: uploadBytes,
+    });
+    assert.equal(uploadRes.status, 201);
+    const uploadJson = (await uploadRes.json()) as { data: { file: { file_id: string; size_bytes: number } } };
+    assert.equal(uploadJson.data.file.size_bytes, uploadBytes.length);
+    let fileDetail: { status: string; text_excerpt: string; source_count: number } | null = null;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const detailRes = await fetch(`${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}`, {
+        headers: httpsHeaders(cookie),
+      });
+      assert.equal(detailRes.status, 200);
+      fileDetail = ((await detailRes.json()) as { data: { status: string; text_excerpt: string; source_count: number } }).data;
+      if (fileDetail.status === 'ready' || fileDetail.status === 'failed') break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.equal(fileDetail?.status, 'ready');
+    assert.match(fileDetail?.text_excerpt ?? '', /real ingestion/);
+    assert.ok((fileDetail?.source_count ?? 0) > 0);
+    const searchRes = await fetch(`${srv.baseUrl}/api/v1/files/search?q=ingestion`, {
+      headers: httpsHeaders(cookie),
+    });
+    assert.equal(searchRes.status, 200);
+    const searchJson = (await searchRes.json()) as { data: Array<{ file_id: string }> };
+    assert.ok(searchJson.data.some((row) => row.file_id === uploadJson.data.file.file_id));
+    const fileBlobRes = await fetch(`${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}/content`, {
+      headers: { ...httpsHeaders(cookie), Range: 'bytes=0-9' },
+    });
+    assert.equal(fileBlobRes.status, 206);
+    assert.equal(fileBlobRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal((await fileBlobRes.text()).length, 10);
+
     // 3. System Overview exposes metadata ONLY and zero secret values
     const overviewRes = await fetch(`${srv.baseUrl}/api/system/overview`, {
       headers: httpsHeaders(cookie),

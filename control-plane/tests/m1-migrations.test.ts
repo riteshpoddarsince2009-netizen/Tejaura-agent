@@ -22,13 +22,13 @@ after(() => {
 });
 
 describe('M1 — persistence migrations and record versioning', () => {
-  it('applies migrations 1 through 58 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, and identity/self-knowledge tables', () => {
+  it('applies migrations 1 through 59 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, and file/media-ingestion tables', () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
       const applied = store.getAppliedMigrations();
       const versions = applied.map((entry) => entry.version);
-      assert.deepEqual(versions, Array.from({ length: 58 }, (_, index) => index + 1));
+      assert.deepEqual(versions, Array.from({ length: 59 }, (_, index) => index + 1));
       assert.ok(applied.some((entry) => entry.name.includes('instinct_engine')));
       assert.ok(applied.some((entry) => entry.name.includes('conversations_and_messages')));
       assert.ok(applied.some((entry) => entry.name.includes('approval_subjects_and_versions')));
@@ -75,6 +75,7 @@ describe('M1 — persistence migrations and record versioning', () => {
       assert.ok(applied.some((entry) => entry.name.includes('operational_intelligence')));
       assert.ok(applied.some((entry) => entry.name.includes('canonical_project_integration')));
       assert.ok(applied.some((entry) => entry.name.includes('identity_and_self_knowledge')));
+      assert.ok(applied.some((entry) => entry.name.includes('file_media_ingestion')));
 
       const db = new DatabaseSync(dbPath);
       try {
@@ -101,6 +102,10 @@ describe('M1 — persistence migrations and record versioning', () => {
           'phone_routines',
           'phone_routine_runs',
           'phone_health_checks',
+          'ingested_files',
+          'file_events',
+          'file_chunks',
+          'file_analyses',
         ]) {
           assert.ok(tables.includes(table), table);
         }

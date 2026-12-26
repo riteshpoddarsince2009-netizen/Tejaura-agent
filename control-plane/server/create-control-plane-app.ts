@@ -149,6 +149,14 @@ import { registerSecurityDivisionRoutes } from './security-division-routes.ts';
 import { registerEvolutionRoutes } from './evolution-routes.ts';
 import { registerMcpRoutes } from './mcp-routes.ts';
 import { registerVoiceRoutes } from './voice-routes.ts';
+import {
+  createLocalMalwareScanner,
+  createLocalOcrRunner,
+  FileIngestionService,
+  localVoiceWorkerConfigured,
+  SqliteFileStore,
+} from '../files/index.ts';
+import { registerFileRoutes } from './file-routes.ts';
 import { registerPersonalizationRoutes } from './personalization-routes.ts';
 import { registerEccRoutes } from './ecc-routes.ts';
 import { EccService } from '../ecc/index.ts';
@@ -409,6 +417,8 @@ export interface ControlPlaneAppBundle {
   toolGateway: ToolGateway;
   mcpRegistry: McpRegistry;
   voice: VoiceService;
+  fileStore: SqliteFileStore;
+  fileIngestion: FileIngestionService;
   killSwitch: OperationalKillSwitch;
   contextService: ContextService;
   instinctService: InstinctService;
@@ -1146,6 +1156,7 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  let fileIngestion: FileIngestionService | null = null;
   const conversationService = new ConversationService({
     store: conversationStore,
     router,
@@ -1157,6 +1168,10 @@ export function createControlPlaneApp(
     contextService,
     businessService,
     personalization,
+    fileContextProvider: (input) => {
+      if (!fileIngestion) return null;
+      return fileIngestion.retrieveContext(input as unknown as Parameters<FileIngestionService['retrieveContext']>[0], input.query, 6);
+    },
   });
   const toolSelector = new ToolSelector();
 
@@ -1431,9 +1446,43 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  const voiceWorkerUrl = process.env.TEJAURA_VOICE_WORKER_URL?.trim() || 'http://127.0.0.1:8766';
   const voice = new VoiceService({
-    baseUrl: process.env.TEJAURA_VOICE_WORKER_URL?.trim() || 'http://127.0.0.1:8766',
+    baseUrl: voiceWorkerUrl,
     token: process.env.TEJAURA_VOICE_WORKER_TOKEN?.trim() || '',
+  });
+  const fileStore = new SqliteFileStore({ dbPath: resolvedDbPath });
+  const ocrRunner = createLocalOcrRunner();
+  const malwareScanner = createLocalMalwareScanner();
+  const voiceWorkerConfigured =
+    localVoiceWorkerConfigured(voiceWorkerUrl) &&
+    Boolean(process.env.TEJAURA_VOICE_WORKER_TOKEN?.trim());
+  fileIngestion = new FileIngestionService({
+    store: fileStore,
+    storageRoot: path.join(stateDir, 'files'),
+    auditLogger,
+    router,
+    systemConfig,
+    environment: envMode === 'development' || envMode === 'test' ? 'local' : envMode,
+    clock,
+    maxFileBytes: envPositiveInt('TEJAURA_FILE_MAX_BYTES', 25 * 1024 * 1024),
+    maxTextChars: envPositiveInt('TEJAURA_FILE_MAX_TEXT_CHARS', 2_000_000),
+    ocrConfigured: ocrRunner.configured,
+    ocr: ocrRunner.run,
+    transcriptionConfigured: voiceWorkerConfigured,
+    transcribeAudio: voiceWorkerConfigured
+      ? async (bytes, mimeType) => {
+          if (bytes.length > 8 * 1024 * 1024) return null;
+          const response = await voice.transcribe({
+            audio_base64: bytes.toString('base64'),
+            mime_type: mimeType,
+          });
+          const text = typeof response.text === 'string' ? response.text.trim() : '';
+          return text.length > 0 ? { text, engine: 'local-voice-worker' } : null;
+        }
+      : undefined,
+    malwareScannerConfigured: malwareScanner.configured,
+    malwareScanner: malwareScanner.run,
   });
   const agentStore = new SqliteAgentLoopStore({ dbPath: resolvedDbPath });
   const skillStore = new SqliteSkillStore({ dbPath: resolvedDbPath });
@@ -1955,6 +2004,7 @@ export function createControlPlaneApp(
     sandboxProvider: requestedSandboxProvider,
     isOwnerInitialized: () => Boolean(identityStore.load().owner),
     isKillSwitchPaused: () => killSwitch.isPaused(),
+    fileCapabilities: () => fileIngestion?.getCapabilities() ?? null,
     clock,
   });
   selfKnowledgeContext = () => selfKnowledge.controlContext();
@@ -2136,6 +2186,12 @@ export function createControlPlaneApp(
     express.json({
       limit: '64kb',
       strict: true,
+      // The file upload route owns its binary body, including .json files, after owner auth.
+      // Skipping it here keeps an uploaded JSON document a Buffer instead of a parsed object.
+      type: (req) => {
+        if (req.method === 'POST' && (req as Request).originalUrl.split('?')[0] === '/api/v1/files') return false;
+        return 'application/json';
+      },
       verify: (req, _res, buffer) => {
         (req as Request & { rawBody?: string }).rawBody = buffer.toString('utf8');
       },
@@ -5842,6 +5898,8 @@ export function createControlPlaneApp(
 
   registerVoiceRoutes({ app, requireOwnerAuth, voice });
 
+  registerFileRoutes({ app, requireOwnerAuth, files: fileIngestion! });
+
   registerWebhookRoutes({
     app,
     connectors,
@@ -6013,6 +6071,8 @@ export function createControlPlaneApp(
     toolGateway,
     mcpRegistry,
     voice,
+    fileStore,
+    fileIngestion,
     contextService,
     instinctService,
     selfKnowledgeStore,
@@ -6030,6 +6090,7 @@ export function createControlPlaneApp(
       missionRuntime.stop();
       orchestrator.stopWorkerLoop();
       workbench.close();
+      fileIngestion?.close();
       closeStores();
     },
     shutdown: async (shutdownOptions = {}) => {
@@ -6070,6 +6131,7 @@ export function createControlPlaneApp(
         errors.push(err instanceof Error ? err.message : 'execution shutdown failed');
       }
       workbench.close();
+      fileIngestion?.close();
       closeStores();
       return {
         mission_runtime_drained: missionDrain.drained,
