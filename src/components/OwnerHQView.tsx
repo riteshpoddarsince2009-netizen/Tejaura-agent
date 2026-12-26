@@ -136,6 +136,7 @@ export function OwnerHQView({
   const [detail, setDetail] = useState<MissionDetailItem | null>(null);
   const [report, setReport] = useState<MissionReportItem | null>(null);
   const [instruction, setInstruction] = useState('');
+  const [useLocalModel, setUseLocalModel] = useState(true);
   const [projectId, setProjectId] = useState('');
   const [testCommand, setTestCommand] = useState('');
   const [clarificationAnswers, setClarificationAnswers] = useState<Record<number, string>>({});
@@ -216,6 +217,7 @@ export function OwnerHQView({
     () => missions.find((mission) => mission.mission_id === selectedId) ?? detail?.mission ?? null,
     [missions, selectedId, detail?.mission],
   );
+  const selectedProject = projects.find((project) => project.project_id === projectId) ?? null;
   const approval = planApproval(selectedMission);
   const activeMissions = missions.filter((mission) =>
     ['running', 'waiting_for_approval', 'paused'].includes(mission.status),
@@ -237,6 +239,19 @@ export function OwnerHQView({
     }
   }
 
+  async function activateProject() {
+    if (!selectedProject) return;
+    await runAction('activate-project', async () => {
+      await controlPlaneApi.updateProject(
+        selectedProject.project_id,
+        { canonical_status: 'active' },
+        selectedProject.version,
+      );
+      await loadSummary();
+      setNotice(`Project "${selectedProject.name}" is active and can start missions.`);
+    });
+  }
+
   async function compileMission() {
     if (instruction.trim().length < 8) {
       setError('Describe the mission in at least 8 characters.');
@@ -249,6 +264,7 @@ export function OwnerHQView({
         environment: 'local',
         test_command: testCommand.trim() || null,
         require_plan_approval: true,
+        use_local_model: useLocalModel,
         idempotency_key: `hq:${Date.now()}`,
       });
       setInstruction('');
@@ -541,6 +557,24 @@ export function OwnerHQView({
                     </option>
                   ))}
                 </select>
+                {selectedProject && (
+                  <div className="flex items-center justify-between gap-2 border border-line bg-ink px-2 py-1.5">
+                    <span className="text-[10px] uppercase tracking-[0.1em] text-muted">
+                      Project status:{' '}
+                      <span className="text-ivory">{selectedProject.canonical_status ?? 'draft'}</span>
+                    </span>
+                    {selectedProject.canonical_status !== 'active' && (
+                      <button
+                        type="button"
+                        onClick={() => void activateProject()}
+                        disabled={busy === 'activate-project'}
+                        className="text-[10px] font-medium uppercase tracking-[0.08em] text-jade hover:text-ivory disabled:opacity-50"
+                      >
+                        Activate
+                      </button>
+                    )}
+                  </div>
+                )}
                 <label className="block text-[10px] font-medium uppercase tracking-[0.1em] text-muted" htmlFor="hq-test-command">
                   Test command (optional)
                 </label>
@@ -551,6 +585,15 @@ export function OwnerHQView({
                   placeholder="npm test"
                   className="w-full border border-line bg-ink px-3 py-2 text-xs text-ivory placeholder:text-quiet focus:border-jade focus:outline-none"
                 />
+                <label className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+                  <input
+                    type="checkbox"
+                    checked={useLocalModel}
+                    onChange={(event) => setUseLocalModel(event.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-jade"
+                  />
+                  <span>Use the verified local model when this host exposes one</span>
+                </label>
                 <button
                   type="button"
                   onClick={() => void compileMission()}

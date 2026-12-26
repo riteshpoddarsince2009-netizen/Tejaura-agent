@@ -918,6 +918,7 @@ export const controlPlaneApi = {
       workspace_path: string;
       environment: ExecutionEnvironment;
       assigned_agent_ids: string[];
+      canonical_status: 'draft' | 'active' | 'paused' | 'archived' | 'completed';
     }>,
     version?: number,
   ): Promise<{ ok: true; project: ManagedProjectItem }> {
@@ -1210,6 +1211,7 @@ export const controlPlaneApi = {
     workspace_files?: Array<{ path: string; content: string }>;
     test_command?: string | null;
     require_plan_approval?: boolean;
+    use_local_model?: boolean;
   }): Promise<{
     ok: true;
     duplicate: boolean;

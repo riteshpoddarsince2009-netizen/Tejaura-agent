@@ -1,0 +1,214 @@
+{
+  "document": "docs/LAUNCH_READINESS.md",
+  "date": "2026-12-26",
+  "branch": "integration/tejaura-ecosystem",
+  "status": "REAL PASS",
+  "mode": "REAL_HTTP_OWNER_E2E",
+  "model": {
+    "name": "qwen2.5:7b",
+    "endpoint": "http://127.0.0.1:11434",
+    "runtime": "ollama"
+  },
+  "sandbox": {
+    "provider": "isolated_container_v1",
+    "isolation_level": "isolated_container"
+  },
+  "owner_auth": {
+    "setup_status": 201,
+    "login_status": 200
+  },
+  "project": {
+    "create_status": 201,
+    "project_id": "proj_6f47aefb-f86f-4d77-90e3-500e1faa4b85",
+    "activate_status": 200,
+    "canonical_status": "active"
+  },
+  "clarification": {
+    "compile_status": 201,
+    "initial_status": "needs_clarification",
+    "answer_status": 201,
+    "corrected_status": "compiled",
+    "corrected_steps": [
+      {
+        "key": "research",
+        "agent_id": "research",
+        "action": "agent:research"
+      },
+      {
+        "key": "analytics",
+        "agent_id": "analytics",
+        "action": "agent:analyze"
+      },
+      {
+        "key": "deliverable",
+        "agent_id": "engineering",
+        "action": "agent:write_file"
+      },
+      {
+        "key": "qa",
+        "agent_id": "qa_reviewer",
+        "action": "agent:review"
+      }
+    ],
+    "research_uses_model": true
+  },
+  "plan_approval": {
+    "blocked_status": 409,
+    "blocked_code": "MISSION_PLAN_APPROVAL_REQUIRED",
+    "approval_status": 200
+  },
+  "execution": {
+    "start_status": 202,
+    "ticks": 1,
+    "mission_status": "completed",
+    "mission_error": null,
+    "qa_verdict": "pass_with_findings",
+    "qa_findings": [
+      {
+        "severity": "medium",
+        "code": "RESEARCH_SYNTHETIC_ONLY",
+        "message": "Research output is a model synthesis of a synthetic instruction, not collected external evidence.",
+        "recommendation": "Treat the candidates as fictional until an owner-approved source connector supplies evidence."
+      }
+    ],
+    "steps": [
+      {
+        "key": "research",
+        "agent_id": "research",
+        "action": "agent:research",
+        "status": "succeeded",
+        "error": null,
+        "model_assisted": true
+      },
+      {
+        "key": "analytics",
+        "agent_id": "analytics",
+        "action": "agent:analyze",
+        "status": "succeeded",
+        "error": null,
+        "model_assisted": true
+      },
+      {
+        "key": "deliverable",
+        "agent_id": "engineering",
+        "action": "agent:write_file",
+        "status": "succeeded",
+        "error": null,
+        "model_assisted": true
+      },
+      {
+        "key": "qa",
+        "agent_id": "qa_reviewer",
+        "action": "agent:review",
+        "status": "succeeded",
+        "error": null,
+        "model_assisted": false
+      }
+    ],
+    "execution_provenance": [
+      {
+        "agent_id": "research",
+        "task_id": "dtask_3fff508f-9a6c-4d30-89cd-c7a0fe04e17b",
+        "provenance": {
+          "kind": "real_local_model",
+          "mock": false,
+          "worker_id": "ollama_live_worker",
+          "runtime_type": "ollama",
+          "model_name": "qwen2.5:7b",
+          "latency_ms": 74837,
+          "data_class": "B",
+          "data_class_reasons": [
+            "no private-data markers detected"
+          ],
+          "provider_scope": "local",
+          "external_transmission": false,
+          "error_code": null
+        }
+      },
+      {
+        "agent_id": "analytics",
+        "task_id": "dtask_a8feb3c9-2a16-4d7c-b5fa-b5630bc02627",
+        "provenance": {
+          "kind": "real_local_model",
+          "mock": false,
+          "worker_id": "ollama_live_worker",
+          "runtime_type": "ollama",
+          "model_name": "qwen2.5:7b",
+          "latency_ms": 130454,
+          "data_class": "C",
+          "data_class_reasons": [
+            "customer, employee, legal, or transaction context detected"
+          ],
+          "provider_scope": "local",
+          "external_transmission": false,
+          "error_code": null
+        }
+      },
+      {
+        "agent_id": "engineering",
+        "task_id": "dtask_9a722db9-ba4e-4c08-a0fb-e217ebc8300f",
+        "provenance": {
+          "kind": "real_local_tool",
+          "tool": "bounded_file_writer",
+          "mock": false,
+          "file_path": "/workspace/project/Tejaura-agent/artifacts/launch-readiness-e2e/project-plan.json",
+          "sha256": "83bbd2649477bf0153879ecdcbf19779228cdc3f43329614facc087417d0078d",
+          "read_back_verified": true
+        }
+      },
+      {
+        "agent_id": "qa_reviewer",
+        "task_id": "dtask_bd73474f-5bdc-4338-8631-3b9404dc9b73",
+        "provenance": {
+          "kind": "deterministic_host",
+          "mock": false
+        }
+      }
+    ]
+  },
+  "deliverable": {
+    "path": "/workspace/project/Tejaura-agent/artifacts/launch-readiness-e2e/project-plan.json",
+    "bytes": 10760,
+    "sha256": "83bbd2649477bf0153879ecdcbf19779228cdc3f43329614facc087417d0078d",
+    "parses_as_json": true
+  },
+  "report": {
+    "status": 200,
+    "mission_id": "mission_a42834d0-58b9-482f-8f4a-d646566df113",
+    "has_markdown": true,
+    "test_result_count": 1
+  },
+  "controls": {
+    "pause_status": 200,
+    "resume_status": 200
+  },
+  "limitations": [],
+  "test_evidence": {
+    "typecheck": "npx tsc --noEmit exit 0",
+    "lint": "npm run lint exit 0",
+    "full_node_suite": "npm test: 768 tests, 768 pass, 0 fail, 0 skipped with Docker",
+    "docker_isolation": "Stage 4.6 container suites 8 pass, 0 skipped on node:22-alpine",
+    "preview_browser": "npm run test:e2e:preview: 110 pass, 0 fail",
+    "control_plane_browser": "npm run test:e2e:control-plane: 31 pass, 0 fail",
+    "local_inference": "npm run verify:local-inference routed 6/6 task categories to qwen2.5:7b",
+    "voice": "npm run test:voice: 7 pass",
+    "backup_restore": "npm run test:backup: pass",
+    "npm_audit": "0 vulnerabilities",
+    "production_start": "npm start production env: /api/health 200, / 200, security headers present",
+    "staging_start": "npm start NODE_ENV=staging: /api/auth/status 200 over loopback"
+  },
+  "launch_decision": {
+    "controlled_local_or_staging": "GO",
+    "public_production": "NO-GO",
+    "production_blockers": [
+      "TLS/HSTS/CSP reverse proxy",
+      "independent security sign-off or owner waiver",
+      "live backup and restore drill on the launch host",
+      "physical owner browser, microphone, and companion device QA",
+      "process supervisor, persistent volume, and external uptime watchdog",
+      "real payment-provider test-mode binding before billing"
+    ]
+  },
+  "source_evidence": "artifacts/launch-readiness-e2e/evidence.json",
+  "recorded_at": "2026-12-26T04:35:26.287020+00:00"
+}

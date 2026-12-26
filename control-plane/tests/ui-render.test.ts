@@ -414,6 +414,7 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(html, /Command, inspect, decide/);
     assert.match(html, /Give TEJAURA a mission/);
     assert.match(html, /Plan . approve . execute/);
+    assert.match(html, /Use the verified local model/);
     assert.match(html, /Missions/);
     assert.match(html, /Approvals/);
     assert.match(html, /Controls/);

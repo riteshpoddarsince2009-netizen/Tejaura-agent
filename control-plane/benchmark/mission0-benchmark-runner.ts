@@ -405,6 +405,7 @@ function createHarness(params: {
     listProjects: () => params.projectSummaries,
     auditLogger,
     clock: params.clock,
+    modelAssistAvailable: true,
   });
   const ceo = new CeoOrchestrator({
     store: missionStore,

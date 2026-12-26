@@ -56,6 +56,7 @@ export interface MissionCompilerOptions {
   lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   clock?: () => Date;
   maxSteps?: number;
+  modelAssistAvailable?: boolean;
 }
 
 interface DraftStep extends MissionStepDefinition {
@@ -77,6 +78,10 @@ function words(value: string): string[] {
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function trimText(value: string, max = 500): string {
@@ -350,6 +355,7 @@ export class MissionCompiler {
   private readonly lifecycleHooks: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   private readonly clock: () => Date;
   private readonly maxSteps: number;
+  private readonly modelAssistAvailable: boolean;
 
   constructor(options: MissionCompilerOptions) {
     this.store = options.store;
@@ -363,6 +369,7 @@ export class MissionCompiler {
       options.lifecycleHooks ?? createDefaultLifecycleHookRegistry();
     this.clock = options.clock ?? (() => new Date());
     this.maxSteps = Math.max(1, Math.min(12, options.maxSteps ?? 8));
+    this.modelAssistAvailable = options.modelAssistAvailable === true;
   }
 
   compile(
@@ -1084,6 +1091,7 @@ export class MissionCompiler {
           workspace_files: workspace.files,
           test_command: testCommand,
           live_test: input.live_test === true,
+          use_local_model: input.use_local_model === true,
           engineering_model: input.engineering_model === true,
         },
       ),
@@ -1123,19 +1131,31 @@ export class MissionCompiler {
       result: null,
       error: null,
       checkpoint:
-        input.require_plan_approval === true
+        input.require_plan_approval === true ||
+        input.use_local_model === true ||
+        input.live_test === true ||
+        input.engineering_model === true
           ? {
-              plan_approval_required: true,
-              plan_approval: {
-                status: 'pending',
-                required: true,
-                approved_at: null,
-                approved_by: null,
-                rejected_at: null,
-                rejected_by: null,
-                rejection_reason: null,
-                plan_hash: null,
-                mission_version: null,
+              ...(input.require_plan_approval === true
+                ? {
+                    plan_approval_required: true,
+                    plan_approval: {
+                      status: 'pending',
+                      required: true,
+                      approved_at: null,
+                      approved_by: null,
+                      rejected_at: null,
+                      rejected_by: null,
+                      rejection_reason: null,
+                      plan_hash: null,
+                      mission_version: null,
+                    },
+                  }
+                : {}),
+              execution_options: {
+                use_local_model: input.use_local_model === true,
+                live_test: input.live_test === true,
+                engineering_model: input.engineering_model === true,
               },
             }
           : null,
@@ -1259,6 +1279,7 @@ export class MissionCompiler {
       workspace_files: input.workspace_files ?? [],
       test_command: input.test_command ?? null,
       live_test: input.live_test === true,
+      use_local_model: input.use_local_model === true,
       require_plan_approval: input.require_plan_approval === true,
     });
     return crypto.createHash('sha256').update(payload).digest('hex');
@@ -1442,6 +1463,9 @@ export class MissionCompiler {
       };
     }
 
+    const parentExecution = isPlainObject(parent.checkpoint?.execution_options)
+      ? parent.checkpoint.execution_options
+      : {};
     const corrected = this.compile(
       {
         instruction: content,
@@ -1452,6 +1476,9 @@ export class MissionCompiler {
         environment: parent.environment,
         autonomy_level: parent.autonomy_level,
         require_plan_approval: parent.checkpoint?.plan_approval_required === true,
+        use_local_model: parentExecution.use_local_model === true,
+        live_test: parentExecution.live_test === true,
+        engineering_model: parentExecution.engineering_model === true,
       },
       ctx,
     );
@@ -1510,6 +1537,7 @@ export class MissionCompiler {
       workspace_files: MissionWorkspaceFile[];
       test_command: string | null;
       live_test: boolean;
+      use_local_model: boolean;
       engineering_model: boolean;
     },
   ): DelegationRequest {
@@ -1543,12 +1571,13 @@ export class MissionCompiler {
       live_test: execution.live_test,
     };
     if (
-      execution.live_test &&
+      (execution.live_test || execution.use_local_model) &&
+      this.modelAssistAvailable &&
       (step.key === 'research' || step.key === 'analytics' || step.key === 'deliverable')
     ) {
       input.use_model = true;
     }
-    if (execution.engineering_model && step.key === 'engineering') {
+    if (execution.engineering_model && this.modelAssistAvailable && step.key === 'engineering') {
       input.use_model = true;
     }
     if (step.key === 'deliverable') {

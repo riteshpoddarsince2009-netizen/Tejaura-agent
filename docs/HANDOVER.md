@@ -53,10 +53,17 @@ Never commit the master key, worker token, or vault file.
 | Control-plane browser tests | `npx playwright test -c playwright.control-plane.config.ts` |
 | Evolution acceptance workflow | `npx tsx --test control-plane/tests/evolution-routes.test.ts` |
 | Full local QA | `npm run test:qa` |
+| Launch readiness E2E | `npm run verify:launch-readiness` |
+| Local model inference | `npm run verify:local-inference` |
+| Backup/restore drill | `npm run test:backup` |
 | Mission audit | `npx tsx --test control-plane/tests/audit/mission-reliability-audit.test.ts` |
 
 Expected on a Docker-capable host: all Node tests pass. On a host without Docker, the
 real-container tests are skipped and must not be reported as passes.
+
+Production start requires HTTPS for owner authentication. Use `NODE_ENV=staging` only on a
+loopback or private network. For local model assist, configure `TEJAURA_OLLAMA_URL` and
+`TEJAURA_LOCAL_MODEL`; see `.env.example` and `docs/LAUNCH_READINESS.md`.
 
 ## 4. State and data
 

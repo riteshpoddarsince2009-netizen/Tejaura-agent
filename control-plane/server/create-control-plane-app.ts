@@ -838,7 +838,10 @@ export function createControlPlaneApp(
   const ollamaEndpoint = trustedEndpoints.find(
     (endpoint) => endpoint.runtime_type === 'ollama' && endpoint.enabled,
   );
-  const liveModelName = process.env.TEJAURA_LIVE_MODEL ?? 'qwen2.5:1.5b';
+  const liveModelName =
+    process.env.TEJAURA_LOCAL_MODEL ??
+    process.env.TEJAURA_LIVE_MODEL ??
+    'qwen2.5:1.5b';
   const liveModelAgent: Agent = {
     id: 'live_model_executor',
     name: 'Live Local Model Executor',
@@ -881,7 +884,7 @@ export function createControlPlaneApp(
           process.env.TEJAURA_AIRLLM_WORKER_TOKEN ?? '',
         ].filter((value) => value.length >= 8),
       })
-    : liveTest && ollamaEndpoint
+    : ollamaEndpoint
       ? new OllamaModelWorker({
           worker_id: 'ollama_live_worker',
           runtime,
@@ -1864,6 +1867,7 @@ export function createControlPlaneApp(
     skillCatalog: skills,
     lifecycleHooks: eccService.hooks,
     clock,
+    modelAssistAvailable: modelWorker !== null,
     listProjects: (ctx) => {
       if (!ctx) return [];
       const listed = projectService.listProjects(

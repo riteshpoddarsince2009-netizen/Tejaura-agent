@@ -13,7 +13,7 @@ import type { MissionDetail } from '../missions/mission-types.ts';
 
 const OWNER_PASS = 'TejauraOwnerPass!987654';
 
-async function startHarness() {
+async function startHarness(options: { ollama?: boolean } = {}) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-owner-hq-'));
   const securityConfig: SecurityConfig = {
     ...(securityConfigDefault as SecurityConfig),
@@ -31,6 +31,18 @@ async function startHarness() {
     environment: 'development',
     clock: () => new Date('2026-12-25T08:00:00.000Z'),
     missionRuntimeIntervalMs: 60_000,
+    trustedEndpoints: options.ollama
+      ? [
+          {
+            endpoint_id: 'ollama_test',
+            runtime_type: 'ollama',
+            base_url: 'http://127.0.0.1:11434',
+            node_id: 'local_host_ollama',
+            enabled: true,
+            requires_auth: false,
+          },
+        ]
+      : undefined,
   });
   const server = http.createServer(bundle.app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -94,6 +106,7 @@ async function compileMission(
       instruction,
       idempotency_key: idempotencyKey,
       require_plan_approval: requirePlanApproval,
+      use_local_model: true,
     }),
   });
   assert.equal(response.status, 201);
@@ -104,6 +117,9 @@ async function compileMission(
       status: string;
       checkpoint: Record<string, unknown> | null;
       parent_mission_id: string | null;
+      plan: {
+        delegation_requests: Array<{ key: string; input: Record<string, unknown> }>;
+      };
     };
     clarification_questions: string[];
   };
@@ -127,6 +143,10 @@ describe('Owner HQ autonomous mission loop', () => {
     );
     assert.equal(compiled.mission.status, 'compiled');
     assert.equal(compiled.mission.checkpoint?.plan_approval_required, true);
+    const research = compiled.mission.plan.delegation_requests.find(
+      (request) => request.key === 'research',
+    );
+    assert.equal(research?.input.use_model, undefined);
 
     const blocked = await fetch(
       `${harness.baseUrl}/api/missions/${compiled.mission.mission_id}/start`,
@@ -163,6 +183,22 @@ describe('Owner HQ autonomous mission loop', () => {
       },
     );
     assert.equal(started.status, 202);
+  });
+
+  it('requests local model assistance only when a model worker is available', async () => {
+    const harness = await startHarness({ ollama: true });
+    cleanups.push(harness.close);
+    const cookie = await login(harness.baseUrl);
+    const compiled = await compileMission(
+      harness.baseUrl,
+      cookie,
+      'Research the local AI market and produce an evidence brief with metrics',
+      'hq-model-assist-1',
+    );
+    const research = compiled.mission.plan.delegation_requests.find(
+      (request) => request.key === 'research',
+    );
+    assert.equal(research?.input.use_model, true);
   });
 
   it('serves an evidence report from persisted mission state', async () => {
@@ -241,7 +277,7 @@ describe('Owner HQ autonomous mission loop', () => {
   });
 
   it('answers clarifications into a corrected mission and owner-confirmed memory', async () => {
-    const harness = await startHarness();
+    const harness = await startHarness({ ollama: true });
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
     const ambiguous = await compileMission(
@@ -270,13 +306,25 @@ describe('Owner HQ autonomous mission loop', () => {
     );
     assert.equal(clarified.status, 201);
     const clarifiedJson = (await clarified.json()) as {
-      mission: { mission_id: string; parent_mission_id: string | null; status: string };
+      mission: {
+        mission_id: string;
+        parent_mission_id: string | null;
+        status: string;
+        plan: {
+          delegation_requests: Array<{ key: string; input: Record<string, unknown> }>;
+        };
+      };
     };
     assert.notEqual(clarifiedJson.mission.mission_id, ambiguous.mission.mission_id);
     assert.equal(
       clarifiedJson.mission.parent_mission_id,
       ambiguous.mission.mission_id,
     );
+
+    const clarifiedResearch = clarifiedJson.mission.plan.delegation_requests.find(
+      (request) => request.key === 'research',
+    );
+    assert.equal(clarifiedResearch?.input.use_model, true);
 
     const events = harness.bundle.missionStore.listMissionEvents(
       clarifiedJson.mission.mission_id,

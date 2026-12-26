@@ -1,14 +1,47 @@
-# TEJAURA Status — Step 0 Baseline
+# TEJAURA Status
 
-**Snapshot date:** 2026-12-20
-**Branch:** `control-panel-prototype`
-**HEAD:** `e5cfa3c` (Mission 0 audit changes are in the working tree)
+**Snapshot date:** 2026-12-26
+**Branch:** `integration/tejaura-ecosystem`
+**HEAD:** latest commit on the integration branch
 **Authoritative for current status:** this file
-**Production decision:** NO-GO (see `docs/RELEASE_READINESS.md`)
+**Production decision:** NO-GO for public production; GO for controlled local/staging
 
 This is an evidence-based inspection, not a progress claim. A feature is marked
 **verified** only when a command was run and its output is recorded here. Visual sample
 data is never treated as working software.
+
+---
+
+## Latest launch snapshot (2026-12-26)
+
+This section supersedes older snapshots in this file for launch status. Historical
+sections remain for traceability.
+
+- Branch: `integration/tejaura-ecosystem`.
+- Decision: **GO for a controlled local/staging launch. NO-GO for public production.**
+- Real owner mission: **REAL PASS**. Owner setup/login, project create and activate,
+  vague compile, clarification, plan approval, mission start, four execution steps,
+  report, pause, and resume all worked over HTTP.
+- Model: `qwen2.5:7b` through Ollama. Research, analytics, and deliverable steps used real
+  local inference. QA used deterministic host logic. No external or paid model call.
+- Deliverable: `project-plan.json`, 10,760 bytes, SHA-256
+  `83bbd2649477bf0153879ecdcbf19779228cdc3f43329614facc087417d0078d`.
+- Typecheck: pass. Lint: pass. Build: pass.
+- Node suite: 768 tests, 768 pass, 0 fail, 0 skipped with Docker.
+- Preview browser suite: 110 pass. Control-plane browser suite: 31 pass.
+- Docker isolation: 8 pass, 0 skipped on `node:22-alpine`.
+- Local inference: 6/6 task categories on `qwen2.5:7b`.
+- Voice worker: 7 pass. Backup/restore drill: pass. `npm audit`: 0 vulnerabilities.
+- Production start: `/api/health` 200, `/` 200, production security headers present.
+  Production owner auth requires HTTPS by design. Use `NODE_ENV=staging` only for a
+  loopback/private pilot.
+- Public production blockers: TLS reverse proxy, independent security sign-off or owner
+  waiver, live backup/restore drill on the launch host, physical device QA, process
+  supervisor/persistent volume/uptime watchdog, and payment-provider test mode.
+
+Detailed evidence: `docs/LAUNCH_READINESS.md`,
+`docs/tejaura-forge/evidence/launch-readiness-e2e.json`, and
+`docs/RELEASE_READINESS.md`.
 
 ---
 

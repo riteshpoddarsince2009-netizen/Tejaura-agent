@@ -24,6 +24,31 @@ approves the exact plan hash. A changed plan returns `MISSION_PLAN_CHANGED`.
 - A rejected plan remains `compiled` with a rejected checkpoint so the owner can
   revise and compile a correction; execution stays blocked.
 
+### Project activation
+
+Canonical projects start in `draft`. Owner HQ shows the selected project status and
+offers an owner-only **Activate** action when the project is not `active`. The control calls
+the existing managed-project update route with `canonical_status: 'active'`. A mission cannot
+start while the project is `draft`, `paused`, or `completed`; the API returns
+`PROJECT_NOT_ACTIVE`, `PROJECT_PAUSED`, or `PROJECT_COMPLETED`.
+
+### Local model assist
+
+A mission compile request may set `use_local_model: true`. The compiler enables model
+assistance only when the control plane has a local model worker. It marks the research,
+analytics, and deliverable steps with `use_model`; QA remains deterministic host logic.
+
+- The worker is created whenever a trusted Ollama endpoint is configured, not only when
+  `TEJAURA_LIVE_TEST=1`.
+- `TEJAURA_LOCAL_MODEL` selects the model and falls back to `TEJAURA_LIVE_MODEL`, then
+  `qwen2.5:1.5b`.
+- The Owner HQ composer exposes a **Use the verified local model** checkbox.
+- Clarification answers inherit the parent execution options, including local model assist.
+- If no local worker exists, the flag does not request a model call. The plan stays
+  deterministic and no paid fallback is used.
+- Model output remains untrusted and is structurally validated before it can become a
+  deliverable.
+
 ### Clarification answers become owner-confirmed memory
 
 `POST /api/missions/:id/clarify` accepts 1–12 question/answer pairs before
@@ -78,7 +103,7 @@ the owner to sign-in. Transient network errors do not sign the owner out.
 | --- | --- |
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass |
-| `npm test` | 767 tests, 767 pass, 0 fail, 0 skipped |
+| `npm test` | 768 tests, 768 pass, 0 fail, 0 skipped |
 | `npx tsx --test control-plane/tests/owner-hq.test.ts` | 5 pass |
 | `npx tsx --test control-plane/tests/ui-render.test.ts` | 8 pass |
 | `npx playwright test -c playwright.control-plane.config.ts` | 31 pass |

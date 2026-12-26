@@ -1208,3 +1208,23 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - The owner app refreshes `/api/auth/status` every 4 minutes and on tab visibility; a revoked session returns to sign-in, while transient network failures do not sign the owner out.
 - Verification: `npx tsc --noEmit`, `npm run lint`, `npm test` (767 pass), `npx tsx --test control-plane/tests/owner-hq.test.ts` (5 pass), `npx tsx --test control-plane/tests/ui-render.test.ts` (8 pass), `npx playwright test -c playwright.control-plane.config.ts` (31 pass), and `npm run build` all pass.
 - Docs: `docs/tejaura-forge/OWNER_HQ_AUTONOMOUS_MISSION_LOOP.md`; evidence: `docs/tejaura-forge/evidence/owner-hq-autonomous-mission-loop.json`.
+
+## Launch Readiness Notes (2026-12-26)
+
+- `npm start` uses `tsx server.ts`; `tsx` is a runtime dependency. Production owner auth
+  requires HTTPS by design. Use `NODE_ENV=staging` only on loopback/private hosts.
+- `TEJAURA_OLLAMA_URL` + `TEJAURA_LOCAL_MODEL` connect a real local Ollama worker to the
+  control plane even when `TEJAURA_LIVE_TEST` is unset. Owner HQ sends
+  `use_local_model: true`; the compiler sets `use_model` only when a model worker exists.
+  No local worker means a deterministic plan, never a paid fallback.
+- Canonical projects start `draft`. Owner HQ has an owner-only Activate control that calls
+  the managed project PATCH with `canonical_status: 'active'`. Missions cannot start on
+  `draft`, `paused`, or `completed` projects.
+- `npm run verify:launch-readiness` runs the real HTTP owner mission harness. It writes
+  `artifacts/launch-readiness-e2e/evidence.json`; the committed summary is
+  `docs/tejaura-forge/evidence/launch-readiness-e2e.json`.
+- Latest launch baseline: 768 Node tests pass, 0 skipped with Docker; preview E2E 110 pass;
+  control-plane E2E 31 pass; Docker isolation 8 pass; real owner mission `REAL PASS` with
+  `qwen2.5:7b`. Controlled local/staging launch is GO; public production remains NO-GO
+  pending TLS, independent audit or waiver, live backup/restore, device QA, and runtime
+  supervision.
