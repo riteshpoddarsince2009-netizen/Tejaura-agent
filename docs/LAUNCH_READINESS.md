@@ -79,6 +79,12 @@ The model calls took 75 s, 130 s, and 75 s on this CPU-only host. That is real i
 mock. The mission did not call any paid or external model API. Model output is untrusted and
 was structurally validated by the host before it was written.
 
+A second run on the committed code also returned `REAL PASS` in 4 min 21 s. It produced a
+different 10,682-byte deliverable with SHA-256
+`f58e8a22c0bd8890f1f54ed5243143aea81ee5d9f5f6d936b8844a9fcc697b0c`. Different model-authored
+content between runs is expected. Both runs completed all four steps with no failure and no
+external model call.
+
 Evidence files:
 
 - `docs/tejaura-forge/evidence/launch-readiness-e2e.json`

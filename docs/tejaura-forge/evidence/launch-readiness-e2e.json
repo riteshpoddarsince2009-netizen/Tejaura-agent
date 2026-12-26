@@ -210,5 +210,20 @@
     ]
   },
   "source_evidence": "artifacts/launch-readiness-e2e/evidence.json",
-  "recorded_at": "2026-12-26T04:35:26.287020+00:00"
+  "recorded_at": "2026-12-26T04:35:26.287020+00:00",
+  "replay_evidence": {
+    "command": "TEJAURA_LOCAL_MODEL=qwen2.5:7b TEJAURA_OLLAMA_URL=http://127.0.0.1:11434 npm run verify:launch-readiness",
+    "branch": "integration/tejaura-ecosystem",
+    "status": "REAL PASS",
+    "started_at": "2026-12-26T04:52:18.010Z",
+    "finished_at": "2026-12-26T04:56:39.536Z",
+    "model": "qwen2.5:7b",
+    "sandbox": "isolated_container_v1",
+    "deliverable": {
+      "bytes": 10682,
+      "sha256": "f58e8a22c0bd8890f1f54ed5243143aea81ee5d9f5f6d936b8844a9fcc697b0c",
+      "parses_as_json": true
+    },
+    "note": "A second run on the committed code produced a different model-authored deliverable, which is expected. Both runs completed four steps with no failed step and no external model call."
+  }
 }
