@@ -3110,6 +3110,22 @@ export interface FileSourceReferenceItem {
   snippet: string;
 }
 
+export interface FileCitationItem {
+  citation_id: string;
+  file_id: string;
+  file_name: string;
+  section_label: string;
+  chunk_index: number;
+  page: number | null;
+  excerpt: string;
+}
+
+export interface FileGroundingItem {
+  supported: string[];
+  inferred: string[];
+  not_found: string[];
+}
+
 export interface FileAnalysisItem {
   analysis_id: string;
   kind: 'summary' | 'question' | 'compare' | 'extract';
@@ -3122,6 +3138,8 @@ export interface FileAnalysisItem {
   error_code: string | null;
   error_message: string | null;
   created_at: string;
+  citations: FileCitationItem[];
+  grounding: FileGroundingItem;
 }
 
 export interface FileComparisonItem {

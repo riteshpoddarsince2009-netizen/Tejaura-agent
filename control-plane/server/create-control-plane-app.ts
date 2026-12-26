@@ -152,6 +152,7 @@ import { registerVoiceRoutes } from './voice-routes.ts';
 import {
   createLocalMalwareScanner,
   createLocalOcrRunner,
+  createLocalVideoTools,
   FileIngestionService,
   localVoiceWorkerConfigured,
   SqliteFileStore,
@@ -1450,9 +1451,11 @@ export function createControlPlaneApp(
   const voice = new VoiceService({
     baseUrl: voiceWorkerUrl,
     token: process.env.TEJAURA_VOICE_WORKER_TOKEN?.trim() || '',
+    timeoutMs: envPositiveInt('TEJAURA_VOICE_TIMEOUT_MS', 180_000),
   });
   const fileStore = new SqliteFileStore({ dbPath: resolvedDbPath });
   const ocrRunner = createLocalOcrRunner();
+  const videoTools = createLocalVideoTools();
   const malwareScanner = createLocalMalwareScanner();
   const voiceWorkerConfigured =
     localVoiceWorkerConfigured(voiceWorkerUrl) &&
@@ -1469,6 +1472,10 @@ export function createControlPlaneApp(
     maxTextChars: envPositiveInt('TEJAURA_FILE_MAX_TEXT_CHARS', 2_000_000),
     ocrConfigured: ocrRunner.configured,
     ocr: ocrRunner.run,
+    videoToolsConfigured: videoTools.configured,
+    probeVideo: videoTools.probe,
+    extractVideoFrame: videoTools.extractFrame,
+    extractVideoAudio: videoTools.extractAudio,
     transcriptionConfigured: voiceWorkerConfigured,
     transcribeAudio: voiceWorkerConfigured
       ? async (bytes, mimeType) => {
@@ -1478,7 +1485,17 @@ export function createControlPlaneApp(
             mime_type: mimeType,
           });
           const text = typeof response.text === 'string' ? response.text.trim() : '';
-          return text.length > 0 ? { text, engine: 'local-voice-worker' } : null;
+          const segments = Array.isArray(response.segments)
+            ? response.segments
+                .filter((segment): segment is Record<string, unknown> => Boolean(segment) && typeof segment === 'object')
+                .map((segment) => ({
+                  start_ms: typeof segment.start_ms === 'number' ? segment.start_ms : null,
+                  end_ms: typeof segment.end_ms === 'number' ? segment.end_ms : null,
+                  text: typeof segment.text === 'string' ? segment.text : '',
+                }))
+                .filter((segment) => segment.text.length > 0)
+            : undefined;
+          return text.length > 0 ? { text, engine: 'local-voice-worker', segments } : null;
         }
       : undefined,
     malwareScannerConfigured: malwareScanner.configured,

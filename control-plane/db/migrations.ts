@@ -3902,6 +3902,14 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON file_analyses (owner_id, created_at DESC);
     `,
   },
+  {
+    version: 60,
+    name: '060_grounded_file_analyses',
+    sql: `
+      ALTER TABLE file_analyses ADD COLUMN citations_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE file_analyses ADD COLUMN grounding_json TEXT NOT NULL DEFAULT '{}';
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

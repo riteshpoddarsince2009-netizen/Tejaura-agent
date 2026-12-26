@@ -1309,3 +1309,48 @@ introduced the canonical project links below. It adds `project_id` to organisati
   Docker available; `npm run build` pass; `npm run test:e2e:control-plane` 33/33 pass.
 - Docs: `docs/tejaura-forge/PHASE_26_FILE_MEDIA_INGESTION.md` and
   `docs/tejaura-forge/evidence/phase-26-file-media-ingestion.json`.
+
+## Phase 27 Real Media and Grounded File Intelligence
+
+- Migration head is **60** (`060_grounded_file_analyses`). It adds nullable `citations_json` and
+  `grounding_json` to `file_analyses`; it is additive and idempotent.
+- `control-plane/files/local-media-tools.ts` discovers and runs local `tesseract`, `ffmpeg`, and
+  `ffprobe` with `shell: false`, timeouts, and bounded output. Frame/audio buffers are capped.
+- `FileIngestionService` probes videos, stores one representative frame at
+  `<stateDir>/files/<file_id>/frame-0001.jpg`, extracts the first 120 seconds of audio, and indexes
+  a timestamped local transcript when the voice worker is configured.
+- Grounded analysis builds an 8,000-character labelled source block from real chunks. Every analysis
+  stores citations and `{supported, inferred, not_found}` grounding.
+- `ask` requires one JSON object with `answer`, `supported`, `inferred`, `not_found`, and
+  `citation_ids`. Malformed JSON retries once, then fails `GROUNDING_JSON_INVALID`. Unknown citation
+  labels retry once, then fail `MODEL_CITATION_INVALID`. Supported or inferred facts without a
+  citation fail `GROUNDING_CITATIONS_MISSING`. Summaries and AI comparisons must mention only
+  supplied labels; uncited or invented output is stored as `failed`. Rejected answers are stored
+  as `failed`.
+- `passages` uses a file-scoped FTS query so other files cannot consume the result limit.
+- New owner routes: `GET /api/v1/files/:id/passages`, `GET /api/v1/files/:id/frame`, and
+  `POST /api/v1/files/:id/extract`. `POST /api/v1/files/compare` accepts `use_model: true`.
+- `FilesView` shows citations, supported/inferred/not-found categories, passage retrieval,
+  structured extraction, AI comparison, and the extracted video frame.
+- The Python voice worker adds `-oj` output and returns `segments` with `start_ms`, `end_ms`, and
+  text. `FileIngestionService` prefixes transcript text with `[mm:ss.mmm - mm:ss.mmm]`.
+- Live Phase 27 evidence on Debian 13: tesseract 5.5.0, ffmpeg 7.1.6, whisper.cpp `tiny.en`, and
+  Ollama `qwen2.5:7b`. `scripts/phase27-live-media.ts` passed 8/8 checks; the application pipeline
+  returned real OCR text, a real frame plus timestamped transcript, and cited answers.
+  `scripts/phase27-grounded-docs.ts` passed 11/11 checks, including owner isolation, a document
+  prompt-injection fixture, AI comparison citations, and local-only routing.
+- Tests: `control-plane/tests/file-ingestion.test.ts` (15) includes fixture-grounded citation
+  validation, invented-label rejection, citation-missing rejection for answers and summaries,
+  extraction/summary citations, and video frame/transcript processing.
+  `workers/voice/test_worker.py` (8) covers whisper JSON segment parsing. Control-plane E2E is 34
+  tests, including a Files citation/grounding panel check with axe and overflow assertions.
+- Verification: `npm run lint` pass; `npm test` 785 tests, 785 pass, 0 fail, 0 skipped with
+  Docker; `npm run build` pass; control-plane E2E 34/34; preview E2E 110/110; voice 8/8.
+- Docs: `docs/tejaura-forge/PHASE_27_REAL_MEDIA_GROUNDED_INTELLIGENCE.md`; evidence:
+  `docs/tejaura-forge/evidence/phase-27-verification.json`,
+  `docs/tejaura-forge/evidence/phase-27-grounded-documents.json`, and
+  `docs/tejaura-forge/evidence/phase-27-media/phase-27-live-media-evidence.json`.
+- Limits: no image-only PDF page OCR, no video scene/visual understanding, one representative frame,
+  first 120 seconds of audio, whisper `tiny.en` misheard the synthetic brand word, no diarization,
+  no word-level alignment, CPU-only 7B inference, and citations are source locations rather than a
+  human fact check. Production remains NO-GO.

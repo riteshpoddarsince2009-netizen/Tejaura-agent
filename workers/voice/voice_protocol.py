@@ -126,6 +126,7 @@ class LocalVoiceEngine:
                 "-l",
                 self.whisper_language,
                 "-otxt",
+                "-oj",
                 "-of",
                 str(output_prefix),
                 "-np",
@@ -137,11 +138,44 @@ class LocalVoiceEngine:
             text = transcript_path.read_text(encoding="utf-8", errors="replace").strip()
             if not text:
                 raise VoiceWorkerError("EMPTY_TRANSCRIPT", "Whisper returned an empty transcript.", 422)
+            segments = self._parse_segments(output_prefix)
             return {
                 "text": text,
                 "language": self.whisper_language,
+                "segments": segments,
                 "untrusted_model_output": True,
             }
+
+    @staticmethod
+    def _parse_segments(output_prefix: Path) -> list[dict]:
+        json_path = output_prefix.with_suffix(".json")
+        if not json_path.exists():
+            return []
+        try:
+            payload = json.loads(json_path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, json.JSONDecodeError):
+            return []
+        entries = payload.get("transcription") if isinstance(payload, dict) else None
+        if not isinstance(entries, list):
+            return []
+        segments: list[dict] = []
+        for entry in entries[:1_000]:
+            if not isinstance(entry, dict):
+                continue
+            offsets = entry.get("offsets") if isinstance(entry.get("offsets"), dict) else {}
+            text = entry.get("text")
+            start = offsets.get("from")
+            end = offsets.get("to")
+            if not isinstance(text, str) or not text.strip():
+                continue
+            segments.append(
+                {
+                    "start_ms": int(start) if isinstance(start, (int, float)) else None,
+                    "end_ms": int(end) if isinstance(end, (int, float)) else None,
+                    "text": text.strip(),
+                }
+            )
+        return segments
 
     def synthesize(self, text: str) -> dict:
         if not text.strip():

@@ -60,6 +60,34 @@ export class FileStorage {
     return relative.split(path.sep).join('/');
   }
 
+  writeDerived(fileId: string, name: string, bytes: Buffer): string {
+    if (!/^file_[a-f0-9-]{8,}$/i.test(fileId)) throw new Error('FILE_ID_INVALID');
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(name)) throw new Error('DERIVED_NAME_INVALID');
+    const directory = path.join(this.root, fileId);
+    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+    fs.chmodSync(directory, 0o700);
+    const relative = path.join(fileId, name);
+    const absolute = path.resolve(this.root, relative);
+    if (!absolute.startsWith(`${this.root}${path.sep}`)) throw new Error('STORAGE_PATH_INVALID');
+    const temporary = `${absolute}.tmp-${process.pid}-${crypto.randomUUID().slice(0, 8)}`;
+    fs.writeFileSync(temporary, bytes, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temporary, absolute);
+    fs.chmodSync(absolute, 0o600);
+    return relative.split(path.sep).join('/');
+  }
+
+  deleteDerived(fileId: string, name: string): void {
+    if (!/^file_[a-f0-9-]{8,}$/i.test(fileId)) return;
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(name)) return;
+    const absolute = path.resolve(this.root, fileId, name);
+    if (!absolute.startsWith(`${this.root}${path.sep}`)) return;
+    try {
+      fs.rmSync(absolute, { force: true });
+    } catch {
+      // Derived files are best-effort; the database row stays authoritative.
+    }
+  }
+
   resolve(relative: string): string {
     const absolute = path.resolve(this.root, relative);
     if (!absolute.startsWith(`${this.root}${path.sep}`)) throw new Error('STORAGE_PATH_INVALID');

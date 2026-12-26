@@ -2881,6 +2881,16 @@ export const controlPlaneApi = {
     );
   },
 
+  getFilePassages(
+    fileId: string,
+    query = '',
+    limit = 10,
+  ): Promise<{ ok: true; data: FileSourceReferenceItem[] }> {
+    return apiRequest(
+      `/api/v1/files/${encodeURIComponent(fileId)}/passages?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(String(limit))}`,
+    );
+  },
+
   uploadFile(file: File): Promise<{
     ok: true;
     data: { file: IngestedFileItem; duplicate: boolean };
@@ -2935,6 +2945,13 @@ export const controlPlaneApi = {
     });
   },
 
+  extractFile(fileId: string, fields: string[]): Promise<{ ok: true; data: { analysis: FileAnalysisItem; data: unknown } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/extract`, {
+      method: 'POST',
+      body: { fields },
+    });
+  },
+
   compareFiles(
     fileIds: string[],
     useModel = false,
@@ -2943,6 +2960,17 @@ export const controlPlaneApi = {
       method: 'POST',
       body: { file_ids: fileIds, use_model: useModel },
     });
+  },
+
+  async getFileFrameBlob(fileId: string): Promise<Blob> {
+    const response = await fetch(`/api/v1/files/${encodeURIComponent(fileId)}/frame`, {
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { code?: string; error?: string } | null;
+      throw new ApiError(response.status, body?.code ?? 'FRAME_READ_FAILED', body?.error ?? 'Frame read failed.');
+    }
+    return response.blob();
   },
 
   async getFileBlob(fileId: string, inline = false): Promise<Blob> {

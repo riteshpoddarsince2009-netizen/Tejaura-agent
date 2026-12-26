@@ -58,6 +58,53 @@ function FileKindIcon({ kind }: { kind: IngestedFileItem['kind'] }) {
   return <FileText size={15} aria-hidden="true" />;
 }
 
+function AnalysisDetails({ analysis }: { analysis: FileAnalysisItem }) {
+  const citationList = analysis.citations ?? [];
+  return (
+    <div className="rounded-sm border border-jade/30 bg-jade/5 p-3">
+      <h4 className="font-mono text-[10px] uppercase tracking-[0.16em] text-quiet">
+        {analysis.kind} · {analysis.model_id ?? 'local model'}
+      </h4>
+      <p className="mt-2 whitespace-pre-wrap text-sm text-ivory">{analysis.output}</p>
+      {(analysis.grounding?.supported.length > 0 ||
+        analysis.grounding?.inferred.length > 0 ||
+        analysis.grounding?.not_found.length > 0) && (
+        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+          <div className="rounded-sm border border-jade/20 bg-ink/30 p-2">
+            <dt className="text-[10px] uppercase tracking-[0.12em] text-jade">Supported</dt>
+            <dd className="mt-1 text-muted">{analysis.grounding.supported.join(' · ') || 'None stated'}</dd>
+          </div>
+          <div className="rounded-sm border border-amber/20 bg-ink/30 p-2">
+            <dt className="text-[10px] uppercase tracking-[0.12em] text-amber">Inferred</dt>
+            <dd className="mt-1 text-muted">{analysis.grounding.inferred.join(' · ') || 'None stated'}</dd>
+          </div>
+          <div className="rounded-sm border border-line-strong bg-ink/30 p-2">
+            <dt className="text-[10px] uppercase tracking-[0.12em] text-quiet">Not found</dt>
+            <dd className="mt-1 text-muted">{analysis.grounding.not_found.join(' · ') || 'None stated'}</dd>
+          </div>
+        </dl>
+      )}
+      {citationList.length > 0 && (
+        <div className="mt-3">
+          <h5 className="font-mono text-[10px] uppercase tracking-[0.16em] text-quiet">Verified source locations</h5>
+          <ul className="mt-1 space-y-1 text-xs text-muted">
+            {citationList.map((citation) => (
+              <li key={citation.citation_id}>
+                <span className="text-jade">[{citation.citation_id}]</span> {citation.file_name} — {citation.section_label}{' '}
+                (chunk {citation.chunk_index})
+                {citation.page ? ` · page ${citation.page}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-2 text-[10px] text-quiet">
+        Model output is untrusted. Citations are checked against supplied passages; they are not a human fact check.
+      </p>
+    </div>
+  );
+}
+
 export function FilesView() {
   const [capabilities, setCapabilities] = useState<FileCapabilitiesItem | null>(null);
   const [files, setFiles] = useState<IngestedFileItem[]>([]);
@@ -73,7 +120,11 @@ export function FilesView() {
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [question, setQuestion] = useState('Summarize the key facts in this file.');
+  const [extractFields, setExtractFields] = useState('');
   const [analysis, setAnalysis] = useState<FileAnalysisItem | null>(null);
+  const [passageQuery, setPassageQuery] = useState('');
+  const [filePassages, setFilePassages] = useState<FileSourceReferenceItem[]>([]);
+  const [frameUrl, setFrameUrl] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [comparison, setComparison] = useState<FileComparisonItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -151,7 +202,32 @@ export function FilesView() {
     setAnalysis(null);
     setComparison(null);
     setConfirmDelete(false);
+    setFilePassages([]);
+    setPassageQuery('');
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!detail || detail.kind !== 'video' || typeof detail.metadata.frame_rel_path !== 'string') {
+      setFrameUrl(null);
+      return;
+    }
+    let cancelled = false;
+    let url: string | null = null;
+    controlPlaneApi
+      .getFileFrameBlob(detail.file_id)
+      .then((blob) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setFrameUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setFrameUrl(null);
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [detail]);
 
   useEffect(() => {
     const previewKind = detail
@@ -261,14 +337,50 @@ export function FilesView() {
     }
   }
 
-  async function runCompare() {
+  async function runCompare(useModel = false) {
     if (compareIds.length < 2) return;
     setBusy('compare');
     setError(null);
     setComparison(null);
     try {
-      const response = await controlPlaneApi.compareFiles(compareIds);
+      const response = await controlPlaneApi.compareFiles(compareIds, useModel);
       setComparison(response.data);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runExtract() {
+    if (!selectedId) return;
+    const fields = extractFields
+      .split(',')
+      .map((field) => field.trim())
+      .filter((field) => field.length > 0);
+    if (fields.length === 0) return;
+    setBusy('extract');
+    setError(null);
+    setAnalysis(null);
+    try {
+      const response = await controlPlaneApi.extractFile(selectedId, fields);
+      setAnalysis(response.data.analysis);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function loadPassages(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedId) return;
+    setBusy('passages');
+    setError(null);
+    try {
+      const response = await controlPlaneApi.getFilePassages(selectedId, passageQuery.trim(), 10);
+      setFilePassages(response.data);
+      if (response.data.length === 0) setNotice('No passage matched inside this file.');
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -526,8 +638,11 @@ export function FilesView() {
           </div>
           {compareIds.length >= 2 && (
             <div className="border-t border-line-strong p-3">
-              <button type="button" className={quietButtonClass} onClick={() => void runCompare()} disabled={busy === 'compare'}>
+              <button type="button" className={quietButtonClass} onClick={() => void runCompare(false)} disabled={busy === 'compare'}>
                 Compare {compareIds.length} files
+              </button>
+              <button type="button" className={quietButtonClass} onClick={() => void runCompare(true)} disabled={busy === 'compare'}>
+                AI compare
               </button>
             </div>
           )}
@@ -606,9 +721,19 @@ export function FilesView() {
                     </audio>
                   )}
                   {previewKind === 'video' && (
-                    <video controls src={previewUrl} className="max-h-80 w-full rounded-sm">
-                      <track kind="captions" />
-                    </video>
+                    <div className="space-y-2">
+                      <video controls src={previewUrl} className="max-h-80 w-full rounded-sm">
+                        <track kind="captions" />
+                      </video>
+                      {frameUrl && (
+                        <figure>
+                          <img src={frameUrl} alt={`Extracted representative frame from ${selected.original_name}`} className="max-h-64 rounded-sm object-contain" />
+                          <figcaption className="mt-1 text-[10px] text-quiet">
+                            Representative frame extracted locally by ffmpeg.
+                          </figcaption>
+                        </figure>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
@@ -627,6 +752,38 @@ export function FilesView() {
                     {detail.text_excerpt}
                   </pre>
                 </div>
+              )}
+
+              {(selected.status === 'ready' || selected.status === 'partial') && (
+                <form onSubmit={(event) => void loadPassages(event)} className="border-t border-line-strong pt-3">
+                  <label htmlFor="file-passage-query" className="font-mono text-[10px] uppercase tracking-[0.16em] text-quiet">
+                    Retrieve relevant passages
+                  </label>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    <input
+                      id="file-passage-query"
+                      className={`${inputClass} flex-1`}
+                      value={passageQuery}
+                      onChange={(event) => setPassageQuery(event.target.value)}
+                      placeholder="Leave blank for the first chunks, or search inside this file"
+                    />
+                    <button type="submit" className={quietButtonClass} disabled={busy === 'passages'}>
+                      Retrieve
+                    </button>
+                  </div>
+                  {filePassages.length > 0 && (
+                    <ul className="mt-2 space-y-2">
+                      {filePassages.map((passage) => (
+                        <li key={`${passage.file_id}-${passage.chunk_index}`} className="rounded-sm border border-line-strong bg-ink/40 p-2 text-xs text-muted">
+                          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-quiet">
+                            {passage.section_label} · chunk {passage.chunk_index}
+                          </p>
+                          <p className="mt-1 whitespace-pre-wrap">{passage.snippet}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </form>
               )}
 
               {(selected.status === 'ready' || selected.status === 'partial') && (
@@ -665,17 +822,34 @@ export function FilesView() {
                 </div>
               )}
 
-              {analysis && (
-                <div className="rounded-sm border border-jade/30 bg-jade/5 p-3">
-                  <h4 className="font-mono text-[10px] uppercase tracking-[0.16em] text-quiet">
-                    {analysis.kind} · {analysis.model_id ?? 'local model'}
-                  </h4>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-ivory">{analysis.output}</p>
-                  <p className="mt-2 text-[10px] text-quiet">
-                    Model output is untrusted. It is not a verified fact until the owner confirms it.
-                  </p>
+              {(selected.status === 'ready' || selected.status === 'partial') && (
+                <div className="grid gap-3 border-t border-line-strong pt-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+                  <div>
+                    <label htmlFor="file-extract-fields" className="font-mono text-[10px] uppercase tracking-[0.16em] text-quiet">
+                      Extract structured fields
+                    </label>
+                    <input
+                      id="file-extract-fields"
+                      className={`${inputClass} mt-1`}
+                      value={extractFields}
+                      onChange={(event) => setExtractFields(event.target.value)}
+                      placeholder="comma-separated fields, for example owner, budget, launch_date"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      className={quietButtonClass}
+                      onClick={() => void runExtract()}
+                      disabled={busy === 'extract' || extractFields.trim().length === 0 || selected.text_chars === 0}
+                    >
+                      Extract
+                    </button>
+                  </div>
                 </div>
               )}
+
+              {analysis && <AnalysisDetails analysis={analysis} />}
 
               {comparison && (
                 <div className="rounded-sm border border-line-strong bg-ink/40 p-3">
@@ -694,6 +868,7 @@ export function FilesView() {
                   {comparison.common_terms.length > 0 && (
                     <p className="mt-2 text-[11px] text-quiet">Shared: {comparison.common_terms.slice(0, 12).join(', ')}</p>
                   )}
+                  {comparison.analysis && <div className="mt-3"><AnalysisDetails analysis={comparison.analysis} /></div>}
                 </div>
               )}
 

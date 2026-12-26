@@ -248,6 +248,45 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     },
   );
 
+  app.get(
+    '/api/v1/files/:fileId/passages',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const query = queryString(req, 'q') ?? '';
+      const limit = parseLimit(queryString(req, 'limit'), 10, 50);
+      const outcome = files.passages(ownerContext(req), String(req.params.fileId ?? ''), query, limit);
+      if (!outcome.ok) {
+        sendFailure(res, outcome);
+        return;
+      }
+      res.json({ ok: true, data: outcome.data });
+    },
+  );
+
+  app.get(
+    '/api/v1/files/:fileId/frame',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const outcome = files.getFrame(ownerContext(req), String(req.params.fileId ?? ''));
+      if (!outcome.ok) {
+        sendFailure(res, outcome);
+        return;
+      }
+      const total = fs.statSync(outcome.data.absolutePath).size;
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Length', String(total));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; object-src 'none'");
+      res.setHeader('Cache-Control', 'private, no-store');
+      const stream = fs.createReadStream(outcome.data.absolutePath);
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(500).json({ ok: false, code: 'FRAME_READ_FAILED', error: 'Frame read failed.' });
+        else res.destroy();
+      });
+      stream.pipe(res);
+    },
+  );
+
   app.post(
     '/api/v1/files/:fileId/summarize',
     requireOwnerAuth('governance:write'),

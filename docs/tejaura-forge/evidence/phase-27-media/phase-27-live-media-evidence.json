@@ -1,0 +1,95 @@
+{
+  "phase": 27,
+  "generated_at": "2026-12-26T08:54:01.160Z",
+  "started_at": "2026-12-26T08:53:59.656Z",
+  "host": {
+    "platform": "linux",
+    "arch": "x64",
+    "release": {
+      "name": "node",
+      "lts": "Krypton",
+      "sourceUrl": "https://nodejs.org/download/release/v24.22.3/node-v24.22.3.tar.gz",
+      "headersUrl": "https://nodejs.org/download/release/v24.22.3/node-v24.22.3-headers.tar.gz"
+    }
+  },
+  "engines": {
+    "tesseract": "/usr/bin/tesseract",
+    "ffmpeg": "/usr/bin/ffmpeg",
+    "ffprobe": "/usr/bin/ffprobe",
+    "whisper_bin": "/tmp/whisper.cpp/build/bin/whisper-cli",
+    "whisper_model": "/tmp/whisper-models/ggml-tiny.en.bin"
+  },
+  "artifacts": [
+    {
+      "name": "ocr-sample.png",
+      "bytes": 10352,
+      "sha256": "98f79c2c23a913b70cc2f0022b48a6cd97c9a6b71239691668301ed3c23f9971"
+    },
+    {
+      "name": "video-sample.mp4",
+      "bytes": 37100,
+      "sha256": "dca1b47bd616bd84e9d875611c715e6db3cd774603e899efbf1eb51c50deb827"
+    }
+  ],
+  "checks": [
+    {
+      "name": "OCR engine discovery",
+      "ok": true,
+      "detail": "engine=tesseract executable=/usr/bin/tesseract"
+    },
+    {
+      "name": "Real image OCR",
+      "ok": true,
+      "detail": "text=\"TEJAURA PHASE 27 OCR EVIDENCE\" latency_ms=126"
+    },
+    {
+      "name": "FFmpeg engine discovery",
+      "ok": true,
+      "detail": "ffmpeg=/usr/bin/ffmpeg ffprobe=/usr/bin/ffprobe"
+    },
+    {
+      "name": "Real video probe",
+      "ok": true,
+      "detail": "latency_ms=74 metadata={\"streams\":[{\"index\":0,\"codec_name\":\"h264\",\"codec_long_name\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"profile\":\"High\",\"codec_type\":\"video\",\"codec_tag_string\":\"avc1\",\"codec_tag\":\"0x31637661\",\"width\":960,\"height\":540,\"coded_width\":960,\"coded_height\":540,\"closed_captions\":0,\"film_grain\":0,\"has_b_frames\":2,\"sample_aspect_ratio\":\"1:1\",\"display_aspect_ratio\":\"16:9\",\"pix_fmt\":\"yuv420p\",\"level\":31,\"chroma_location\":\"left\",\"field_order\":\"progressive\",\"refs\":1,\"is_avc\":\"true\",\"nal_length_size\":\"4\",\"id\":\"0x1\",\"r_frame_rate\":\"25/1\",\"avg_frame_rate\":\"25/1\",\"time_base\":\"1/12800\",\"start_pts\":0,\"start_time\":\"0.000000\",\"duration_ts\":38400,\"duration\":\"3.000000\",\"bit_rate\":\"17821\",\"bits_per_raw_sample\":\"8\",\"nb_frames\":\"75\",\"extradata_size\":47,\"disposition\":{\"default\":1,\"dub\":0,\"original\":0,\"comment\":0,\"l"
+    },
+    {
+      "name": "Real video frame extraction",
+      "ok": true,
+      "detail": "latency_ms=99 bytes=9673 mime=image/jpeg"
+    },
+    {
+      "name": "Real video audio extraction",
+      "ok": true,
+      "detail": "latency_ms=76 bytes=96334"
+    },
+    {
+      "name": "Real local speech transcription",
+      "ok": true,
+      "detail": "latency_ms=724 response={\"ok\":true,\"text\":\"The 10-year-old launch is approved from March 15th.\",\"language\":\"en\",\"segments\":[{\"start_ms\":0,\"end_ms\":3000,\"text\":\"The 10-year-old launch is approved from March 15th.\"}],\"untrusted_model_output\":true}"
+    },
+    {
+      "name": "Speech timestamp segments",
+      "ok": true,
+      "detail": "[{\"start_ms\":0,\"end_ms\":3000,\"text\":\"The 10-year-old launch is approved from March 15th.\"}]"
+    }
+  ],
+  "transcript": {
+    "ok": true,
+    "text": "The 10-year-old launch is approved from March 15th.",
+    "language": "en",
+    "segments": [
+      {
+        "start_ms": 0,
+        "end_ms": 3000,
+        "text": "The 10-year-old launch is approved from March 15th."
+      }
+    ],
+    "untrusted_model_output": true
+  },
+  "summary": {
+    "checks": 8,
+    "passed": 8,
+    "failed": 0,
+    "status": "VERIFIED OPERATIONAL"
+  }
+}

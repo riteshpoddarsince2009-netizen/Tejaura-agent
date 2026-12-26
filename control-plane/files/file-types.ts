@@ -103,6 +103,22 @@ export interface FileEventRecord {
   created_at: string;
 }
 
+export interface FileCitation {
+  citation_id: string;
+  file_id: string;
+  file_name: string;
+  section_label: string;
+  chunk_index: number;
+  page: number | null;
+  excerpt: string;
+}
+
+export interface FileGrounding {
+  supported: string[];
+  inferred: string[];
+  not_found: string[];
+}
+
 export interface FileAnalysisRecord {
   analysis_id: string;
   owner_id: string;
@@ -116,6 +132,8 @@ export interface FileAnalysisRecord {
   error_code: string | null;
   error_message: string | null;
   created_at: string;
+  citations: FileCitation[];
+  grounding: FileGrounding;
 }
 
 export interface FileSourceReference {

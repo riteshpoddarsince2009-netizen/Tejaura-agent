@@ -7,8 +7,10 @@ import { validateVoiceWorkerUrl } from '../voice/voice-service.ts';
 const DEFAULT_OCR_TIMEOUT_MS = 30_000;
 const DEFAULT_SCAN_TIMEOUT_MS = 30_000;
 const MAX_TOOL_OUTPUT_BYTES = 5 * 1024 * 1024;
+const MAX_FRAME_BYTES = 6 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
-function findExecutable(explicit: string | undefined, name: string): string | null {
+export function findExecutable(explicit: string | undefined, name: string): string | null {
   if (explicit && explicit.trim().length > 0) {
     const candidate = path.resolve(explicit.trim());
     try {
@@ -73,6 +75,153 @@ function runTool(
       finish(() => resolve({ code: code ?? -1, stdout, stderr }));
     });
   });
+}
+
+function runBinary(
+  executable: string,
+  args: string[],
+  timeoutMs: number,
+  maxBytes: number,
+): Promise<{ code: number; stdout: Buffer; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, args, {
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+        HOME: process.env.HOME ?? '/tmp',
+        LANG: 'C.UTF-8',
+      },
+    });
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let stderr = '';
+    let settled = false;
+    const finish = (fn: () => void): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      finish(() => reject(new Error('LOCAL_TOOL_TIMEOUT')));
+    }, timeoutMs);
+    timer.unref?.();
+    child.stdout.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        child.kill('SIGKILL');
+        finish(() => reject(new Error('LOCAL_TOOL_OUTPUT_LIMIT')));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (stderr.length < 64_000) stderr += chunk.toString('utf8');
+    });
+    child.on('error', (error) => finish(() => reject(error)));
+    child.on('close', (code) => {
+      finish(() => resolve({ code: code ?? -1, stdout: Buffer.concat(chunks), stderr }));
+    });
+  });
+}
+
+export interface LocalVideoTools {
+  configured: boolean;
+  ffmpeg: string | null;
+  ffprobe: string | null;
+  probe: (absolutePath: string) => Promise<Record<string, unknown> | null>;
+  extractFrame: (
+    absolutePath: string,
+    atSeconds?: number,
+  ) => Promise<{ bytes: Buffer; mime_type: 'image/jpeg'; at_seconds: number } | null>;
+  extractAudio: (absolutePath: string, maxSeconds?: number) => Promise<Buffer | null>;
+}
+
+export function createLocalVideoTools(): LocalVideoTools {
+  const ffmpeg = findExecutable(process.env.TEJAURA_FFMPEG_PATH, 'ffmpeg');
+  const ffprobe = findExecutable(process.env.TEJAURA_FFPROBE_PATH, 'ffprobe');
+  const configured = Boolean(ffmpeg && ffprobe);
+  return {
+    configured,
+    ffmpeg,
+    ffprobe,
+    probe: async (absolutePath) => {
+      if (!ffprobe) return null;
+      const result = await runTool(
+        ffprobe,
+        ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', absolutePath],
+        30_000,
+      );
+      if (result.code !== 0) throw new Error(`VIDEO_PROBE_FAILED: ffprobe exited with ${result.code}.`);
+      try {
+        const parsed = JSON.parse(result.stdout) as unknown;
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : null;
+      } catch {
+        throw new Error('VIDEO_PROBE_INVALID: ffprobe returned invalid JSON.');
+      }
+    },
+    extractFrame: async (absolutePath, atSeconds = 1) => {
+      if (!ffmpeg) return null;
+      const at = Math.max(0, Math.min(Number.isFinite(atSeconds) ? atSeconds : 1, 3_600));
+      const result = await runBinary(
+        ffmpeg,
+        [
+          '-v',
+          'error',
+          '-ss',
+          String(at),
+          '-i',
+          absolutePath,
+          '-frames:v',
+          '1',
+          '-vf',
+          'scale=w=min(1280\\,iw):h=-2',
+          '-f',
+          'image2pipe',
+          '-vcodec',
+          'mjpeg',
+          'pipe:1',
+        ],
+        60_000,
+        MAX_FRAME_BYTES,
+      );
+      if (result.code !== 0) throw new Error(`VIDEO_FRAME_FAILED: ffmpeg exited with ${result.code}.`);
+      return result.stdout.length > 0
+        ? { bytes: result.stdout, mime_type: 'image/jpeg', at_seconds: at }
+        : null;
+    },
+    extractAudio: async (absolutePath, maxSeconds = 120) => {
+      if (!ffmpeg) return null;
+      const seconds = Math.max(1, Math.min(Number.isFinite(maxSeconds) ? maxSeconds : 120, 600));
+      const result = await runBinary(
+        ffmpeg,
+        [
+          '-v',
+          'error',
+          '-i',
+          absolutePath,
+          '-t',
+          String(seconds),
+          '-vn',
+          '-ac',
+          '1',
+          '-ar',
+          '16000',
+          '-f',
+          'wav',
+          'pipe:1',
+        ],
+        120_000,
+        MAX_AUDIO_BYTES,
+      );
+      if (result.code !== 0) throw new Error(`VIDEO_AUDIO_FAILED: ffmpeg exited with ${result.code}.`);
+      return result.stdout.length > 0 ? result.stdout : null;
+    },
+  };
 }
 
 export interface LocalOcrRunner {

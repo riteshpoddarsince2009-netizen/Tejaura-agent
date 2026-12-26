@@ -68,6 +68,11 @@ function makeService(options: {
   transcribeAudio?: ConstructorParameters<typeof FileIngestionService>[0]['transcribeAudio'];
   malwareScannerConfigured?: boolean;
   malwareScanner?: ConstructorParameters<typeof FileIngestionService>[0]['malwareScanner'];
+  router?: ModelRouter;
+  videoToolsConfigured?: boolean;
+  probeVideo?: ConstructorParameters<typeof FileIngestionService>[0]['probeVideo'];
+  extractVideoFrame?: ConstructorParameters<typeof FileIngestionService>[0]['extractVideoFrame'];
+  extractVideoAudio?: ConstructorParameters<typeof FileIngestionService>[0]['extractVideoAudio'];
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-file-ingest-'));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -83,7 +88,7 @@ function makeService(options: {
     store,
     storageRoot: path.join(dir, 'storage'),
     auditLogger,
-    router: makeRouter(),
+    router: options.router ?? makeRouter(),
     systemConfig,
     environment: 'local',
     clock,
@@ -94,9 +99,23 @@ function makeService(options: {
     transcribeAudio: options.transcribeAudio,
     malwareScannerConfigured: options.malwareScannerConfigured,
     malwareScanner: options.malwareScanner,
+    videoToolsConfigured: options.videoToolsConfigured,
+    probeVideo: options.probeVideo,
+    extractVideoFrame: options.extractVideoFrame,
+    extractVideoAudio: options.extractVideoAudio,
   });
   cleanups.push(() => service.close());
   return { service, store, dir };
+}
+
+function fixtureRouter(output: string): ModelRouter {
+  return {
+    routeAndInfer: async () => ({
+      ok: true,
+      response: { ok: true, output_text: output },
+      routing: { selected_model: { model_id: 'fixture-local', runtime_type: 'ollama' } },
+    }),
+  } as unknown as ModelRouter;
 }
 
 async function uploadFixture(
@@ -395,6 +414,135 @@ describe('Phase 26 — universal file and media ingestion', () => {
     assert.equal(compared.data.analysis, null);
   });
 
+  it('returns cited grounded answers and rejects invented citation labels', async () => {
+    const valid =
+      '{"answer":"Local file ingestion works.","supported":["Local file ingestion works"],' +
+      '"inferred":[],"not_found":["budget"],"citation_ids":["S1"]}';
+    const validService = makeService({ router: fixtureRouter(valid) }).service;
+    const uploaded = await uploadFixture(validService, 'txt');
+    assert.equal(uploaded.ok, true);
+    if (!uploaded.ok) return;
+    await validService.waitForIdle();
+    const asked = await validService.ask(ownerContext(), uploaded.data.file.file_id, 'What works? Does it state a budget?');
+    assert.equal(asked.ok, true);
+    if (!asked.ok) return;
+    assert.match(asked.data.output, /Answer:/);
+    assert.match(asked.data.output, /Not found:/);
+    assert.equal(asked.data.citations.length, 1);
+    assert.equal(asked.data.citations[0]!.citation_id, 'S1');
+    assert.equal(asked.data.citations[0]!.section_label, 'Document');
+    assert.deepEqual(asked.data.grounding.not_found, ['budget']);
+    const stored = validService.getAnalysis(ownerContext(), asked.data.analysis_id);
+    assert.deepEqual(stored?.citations, asked.data.citations);
+
+    const invented =
+      '{"answer":"Guessed.","supported":["Guessed"],"inferred":[],"not_found":[],"citation_ids":["S99"]}';
+    const invalidService = makeService({ router: fixtureRouter(invented) }).service;
+    const second = await uploadFixture(invalidService, 'txt');
+    assert.equal(second.ok, true);
+    if (!second.ok) return;
+    await invalidService.waitForIdle();
+    const rejected = await invalidService.ask(ownerContext(), second.data.file.file_id, 'What works?');
+    assert.equal(rejected.ok, false);
+    if (!rejected.ok) assert.equal(rejected.code, 'MODEL_CITATION_INVALID');
+    const failed = invalidService.listAnalyses(ownerContext(), 5)[0];
+    assert.equal(failed?.status, 'failed');
+    assert.equal(failed?.citations.length, 0);
+
+    const uncited =
+      '{"answer":"Budget is 4200.","supported":["Budget is 4200"],"inferred":[],"not_found":[],"citation_ids":[]}';
+    const uncitedService = makeService({ router: fixtureRouter(uncited) }).service;
+    const third = await uploadFixture(uncitedService, 'txt');
+    assert.equal(third.ok, true);
+    if (!third.ok) return;
+    await uncitedService.waitForIdle();
+    const uncitedResult = await uncitedService.ask(ownerContext(), third.data.file.file_id, 'What works?');
+    assert.equal(uncitedResult.ok, false);
+    if (!uncitedResult.ok) assert.equal(uncitedResult.code, 'GROUNDING_CITATIONS_MISSING');
+  });
+
+  it('extracts structured fields and summaries with stored passage citations', async () => {
+    const extraction = makeService({
+      router: fixtureRouter('{"owner":"Rina Patel","budget":null}'),
+    }).service;
+    const uploaded = await uploadFixture(extraction, 'txt');
+    assert.equal(uploaded.ok, true);
+    if (!uploaded.ok) return;
+    await extraction.waitForIdle();
+    const extracted = await extraction.extractStructured(ownerContext(), uploaded.data.file.file_id, [
+      'owner',
+      'budget',
+    ]);
+    assert.equal(extracted.ok, true);
+    if (!extracted.ok) return;
+    assert.ok(extracted.data.analysis.citations.length > 0);
+    assert.ok(extracted.data.analysis.grounding.supported.some((entry) => entry.includes('Rina Patel')));
+    assert.deepEqual(extracted.data.analysis.grounding.not_found, ['budget']);
+
+    const summary = makeService({ router: fixtureRouter('The fixture says local ingestion works. [S1]') }).service;
+    const summaryFile = await uploadFixture(summary, 'txt');
+    assert.equal(summaryFile.ok, true);
+    if (!summaryFile.ok) return;
+    await summary.waitForIdle();
+    const summarized = await summary.summarize(ownerContext(), summaryFile.data.file.file_id);
+    assert.equal(summarized.ok, true);
+    if (!summarized.ok) return;
+    assert.ok(summarized.data.citations.length > 0);
+    assert.match(summarized.data.output, /Citations:/);
+    const other = await uploadFixture(summary, 'txt');
+    assert.equal(other.ok, true);
+    await summary.waitForIdle();
+    const passages = summary.passages(ownerContext(), summaryFile.data.file.file_id, 'TEJAURA', 5);
+    assert.equal(passages.ok, true);
+    if (passages.ok) {
+      assert.ok(passages.data.length > 0);
+      assert.equal(passages.data[0]!.section_label, 'Document');
+      assert.ok(passages.data.every((passage) => passage.file_id === summaryFile.data.file.file_id));
+    }
+
+    const uncitedSummary = makeService({
+      router: fixtureRouter('The fixture says local ingestion works without a source.'),
+    }).service;
+    const uncitedFile = await uploadFixture(uncitedSummary, 'txt');
+    assert.equal(uncitedFile.ok, true);
+    if (!uncitedFile.ok) return;
+    await uncitedSummary.waitForIdle();
+    const rejectedSummary = await uncitedSummary.summarize(ownerContext(), uncitedFile.data.file.file_id);
+    assert.equal(rejectedSummary.ok, false);
+    if (!rejectedSummary.ok) assert.equal(rejectedSummary.code, 'GROUNDING_CITATIONS_MISSING');
+  });
+
+  it('extracts a video frame and indexes a locally configured audio transcript', async () => {
+    const { service } = makeService({
+      videoToolsConfigured: true,
+      transcriptionConfigured: true,
+      transcribeAudio: async () => ({
+        text: 'Video audio says the launch is approved.',
+        engine: 'fixture-stt',
+        segments: [
+          { start_ms: 0, end_ms: 2000, text: 'Video audio says the launch is approved.' },
+        ],
+      }),
+      probeVideo: async () => ({ format: { duration: '2.0' } }),
+      extractVideoFrame: async () => ({
+        bytes: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+        mime_type: 'image/jpeg',
+        at_seconds: 1,
+      }),
+      extractVideoAudio: async () => Buffer.from('RIFFfixture'),
+    });
+    const uploaded = await uploadFixture(service, 'mp4');
+    assert.equal(uploaded.ok, true);
+    if (!uploaded.ok) return;
+    const detail = await waitUntilTerminal(service, uploaded.data.file.file_id);
+    assert.equal(detail?.status, 'partial');
+    assert.match(detail?.text_excerpt ?? '', /\[00:00\.000 - 00:02\.000\] Video audio says the launch is approved/);
+    assert.equal(typeof detail?.metadata.frame_rel_path, 'string');
+    const frame = service.getFrame(ownerContext(), uploaded.data.file.file_id);
+    assert.equal(frame.ok, true);
+    if (frame.ok) assert.equal(fs.readFileSync(frame.data.absolutePath).subarray(0, 2).toString('hex'), 'ffd8');
+  });
+
   it('serves authenticated upload, list, range download, search and analysis routes', async () => {
     const { service } = makeService();
     const app = express();
@@ -468,6 +616,17 @@ describe('Phase 26 — universal file and media ingestion', () => {
     assert.match(range.headers.get('content-security-policy') ?? '', /default-src 'none'/);
     assert.equal((await range.text()).length, 9);
 
+    const deniedPassages = await fetch(`${base}/api/v1/files/${fileId}/passages?q=ingestion`);
+    assert.equal(deniedPassages.status, 401);
+    const passages = await fetch(`${base}/api/v1/files/${fileId}/passages?q=ingestion`, { headers });
+    assert.equal(passages.status, 200);
+    const passageBody = (await passages.json()) as { data: Array<{ file_id: string; section_label: string }> };
+    assert.ok(passageBody.data.some((passage) => passage.file_id === fileId && passage.section_label === 'Document'));
+
+    const frame = await fetch(`${base}/api/v1/files/${fileId}/frame`, { headers });
+    assert.equal(frame.status, 404);
+    assert.equal(((await frame.json()) as { code: string }).code, 'FRAME_NOT_FOUND');
+
     const ask = await fetch(`${base}/api/v1/files/${fileId}/ask`, {
       method: 'POST',
       headers: { ...headers, 'content-type': 'application/json' },
@@ -475,6 +634,14 @@ describe('Phase 26 — universal file and media ingestion', () => {
     });
     assert.equal(ask.status, 503);
     assert.equal(((await ask.json()) as { code: string }).code, 'NO_MODELS_REGISTERED');
+
+    const extract = await fetch(`${base}/api/v1/files/${fileId}/extract`, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ fields: ['owner', 'budget'] }),
+    });
+    assert.equal(extract.status, 503);
+    assert.equal(((await extract.json()) as { code: string }).code, 'NO_MODELS_REGISTERED');
 
     const deleted = await fetch(`${base}/api/v1/files/${fileId}`, { method: 'DELETE', headers });
     assert.equal(deleted.status, 200);

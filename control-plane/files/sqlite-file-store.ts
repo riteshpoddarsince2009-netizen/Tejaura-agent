@@ -64,6 +64,8 @@ interface AnalysisRow {
   error_code: string | null;
   error_message: string | null;
   created_at: string;
+  citations_json: string;
+  grounding_json: string;
 }
 
 interface SearchRow {
@@ -152,7 +154,34 @@ function mapAnalysis(row: AnalysisRow): FileAnalysisRecord {
     error_code: row.error_code,
     error_message: row.error_message,
     created_at: row.created_at,
+    citations: Array.isArray(safeJson(row.citations_json))
+      ? (safeJson(row.citations_json) as FileAnalysisRecord['citations']).filter(
+          (citation) => citation && typeof citation.citation_id === 'string',
+        )
+      : [],
+    grounding: {
+      supported: stringsFrom(safeJson(row.grounding_json), 'supported'),
+      inferred: stringsFrom(safeJson(row.grounding_json), 'inferred'),
+      not_found: stringsFrom(safeJson(row.grounding_json), 'not_found'),
+    },
   };
+}
+
+function safeJson(value: string | null): unknown {
+  if (!value) return {};
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return {};
+  }
+}
+
+function stringsFrom(value: unknown, key: string): string[] {
+  if (!value || typeof value !== 'object') return [];
+  const candidate = (value as Record<string, unknown>)[key];
+  return Array.isArray(candidate)
+    ? candidate.filter((entry): entry is string => typeof entry === 'string')
+    : [];
 }
 
 function ftsQuery(raw: string): string | null {
@@ -404,9 +433,11 @@ export class SqliteFileStore {
     return rows;
   }
 
-  searchChunks(ownerId: string, query: string, limit = 6): FileSourceReference[] {
+  searchChunks(ownerId: string, query: string, limit = 6, fileId?: string): FileSourceReference[] {
     const expression = ftsQuery(query);
     if (!expression) return [];
+    const capped = Math.min(Math.max(limit, 1), 20);
+    const scoped = fileId ? 'AND c.file_id = ?' : '';
     let rows: SearchRow[] = [];
     try {
       rows = this.db
@@ -422,10 +453,13 @@ export class SqliteFileStore {
            WHERE file_chunks_fts MATCH ?
              AND c.owner_id = ?
              AND f.status IN ('ready', 'partial')
+             ${scoped}
            ORDER BY score ASC, f.created_at DESC
            LIMIT ?`,
         )
-        .all(expression, ownerId, Math.min(Math.max(limit, 1), 20)) as unknown as SearchRow[];
+        .all(
+          ...(fileId ? [expression, ownerId, fileId, capped] : [expression, ownerId, capped]),
+        ) as unknown as SearchRow[];
     } catch {
       rows = [];
     }
@@ -438,9 +472,12 @@ export class SqliteFileStore {
            FROM file_chunks c
            JOIN ingested_files f ON f.file_id = c.file_id AND f.owner_id = c.owner_id
            WHERE c.owner_id = ? AND f.status IN ('ready', 'partial') AND c.content LIKE ?
+             ${scoped}
            ORDER BY f.created_at DESC LIMIT ?`,
         )
-        .all(ownerId, like, Math.min(Math.max(limit, 1), 20)) as unknown as SearchRow[];
+        .all(
+          ...(fileId ? [ownerId, like, fileId, capped] : [ownerId, like, capped]),
+        ) as unknown as SearchRow[];
     }
     return rows.map((row) => ({
       file_id: row.file_id,
@@ -484,8 +521,8 @@ export class SqliteFileStore {
       .prepare(
         `INSERT INTO file_analyses
           (analysis_id, owner_id, kind, file_ids_json, prompt, output, model_id, runtime_type,
-           status, error_code, error_message, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           status, error_code, error_message, created_at, citations_json, grounding_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.analysis_id,
@@ -500,6 +537,8 @@ export class SqliteFileStore {
         record.error_code,
         record.error_message,
         record.created_at,
+        JSON.stringify(record.citations ?? []),
+        JSON.stringify(record.grounding ?? { supported: [], inferred: [], not_found: [] }),
       );
   }
 

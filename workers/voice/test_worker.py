@@ -3,10 +3,12 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 
-from voice_protocol import MockVoiceEngine, create_voice_server
+from voice_protocol import LocalVoiceEngine, MockVoiceEngine, create_voice_server
 
 
 class VoiceWorkerTests(unittest.TestCase):
@@ -69,6 +71,35 @@ class VoiceWorkerTests(unittest.TestCase):
         status, data = self.request("POST", "/internal/stt", {"audio_base64": "not-base64!"})
         self.assertEqual(status, 400)
         self.assertEqual(data["code"], "INVALID_AUDIO")
+
+    def test_local_whisper_json_offsets_become_timestamp_segments(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "transcript"
+            prefix.with_suffix(".json").write_text(
+                json.dumps(
+                    {
+                        "transcription": [
+                            {
+                                "offsets": {"from": 0, "to": 3000},
+                                "text": " The launch is approved.",
+                            },
+                            {
+                                "offsets": {"from": 3000, "to": 5200},
+                                "text": " Budget is 4200.",
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            segments = LocalVoiceEngine._parse_segments(prefix)
+        self.assertEqual(
+            segments,
+            [
+                {"start_ms": 0, "end_ms": 3000, "text": "The launch is approved."},
+                {"start_ms": 3000, "end_ms": 5200, "text": "Budget is 4200."},
+            ],
+        )
 
     def test_tts_returns_wav(self) -> None:
         status, data = self.request("POST", "/internal/tts", {"text": "Hello owner"})

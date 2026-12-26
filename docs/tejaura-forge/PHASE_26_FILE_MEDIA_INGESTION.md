@@ -1,5 +1,12 @@
 # Phase 26 — Universal File and Media Ingestion
 
+
+> **Phase 27 supersedes the media and grounding limits below on the Phase 27 owner host.**
+> Image OCR, local speech transcription with timestamps, video probe/frame/audio extraction, and
+> citation-validated document analysis are implemented and evidenced in
+> `docs/tejaura-forge/PHASE_27_REAL_MEDIA_GROUNDED_INTELLIGENCE.md`. The Phase 26 text remains as
+> the historical boundary at its own commit.
+
 Status: **REAL PARTIAL PASS**
 
 The document, spreadsheet, presentation, image, audio and video intake paths are implemented and

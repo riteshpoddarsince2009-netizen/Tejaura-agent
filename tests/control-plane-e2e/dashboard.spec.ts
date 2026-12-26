@@ -475,6 +475,43 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (pathname === '/api/v1/files/file_e2e_0001/ask') {
+      await json({
+        ok: true,
+        data: {
+          analysis_id: 'fanalysis_e2e_ask',
+          owner_id: 'owner_primary',
+          kind: 'question',
+          file_ids: ['file_e2e_0001'],
+          prompt: 'What is the budget?',
+          output:
+            'Answer:\nThe budget is 4200 USD.\n\nSupported:\n- Budget: 4200 USD (S1)\n\nInferred:\n- None stated.\n\nNot found:\n- Competitor name\n\nCitations:\n[S1] phase-26-brief.pdf — Page 1 (chunk 0)',
+          model_id: 'qwen2.5-7b-instruct',
+          runtime_type: 'ollama',
+          status: 'complete',
+          error_code: null,
+          error_message: null,
+          created_at: '2026-12-25T08:01:00.000Z',
+          citations: [
+            {
+              citation_id: 'S1',
+              file_id: 'file_e2e_0001',
+              file_name: 'phase-26-brief.pdf',
+              section_label: 'Page 1',
+              chunk_index: 0,
+              page: 1,
+              excerpt: 'Budget: 4200 USD.',
+            },
+          ],
+          grounding: {
+            supported: ['Budget: 4200 USD (S1)'],
+            inferred: [],
+            not_found: ['Competitor name'],
+          },
+        },
+      });
+      return;
+    }
     if (pathname === '/api/schedules') {
       await json({ ok: true, schedules: [] });
       return;
@@ -2440,6 +2477,26 @@ test('Files & Media lists owner files with honest extraction and no overflow', a
   await expect(page.getByText(/OCR: NOT IMPLEMENTED/)).toBeVisible();
   await expect(page.getByText(/Processing timeline/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload files' })).toBeEnabled();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact ?? ''))).toEqual([]);
+});
+
+test('Files & Media shows validated citations and grounding categories', async ({ page }) => {
+  await page.goto('/#/activity/files');
+  await expect(page.getByRole('heading', { name: /Files & media/i })).toBeVisible();
+  await expect(page.getByText('phase-26-brief.pdf').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.getByText('Verified source locations')).toBeVisible();
+  await expect(page.getByText(/Budget: 4200 USD \(S1\)/).first()).toBeVisible();
+  await expect(page.getByText(/Competitor name/).first()).toBeVisible();
+  await expect(page.getByText(/\[S1\] phase-26-brief\.pdf — Page 1 \(chunk 0\)/).first()).toBeVisible();
+  await expect(page.getByText(/Citations are checked against supplied passages/)).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
