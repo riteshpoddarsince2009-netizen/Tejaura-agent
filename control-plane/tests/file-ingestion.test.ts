@@ -278,6 +278,68 @@ describe('Phase 26 — universal file and media ingestion', () => {
     assert.equal(service.delete(ownerContext(OTHER), uploaded.data.file.file_id).ok, false);
   });
 
+  it('processes concurrent uploads independently', async () => {
+    const { service } = makeService();
+    const uploads = await Promise.all(
+      Array.from({ length: 6 }, (_, index) =>
+        service.upload({
+          owner_id: OWNER,
+          filename: `concurrent-${index}.txt`,
+          declared_mime: 'text/plain',
+          bytes: Buffer.from(`Concurrent ingestion document ${index}.`, 'utf8'),
+          correlation_id: `corr_concurrent_${index}`,
+        }),
+      ),
+    );
+    await service.waitForIdle();
+    const ids = new Set<string>();
+    for (const [index, uploaded] of uploads.entries()) {
+      assert.equal(uploaded.ok, true);
+      if (!uploaded.ok) continue;
+      ids.add(uploaded.data.file.file_id);
+      const detail = service.get(ownerContext(), uploaded.data.file.file_id);
+      assert.equal(detail?.status, 'ready');
+      assert.match(detail?.text_excerpt ?? '', new RegExp(`Concurrent ingestion document ${index}`));
+    }
+    assert.equal(ids.size, 6);
+  });
+
+  it('recovers an interrupted processing record after a service restart', async () => {
+    const { service, store, dir } = makeService();
+    const uploaded = await uploadFixture(service, 'txt');
+    assert.equal(uploaded.ok, true);
+    if (!uploaded.ok) return;
+    await service.waitForIdle();
+    store.updateFile(
+      uploaded.data.file.file_id,
+      OWNER,
+      { status: 'processing', stage: 'content_extracted', processed_at: null },
+      '2026-12-25T00:00:01.000Z',
+    );
+    service.close();
+
+    const recoveredStore = new SqliteFileStore({ dbPath: path.join(dir, 'files.db') });
+    const auditLogger = new AuditLogger({
+      storage: new InMemoryAuditStorage(),
+      clock: () => new Date('2026-12-25T00:00:02.000Z'),
+      idGenerator: () => `evt_recovered_${crypto.randomUUID()}`,
+    });
+    const recovered = new FileIngestionService({
+      store: recoveredStore,
+      storageRoot: path.join(dir, 'storage'),
+      auditLogger,
+      router: makeRouter(),
+      systemConfig,
+      environment: 'local',
+      clock: () => new Date('2026-12-25T00:00:02.000Z'),
+    });
+    cleanups.push(() => recovered.close());
+    await recovered.waitForIdle();
+    const detail = recovered.get(ownerContext(), uploaded.data.file.file_id);
+    assert.equal(detail?.status, 'ready');
+    assert.match(detail?.text_excerpt ?? '', /TEJAURA text fixture/);
+  });
+
   it('deduplicates identical uploads, indexes text and deletes content and chunks', async () => {
     const { service } = makeService();
     const first = await uploadFixture(service, 'txt');

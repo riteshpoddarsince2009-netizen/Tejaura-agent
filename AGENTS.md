@@ -1305,7 +1305,7 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - `tesseract`, the local voice worker, and `ffmpeg` are unavailable on this host. Real OCR, speech,
   and video frame extraction are **NOT TESTED**. `local-models.json` has no text model, so ask and
   summarize return `NO_MODELS_REGISTERED`.
-- Verification: `npx tsc --noEmit` pass; `npm test` 780 tests, 780 pass, 0 fail, 0 skipped with
+- Verification: `npx tsc --noEmit` pass; `npm test` 782 tests, 782 pass, 0 fail, 0 skipped with
   Docker available; `npm run build` pass; `npm run test:e2e:control-plane` 33/33 pass.
 - Docs: `docs/tejaura-forge/PHASE_26_FILE_MEDIA_INGESTION.md` and
   `docs/tejaura-forge/evidence/phase-26-file-media-ingestion.json`.

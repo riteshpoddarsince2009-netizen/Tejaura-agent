@@ -87,10 +87,10 @@ documents must be safe ZIP containers with their required OOXML part. Text must 
 ## Verification
 
 - `npx tsc --noEmit` — pass
-- `npm test` — 780 tests, 780 pass, 0 fail, 0 skipped (Docker available)
+- `npm test` — 782 tests, 782 pass, 0 fail, 0 skipped (Docker available)
 - `npm run build` — pass
 - `npm run test:e2e:control-plane` — 33 tests, 33 pass, including Files & Media axe scan and no-overflow check
-- `control-plane/tests/file-ingestion.test.ts` — 10 focused tests
+- `control-plane/tests/file-ingestion.test.ts` — 12 focused tests
 - Real application HTTP proof in `control-plane/tests/control-plane-api.test.ts`: owner-only upload,
   JSON body preservation, indexing, search, range read and unauthorised rejection
 
