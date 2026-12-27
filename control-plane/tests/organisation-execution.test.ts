@@ -14,6 +14,7 @@ import {
   type DelegationSandboxExecutor,
 } from '../../agents/index.ts';
 import { ProjectService, SqliteProjectStore } from '../projects/index.ts';
+import { buildCeoModelAnalyzer } from '../organisation/ceo-model-analyzer.ts';
 import { CeoRoutingService } from '../organisation/ceo-routing-service.ts';
 import { OrganisationExecutionService } from '../organisation/organisation-execution-service.ts';
 import { OrganisationService } from '../organisation/organisation-service.ts';
@@ -92,6 +93,12 @@ function makeHarness(
     contextProvider?: NonNullable<
       ConstructorParameters<typeof OrganisationExecutionService>[0]['contextProvider']
     >;
+    modelAnalyzer?: NonNullable<
+      ConstructorParameters<typeof CeoRoutingService>[0]['modelAnalyzer']
+    >;
+    modelExecution?: NonNullable<
+      ConstructorParameters<typeof OrganisationExecutionService>[0]['modelExecution']
+    >;
   } = {},
 ) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-organisation-execution-'));
@@ -149,6 +156,7 @@ function makeHarness(
     clock: NOW,
     modelVerifier: options.modelVerifier,
     contextProvider: options.contextProvider,
+    modelExecution: options.modelExecution,
     linkDelegationProject: projectService
       ? (projectId, delegationProjectId, ctx) => {
           const linked = projectService!.attachDelegationProject(
@@ -166,6 +174,15 @@ function makeHarness(
     store: organisationStore,
     auditLogger,
     clock: NOW,
+    modelAnalyzer: options.modelAnalyzer,
+    clarificationContextWriter: (plan, answers) => ({
+      ok: true,
+      data: {
+        entry_ids: answers.map(
+          (item) => `ctx_${plan.plan_id}_${item.question_id}`,
+        ),
+      },
+    }),
     executionCheck: (agent) => {
       const readiness = execution.checkAgent(agent.agent_id);
       return readiness.ok
@@ -202,6 +219,29 @@ function makeHarness(
     sandbox,
     auditStorage,
   };
+}
+
+function approveForDispatch(
+  ceoRouting: CeoRoutingService,
+  planId: string,
+): void {
+  const loaded = ceoRouting.getPlan(ownerCtx, planId);
+  if (!loaded.ok) return;
+  const plan = loaded.data.plan;
+  if (plan.status !== 'planned' || !plan.execution_ready) return;
+  if (plan.clarification_status === 'required') {
+    const answered = ceoRouting.answerClarifications(
+      ownerCtx,
+      planId,
+      plan.clarification_questions.map((item) => ({
+        question_id: item.question_id,
+        answer: 'Owner confirms this detail for the test mission.',
+      })),
+    );
+    assert.equal(answered.ok, true, answered.ok ? '' : answered.error);
+  }
+  const approved = ceoRouting.approvePlan(ownerCtx, planId, 'Test owner approval.');
+  assert.equal(approved.ok, true, approved.ok ? '' : approved.error);
 }
 
 after(() => {
@@ -267,7 +307,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     }
   });
 
-  it('selects a ready specialist executor and falls back to the chief', () => {
+  it('selects a ready specialist executor and falls back to the chief', async () => {
     const { execution, ceoRouting } = makeHarness({ useRoleCatalogue: true });
     const cases = [
       {
@@ -333,7 +373,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
       assert.equal(assignment!.executor?.execution_agent_id, testCase.execution_agent_id);
       assert.equal(assignment!.executor?.action, testCase.action);
 
-      const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+      approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+      const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
       assert.equal(dispatch.ok, true, testCase.objective);
       if (!dispatch.ok) continue;
       const dispatched = dispatch.data.dispatch.assignments.find(
@@ -366,7 +407,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     const productManager = execution.checkAgent('product_manager');
     assert.equal(productManager.ok, true);
     if (productManager.ok) {
-      assert.equal(productManager.data.execution_agent_id, 'ceo_strategy');
+      assert.equal(productManager.data.execution_agent_id, 'planning');
       assert.equal(productManager.data.action, 'agent:plan');
       assert.equal(productManager.data.blockers.includes('NO_EXECUTION_ADAPTER'), false);
     }
@@ -489,11 +530,12 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     }
   });
 
-  it('rejects non-owner readiness, dispatch, list and process calls', () => {
-    const { execution } = makeHarness();
+  it('rejects non-owner readiness, dispatch, list and process calls', async () => {
+    const { execution, ceoRouting } = makeHarness();
     assert.equal(execution.checkAgent('chief_technology_officer').ok, true);
 
-    const dispatch = execution.dispatchPlan(agentCtx, 'plan_missing');
+    approveForDispatch(ceoRouting, 'plan_missing');
+    const dispatch = await execution.dispatchPlan(agentCtx, 'plan_missing');
     assert.equal(dispatch.ok, false);
     if (!dispatch.ok) assert.equal(dispatch.code, 'ORGANISATION_OWNER_ONLY');
 
@@ -506,7 +548,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     if (!read.ok) assert.equal(read.code, 'ORGANISATION_OWNER_ONLY');
   });
 
-  it('creates a dispatch for an owner-approved plan and is idempotent per plan', () => {
+  it('creates a dispatch for an owner-approved plan and is idempotent per plan', async () => {
     const { execution, ceoRouting, organisation } = makeHarness();
     const routed = ceoRouting.route(ownerCtx, {
       objective: 'Handle customer support tickets and complaints',
@@ -516,7 +558,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     if (!routed.ok) return;
     assert.equal(routed.data.plan.execution_ready, true, routed.data.plan.blockers.join('; '));
 
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     assert.equal(dispatch.data.dispatch.status, 'queued');
@@ -530,7 +573,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.ok(dispatch.data.dispatch.delegation_project_id.startsWith('dproj_'));
     assert.ok(dispatch.data.dispatch.root_task_id.startsWith('dtask_'));
 
-    const duplicate = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const duplicate = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(duplicate.ok, true);
     if (duplicate.ok) {
       assert.equal(duplicate.data.duplicate, true);
@@ -549,7 +593,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.ok(chief);
   });
 
-  it('refuses to dispatch a plan whose chief is retired', () => {
+  it('refuses to dispatch a plan whose chief is retired', async () => {
     const { execution, ceoRouting, organisation } = makeHarness();
     const retired = organisation.updateAgentStatus(
       ownerCtx,
@@ -565,7 +609,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     if (!routed.ok) return;
     assert.equal(routed.data.plan.execution_ready, false);
 
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, false);
     if (!dispatch.ok) assert.equal(dispatch.code, 'ORGANISATION_PLAN_BLOCKED');
   });
@@ -580,7 +625,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.equal(routed.data.plan.assignments.length, 2);
     assert.equal(routed.data.plan.execution_ready, true, routed.data.plan.blockers.join('; '));
 
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     assert.deepEqual(
@@ -608,7 +654,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     const agents = new Set(tasks.map((task) => task.agent_id));
     assert.ok(agents.has('customer_support'));
-    assert.ok(agents.has('analytics'));
+    assert.ok(agents.has('planning'));
     assert.ok(agents.has('qa_reviewer'));
     assert.ok(tasks.every((task) => task.status === 'COMPLETED'));
   });
@@ -622,7 +668,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -668,7 +715,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     const assignment = dispatch.data.dispatch.assignments.find(
@@ -696,7 +744,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.equal(workflowTask!.action, 'agent:monitor');
   });
 
-  it('reports healthy organisation runtime state and executor mix', () => {
+  it('reports healthy organisation runtime state and executor mix', async () => {
     const { execution, ceoRouting } = makeHarness({ useRoleCatalogue: true });
     const initial = execution.healthSnapshot(OWNER);
     assert.equal(initial.status, 'healthy');
@@ -709,7 +757,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
 
@@ -722,7 +771,7 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.equal(health.executors.chief_assignments, 0);
   });
 
-  it('reports stale, failed, and blocked organisation state honestly', () => {
+  it('reports stale, failed, and blocked organisation state honestly', async () => {
     const { execution, organisation, organisationStore, ceoRouting } = makeHarness({
       useRoleCatalogue: true,
     });
@@ -731,7 +780,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
 
@@ -783,7 +833,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     assert.equal(dispatch.data.dispatch.status, 'queued');
@@ -831,7 +882,8 @@ describe('Phase 4–5 organisation execution and dispatch reconciliation', () =>
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
 
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -894,7 +946,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -931,7 +984,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -970,7 +1024,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -999,7 +1054,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     const processed = await execution.processDispatch(
@@ -1105,6 +1161,7 @@ describe('P0.1 organisation dispatch QA integrity', () => {
         approval_blocked_task_ids: [],
         notes: [],
       },
+      recovery_actions: [],
       created_at: now,
       updated_at: now,
     });
@@ -1128,7 +1185,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
     const processed = await execution.processDispatch(
@@ -1187,7 +1245,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -1237,7 +1296,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatch = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatch = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatch.ok, true);
     if (!dispatch.ok) return;
 
@@ -1249,7 +1309,8 @@ describe('P0.1 organisation dispatch QA integrity', () => {
     assert.equal(agentProcess.ok, false);
     if (!agentProcess.ok) assert.equal(agentProcess.code, 'ORGANISATION_OWNER_ONLY');
 
-    const agentDispatch = execution.dispatchPlan(agentCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const agentDispatch = await execution.dispatchPlan(agentCtx, routed.data.plan.plan_id);
     assert.equal(agentDispatch.ok, false);
     if (!agentDispatch.ok) assert.equal(agentDispatch.code, 'ORGANISATION_OWNER_ONLY');
   });
@@ -1278,7 +1339,8 @@ describe('P0.2 — organisation dispatch canonical project integration', () => {
     assert.equal(first.ok, true);
     if (!first.ok) return;
     assert.equal(first.data.plan.project_id, project.data.project_id);
-    const firstDispatch = h.execution.dispatchPlan(ownerCtx, first.data.plan.plan_id);
+    approveForDispatch(h.ceoRouting, first.data.plan.plan_id);
+    const firstDispatch = await h.execution.dispatchPlan(ownerCtx, first.data.plan.plan_id);
     assert.equal(firstDispatch.ok, true, firstDispatch.ok ? '' : firstDispatch.error);
     if (!firstDispatch.ok) return;
     assert.equal(firstDispatch.data.dispatch.project_id, project.data.project_id);
@@ -1289,7 +1351,8 @@ describe('P0.2 — organisation dispatch canonical project integration', () => {
     });
     assert.equal(second.ok, true);
     if (!second.ok) return;
-    const secondDispatch = h.execution.dispatchPlan(ownerCtx, second.data.plan.plan_id);
+    approveForDispatch(h.ceoRouting, second.data.plan.plan_id);
+    const secondDispatch = await h.execution.dispatchPlan(ownerCtx, second.data.plan.plan_id);
     assert.equal(secondDispatch.ok, true, secondDispatch.ok ? '' : secondDispatch.error);
     if (!secondDispatch.ok) return;
 
@@ -1392,15 +1455,17 @@ describe('Phase 28 autonomous workforce intelligence', () => {
       .flatMap((department) => department.roles)
       .find((role) => role.agent_id === 'product_manager');
     assert.ok(productManager);
-    assert.equal(productManager!.classification, 'BLOCKED');
-    assert.ok(productManager!.readiness.blockers.includes('SELF_DELEGATION_EXECUTOR_CONFLICT'));
+    assert.equal(productManager!.classification, 'IMPLEMENTED_BUT_NOT_VERIFIED');
+    assert.equal(productManager!.readiness.ready, true);
+    assert.equal(productManager!.execution_adapter, 'planning');
 
     const routed = harness.ceoRouting.route(ownerCtx, {
       objective: 'Handle customer support tickets and complaints',
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = harness.execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(harness.ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await harness.execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
     const processed = await harness.execution.processDispatch(
@@ -1443,7 +1508,8 @@ describe('Phase 28 autonomous workforce intelligence', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
 
@@ -1544,7 +1610,8 @@ describe('Phase 28 autonomous workforce intelligence', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = harness.execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(harness.ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await harness.execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
     await harness.delegationEngine.processQueue(20);
@@ -1571,7 +1638,8 @@ describe('Phase 28 autonomous workforce intelligence', () => {
     });
     assert.equal(routed.ok, true);
     if (!routed.ok) return;
-    const dispatched = execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    approveForDispatch(ceoRouting, routed.data.plan.plan_id);
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
     assert.equal(dispatched.ok, true);
     if (!dispatched.ok) return;
     const processed = await execution.processDispatch(
@@ -1587,5 +1655,195 @@ describe('Phase 28 autonomous workforce intelligence', () => {
     );
     assert.equal(recovery.ok, true);
     if (recovery.ok) assert.equal(recovery.data.recovery.recommendation, 'none');
+  });
+});
+
+describe('Phase 29 CEO model analysis and owner clarification gate', () => {
+  it('validates model output and refuses to treat unvalidated text as authority', async () => {
+    const worker = {
+      worker_id: 'fake_worker',
+      runtime_type: 'ollama',
+      health: async () => ({
+        healthy: true,
+        worker_id: 'fake_worker',
+        runtime_type: 'ollama',
+        endpoint: 'http://127.0.0.1:11434',
+        latency_ms: 1,
+        models: ['fake'],
+        checked_at: NOW().toISOString(),
+      }),
+      capabilities: async () => ({
+        supports_chat: true,
+        supports_completion: false,
+        supports_streaming: false,
+        supports_cancellation: false,
+        supports_tool_calling: false,
+        supports_structured_output: false,
+        max_context_length: 8192,
+      }),
+      infer: async () => ({
+        ok: true,
+        worker_id: 'fake_worker',
+        runtime_type: 'ollama',
+        model_name: 'fake',
+        output_text: 'This is not JSON and must never become a trusted plan.',
+        untrusted_model_output: true as const,
+        latency_ms: 1,
+        provider_scope: 'local' as const,
+        data_class: 'B' as const,
+      }),
+    };
+    const analyzer = buildCeoModelAnalyzer(worker, 'fake');
+    const result = await analyzer({
+      objective: 'Handle customer support tickets and complaints',
+      mission_type: 'customer',
+      department_ids: ['customer_intelligence_support'],
+      deterministic_summary: 'Deterministic summary.',
+      deterministic_questions: [],
+      deterministic_missing_information: [],
+      deterministic_risk_flags: [],
+      answered_clarifications: [],
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.provenance.status, 'invalid_output');
+    assert.equal(result.provenance.validated, false);
+    assert.equal(result.provenance.error_code, 'CEO_MODEL_OUTPUT_NOT_JSON');
+  });
+
+  it('requires owner clarification answers before approval and dispatch', async () => {
+    const harness = makeHarness({
+      modelAnalyzer: async () => ({
+        ok: true,
+        questions: ['What budget ceiling applies to this support mission?'],
+        missing_information: ['Owner budget ceiling'],
+        risk_flags: ['MODEL_RISK: budget ceiling is unstated'],
+        provenance: {
+          status: 'executed',
+          worker_id: 'fake_worker',
+          runtime_type: 'ollama',
+          model_name: 'fake',
+          latency_ms: 1,
+          external_transmission: false,
+          validated: true,
+          generated_at: NOW().toISOString(),
+          error_code: null,
+        },
+      }),
+    });
+    const routed = await harness.ceoRouting.routeWithModel(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+      require_model: true,
+      deadline_at: '2027-01-31T00:00:00.000Z',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    const plan = routed.data.plan;
+    assert.equal(plan.analysis.model_assistance.status, 'executed');
+    assert.equal(plan.analysis.model_assistance.validated, true);
+    assert.equal(plan.analysis.model_assistance.external_transmission, false);
+    assert.equal(plan.clarification_status, 'required');
+    assert.ok(
+      plan.clarification_questions.some((item) =>
+        /budget ceiling/i.test(item.question),
+      ),
+    );
+
+    const premature = harness.ceoRouting.approvePlan(ownerCtx, plan.plan_id, 'Approve early.');
+    assert.equal(premature.ok, false);
+    if (!premature.ok) assert.equal(premature.code, 'ORGANISATION_CLARIFICATION_REQUIRED');
+
+    const prematureDispatch = await harness.execution.dispatchPlan(ownerCtx, plan.plan_id);
+    assert.equal(prematureDispatch.ok, false);
+    if (!prematureDispatch.ok) {
+      assert.equal(prematureDispatch.code, 'ORGANISATION_CLARIFICATION_REQUIRED');
+    }
+
+    const answered = harness.ceoRouting.answerClarifications(
+      ownerCtx,
+      plan.plan_id,
+      plan.clarification_questions.map((item) => ({
+        question_id: item.question_id,
+        answer: 'Zero external spend; the owner funds no paid tools for this mission.',
+      })),
+    );
+    assert.equal(answered.ok, true);
+    if (!answered.ok) return;
+    assert.equal(answered.data.plan.clarification_status, 'answered');
+
+    const approved = harness.ceoRouting.approvePlan(
+      ownerCtx,
+      plan.plan_id,
+      'Owner reviewed the model analysis and answered every mandatory question.',
+    );
+    assert.equal(approved.ok, true);
+    if (!approved.ok) return;
+    assert.equal(approved.data.plan.approval_status, 'approved');
+
+    const dispatched = await harness.execution.dispatchPlan(ownerCtx, plan.plan_id);
+    assert.equal(dispatched.ok, true);
+    if (!dispatched.ok) return;
+    assert.deepEqual(dispatched.data.dispatch.recovery_actions, []);
+  });
+
+  it('blocks dispatch until the owner approves an otherwise ready plan', async () => {
+    const { execution, ceoRouting } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    assert.equal(routed.data.plan.execution_ready, true);
+    assert.equal(routed.data.plan.approval_status, 'pending');
+    if (routed.data.plan.clarification_status === 'required') {
+      const answered = ceoRouting.answerClarifications(
+        ownerCtx,
+        routed.data.plan.plan_id,
+        routed.data.plan.clarification_questions.map((item) => ({
+          question_id: item.question_id,
+          answer: 'Owner confirms the bounded support scope for this test plan.',
+        })),
+      );
+      assert.equal(answered.ok, true);
+    }
+
+    const blocked = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(blocked.ok, false);
+    if (!blocked.ok) assert.equal(blocked.code, 'ORGANISATION_PLAN_APPROVAL_REQUIRED');
+
+    const approved = ceoRouting.approvePlan(ownerCtx, routed.data.plan.plan_id, 'Approved.');
+    assert.equal(approved.ok, true);
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatched.ok, true);
+  });
+
+  it('refuses required model routing when the model does not execute', async () => {
+    const harness = makeHarness({
+      modelAnalyzer: async () => ({
+        ok: false,
+        questions: [],
+        missing_information: [],
+        risk_flags: [],
+        provenance: {
+          status: 'unavailable',
+          worker_id: 'fake_worker',
+          runtime_type: 'ollama',
+          model_name: 'fake',
+          latency_ms: 0,
+          external_transmission: false,
+          validated: false,
+          generated_at: NOW().toISOString(),
+          error_code: 'MODEL_WORKER_UNAVAILABLE',
+        },
+      }),
+    });
+    const routed = await harness.ceoRouting.routeWithModel(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+      require_model: true,
+    });
+    assert.equal(routed.ok, false);
+    if (!routed.ok) assert.equal(routed.code, 'CEO_MODEL_EXECUTION_REQUIRED');
+    const plans = harness.ceoRouting.listPlans(ownerCtx, 10);
+    assert.equal(plans.ok, true);
+    if (plans.ok) assert.equal(plans.data.plans.length, 0);
   });
 });

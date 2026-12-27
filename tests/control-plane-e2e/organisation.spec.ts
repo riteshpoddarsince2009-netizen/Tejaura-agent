@@ -74,6 +74,7 @@ const departments = departmentSpecs.map(([departmentId, agentId], index) => ({
 const plan = {
   plan_id: 'orgplan_e2e_phase7',
   owner_id: OWNER,
+  project_id: null,
   mission_id: null,
   objective: 'Build a marketing website campaign',
   mission_type: 'departmental',
@@ -115,7 +116,33 @@ const plan = {
     department_rationales: [],
     parallel_groups: [['engineering_development']],
     capability_gaps: [],
+    model_assistance: {
+      status: 'executed',
+      worker_id: 'ollama_live_worker',
+      runtime_type: 'ollama',
+      model_name: 'qwen2.5:7b',
+      latency_ms: 1200,
+      external_transmission: false,
+      validated: true,
+      generated_at: NOW,
+      error_code: null,
+    },
   },
+  clarification_status: 'required',
+  clarification_questions: [
+    {
+      question_id: 'q_success_criteria',
+      question: 'What does a successful outcome look like?',
+      source: 'deterministic',
+      answer: null,
+      answered_at: null,
+    },
+  ],
+  clarification_context_ids: [],
+  approval_status: 'pending',
+  approved_at: null,
+  approved_by: null,
+  approval_reason: null,
   created_at: NOW,
 };
 
@@ -345,6 +372,44 @@ test.beforeEach(async ({ page }) => {
       await json({ ok: true, data: readiness });
       return;
     }
+    if (pathname === '/api/v1/organisation/plans/orgplan_e2e_phase7/clarifications') {
+      await json({
+        ok: true,
+        data: {
+          plan: {
+            ...plan,
+            clarification_status: 'answered',
+            clarification_questions: plan.clarification_questions.map((item) => ({
+              ...item,
+              answer: 'A verified campaign site with passing tests.',
+              answered_at: NOW,
+            })),
+          },
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/organisation/plans/orgplan_e2e_phase7/approve') {
+      await json({
+        ok: true,
+        data: {
+          plan: {
+            ...plan,
+            clarification_status: 'answered',
+            clarification_questions: plan.clarification_questions.map((item) => ({
+              ...item,
+              answer: 'A verified campaign site with passing tests.',
+              answered_at: NOW,
+            })),
+            approval_status: 'approved',
+            approved_at: NOW,
+            approved_by: OWNER,
+            approval_reason: 'Owner approved the bounded plan.',
+          },
+        },
+      });
+      return;
+    }
     if (pathname === '/api/v1/organisation/dispatches') {
       await json({ ok: true, data: { dispatches: [] } });
       return;
@@ -450,6 +515,27 @@ test('shows CEO analysis, clarification questions, and live workforce evidence',
   await expect(page.getByText('1: engineering_development')).toBeVisible();
   await expect(page.getByText(/1 verified/)).toBeVisible();
   await expect(page.getByText(/full_stack_developer/).first()).toBeVisible();
+});
+
+test('requires owner answers and approval before dispatch', async ({ page }) => {
+  await page.goto('/#/missions/organisation');
+  await expect(page.getByText('Owner answers required before approval')).toBeVisible();
+  const dispatchButton = page.getByRole('button', { name: /Dispatch approved plan/i });
+  await expect(dispatchButton).toBeDisabled();
+
+  await page
+    .getByPlaceholder('Owner answer (stored as confirmed project memory)')
+    .fill('A verified campaign site with passing tests.');
+  await page.getByRole('button', { name: 'Submit owner answers' }).click();
+  await expect(page.getByText('Owner answers saved to project memory. Review the plan, then approve it.')).toBeVisible();
+  await expect(page.getByText('A verified campaign site with passing tests.')).toBeVisible();
+
+  await page
+    .getByLabel('Owner approval reason')
+    .fill('Owner approved the bounded plan.');
+  await page.getByRole('button', { name: 'Approve plan' }).click();
+  await expect(page.getByText('Owner approved')).toBeVisible();
+  await expect(dispatchButton).toBeEnabled();
 });
 
 test('organisation screen has no serious accessibility violations', async ({ page }) => {

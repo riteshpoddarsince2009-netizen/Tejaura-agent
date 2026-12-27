@@ -66,6 +66,8 @@ describe('owner route authentication probe', () => {
       '/api/v1/desktop/pairing-code',
       '/api/v1/organisation/route',
       '/api/v1/organisation/analyze',
+      '/api/v1/organisation/plans/plan_missing/clarifications',
+      '/api/v1/organisation/plans/plan_missing/approve',
       '/api/v1/organisation/dispatches/dispatch_missing/cancel',
     ];
     for (const route of ownerPosts) {

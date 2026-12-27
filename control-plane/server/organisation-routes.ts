@@ -45,6 +45,8 @@ function statusForCode(code: string): number {
   if (code === 'ORGANISATION_OWNER_ONLY' || code.includes('_FORBIDDEN')) return 403;
   if (
     code === 'ORGANISATION_PLAN_BLOCKED' ||
+    code === 'ORGANISATION_CLARIFICATION_REQUIRED' ||
+    code === 'ORGANISATION_PLAN_APPROVAL_REQUIRED' ||
     code === 'ORGANISATION_DISPATCH_RUNNING' ||
     code === 'ORGANISATION_DISPATCH_ALREADY_COMPLETED'
   ) {
@@ -99,7 +101,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
   app.post(
     '/api/v1/organisation/analyze',
     requireOwnerAuth('governance:write'),
-    (req: AuthedRequest, res: Response) => {
+    async (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
@@ -108,10 +110,21 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         });
         return;
       }
-      sendOutcome(
-        res,
-        ceoRouting.analyze(context(req), req.body as unknown as OrganisationRouteInput),
-      );
+      try {
+        sendOutcome(
+          res,
+          await ceoRouting.analyzeWithModel(
+            context(req),
+            req.body as unknown as OrganisationRouteInput,
+          ),
+        );
+      } catch {
+        res.status(503).json({
+          ok: false,
+          code: 'CEO_MODEL_ANALYSIS_FAILED',
+          error: 'CEO model analysis failed before producing a validated result.',
+        });
+      }
     },
   );
 
@@ -230,7 +243,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
   app.post(
     '/api/v1/organisation/route',
     requireOwnerAuth('governance:write'),
-    (req: AuthedRequest, res: Response) => {
+    async (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
@@ -239,11 +252,22 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         });
         return;
       }
-      sendOutcome(
-        res,
-        ceoRouting.route(context(req), req.body as unknown as OrganisationRouteInput),
-        201,
-      );
+      try {
+        sendOutcome(
+          res,
+          await ceoRouting.routeWithModel(
+            context(req),
+            req.body as unknown as OrganisationRouteInput,
+          ),
+          201,
+        );
+      } catch {
+        res.status(503).json({
+          ok: false,
+          code: 'CEO_MODEL_ROUTING_FAILED',
+          error: 'CEO model routing failed before producing a durable plan.',
+        });
+      }
     },
   );
 
@@ -278,14 +302,60 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
   );
 
   app.post(
-    '/api/v1/organisation/plans/:planId/dispatch',
+    '/api/v1/organisation/plans/:planId/clarifications',
     requireOwnerAuth('governance:write'),
     (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body) || !Array.isArray(req.body.answers)) {
+        res.status(400).json({
+          ok: false,
+          code: 'ORGANISATION_CLARIFICATION_INVALID',
+          error: 'Clarification body must contain an answers array.',
+        });
+        return;
+      }
       sendOutcome(
         res,
-        organisationExecution.dispatchPlan(context(req), req.params.planId),
-        201,
+        ceoRouting.answerClarifications(
+          context(req),
+          req.params.planId,
+          req.body.answers as Array<{ question_id: string; answer: string }>,
+        ),
       );
+    },
+  );
+
+  app.post(
+    '/api/v1/organisation/plans/:planId/approve',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const reason =
+        isPlainObject(req.body) && typeof req.body.reason === 'string'
+          ? req.body.reason
+          : undefined;
+      sendOutcome(
+        res,
+        ceoRouting.approvePlan(context(req), req.params.planId, reason),
+      );
+    },
+  );
+
+  app.post(
+    '/api/v1/organisation/plans/:planId/dispatch',
+    requireOwnerAuth('governance:write'),
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        sendOutcome(
+          res,
+          await organisationExecution.dispatchPlan(context(req), req.params.planId),
+          201,
+        );
+      } catch {
+        res.status(503).json({
+          ok: false,
+          code: 'ORGANISATION_DISPATCH_FAILED',
+          error: 'Dispatch failed before a durable dispatch record was created.',
+        });
+      }
     },
   );
 

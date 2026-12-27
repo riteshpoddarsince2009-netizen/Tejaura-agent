@@ -22,13 +22,13 @@ after(() => {
 });
 
 describe('M1 — persistence migrations and record versioning', () => {
-  it('applies migrations 1 through 61 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, file/media-ingestion, and grounded-file-analysis tables', () => {
+  it('applies migrations 1 through 62 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, file/media-ingestion, grounded-file-analysis, and workforce-clarification-gate tables', () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
       const applied = store.getAppliedMigrations();
       const versions = applied.map((entry) => entry.version);
-      assert.deepEqual(versions, Array.from({ length: 61 }, (_, index) => index + 1));
+      assert.deepEqual(versions, Array.from({ length: 62 }, (_, index) => index + 1));
       assert.ok(applied.some((entry) => entry.name.includes('instinct_engine')));
       assert.ok(applied.some((entry) => entry.name.includes('conversations_and_messages')));
       assert.ok(applied.some((entry) => entry.name.includes('approval_subjects_and_versions')));

@@ -170,6 +170,26 @@ export interface OrganisationRouteInput {
   deadline_at?: string | null;
   requested_department_ids?: string[];
   max_departments?: number;
+  require_model?: boolean;
+}
+
+export type OrganisationModelAssistanceStatus =
+  | 'not_requested'
+  | 'not_configured'
+  | 'unavailable'
+  | 'invalid_output'
+  | 'executed';
+
+export interface OrganisationCeoModelAssistance {
+  status: OrganisationModelAssistanceStatus;
+  worker_id: string | null;
+  runtime_type: string | null;
+  model_name: string | null;
+  latency_ms: number | null;
+  external_transmission: boolean;
+  validated: boolean;
+  generated_at: string | null;
+  error_code: string | null;
 }
 
 
@@ -222,7 +242,20 @@ export interface OrganisationCeoAnalysis {
   department_rationales: OrganisationCeoDepartmentRationale[];
   parallel_groups: string[][];
   capability_gaps: string[];
+  model_assistance: OrganisationCeoModelAssistance;
 }
+
+export interface OrganisationClarificationQuestion {
+  question_id: string;
+  question: string;
+  mandatory: boolean;
+  answer: string | null;
+  answered_at: string | null;
+  answered_by: string | null;
+}
+
+export type OrganisationClarificationStatus = 'not_required' | 'required' | 'answered';
+export type OrganisationPlanApprovalStatus = 'pending' | 'approved';
 
 export interface OrganisationRouteAssignment {
   assignment_id: string;
@@ -254,6 +287,13 @@ export interface OrganisationRoutePlanRecord {
   assignments: OrganisationRouteAssignment[];
   blockers: string[];
   analysis: OrganisationCeoAnalysis;
+  clarification_status: OrganisationClarificationStatus;
+  clarification_questions: OrganisationClarificationQuestion[];
+  clarification_context_ids: string[];
+  approval_status: OrganisationPlanApprovalStatus;
+  approved_at: string | null;
+  approved_by: string | null;
+  approval_reason: string | null;
   created_at: string;
 }
 
@@ -300,6 +340,17 @@ export interface OrganisationDispatchRecovery {
   notes: string[];
 }
 
+export interface OrganisationRecoveryActionRecord {
+  action_id: string;
+  action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
+  status: 'completed' | 'rejected';
+  reason: string;
+  actor_id: string;
+  task_ids: string[];
+  error_code: string | null;
+  created_at: string;
+}
+
 export interface OrganisationDispatchRecord {
   dispatch_id: string;
   owner_id: string;
@@ -311,6 +362,7 @@ export interface OrganisationDispatchRecord {
   assignments: OrganisationDispatchAssignment[];
   summary: Record<string, unknown>;
   recovery: OrganisationDispatchRecovery;
+  recovery_actions: OrganisationRecoveryActionRecord[];
   created_at: string;
   updated_at: string;
 }

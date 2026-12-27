@@ -311,6 +311,10 @@ export function OrganisationView() {
   const [objective, setObjective] = useState('');
   const [priority, setPriority] = useState(50);
   const [maxDepartments, setMaxDepartments] = useState(4);
+  const [clarificationAnswers, setClarificationAnswers] = useState<
+    Record<string, string>
+  >({});
+  const [approvalReason, setApprovalReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -381,6 +385,18 @@ export function OrganisationView() {
   }, [load]);
 
   useEffect(() => {
+    setClarificationAnswers(
+      Object.fromEntries(
+        (plan?.clarification_questions ?? []).map((item) => [
+          item.question_id,
+          item.answer ?? '',
+        ]),
+      ),
+    );
+    setApprovalReason(plan?.approval_reason ?? '');
+  }, [plan?.plan_id]);
+
+  useEffect(() => {
     if (!plan) {
       setPlanReadiness(null);
       return;
@@ -414,17 +430,70 @@ export function OrganisationView() {
         max_departments: maxDepartments,
       });
       setPlan(result.data.plan);
-      const questions = result.data.plan.analysis?.clarification_questions.length ?? 0;
+      const questions = result.data.plan.clarification_questions.length;
       setNotice(
-        questions > 0
-          ? `Plan ${result.data.plan.plan_id} is ready. The CEO has ${questions} clarification question(s) before dispatch.`
+        result.data.plan.clarification_status === 'required'
+          ? `Plan ${result.data.plan.plan_id} needs ${questions} owner answer(s) before approval.`
           : result.data.plan.execution_ready
-            ? `Plan ${result.data.plan.plan_id} is ready to dispatch.`
+            ? `Plan ${result.data.plan.plan_id} is ready for owner approval.`
             : `Plan ${result.data.plan.plan_id} is blocked by execution readiness.`,
       );
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to route the objective.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+
+  async function answerPlanClarifications() {
+    if (!plan) return;
+    const missing = plan.clarification_questions.filter(
+      (item) => (clarificationAnswers[item.question_id] ?? '').trim().length < 2,
+    );
+    if (missing.length > 0) {
+      setError('Answer every clarification question with at least 2 characters.');
+      return;
+    }
+    setBusy('clarify');
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await controlPlaneApi.answerOrganisationClarifications(
+        plan.plan_id,
+        plan.clarification_questions.map((item) => ({
+          question_id: item.question_id,
+          answer: clarificationAnswers[item.question_id].trim(),
+        })),
+      );
+      setPlan(result.data.plan);
+      setNotice('Owner answers saved to project memory. Review the plan, then approve it.');
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to save clarification answers.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function approvePlan() {
+    if (!plan) return;
+    setBusy('approve');
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await controlPlaneApi.approveOrganisationPlan(
+        plan.plan_id,
+        approvalReason.trim() || undefined,
+      );
+      setPlan(result.data.plan);
+      setNotice('Owner approval recorded. The plan can now be dispatched.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to approve the plan.');
     } finally {
       setBusy(null);
     }
@@ -725,15 +794,26 @@ export function OrganisationView() {
                   </p>
                   <p className="mt-1 font-mono text-[10px] text-muted">{plan.plan_id}</p>
                 </div>
-                <span
-                  className={`border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
-                    plan.execution_ready
-                      ? 'border-jade/40 text-jade'
-                      : 'border-rust/40 text-rust'
-                  }`}
-                >
-                  {plan.execution_ready ? 'Execution ready' : 'Blocked'}
-                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <span
+                    className={`border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
+                      plan.execution_ready
+                        ? 'border-jade/40 text-jade'
+                        : 'border-rust/40 text-rust'
+                    }`}
+                  >
+                    {plan.execution_ready ? 'Execution ready' : 'Blocked'}
+                  </span>
+                  <span
+                    className={`border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
+                      plan.approval_status === 'approved'
+                        ? 'border-jade/40 text-jade'
+                        : 'border-amber/40 text-amber'
+                    }`}
+                  >
+                    {plan.approval_status === 'approved' ? 'Owner approved' : 'Approval pending'}
+                  </span>
+                </div>
               </div>
               <p className="mt-3 text-xs font-light leading-relaxed text-muted">
                 {plan.objective}
@@ -780,15 +860,64 @@ export function OrganisationView() {
                       ))}
                     </div>
                   )}
-                  {plan.analysis.clarification_questions.length > 0 && (
+                  {plan.analysis.model_assistance && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line pt-2 font-mono text-[8px] uppercase tracking-[0.08em]">
+                      <span
+                        className={`border px-1.5 py-0.5 ${
+                          plan.analysis.model_assistance.status === 'executed'
+                            ? 'border-jade/40 text-jade'
+                            : 'border-amber/40 text-amber'
+                        }`}
+                      >
+                        CEO model: {plan.analysis.model_assistance.status}
+                      </span>
+                      <span className="border border-line px-1.5 py-0.5 text-quiet">
+                        {plan.analysis.model_assistance.model_name}
+                      </span>
+                      <span className="border border-line px-1.5 py-0.5 text-quiet">
+                        {plan.analysis.model_assistance.external_transmission
+                          ? 'external transmission'
+                          : 'local only'}
+                      </span>
+                      <span className="border border-line px-1.5 py-0.5 text-quiet">
+                        {plan.analysis.model_assistance.validated ? 'validated' : 'unvalidated'}
+                      </span>
+                    </div>
+                  )}
+                  {plan.clarification_questions.length > 0 && (
                     <div className="mt-2 border-t border-line pt-2">
                       <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
-                        Clarification before dispatch
+                        {plan.clarification_status === 'required'
+                          ? 'Owner answers required before approval'
+                          : 'Owner clarifications'}
                       </p>
-                      <ul className="mt-1 space-y-1">
-                        {plan.analysis.clarification_questions.map((question) => (
-                          <li key={question} className="text-[10px] leading-relaxed text-amber">
-                            {question}
+                      <ul className="mt-2 space-y-2">
+                        {plan.clarification_questions.map((item) => (
+                          <li key={item.question_id}>
+                            <p className="text-[10px] leading-relaxed text-amber">
+                              {item.question}
+                              <span className="ml-1 font-mono text-[8px] uppercase text-quiet">
+                                {item.source}
+                              </span>
+                            </p>
+                            {plan.clarification_status === 'required' ? (
+                              <textarea
+                                value={clarificationAnswers[item.question_id] ?? ''}
+                                onChange={(event) =>
+                                  setClarificationAnswers((current) => ({
+                                    ...current,
+                                    [item.question_id]: event.target.value,
+                                  }))
+                                }
+                                rows={2}
+                                placeholder="Owner answer (stored as confirmed project memory)"
+                                className="mt-1 w-full border border-line bg-ink px-2 py-1.5 text-[11px] text-ivory outline-none focus:border-jade/50"
+                              />
+                            ) : (
+                              <p className="mt-1 border border-line bg-ink/40 px-2 py-1.5 text-[10px] leading-relaxed text-muted">
+                                {item.answer ?? 'Not answered.'}
+                              </p>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -849,15 +978,59 @@ export function OrganisationView() {
               {plan.blockers.length > 0 && (
                 <p className="mt-2 text-[10px] text-rust">{plan.blockers.join(' · ')}</p>
               )}
-              <button
-                type="button"
-                onClick={() => void dispatchPlan()}
-                disabled={!plan.execution_ready || busy !== null}
-                className="mt-3 inline-flex min-h-[36px] items-center gap-2 border border-jade/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-jade disabled:opacity-40"
-              >
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                {busy === 'dispatch' ? 'Dispatching…' : 'Dispatch plan'}
-              </button>
+              <div className="mt-3 flex flex-col gap-2">
+                {plan.clarification_status === 'required' && (
+                  <button
+                    type="button"
+                    onClick={() => void answerPlanClarifications()}
+                    disabled={busy !== null}
+                    className="inline-flex min-h-[36px] items-center gap-2 border border-amber/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-amber disabled:opacity-40"
+                  >
+                    {busy === 'clarify' ? 'Saving answers…' : 'Submit owner answers'}
+                  </button>
+                )}
+                {plan.clarification_status !== 'required' &&
+                  plan.approval_status !== 'approved' && (
+                    <div className="flex flex-col gap-2 border border-line bg-ink/40 p-2">
+                      <label
+                        htmlFor={`approval-reason-${plan.plan_id}`}
+                        className="font-mono text-[9px] uppercase tracking-[0.1em] text-quiet"
+                      >
+                        Owner approval reason
+                      </label>
+                      <input
+                        id={`approval-reason-${plan.plan_id}`}
+                        value={approvalReason}
+                        onChange={(event) => setApprovalReason(event.target.value)}
+                        maxLength={500}
+                        placeholder="Why this bounded plan is approved"
+                        className="min-h-[32px] border border-line bg-ink px-2 text-[11px] text-ivory outline-none focus:border-jade/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void approvePlan()}
+                        disabled={!plan.execution_ready || busy !== null}
+                        className="inline-flex min-h-[36px] items-center justify-center gap-2 border border-jade/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-jade disabled:opacity-40"
+                      >
+                        {busy === 'approve' ? 'Approving…' : 'Approve plan'}
+                      </button>
+                    </div>
+                  )}
+                <button
+                  type="button"
+                  onClick={() => void dispatchPlan()}
+                  disabled={
+                    !plan.execution_ready ||
+                    plan.approval_status !== 'approved' ||
+                    plan.clarification_status === 'required' ||
+                    busy !== null
+                  }
+                  className="inline-flex min-h-[36px] items-center gap-2 border border-jade/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-jade disabled:opacity-40"
+                >
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  {busy === 'dispatch' ? 'Dispatching…' : 'Dispatch approved plan'}
+                </button>
+              </div>
             </div>
           )}
 

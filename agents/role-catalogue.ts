@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { AgentPermittedAutonomyLevel } from '../contracts/types/index.ts';
+import { PLANNING_AGENT_DEFINITION } from './agent-definitions.ts';
 import type { DepartmentAgentDefinition, Stage46Department } from './agent-types.ts';
 
 export type WorkforceDepartmentId =
@@ -255,6 +256,18 @@ export function toDepartmentAgentDefinition(
   const allRoleIds = loadRoleCatalogue()
     .roles.filter((candidate) => candidate.role_id !== role.role_id)
     .map((candidate) => candidate.role_id);
+  const legacyExecutionIds = [
+    'engineering',
+    'design',
+    'seo',
+    'content_social',
+    'customer_support',
+    'analytics',
+    'security',
+    'qa_reviewer',
+    'research',
+    'planning',
+  ];
   return {
     id,
     name: role.title,
@@ -281,7 +294,11 @@ export function toDepartmentAgentDefinition(
     max_retries: 1,
     max_delegation_depth: isCeo ? 2 : isWarmDirector ? 1 : 0,
     max_children: isCeo ? 8 : isWarmDirector ? 6 : 0,
-    allowed_delegate_ids: isCeo ? allRoleIds : isWarmDirector ? departmentRoleIds : [],
+    allowed_delegate_ids: isCeo
+      ? [...new Set([...allRoleIds, ...legacyExecutionIds])]
+      : isWarmDirector
+        ? departmentRoleIds
+        : [],
     risk_level:
       role.department_id === 'security'
         ? 'high'
@@ -293,7 +310,10 @@ export function toDepartmentAgentDefinition(
 }
 
 export function toDepartmentAgentDefinitions(): DepartmentAgentDefinition[] {
-  return loadRoleCatalogue().roles.map((role) => toDepartmentAgentDefinition(role));
+  return [
+    ...loadRoleCatalogue().roles.map((role) => toDepartmentAgentDefinition(role)),
+    PLANNING_AGENT_DEFINITION,
+  ];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

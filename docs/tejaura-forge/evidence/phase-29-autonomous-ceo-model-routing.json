@@ -1,0 +1,95 @@
+{
+  "phase": "29",
+  "title": "Autonomous CEO model routing and planning specialists",
+  "status": "REAL_PARTIAL_PASS",
+  "generated_at": "2026-12-27T04:15:00.000Z",
+  "environment": {
+    "host_os": "linux",
+    "runtime": "node + tsx",
+    "model_runtime": "ollama",
+    "model": "qwen2.5:7b",
+    "endpoint": "http://127.0.0.1:11434",
+    "paid_api_calls": 0,
+    "external_model_transmission": false
+  },
+  "changes": [
+    "Validated CEO model analysis with provenance and fail-closed invalid output",
+    "Owner clarification gate persisted by migration 062",
+    "Owner approval gate before organisation dispatch",
+    "Planning specialist executor and product role bridges",
+    "Role-catalogue CEO delegation to legacy execution adapters",
+    "Model-assisted research and planning execution",
+    "Owner UI for clarifications, approval, and model provenance",
+    "Reproducible local model smoke script"
+  ],
+  "verification": {
+    "typecheck": { "command": "npx tsc --noEmit", "exit_code": 0 },
+    "lint": { "command": "npm run lint", "exit_code": 0 },
+    "unit_and_integration": {
+      "command": "npm test",
+      "exit_code": 0,
+      "tests": 795,
+      "passed": 784,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker unavailable for container sandbox tests"
+    },
+    "build": { "command": "npm run build", "exit_code": 0 },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "exit_code": 0,
+      "tests": 36,
+      "passed": 36,
+      "failed": 0
+    },
+    "live_local_model_smoke": {
+      "command": "TEJAURA_LOCAL_MODEL=qwen2.5:7b npm run verify:ceo-model",
+      "exit_code": 0,
+      "worker_id": "ollama_live_worker",
+      "worker_models": ["qwen2.5:7b"],
+      "plan_id": "orgplan_3b4d9823-0d06-490b-b356-0564593d2cc6",
+      "dispatch_id": "orgdispatch_077b737e-7a33-4cc9-adc4-e868120edbe6",
+      "dispatch_status": "completed",
+      "project_tasks": {
+        "total": 5,
+        "completed": 5,
+        "failed": 0,
+        "waiting_for_approval": 0,
+        "queued": 0,
+        "running": 0,
+        "cancelled": 0
+      },
+      "ceo_model_assistance": {
+        "status": "executed",
+        "model_name": "qwen2.5:7b",
+        "latency_ms": 53254,
+        "validated": true,
+        "external_transmission": false,
+        "error_code": null
+      },
+      "task_results": [
+        { "agent_id": "ceo_strategy", "action": "agent:plan", "status": "COMPLETED" },
+        { "agent_id": "planning", "action": "agent:plan", "status": "COMPLETED", "model_latency_ms": 263055 },
+        { "agent_id": "research", "action": "agent:research", "status": "COMPLETED", "model_latency_ms": 64385 },
+        { "agent_id": "qa_reviewer", "action": "agent:review", "status": "COMPLETED" },
+        { "agent_id": "ceo_strategy", "action": "agent:plan", "status": "COMPLETED" }
+      ]
+    }
+  },
+  "new_tests": [
+    "control-plane/tests/organisation-execution.test.ts — Phase 29 invalid model output",
+    "control-plane/tests/organisation-execution.test.ts — owner clarification before approval and dispatch",
+    "control-plane/tests/organisation-execution.test.ts — dispatch blocked until owner approval",
+    "control-plane/tests/organisation-execution.test.ts — required model routing refuses unavailable models",
+    "tests/control-plane-e2e/organisation.spec.ts — owner answers, approves, and enables dispatch"
+  ],
+  "honest_limits": [
+    "Department selection remains deterministic; the model supplies questions, missing information, and risk flags only.",
+    "Planning on this CPU-only 7B host took 263 seconds.",
+    "One local worker serializes parallel model-assisted research and planning.",
+    "Research remains synthesis of a supplied synthetic instruction with no external collection.",
+    "QA remains deterministic host review.",
+    "Docker-dependent sandbox tests were skipped."
+  ],
+  "docs": "docs/tejaura-forge/agent-runtime/PHASE_29_AUTONOMOUS_CEO_MODEL_ROUTING.md"
+}

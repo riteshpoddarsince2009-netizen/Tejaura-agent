@@ -34,6 +34,11 @@ const DOMAIN_ALIGNED_AGENTS = new Set([
   'social_media_strategist',
   'ux_designer',
   'workflow_manager',
+  'product_manager',
+  'product_strategy',
+  'product_roadmap',
+  'project_manager',
+  'strategic_planning',
 ]);
 
 interface RoleEvidenceSummary {

@@ -3920,6 +3920,22 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON organisation_dispatches (owner_id, status, updated_at DESC);
     `,
   },
+  {
+    version: 62,
+    name: '062_workforce_clarification_gate',
+    sql: `
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_status TEXT NOT NULL DEFAULT 'not_required';
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_context_ids_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE organisation_routing_plans ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'pending';
+      ALTER TABLE organisation_routing_plans ADD COLUMN approved_at TEXT;
+      ALTER TABLE organisation_routing_plans ADD COLUMN approved_by TEXT;
+      ALTER TABLE organisation_routing_plans ADD COLUMN approval_reason TEXT;
+      ALTER TABLE organisation_dispatches ADD COLUMN recovery_actions_json TEXT NOT NULL DEFAULT '[]';
+      CREATE INDEX IF NOT EXISTS idx_organisation_plans_approval
+        ON organisation_routing_plans (owner_id, approval_status, created_at DESC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

@@ -255,6 +255,7 @@ import {
   WorkforceReviewService,
 } from '../workforce/index.ts';
 import {
+  buildCeoModelAnalyzer,
   CeoRoutingService,
   OrganisationExecutionService,
   OrganisationService,
@@ -1844,6 +1845,15 @@ export function createControlPlaneApp(
       const result = resolveModelPolicyReadiness(registry, modelIds);
       return { ready: result.ready, blockers: result.blockers };
     },
+    modelExecution: modelWorker
+      ? {
+          enabled: true,
+          worker_id: modelWorker.worker_id,
+          runtime_type: modelWorker.runtime_type,
+          model_name: airllmEndpoint ? 'tejaura-reasoning-primary' : liveModelName,
+          health: (timeoutMs) => modelWorker.health(timeoutMs),
+        }
+      : undefined,
     contextProvider: (request) => {
       try {
         const selection = contextService.retrieve(
@@ -1924,6 +1934,72 @@ export function createControlPlaneApp(
     store: organisationStore,
     auditLogger,
     clock,
+    ...(modelWorker
+      ? {
+          modelAnalyzer: buildCeoModelAnalyzer(
+            modelWorker,
+            airllmEndpoint ? 'tejaura-reasoning-primary' : liveModelName,
+          ),
+        }
+      : {}),
+    clarificationContextProvider: (ctx, projectId, missionId) => {
+      if (!projectId && !missionId) return [];
+      try {
+        const retrieved = contextService.retrieve(
+          {
+            actor: ctx.actor,
+            owner_id: ctx.owner_id,
+            correlation_id: ctx.correlation_id,
+            memory_access: 'owner',
+          },
+          {
+            query: 'owner approved plan clarification acceptance criteria deadline',
+            project_id: projectId,
+            mission_id: missionId,
+            strategy: 'hybrid',
+            memory_access: 'owner',
+            include_restricted: false,
+            include_observed: false,
+            limit: 5,
+          },
+        );
+        return retrieved.entries.map((entry) => `${entry.title}: ${entry.content}`.slice(0, 1_500));
+      } catch {
+        return [];
+      }
+    },
+    clarificationContextWriter: (plan, answers, ctx) => {
+      const content = answers
+        .map((item) => `Q: ${item.question}\nA: ${item.answer ?? ''}`)
+        .join('\n')
+        .slice(0, 19_000);
+      const remembered = contextService.remember(
+        {
+          scope: plan.project_id ? 'project' : 'decision',
+          project_id: plan.project_id,
+          mission_id: plan.mission_id,
+          title: `Owner clarifications for ${plan.objective}`.slice(0, 200),
+          content,
+          tags: ['organisation-plan', 'owner-clarification', plan.plan_id],
+          source: 'owner:organisation_plan_clarification',
+          source_reference: plan.plan_id,
+          authority: 'owner_confirmed',
+          confidence: 1,
+          memory_category: 'project',
+          verification_status: 'confirmed',
+          sensitivity: 'internal',
+        },
+        {
+          actor: ctx.actor,
+          owner_id: ctx.owner_id,
+          correlation_id: ctx.correlation_id,
+        },
+      );
+      if (!remembered.ok) {
+        return { ok: false, code: remembered.code, error: remembered.error };
+      }
+      return { ok: true, data: { entry_ids: [remembered.entry.entry_id] } };
+    },
     executionCheck: (agent) => {
       const readiness = organisationExecution.checkAgent(agent.agent_id);
       return readiness.ok

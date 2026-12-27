@@ -219,14 +219,14 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
     for (const cleanup of cleanups) cleanup();
   });
 
-  it('defines ten distinct department agents with capabilities and scoped tools', () => {
-    assert.equal(DEPARTMENT_AGENT_DEFINITIONS.length, 10);
+  it('defines eleven distinct department agents with capabilities and scoped tools', () => {
+    assert.equal(DEPARTMENT_AGENT_DEFINITIONS.length, 11);
     const ids = new Set(DEPARTMENT_AGENT_DEFINITIONS.map((agent) => agent.id));
-    assert.equal(ids.size, 10);
+    assert.equal(ids.size, 11);
     const capabilitySets = new Set(
       DEPARTMENT_AGENT_DEFINITIONS.map((agent) => agent.capabilities.join('|')),
     );
-    assert.equal(capabilitySets.size, 10);
+    assert.equal(capabilitySets.size, 11);
     assert.ok(ids.has('research'));
     assert.ok(!ids.has('watchdog'));
     for (const agent of DEPARTMENT_AGENT_DEFINITIONS) {
@@ -237,7 +237,7 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
       assert.ok(!agent.scopes.includes('permission:grant'));
     }
     const ceo = DEPARTMENT_AGENT_DEFINITIONS.find((agent) => agent.id === 'ceo_strategy')!;
-    assert.equal(ceo.allowed_delegate_ids.length, 9);
+    assert.equal(ceo.allowed_delegate_ids.length, 10);
     assert.ok(!ceo.allowed_delegate_ids.includes('ceo_strategy'));
   });
 

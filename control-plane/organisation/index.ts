@@ -10,3 +10,4 @@ export {
   OrganisationWorkforceService,
   type OrganisationWorkforceServiceOptions,
 } from './organisation-workforce-service.ts';
+export { buildCeoModelAnalyzer } from './ceo-model-analyzer.ts';

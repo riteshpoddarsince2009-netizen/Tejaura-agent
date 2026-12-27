@@ -2354,6 +2354,26 @@ export interface OrganisationCeoDepartmentRationaleItem {
   blockers: string[];
 }
 
+export interface OrganisationCeoModelAssistanceItem {
+  status: 'executed' | 'unavailable' | 'invalid_output' | 'not_requested';
+  worker_id: string;
+  runtime_type: string;
+  model_name: string;
+  latency_ms: number;
+  external_transmission: boolean;
+  validated: boolean;
+  generated_at: string;
+  error_code: string | null;
+}
+
+export interface OrganisationClarificationQuestionItem {
+  question_id: string;
+  question: string;
+  source: 'deterministic' | 'model';
+  answer: string | null;
+  answered_at: string | null;
+}
+
 export interface OrganisationCeoAnalysisItem {
   objective: string;
   summary: string;
@@ -2372,6 +2392,7 @@ export interface OrganisationCeoAnalysisItem {
   department_rationales: OrganisationCeoDepartmentRationaleItem[];
   parallel_groups: string[][];
   capability_gaps: string[];
+  model_assistance?: OrganisationCeoModelAssistanceItem;
 }
 
 export interface OrganisationRouteAssignmentItem {
@@ -2395,6 +2416,7 @@ export interface OrganisationRouteAssignmentItem {
 export interface OrganisationRoutePlanItem {
   plan_id: string;
   owner_id: string;
+  project_id: string | null;
   mission_id: string | null;
   objective: string;
   mission_type: string;
@@ -2403,6 +2425,13 @@ export interface OrganisationRoutePlanItem {
   assignments: OrganisationRouteAssignmentItem[];
   blockers: string[];
   analysis: OrganisationCeoAnalysisItem;
+  clarification_status: 'required' | 'answered' | 'not_required';
+  clarification_questions: OrganisationClarificationQuestionItem[];
+  clarification_context_ids: string[];
+  approval_status: 'pending' | 'approved';
+  approved_at: string | null;
+  approved_by: string | null;
+  approval_reason: string | null;
   created_at: string;
 }
 

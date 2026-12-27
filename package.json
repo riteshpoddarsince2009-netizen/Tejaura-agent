@@ -46,7 +46,8 @@
     "verify:model-capabilities": "tsx scripts/probe-ollama-capabilities.ts",
     "verify:model-security": "tsx scripts/probe-ollama-security.ts",
     "verify:repository-context": "tsx scripts/repository-context-mission-verify.ts",
-    "bench:live-coding": "tsx scripts/live-coding-benchmark.ts"
+    "bench:live-coding": "tsx scripts/live-coding-benchmark.ts",
+    "verify:ceo-model": "tsx scripts/phase29-ceo-model-smoke.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

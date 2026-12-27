@@ -1401,3 +1401,42 @@ introduced the canonical project links below. It adds `project_id` to organisati
   (780 pass, 11 Docker skips, 0 fail); control-plane Playwright 35/35 pass.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_28_AUTONOMOUS_WORKFORCE.md`;
   evidence: `docs/tejaura-forge/evidence/phase-28-autonomous-workforce.json`.
+
+## Phase 29 CEO Model Analysis and Planning Specialists
+
+- Migration head is **62** (`062_workforce_clarification_gate`). It adds
+  `clarification_json`, `clarification_status`, and `approval_status` to
+  `organisation_routing_plans`.
+- `control-plane/organisation/ceo-model-analyzer.ts` builds a validated local
+  model analysis. Accepted fields are clarification questions, missing
+  information, and risk flags only. Invalid JSON, a model error, or an external
+  provider scope fails closed. Provenance records worker, runtime, model,
+  latency, validation, and external-transmission state.
+- `CeoRoutingService.routeWithModel()` merges validated analysis into the
+  deterministic plan. `require_model: true` returns
+  `CEO_MODEL_EXECUTION_REQUIRED` unless the model executed and validated.
+  Department selection stays deterministic.
+- Owner flow: `answerClarifications()` stores owner answers as confirmed project
+  memory, then `approvePlan()` records the owner decision. Dispatch requires plan
+  readiness, answered clarifications, owner approval, and a healthy local worker
+  for model-assisted executors.
+- A dedicated `planning` department agent implements `agent:plan`. Product
+  strategy, roadmap, management, project management, and strategic planning roles
+  bridge to `planning`. The role-catalogue CEO allowlist includes legacy execution
+  adapters so canonical dispatches can reach `research`, `analytics`, `planning`,
+  and the other established adapters.
+- Research prompt now asks for exactly three ideas. Planning has a 300-second task
+  ceiling and 700-token output ceiling; other specialist model calls keep the
+  180-second ceiling.
+- UI: `OrganisationView` shows CEO model provenance, owner answer inputs, approval
+  reason, and disables dispatch until approval. API methods:
+  `answerOrganisationClarifications()` and `approveOrganisationPlan()`.
+- Reproducible real smoke: `TEJAURA_LOCAL_MODEL=qwen2.5:7b npm run verify:ceo-model`.
+  Latest run completed 5/5 tasks with `qwen2.5:7b`; planning took 263s on CPU.
+- Verification: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 795
+  tests, 784 pass, 0 fail, 11 Docker skips; `npm run build` exit 0;
+  control-plane E2E 36/36 pass.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_29_AUTONOMOUS_CEO_MODEL_ROUTING.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-29-autonomous-ceo-model-routing.json`.
+- Limit: the model does not select departments, and the CPU 7B planning call is
+  slow. Parallel model-assisted research and planning serialize on one worker.

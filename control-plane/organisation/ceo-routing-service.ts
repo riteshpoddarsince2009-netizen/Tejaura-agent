@@ -6,6 +6,8 @@ import {
   type OrganisationAgentRecord,
   type OrganisationCeoAnalysis,
   type OrganisationCeoDepartmentRationale,
+  type OrganisationCeoModelAssistance,
+  type OrganisationClarificationQuestion,
   type OrganisationContext,
   type OrganisationDepartmentId,
   type OrganisationOutcome,
@@ -31,6 +33,7 @@ interface NormalizedRouteInput {
   requested_department_ids: OrganisationDepartmentId[];
   max_departments: number;
   approval_required: boolean;
+  require_model: boolean;
 }
 
 interface PlanDraft {
@@ -154,11 +157,117 @@ function uniqueStrings(values: string[]): string[] {
   return [...new Set(values.filter((value) => value.trim().length > 0))];
 }
 
+function toClarificationQuestions(questions: string[]): OrganisationClarificationQuestion[] {
+  return uniqueStrings(questions)
+    .slice(0, 8)
+    .map((question, index) => ({
+      question_id: `clar_${index + 1}_${crypto.createHash('sha256').update(question).digest('hex').slice(0, 8)}`,
+      question,
+      mandatory: true,
+      answer: null,
+      answered_at: null,
+      answered_by: null,
+    }));
+}
+
+function mergeModelAnalysis(
+  base: OrganisationCeoAnalysis,
+  result: CeoModelAnalysisResult | null,
+): OrganisationCeoAnalysis {
+  if (!result) {
+    return {
+      ...base,
+      model_assistance: {
+        ...NO_MODEL_ASSISTANCE,
+        status: 'not_configured',
+        error_code: 'CEO_MODEL_ANALYZER_NOT_CONFIGURED',
+      },
+    };
+  }
+  if (!result.ok) {
+    return {
+      ...base,
+      model_assistance: {
+        ...NO_MODEL_ASSISTANCE,
+        ...result.provenance,
+        status:
+          result.provenance.status === 'invalid_output'
+            ? 'invalid_output'
+            : 'unavailable',
+        validated: false,
+      },
+    };
+  }
+  const questions = uniqueStrings([...base.clarification_questions, ...result.questions]).slice(0, 8);
+  const missing = uniqueStrings([
+    ...base.missing_information,
+    ...result.missing_information,
+  ]).slice(0, 12);
+  const risks = uniqueStrings([...base.risk_flags, ...result.risk_flags]).slice(0, 12);
+  return {
+    ...base,
+    clarification_required: questions.length > 0,
+    clarification_questions: questions,
+    missing_information: missing,
+    risk_flags: risks,
+    model_assistance: {
+      ...result.provenance,
+      status: 'executed',
+      validated: true,
+      external_transmission: false,
+    },
+  };
+}
+
+export interface CeoModelAnalysisRequest {
+  objective: string;
+  mission_type: string;
+  department_ids: string[];
+  deterministic_summary: string;
+  deterministic_questions: string[];
+  deterministic_missing_information: string[];
+  deterministic_risk_flags: string[];
+  answered_clarifications: string[];
+}
+
+export interface CeoModelAnalysisResult {
+  ok: boolean;
+  questions: string[];
+  missing_information: string[];
+  risk_flags: string[];
+  provenance: OrganisationCeoModelAssistance;
+}
+
+const NO_MODEL_ASSISTANCE: OrganisationCeoModelAssistance = {
+  status: 'not_requested',
+  worker_id: null,
+  runtime_type: null,
+  model_name: null,
+  latency_ms: null,
+  external_transmission: false,
+  validated: false,
+  generated_at: null,
+  error_code: null,
+};
+
 export interface CeoRoutingServiceOptions {
   organisation: OrganisationService;
   store: SqliteOrganisationStore;
   auditLogger: AuditLogger;
   clock?: () => Date;
+  modelAnalyzer?: (
+    request: CeoModelAnalysisRequest,
+  ) => Promise<CeoModelAnalysisResult>;
+  clarificationContextProvider?: (
+    ctx: OrganisationContext,
+    projectId: string | null,
+    missionId: string | null,
+  ) => string[];
+  clarificationContextWriter?: (
+    plan: OrganisationRoutePlanRecord,
+    answers: OrganisationClarificationQuestion[],
+    ctx: OrganisationContext,
+  ) => OrganisationOutcome<{ entry_ids: string[] }>;
   executionCheck?: (
     agent: OrganisationAgentRecord,
   ) => { ready: boolean; blockers: string[] };
@@ -175,6 +284,9 @@ export class CeoRoutingService {
   private readonly clock: () => Date;
   private readonly executionCheck?: CeoRoutingServiceOptions['executionCheck'];
   private readonly projectResolver?: CeoRoutingServiceOptions['projectResolver'];
+  private readonly modelAnalyzer?: CeoRoutingServiceOptions['modelAnalyzer'];
+  private readonly clarificationContextProvider?: CeoRoutingServiceOptions['clarificationContextProvider'];
+  private readonly clarificationContextWriter?: CeoRoutingServiceOptions['clarificationContextWriter'];
 
   constructor(options: CeoRoutingServiceOptions) {
     this.organisation = options.organisation;
@@ -183,6 +295,9 @@ export class CeoRoutingService {
     this.clock = options.clock ?? (() => new Date());
     this.executionCheck = options.executionCheck;
     this.projectResolver = options.projectResolver;
+    this.modelAnalyzer = options.modelAnalyzer;
+    this.clarificationContextProvider = options.clarificationContextProvider;
+    this.clarificationContextWriter = options.clarificationContextWriter;
   }
 
   private normalizeInput(
@@ -277,6 +392,7 @@ export class CeoRoutingService {
         requested_department_ids: requested as OrganisationDepartmentId[],
         max_departments: maxDepartments,
         approval_required: APPROVAL_PATTERN.test(objective),
+        require_model: input.require_model === true,
       },
     };
   }
@@ -454,6 +570,7 @@ export class CeoRoutingService {
       department_rationales: rationales,
       parallel_groups,
       capability_gaps: uniqueStrings(blockers),
+      model_assistance: { ...NO_MODEL_ASSISTANCE },
     };
     return {
       ok: true,
@@ -516,6 +633,310 @@ export class CeoRoutingService {
         department_ids: draft.data.department_ids,
       },
     };
+  }
+
+  async analyzeWithModel(
+    ctx: OrganisationContext,
+    input: OrganisationRouteInput,
+  ): Promise<
+    OrganisationOutcome<{
+      analysis: OrganisationCeoAnalysis;
+      department_ids: string[];
+    }>
+  > {
+    const base = this.analyze(ctx, input);
+    if (!base.ok) return base;
+    let result: CeoModelAnalysisResult | null = null;
+    if (this.modelAnalyzer) {
+      try {
+        result = await this.modelAnalyzer({
+          objective: input.objective.trim(),
+          mission_type: base.data.analysis.mission_type,
+          department_ids: base.data.analysis.department_rationales.map(
+            (item) => item.department_id,
+          ),
+          deterministic_summary: base.data.analysis.summary,
+          deterministic_questions: base.data.analysis.clarification_questions,
+          deterministic_missing_information: base.data.analysis.missing_information,
+          deterministic_risk_flags: base.data.analysis.risk_flags,
+          answered_clarifications:
+            this.clarificationContextProvider?.(
+              ctx,
+              input.project_id ?? null,
+              input.mission_id ?? null,
+            ) ?? [],
+        });
+      } catch {
+        result = {
+          ok: false,
+          questions: [],
+          missing_information: [],
+          risk_flags: [],
+          provenance: {
+            ...NO_MODEL_ASSISTANCE,
+            status: 'unavailable',
+            error_code: 'CEO_MODEL_CALL_FAILED',
+          },
+        };
+      }
+    }
+    const analysis = mergeModelAnalysis(base.data.analysis, result);
+    if (input.require_model === true && analysis.model_assistance.status !== 'executed') {
+      return {
+        ok: false,
+        code: 'CEO_MODEL_EXECUTION_REQUIRED',
+        error: `CEO model analysis did not execute: ${analysis.model_assistance.error_code ?? analysis.model_assistance.status}.`,
+      };
+    }
+    return {
+      ok: true,
+      data: { analysis, department_ids: base.data.department_ids },
+    };
+  }
+
+  async routeWithModel(
+    ctx: OrganisationContext,
+    input: OrganisationRouteInput,
+  ): Promise<OrganisationOutcome<{ plan: OrganisationRoutePlanRecord }>> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may create an organisation routing plan.',
+      };
+    }
+    const analyzed = await this.analyzeWithModel(ctx, input);
+    if (!analyzed.ok) return analyzed;
+    const routed = this.route(ctx, input);
+    if (!routed.ok) return routed;
+    const plan = routed.data.plan;
+    const questions = toClarificationQuestions(
+      analyzed.data.analysis.clarification_questions,
+    );
+    const updated = this.store.updatePlan(ctx.owner_id, plan.plan_id, {
+      analysis: analyzed.data.analysis,
+      clarification_status: analyzed.data.analysis.clarification_required
+        ? 'required'
+        : 'not_required',
+      clarification_questions: questions,
+      approval_status: 'pending',
+      approved_at: null,
+      approved_by: null,
+      approval_reason: null,
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.plan.model_analysis',
+      resource_type: 'organisation_plan',
+      resource_id: plan.plan_id,
+      action: 'agent:plan',
+      outcome:
+        analyzed.data.analysis.model_assistance.status === 'executed'
+          ? 'success'
+          : 'pending',
+      correlation_id: ctx.correlation_id,
+      metadata: {
+        plan_id: plan.plan_id,
+        model_assistance: analyzed.data.analysis.model_assistance,
+        clarification_required: analyzed.data.analysis.clarification_required,
+      },
+    });
+    return { ok: true, data: { plan: updated ?? plan } };
+  }
+
+  answerClarifications(
+    ctx: OrganisationContext,
+    planId: string,
+    answers: Array<{ question_id: string; answer: string }>,
+  ): OrganisationOutcome<{ plan: OrganisationRoutePlanRecord }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may answer clarification questions.',
+      };
+    }
+    const plan = this.store.getPlan(planId, ctx.owner_id);
+    if (!plan) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_PLAN_NOT_FOUND',
+        error: `Routing plan "${planId}" was not found.`,
+      };
+    }
+    if (plan.clarification_status === 'not_required') {
+      return {
+        ok: false,
+        code: 'ORGANISATION_CLARIFICATION_NOT_REQUIRED',
+        error: 'This plan has no mandatory clarification questions.',
+      };
+    }
+    if (!Array.isArray(answers) || answers.length === 0 || answers.length > 12) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_CLARIFICATION_INVALID',
+        error: 'Answers must contain 1-12 clarification responses.',
+      };
+    }
+    const byQuestion = new Map(plan.clarification_questions.map((item) => [item.question_id, item]));
+    const seen = new Set<string>();
+    const nowIso = this.clock().toISOString();
+    const answered: OrganisationClarificationQuestion[] = plan.clarification_questions.map(
+      (item) => ({ ...item }),
+    );
+    for (const raw of answers) {
+      if (
+        !isPlainObject(raw) ||
+        typeof raw.question_id !== 'string' ||
+        typeof raw.answer !== 'string'
+      ) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_CLARIFICATION_INVALID',
+          error: 'Each answer needs a question_id and answer string.',
+        };
+      }
+      const question = byQuestion.get(raw.question_id);
+      if (!question) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_CLARIFICATION_UNKNOWN_QUESTION',
+          error: `Unknown clarification question "${raw.question_id}".`,
+        };
+      }
+      if (seen.has(raw.question_id)) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_CLARIFICATION_DUPLICATE_ANSWER',
+          error: `Clarification question "${raw.question_id}" was answered twice.`,
+        };
+      }
+      seen.add(raw.question_id);
+      const answer = raw.answer.trim();
+      if (answer.length < 2 || answer.length > 1_200) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_CLARIFICATION_ANSWER_INVALID',
+          error: 'Each answer must be 2-1,200 characters.',
+        };
+      }
+      const target = answered.find((item) => item.question_id === raw.question_id)!;
+      target.answer = answer;
+      target.answered_at = nowIso;
+      target.answered_by = ctx.actor.id;
+    }
+    const unanswered = answered.filter((item) => item.mandatory && !item.answer);
+    if (unanswered.length > 0) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_CLARIFICATION_ANSWERS_REQUIRED',
+        error: `Mandatory clarification remains unanswered: ${unanswered
+          .map((item) => item.question_id)
+          .join(', ')}.`,
+      };
+    }
+    if (!this.clarificationContextWriter) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_CLARIFICATION_CONTEXT_UNAVAILABLE',
+        error: 'Owner-confirmed clarification memory is not configured.',
+      };
+    }
+    const written = this.clarificationContextWriter(plan, answered, ctx);
+    if (!written.ok) return written;
+    const updated = this.store.updatePlan(ctx.owner_id, planId, {
+      clarification_status: 'answered',
+      clarification_questions: answered,
+      clarification_context_ids: written.data.entry_ids,
+      approval_status: 'pending',
+      approved_at: null,
+      approved_by: null,
+      approval_reason: null,
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.plan.clarifications_answered',
+      resource_type: 'organisation_plan',
+      resource_id: planId,
+      action: 'agent:plan',
+      outcome: 'success',
+      correlation_id: ctx.correlation_id,
+      metadata: {
+        plan_id: planId,
+        question_count: answered.length,
+        context_entry_ids: written.data.entry_ids,
+      },
+    });
+    return { ok: true, data: { plan: updated ?? plan } };
+  }
+
+  approvePlan(
+    ctx: OrganisationContext,
+    planId: string,
+    reason?: string,
+  ): OrganisationOutcome<{ plan: OrganisationRoutePlanRecord }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may approve an organisation plan.',
+      };
+    }
+    const plan = this.store.getPlan(planId, ctx.owner_id);
+    if (!plan) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_PLAN_NOT_FOUND',
+        error: `Routing plan "${planId}" was not found.`,
+      };
+    }
+    if (plan.status !== 'planned' || !plan.execution_ready) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_PLAN_NOT_READY',
+        error: 'The plan is blocked by execution readiness and cannot be approved.',
+      };
+    }
+    if (plan.clarification_status === 'required') {
+      return {
+        ok: false,
+        code: 'ORGANISATION_CLARIFICATION_REQUIRED',
+        error: 'Answer all mandatory clarification questions before approving the plan.',
+      };
+    }
+    const trimmed = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmed.length > 500) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_APPROVAL_REASON_INVALID',
+        error: 'Approval reason must be at most 500 characters.',
+      };
+    }
+    const nowIso = this.clock().toISOString();
+    const updated = this.store.updatePlan(ctx.owner_id, planId, {
+      approval_status: 'approved',
+      approved_at: nowIso,
+      approved_by: ctx.actor.id,
+      approval_reason: trimmed || 'Owner approved the execution plan after review.',
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.plan.approved',
+      resource_type: 'organisation_plan',
+      resource_id: planId,
+      action: 'agent:plan',
+      outcome: 'success',
+      correlation_id: ctx.correlation_id,
+      metadata: {
+        plan_id: planId,
+        approval_reason: trimmed || null,
+        clarification_status: plan.clarification_status,
+      },
+    });
+    return { ok: true, data: { plan: updated ?? plan } };
   }
 
   route(
@@ -610,6 +1031,17 @@ export class CeoRoutingService {
       assignments,
       blockers: [...new Set(planBlockers)],
       analysis: draft.data.analysis,
+      clarification_status: draft.data.analysis.clarification_required
+        ? 'required'
+        : 'not_required',
+      clarification_questions: toClarificationQuestions(
+        draft.data.analysis.clarification_questions,
+      ),
+      clarification_context_ids: [],
+      approval_status: 'pending',
+      approved_at: null,
+      approved_by: null,
+      approval_reason: null,
       created_at: this.clock().toISOString(),
     };
 

@@ -1172,6 +1172,26 @@ export const controlPlaneApi = {
     );
   },
 
+  answerOrganisationClarifications(
+    planId: string,
+    answers: Array<{ question_id: string; answer: string }>,
+  ): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/plans/${encodeURIComponent(planId)}/clarifications`,
+      { method: 'POST', body: { answers } },
+    );
+  },
+
+  approveOrganisationPlan(
+    planId: string,
+    reason?: string,
+  ): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/plans/${encodeURIComponent(planId)}/approve`,
+      { method: 'POST', body: reason ? { reason } : {} },
+    );
+  },
+
   dispatchOrganisationPlan(
     planId: string,
   ): Promise<{
