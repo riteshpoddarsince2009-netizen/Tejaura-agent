@@ -260,6 +260,42 @@ const workforce = {
   blockers: [],
 };
 
+const blockedDispatch = {
+  dispatch_id: 'orgdispatch_e2e_blocked',
+  owner_id: OWNER,
+  plan_id: plan.plan_id,
+  project_id: null,
+  delegation_project_id: 'proj_e2e_blocked',
+  root_task_id: 'dtask_e2e_root',
+  status: 'blocked',
+  assignments: [],
+  summary: {
+    project_tasks: {
+      total: 1,
+      completed: 0,
+      failed: 0,
+      waiting_for_approval: 0,
+      queued: 0,
+      running: 0,
+      cancelled: 1,
+    },
+  },
+  recovery: {
+    recommendation: 'pause',
+    reason_codes: ['CANCELLED_BY_OWNER'],
+    retryable_task_ids: [],
+    non_retryable_task_ids: [],
+    failed_task_ids: [],
+    approval_blocked_task_ids: [],
+    notes: ['Owner cancelled the dispatch before processing.'],
+  },
+  recovery_actions: [],
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+let recordedRecoveryActions: Array<Record<string, unknown>> = [];
+
 const readiness = {
   ready: true,
   blockers: [],
@@ -287,6 +323,7 @@ const readiness = {
 };
 
 test.beforeEach(async ({ page }) => {
+  recordedRecoveryActions = [];
   await page.route('**/*', async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
@@ -411,7 +448,41 @@ test.beforeEach(async ({ page }) => {
       return;
     }
     if (pathname === '/api/v1/organisation/dispatches') {
-      await json({ ok: true, data: { dispatches: [] } });
+      await json({
+        ok: true,
+        data: {
+          dispatches: [
+            { ...blockedDispatch, recovery_actions: recordedRecoveryActions },
+          ],
+        },
+      });
+      return;
+    }
+    if (
+      pathname ===
+      '/api/v1/organisation/dispatches/orgdispatch_e2e_blocked/recovery-actions'
+    ) {
+      recordedRecoveryActions = [
+        {
+          action_id: 'orgrecovery_e2e_1',
+          action: 'escalate',
+          status: 'requested',
+          reason: 'Owner will review the cancelled dispatch.',
+          actor_id: OWNER,
+          task_ids: [],
+          error_code: null,
+          created_at: NOW,
+        },
+      ];
+      await json({
+        ok: true,
+        data: {
+          dispatch: {
+            ...blockedDispatch,
+            recovery_actions: recordedRecoveryActions,
+          },
+        },
+      });
       return;
     }
     if (pathname === '/api/v1/organisation/workforce') {
@@ -536,6 +607,16 @@ test('requires owner answers and approval before dispatch', async ({ page }) => 
   await page.getByRole('button', { name: 'Approve plan' }).click();
   await expect(page.getByText('Owner approved')).toBeVisible();
   await expect(dispatchButton).toBeEnabled();
+});
+
+test('records an owner recovery action for a blocked dispatch', async ({ page }) => {
+  await page.goto('/#/missions/organisation');
+  await expect(page.getByText('Recovery: pause')).toBeVisible();
+  await page.getByLabel('Recovery action').selectOption('escalate');
+  await page.getByLabel('Recovery reason').fill('Owner will review the cancelled dispatch.');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText(/Recovery action "escalate" recorded/)).toBeVisible();
+  await expect(page.getByText('escalate · requested')).toBeVisible();
 });
 
 test('organisation screen has no serious accessibility violations', async ({ page }) => {

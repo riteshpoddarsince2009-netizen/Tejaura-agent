@@ -1440,3 +1440,23 @@ introduced the canonical project links below. It adds `project_id` to organisati
   evidence: `docs/tejaura-forge/evidence/phase-29-autonomous-ceo-model-routing.json`.
 - Limit: the model does not select departments, and the CPU 7B planning call is
   slow. Parallel model-assisted research and planning serialize on one worker.
+
+## Phase 30 Owner Dispatch Recovery Actions
+
+- `OrganisationExecutionService.recordRecoveryAction()` records owner intent for
+  a failed or blocked dispatch. Actions: `retry`, `reassign`, `escalate`,
+  `pause`, `cancel`. Status starts at `requested`; recording never executes the
+  action.
+- A reason of 3–500 characters is required. `retry` must name at least one failed
+  or approval-blocked task. Unknown tasks, more than 20 tasks, terminal/running
+  dispatches, invalid actions, and non-owner actors are rejected.
+- Route: `POST /api/v1/organisation/dispatches/:dispatchId/recovery-actions`
+  with owner auth and `governance:write`. Records append to
+  `recovery_actions_json`, update `summary.last_recovery_action`, and write an
+  `organisation.dispatch.recovery_action` audit event.
+- UI: `OrganisationView` shows recovery controls and history for failed/blocked
+  dispatches.
+- Tests: Phase 30 case in `control-plane/tests/organisation-execution.test.ts`
+  and the recovery browser case in `tests/control-plane-e2e/organisation.spec.ts`.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_30_DISPATCH_RECOVERY_ACTIONS.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-30-dispatch-recovery-actions.json`.

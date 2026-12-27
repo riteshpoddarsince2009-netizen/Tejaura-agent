@@ -1847,3 +1847,70 @@ describe('Phase 29 CEO model analysis and owner clarification gate', () => {
     if (plans.ok) assert.equal(plans.data.plans.length, 0);
   });
 });
+
+describe('Phase 30 owner dispatch recovery actions', () => {
+  it('records owner recovery intent without executing it automatically', async () => {
+    const { execution, ceoRouting } = makeHarness();
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Handle customer support tickets and complaints',
+    });
+    assert.equal(routed.ok, true);
+    if (!routed.ok) return;
+    if (routed.data.plan.clarification_status === 'required') {
+      ceoRouting.answerClarifications(
+        ownerCtx,
+        routed.data.plan.plan_id,
+        routed.data.plan.clarification_questions.map((item) => ({
+          question_id: item.question_id,
+          answer: 'Owner confirms the bounded support test scope.',
+        })),
+      );
+    }
+    ceoRouting.approvePlan(ownerCtx, routed.data.plan.plan_id, 'Approved for recovery test.');
+    const dispatched = await execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
+    assert.equal(dispatched.ok, true);
+    if (!dispatched.ok) return;
+    const cancelled = execution.cancelDispatch(
+      ownerCtx,
+      dispatched.data.dispatch.dispatch_id,
+      'Owner paused the dispatch before processing.',
+    );
+    assert.equal(cancelled.ok, true);
+    if (!cancelled.ok) return;
+    assert.equal(cancelled.data.dispatch.status, 'blocked');
+
+    const recorded = execution.recordRecoveryAction(
+      ownerCtx,
+      dispatched.data.dispatch.dispatch_id,
+      {
+        action: 'escalate',
+        reason: 'Owner will inspect the cancelled dispatch before any retry.',
+      },
+    );
+    assert.equal(recorded.ok, true);
+    if (!recorded.ok) return;
+    assert.equal(recorded.data.dispatch.status, 'blocked');
+    assert.equal(recorded.data.dispatch.recovery_actions.length, 1);
+    assert.equal(recorded.data.dispatch.recovery_actions[0]?.action, 'escalate');
+    assert.equal(recorded.data.dispatch.recovery_actions[0]?.status, 'requested');
+    assert.equal(recorded.data.dispatch.recovery.recommendation, 'pause');
+
+    const retryWithoutTasks = execution.recordRecoveryAction(
+      ownerCtx,
+      dispatched.data.dispatch.dispatch_id,
+      { action: 'retry', reason: 'Retry the failed work now.' },
+    );
+    assert.equal(retryWithoutTasks.ok, false);
+    if (!retryWithoutTasks.ok) {
+      assert.equal(retryWithoutTasks.code, 'ORGANISATION_RECOVERY_TASKS_REQUIRED');
+    }
+
+    const agentAttempt = execution.recordRecoveryAction(
+      agentCtx,
+      dispatched.data.dispatch.dispatch_id,
+      { action: 'escalate', reason: 'Agent tries to recover the dispatch.' },
+    );
+    assert.equal(agentAttempt.ok, false);
+    if (!agentAttempt.ok) assert.equal(agentAttempt.code, 'ORGANISATION_OWNER_ONLY');
+  });
+});

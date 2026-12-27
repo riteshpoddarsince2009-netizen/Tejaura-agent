@@ -1,0 +1,62 @@
+{
+  "phase": "30",
+  "title": "Owner dispatch recovery actions",
+  "status": "REAL_PASS_FOR_OWNER_LEDGER",
+  "generated_at": "2026-12-27T05:05:00.000Z",
+  "changes": [
+    "Owner-only recovery action endpoint for failed or blocked dispatches",
+    "Append-only recovery action records with reason, actor and referenced tasks",
+    "Audit event organisation.dispatch.recovery_action",
+    "UI action/reason controls and recovery history"
+  ],
+  "verification": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "targeted_unit": {
+      "command": "npx tsx --test --test-name-pattern \"Phase 30\" control-plane/tests/organisation-execution.test.ts",
+      "exit_code": 0,
+      "tests": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "targeted_e2e": {
+      "command": "npx playwright test -c playwright.control-plane.config.ts tests/control-plane-e2e/organisation.spec.ts",
+      "exit_code": 0,
+      "tests": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "full_unit": {
+      "command": "npm test",
+      "exit_code": 0,
+      "tests": 796,
+      "passed": 785,
+      "failed": 0,
+      "skipped": 11,
+      "skip_reason": "Docker unavailable for container sandbox tests"
+    },
+    "full_control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "exit_code": 0,
+      "tests": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0
+    }
+  },
+  "new_tests": [
+    "control-plane/tests/organisation-execution.test.ts \u2014 records owner recovery intent without executing it",
+    "tests/control-plane-e2e/organisation.spec.ts \u2014 records an owner recovery action for a blocked dispatch"
+  ],
+  "honest_limits": [
+    "Recording a recovery action does not execute it automatically.",
+    "Retry still requires an explicit owner-triggered process call.",
+    "Reassignment and escalation remain owner decisions without an automatic worker."
+  ],
+  "docs": "docs/tejaura-forge/agent-runtime/PHASE_30_DISPATCH_RECOVERY_ACTIONS.md"
+}

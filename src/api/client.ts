@@ -1229,6 +1229,20 @@ export const controlPlaneApi = {
     );
   },
 
+  recordOrganisationRecoveryAction(
+    dispatchId: string,
+    input: {
+      action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
+      reason: string;
+      task_ids?: string[];
+    },
+  ): Promise<{ ok: true; data: { dispatch: OrganisationDispatchItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/recovery-actions`,
+      { method: 'POST', body: input },
+    );
+  },
+
   cancelOrganisationDispatch(
     dispatchId: string,
     reason: string,

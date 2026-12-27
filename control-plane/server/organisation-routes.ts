@@ -48,6 +48,7 @@ function statusForCode(code: string): number {
     code === 'ORGANISATION_CLARIFICATION_REQUIRED' ||
     code === 'ORGANISATION_PLAN_APPROVAL_REQUIRED' ||
     code === 'ORGANISATION_DISPATCH_RUNNING' ||
+    code === 'ORGANISATION_DISPATCH_NOT_RECOVERABLE' ||
     code === 'ORGANISATION_DISPATCH_ALREADY_COMPLETED'
   ) {
     return 409;
@@ -411,6 +412,38 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
       sendOutcome(
         res,
         organisationExecution.getDispatchRecovery(context(req), req.params.dispatchId),
+      );
+    },
+  );
+
+  app.post(
+    '/api/v1/organisation/dispatches/:dispatchId/recovery-actions',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({
+          ok: false,
+          code: 'ORGANISATION_RECOVERY_ACTION_INVALID',
+          error: 'Recovery action body must be a JSON object.',
+        });
+        return;
+      }
+      sendOutcome(
+        res,
+        organisationExecution.recordRecoveryAction(
+          context(req),
+          req.params.dispatchId,
+          {
+            action: typeof req.body.action === 'string' ? req.body.action : undefined,
+            reason: typeof req.body.reason === 'string' ? req.body.reason : undefined,
+            task_ids: Array.isArray(req.body.task_ids)
+              ? req.body.task_ids.filter(
+                  (value): value is string => typeof value === 'string',
+                )
+              : undefined,
+          },
+        ),
+        201,
       );
     },
   );

@@ -2479,6 +2479,17 @@ export interface OrganisationDispatchRecoveryItem {
   notes: string[];
 }
 
+export interface OrganisationRecoveryActionItem {
+  action_id: string;
+  action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
+  status: 'requested' | 'completed' | 'rejected';
+  reason: string;
+  actor_id: string;
+  task_ids: string[];
+  error_code: string | null;
+  created_at: string;
+}
+
 export interface OrganisationDispatchItem {
   dispatch_id: string;
   owner_id: string;
@@ -2490,6 +2501,7 @@ export interface OrganisationDispatchItem {
   assignments: OrganisationDispatchAssignmentItem[];
   summary: Record<string, unknown>;
   recovery: OrganisationDispatchRecoveryItem;
+  recovery_actions: OrganisationRecoveryActionItem[];
   created_at: string;
   updated_at: string;
 }

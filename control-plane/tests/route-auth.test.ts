@@ -69,6 +69,7 @@ describe('owner route authentication probe', () => {
       '/api/v1/organisation/plans/plan_missing/clarifications',
       '/api/v1/organisation/plans/plan_missing/approve',
       '/api/v1/organisation/dispatches/dispatch_missing/cancel',
+      '/api/v1/organisation/dispatches/dispatch_missing/recovery-actions',
     ];
     for (const route of ownerPosts) {
       const response = await fetch(`${base}${route}`, {

@@ -315,6 +315,10 @@ export function OrganisationView() {
     Record<string, string>
   >({});
   const [approvalReason, setApprovalReason] = useState('');
+  const [recoveryActions, setRecoveryActions] = useState<
+    Record<string, 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel'>
+  >({});
+  const [recoveryReasons, setRecoveryReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -514,6 +518,46 @@ export function OrganisationView() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to dispatch the plan.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function recordRecoveryAction(dispatch: OrganisationDispatchItem) {
+    const action = recoveryActions[dispatch.dispatch_id] ?? 'escalate';
+    const reason = (recoveryReasons[dispatch.dispatch_id] ?? '').trim();
+    if (reason.length < 3) {
+      setError('Enter a recovery reason with at least 3 characters.');
+      return;
+    }
+    setBusy(`recovery:${dispatch.dispatch_id}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await controlPlaneApi.recordOrganisationRecoveryAction(
+        dispatch.dispatch_id,
+        {
+          action,
+          reason,
+          task_ids:
+            action === 'retry'
+              ? dispatch.recovery.retryable_task_ids
+              : [],
+        },
+      );
+      setDispatches((current) =>
+        current.map((item) =>
+          item.dispatch_id === dispatch.dispatch_id ? result.data.dispatch : item,
+        ),
+      );
+      setNotice(
+        `Recovery action "${action}" recorded for ${dispatch.dispatch_id}. It does not execute automatically.`,
+      );
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to record the recovery action.',
+      );
     } finally {
       setBusy(null);
     }
@@ -1300,7 +1344,79 @@ export function OrganisationView() {
                       <p className="mt-1 font-mono text-[8px] text-quiet">
                         {dispatch.recovery.reason_codes.join(' · ')}
                       </p>
+                      {['failed', 'blocked'].includes(dispatch.status) && (
+                        <div className="mt-2 flex flex-col gap-1.5 border-t border-line pt-2 sm:flex-row sm:items-end">
+                          <label className="flex flex-col gap-1">
+                            <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
+                              Action
+                            </span>
+                            <select
+                              aria-label="Recovery action"
+                              value={recoveryActions[dispatch.dispatch_id] ?? 'escalate'}
+                              onChange={(event) =>
+                                setRecoveryActions((current) => ({
+                                  ...current,
+                                  [dispatch.dispatch_id]: event.target
+                                    .value as typeof current[string],
+                                }))
+                              }
+                              className="min-h-[30px] border border-line bg-ink px-2 text-[10px] text-ivory"
+                            >
+                              {['retry', 'reassign', 'escalate', 'pause', 'cancel'].map(
+                                (action) => (
+                                  <option key={action} value={action}>
+                                    {action}
+                                  </option>
+                                ),
+                              )}
+                            </select>
+                          </label>
+                          <label className="flex flex-1 flex-col gap-1">
+                            <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
+                              Reason
+                            </span>
+                            <input
+                              aria-label="Recovery reason"
+                              value={recoveryReasons[dispatch.dispatch_id] ?? ''}
+                              onChange={(event) =>
+                                setRecoveryReasons((current) => ({
+                                  ...current,
+                                  [dispatch.dispatch_id]: event.target.value,
+                                }))
+                              }
+                              maxLength={500}
+                              placeholder="Owner recovery decision"
+                              className="min-h-[30px] border border-line bg-ink px-2 text-[10px] text-ivory"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void recordRecoveryAction(dispatch)}
+                            disabled={busy !== null}
+                            className="min-h-[30px] border border-amber/40 px-2 font-mono text-[9px] uppercase tracking-[0.1em] text-amber disabled:opacity-40"
+                          >
+                            {busy === `recovery:${dispatch.dispatch_id}`
+                              ? 'Recording…'
+                              : 'Record'}
+                          </button>
+                        </div>
+                      )}
                     </div>
+                  )}
+                  {dispatch.recovery_actions.length > 0 && (
+                    <ul className="mt-2 space-y-1">
+                      {dispatch.recovery_actions.map((action) => (
+                        <li
+                          key={action.action_id}
+                          className="border border-line bg-ink/30 px-2 py-1.5 text-[10px] text-muted"
+                        >
+                          <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-amber">
+                            {action.action} · {action.status}
+                          </span>{' '}
+                          {action.reason}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </li>
               );

@@ -343,7 +343,7 @@ export interface OrganisationDispatchRecovery {
 export interface OrganisationRecoveryActionRecord {
   action_id: string;
   action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
-  status: 'completed' | 'rejected';
+  status: 'requested' | 'completed' | 'rejected';
   reason: string;
   actor_id: string;
   task_ids: string[];

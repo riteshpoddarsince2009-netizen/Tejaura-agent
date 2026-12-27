@@ -20,6 +20,7 @@ import type {
   OrganisationHealthSnapshot,
   OrganisationMemoryAccessLevel,
   OrganisationOutcome,
+  OrganisationRecoveryActionRecord,
   OrganisationRecoveryRecommendation,
   OrganisationRouteAssignment,
   OrganisationRoutePlanRecord,
@@ -1328,6 +1329,138 @@ export class OrganisationExecutionService {
         cancelled_count: cancelled.cancelled_count,
       },
     };
+  }
+
+  recordRecoveryAction(
+    ctx: OrganisationContext,
+    dispatchId: string,
+    input: {
+      action?: string;
+      reason?: string;
+      task_ids?: string[];
+    },
+  ): OrganisationOutcome<{ dispatch: OrganisationDispatchRecord }> {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_OWNER_ONLY',
+        error: 'Only the authenticated owner may record a dispatch recovery action.',
+      };
+    }
+    const dispatch = this.store.getDispatch(ctx.owner_id, dispatchId);
+    if (!dispatch) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_DISPATCH_NOT_FOUND',
+        error: `Unknown organisation dispatch "${dispatchId}".`,
+      };
+    }
+    if (dispatch.status !== 'failed' && dispatch.status !== 'blocked') {
+      return {
+        ok: false,
+        code: 'ORGANISATION_DISPATCH_NOT_RECOVERABLE',
+        error: 'Recovery actions are available only for failed or blocked dispatches.',
+      };
+    }
+    const action = input.action;
+    if (
+      action !== 'retry' &&
+      action !== 'reassign' &&
+      action !== 'escalate' &&
+      action !== 'pause' &&
+      action !== 'cancel'
+    ) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_RECOVERY_ACTION_INVALID',
+        error: 'action must be retry, reassign, escalate, pause, or cancel.',
+      };
+    }
+    const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+    if (reason.length < 3 || reason.length > 500) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_RECOVERY_REASON_INVALID',
+        error: 'A recovery reason between 3 and 500 characters is required.',
+      };
+    }
+    const tasks = this.delegationEngine.listTasks({
+      projectId: dispatch.delegation_project_id,
+      limit: 200,
+    });
+    const allowedTaskIds = new Set(
+      tasks
+        .filter(
+          (task) =>
+            task.status === 'FAILED' || task.status === 'WAITING_FOR_APPROVAL',
+        )
+        .map((task) => task.task_id),
+    );
+    const requestedTaskIds = Array.isArray(input.task_ids)
+      ? [...new Set(input.task_ids.filter((value): value is string => typeof value === 'string'))]
+      : [];
+    if (requestedTaskIds.length > 20) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_RECOVERY_TASKS_INVALID',
+        error: 'A recovery action may reference at most 20 tasks.',
+      };
+    }
+    const unknown = requestedTaskIds.filter((taskId) => !allowedTaskIds.has(taskId));
+    if (unknown.length > 0) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_RECOVERY_TASKS_INVALID',
+        error: `Recovery tasks must be failed, blocked, or awaiting approval: ${unknown.join(', ')}`,
+      };
+    }
+    if (action === 'retry' && requestedTaskIds.length === 0) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_RECOVERY_TASKS_REQUIRED',
+        error: 'A retry action must name at least one failed or blocked task.',
+      };
+    }
+    const now = this.clock().toISOString();
+    const record: OrganisationRecoveryActionRecord = {
+      action_id: `orgrecovery_${crypto.randomUUID()}`,
+      action,
+      status: 'requested',
+      reason,
+      actor_id: ctx.actor.id,
+      task_ids: requestedTaskIds,
+      error_code: null,
+      created_at: now,
+    };
+    const updated = this.store.updateDispatch(ctx.owner_id, dispatchId, {
+      recovery_actions: [...dispatch.recovery_actions, record],
+      summary: {
+        ...dispatch.summary,
+        last_recovery_action: {
+          action: record.action,
+          reason: record.reason,
+          task_ids: record.task_ids,
+          requested_at: record.created_at,
+          requested_by: record.actor_id,
+        },
+      },
+      updated_at: now,
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: ctx.actor.id,
+      event_type: 'organisation.dispatch.recovery_action',
+      resource_type: 'organisation_dispatch',
+      resource_id: dispatchId,
+      action: 'organisation:recover',
+      outcome: 'success',
+      correlation_id: ctx.correlation_id,
+      metadata: {
+        dispatch_id: dispatchId,
+        recovery_action: record,
+      },
+    });
+    return { ok: true, data: { dispatch: updated ?? dispatch } };
   }
 
   listDispatches(
