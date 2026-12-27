@@ -541,6 +541,19 @@ export class OrganisationExecutionService {
     const tokens = objectiveTokens(objective);
     const department = this.organisation.getDepartment(assignment.department_id);
     if (!department) return { ...chief, kind: 'chief' };
+    const requestedAgentId = assignment.requested_executor_agent_id ?? null;
+    if (requestedAgentId) {
+      const requested = this.organisation.getAgent(requestedAgentId);
+      if (requested && requested.department_id === assignment.department_id) {
+        const check = this.checkAgent(requested.agent_id);
+        if (check.ok && check.data.ready) {
+          return {
+            ...check.data,
+            kind: requested.agent_id === department.chief_agent_id ? 'chief' : 'specialist',
+          };
+        }
+      }
+    }
     const preferred = (SPECIALIST_PREFERENCES[assignment.department_id] ?? []).find(
       (preference) => preference.pattern.test(objective),
     );
@@ -853,6 +866,28 @@ export class OrganisationExecutionService {
       });
       const departmentName =
         departments.get(assignment.department_id)?.name ?? assignment.department_id;
+      const roleContract = {
+        schema_version: '1.0.0',
+        agent_id: executor.agent_id,
+        name: canonicalExecutor?.name ?? executor.agent_id,
+        role_title: canonicalExecutor?.role ?? null,
+        department_id: assignment.department_id,
+        mission: canonicalExecutor?.mission ?? null,
+        capabilities: canonicalExecutor?.capabilities ?? [],
+        limitations: canonicalExecutor?.limitations ?? [],
+        acceptance_requirements: canonicalExecutor?.acceptance_requirements ?? [],
+        tool_ids: canonicalExecutor?.tool_ids ?? [],
+        memory_access: canonicalExecutor?.memory_access ?? 'task',
+        max_autonomy: canonicalExecutor?.max_autonomy ?? 'L1',
+        input_schema: canonicalExecutor?.input_schema ?? null,
+        output_schema: canonicalExecutor?.output_schema ?? null,
+        requested_by_owner:
+          assignment.requested_executor_agent_id === executor.agent_id,
+      };
+      const roleContractHash = crypto
+        .createHash('sha256')
+        .update(JSON.stringify(roleContract))
+        .digest('hex');
       const delegationKey = assignment.department_id;
       preparedAssignments.push({
         assignment_id: assignment.assignment_id,
@@ -880,6 +915,15 @@ export class OrganisationExecutionService {
           canonical_chief_agent_id: assignment.chief_agent_id,
           canonical_executor_agent_id: executor.agent_id,
           executor_kind: executor.kind,
+          role_contract: { ...roleContract, contract_hash: roleContractHash },
+          ...(assignment.workspace_files && assignment.workspace_files.length > 0
+            ? {
+                files: assignment.workspace_files,
+                ...(assignment.test_command
+                  ? { test_command: assignment.test_command }
+                  : {}),
+              }
+            : {}),
           authorised_context:
             contextSnapshot.status === 'available' ? contextSnapshot.entries : [],
           context_snapshot: {

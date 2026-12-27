@@ -174,9 +174,9 @@ export class OrganisationWorkforceService {
         classification = 'BLOCKED';
         reason = `Agent lifecycle status is ${agent.status}.`;
       } else if (agent.runtime_binding === 'security_division') {
-        classification = 'BLOCKED';
+        classification = 'PARTIALLY_OPERATIONAL';
         reason =
-          'This role runs through the Phase 21 security-division workflow, not organisation dispatch.';
+          'This role executes through the Phase 21 security-division workflow, not organisation dispatch. Its division evidence is separate from canonical dispatch evidence.';
       } else if (!readiness.execution_agent_id || !readiness.action) {
         classification = 'REGISTERED_ONLY';
         reason = 'No organisation execution adapter and canonical action resolved.';

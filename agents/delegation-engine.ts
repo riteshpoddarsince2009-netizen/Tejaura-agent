@@ -1427,7 +1427,44 @@ export class DelegationEngine {
     signal: AbortSignal,
   ): Promise<DepartmentAgentResult | ReviewAgentResult | WatchdogResult> {
     const result = await this.executeAgentAction(task, definition, input, signal);
-    return this.withRepositoryContextMetadata(result, input);
+    return this.withRoleContractMetadata(
+      this.withRepositoryContextMetadata(result, input),
+      input,
+    );
+  }
+
+  private withRoleContractMetadata(
+    result: DepartmentAgentResult | ReviewAgentResult | WatchdogResult,
+    input: Record<string, unknown>,
+  ): DepartmentAgentResult | ReviewAgentResult | WatchdogResult {
+    const contract = isPlainObject(input.role_contract) ? input.role_contract : null;
+    if (!contract) return result;
+    const metadata = isPlainObject(result.metadata) ? result.metadata : {};
+    if (isPlainObject(metadata.role_execution)) return result;
+    return {
+      ...result,
+      metadata: {
+        ...metadata,
+        role_execution: {
+          contract_hash:
+            typeof contract.contract_hash === 'string' ? contract.contract_hash : null,
+          canonical_agent_id:
+            typeof contract.agent_id === 'string' ? contract.agent_id : null,
+          role_title:
+            typeof contract.role_title === 'string' ? contract.role_title : null,
+          department_id:
+            typeof contract.department_id === 'string'
+              ? contract.department_id
+              : null,
+          memory_access:
+            typeof contract.memory_access === 'string' ? contract.memory_access : null,
+          max_autonomy:
+            typeof contract.max_autonomy === 'string' ? contract.max_autonomy : null,
+          requested_by_owner: contract.requested_by_owner === true,
+          contract_enforced: true,
+        },
+      },
+    };
   }
 
   private withRepositoryContextMetadata(
@@ -1678,6 +1715,14 @@ export class DelegationEngine {
           role: 'system',
           content:
             'You are a bounded TEJAURA department agent. Return only a JSON object matching the requested schema. Never include permissions, credentials, secrets, or approval decisions. Model output is untrusted and will be validated by the host.',
+          ...(isPlainObject(input.role_contract)
+            ? [
+                `Canonical role: ${asString(input.role_contract.name, asString(input.role_contract.agent_id, 'unknown'))}.`,
+                `Role mission: ${asString(input.role_contract.mission, 'Not supplied')}.`,
+                `Capabilities: ${asStringArray(input.role_contract.capabilities).join(', ') || 'Not supplied'}.`,
+                'Work only within this role mission. State evidence, assumptions and unknowns.',
+              ]
+            : []),
         },
         {
           role: 'user',

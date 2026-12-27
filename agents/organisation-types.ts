@@ -162,6 +162,11 @@ export interface OrganisationOrgView {
   validation: OrganisationValidation;
 }
 
+export interface OrganisationWorkspaceFile {
+  path: string;
+  content: string;
+}
+
 export interface OrganisationRouteInput {
   objective: string;
   project_id?: string | null;
@@ -169,6 +174,9 @@ export interface OrganisationRouteInput {
   priority?: number;
   deadline_at?: string | null;
   requested_department_ids?: string[];
+  requested_agent_ids?: string[];
+  workspace_files?: OrganisationWorkspaceFile[];
+  test_command?: string;
   max_departments?: number;
   require_model?: boolean;
 }
@@ -262,6 +270,9 @@ export interface OrganisationRouteAssignment {
   department_id: OrganisationDepartmentId;
   chief_agent_id: string;
   execution_agent_id: string | null;
+  requested_executor_agent_id?: string | null;
+  workspace_files?: OrganisationWorkspaceFile[];
+  test_command?: string;
   objective: string;
   status: 'planned' | 'blocked';
   execution_ready: boolean;

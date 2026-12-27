@@ -1460,3 +1460,30 @@ introduced the canonical project links below. It adds `project_id` to organisati
   and the recovery browser case in `tests/control-plane-e2e/organisation.spec.ts`.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_30_DISPATCH_RECOVERY_ACTIONS.md`;
   evidence: `docs/tejaura-forge/evidence/phase-30-dispatch-recovery-actions.json`.
+
+
+## Phase 31 Workforce Role Contracts
+
+- Canonical dispatch accepts `requested_agent_ids`, `workspace_files`, and
+  `test_command` on `OrganisationRouteInput`. Requested agents must exist, be
+  ready, not be the CEO, and belong to a selected department. One agent per
+  department is allowed.
+- Each delegated task carries `role_contract` with the canonical agent id,
+  mission, capabilities, tools, memory access, autonomy, input/output schemas,
+  owner-request flag, and a SHA-256 contract hash. Results carry
+  `metadata.role_execution` with the same hash and canonical id.
+- Engineering roles use the `engineering` sandbox adapter. Owner workspace files
+  and an allowlisted test command are carried into the isolated container task.
+- `npm run verify:workforce` runs the acceptance path. With
+  `TEJAURA_PHASE31_SANDBOX=isolated_container_v1` and
+  `TEJAURA_CONTAINER_COMMAND="sudo -n docker"` it executed 58 of 61 departmental
+  roles through real dispatch, role contracts, sandbox test evidence, and QA:
+  58 `VERIFIED_OPERATIONAL`, 3 security-division roles operational through the
+  Phase 21 workflow and `PARTIALLY_OPERATIONAL` for canonical dispatch, 0
+  blocked. `npm run verify:ecosystem` reports 62 operational agent records, 59
+  delegation-ready, 3 division-backed, 0 blocked. Evidence:
+  `docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json`.
+- The run disables the model worker. It proves execution contracts, not live
+  model quality. Security-division roles remain on the Phase 21 workflow. The
+  CEO is the routing layer, not a dispatch target.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_31_WORKFORCE_ROLE_CONTRACTS.md`.

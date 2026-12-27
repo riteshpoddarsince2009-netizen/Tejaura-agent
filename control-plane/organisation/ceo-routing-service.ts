@@ -31,6 +31,9 @@ interface NormalizedRouteInput {
   priority: number;
   deadline_at: string | null;
   requested_department_ids: OrganisationDepartmentId[];
+  requested_agent_ids: string[];
+  workspace_files: Array<{ path: string; content: string }>;
+  test_command: string | null;
   max_departments: number;
   approval_required: boolean;
   require_model: boolean;
@@ -360,6 +363,86 @@ export class CeoRoutingService {
         error: 'requested_department_ids contains an unknown department.',
       };
     }
+    if (input.requested_agent_ids !== undefined && !Array.isArray(input.requested_agent_ids)) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_AGENT_REQUEST_INVALID',
+        error: 'requested_agent_ids must be an array.',
+      };
+    }
+    const requestedAgentIds = Array.isArray(input.requested_agent_ids)
+      ? [...new Set(input.requested_agent_ids)]
+      : [];
+    if (
+      requestedAgentIds.some(
+        (agentId) => typeof agentId !== 'string' || agentId.trim().length === 0,
+      )
+    ) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_AGENT_REQUEST_INVALID',
+        error: 'requested_agent_ids contains an invalid agent id.',
+      };
+    }
+    if (requestedAgentIds.length > 9) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_AGENT_REQUEST_INVALID',
+        error: 'At most 9 requested agents are allowed.',
+      };
+    }
+    if (input.workspace_files !== undefined && !Array.isArray(input.workspace_files)) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_WORKSPACE_FILES_INVALID',
+        error: 'workspace_files must be an array.',
+      };
+    }
+    const rawFiles = Array.isArray(input.workspace_files) ? input.workspace_files : [];
+    if (rawFiles.length > 20) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_WORKSPACE_FILES_INVALID',
+        error: 'At most 20 workspace files are allowed.',
+      };
+    }
+    const workspaceFiles: Array<{ path: string; content: string }> = [];
+    for (const file of rawFiles) {
+      if (!isPlainObject(file)) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_WORKSPACE_FILES_INVALID',
+          error: 'Each workspace file requires string path and content fields.',
+        };
+      }
+      const filePath = typeof file.path === 'string' ? file.path.trim() : '';
+      const content = typeof file.content === 'string' ? file.content : '';
+      if (
+        filePath.length === 0 ||
+        filePath.startsWith('/') ||
+        filePath.includes('\\') ||
+        filePath.split('/').some((part) => part === '..' || part === '' || part === '.') ||
+        content.length > 200_000
+      ) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_WORKSPACE_FILES_INVALID',
+          error: 'Workspace file paths must be safe relative paths and content must be at most 200KB.',
+        };
+      }
+      workspaceFiles.push({ path: filePath, content });
+    }
+    const testCommand =
+      typeof input.test_command === 'string' && input.test_command.trim().length > 0
+        ? input.test_command.trim()
+        : null;
+    if (testCommand && testCommand.length > 500) {
+      return {
+        ok: false,
+        code: 'ORGANISATION_TEST_COMMAND_INVALID',
+        error: 'test_command must be at most 500 characters.',
+      };
+    }
     const requestedProjectId =
       typeof input.project_id === 'string' && input.project_id.trim().length > 0
         ? input.project_id.trim()
@@ -390,6 +473,9 @@ export class CeoRoutingService {
         priority: normalizePriority(input.priority),
         deadline_at: deadlineAt,
         requested_department_ids: requested as OrganisationDepartmentId[],
+        requested_agent_ids: requestedAgentIds as string[],
+        workspace_files: workspaceFiles,
+        test_command: testCommand,
         max_departments: maxDepartments,
         approval_required: APPROVAL_PATTERN.test(objective),
         require_model: input.require_model === true,
@@ -956,6 +1042,51 @@ export class CeoRoutingService {
     const draft = this.buildPlanDraft(normalized.data, classification);
     if (!draft.ok) return draft;
 
+    const requestedAgents = new Map<OrganisationDepartmentId, OrganisationAgentRecord>();
+    for (const agentId of normalized.data.requested_agent_ids) {
+      const agent = this.organisation.getAgent(agentId);
+      if (!agent || agent.is_ceo) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_AGENT_REQUEST_INVALID',
+          error: `Unknown requested organisation agent "${agentId}".`,
+        };
+      }
+      if (agent.status === 'retired' || agent.status === 'blocked' || agent.status === 'failed') {
+        return {
+          ok: false,
+          code: 'ORGANISATION_AGENT_REQUEST_BLOCKED',
+          error: `Requested agent "${agentId}" is ${agent.status}.`,
+        };
+      }
+      const departmentId = agent.department_id as OrganisationDepartmentId;
+      if (!draft.data.department_ids.includes(departmentId)) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_AGENT_DEPARTMENT_REQUIRED',
+          error: `Requested agent "${agentId}" belongs to ${departmentId}, which is not selected.`,
+        };
+      }
+      if (requestedAgents.has(departmentId)) {
+        return {
+          ok: false,
+          code: 'ORGANISATION_AGENT_REQUEST_CONFLICT',
+          error: `More than one requested agent belongs to ${departmentId}.`,
+        };
+      }
+      if (this.executionCheck) {
+        const check = this.executionCheck(agent);
+        if (!check.ready) {
+          return {
+            ok: false,
+            code: 'ORGANISATION_AGENT_REQUEST_NOT_READY',
+            error: `Requested agent "${agentId}" is not ready: ${check.blockers.join(', ')}.`,
+          };
+        }
+      }
+      requestedAgents.set(departmentId, agent);
+    }
+
     const assignmentIds = new Map<OrganisationDepartmentId, string>();
     for (const departmentId of draft.data.department_ids) {
       assignmentIds.set(departmentId, `assign_${crypto.randomUUID()}`);
@@ -985,6 +1116,7 @@ export class CeoRoutingService {
       } else {
         blockers.push('EXECUTION_BRIDGE_NOT_CONFIGURED');
       }
+      const requestedAgent = requestedAgents.get(departmentId) ?? null;
       const executionReady = blockers.length === 0;
       if (!executionReady) {
         planBlockers.push(...blockers.map((blocker) => `${departmentId}:${blocker}`));
@@ -997,6 +1129,9 @@ export class CeoRoutingService {
         department_id: departmentId,
         chief_agent_id: department.chief_agent_id,
         execution_agent_id: chief?.execution_agent_id ?? null,
+        requested_executor_agent_id: requestedAgent?.agent_id ?? null,
+        workspace_files: normalized.data.workspace_files,
+        test_command: normalized.data.test_command ?? undefined,
         objective: normalized.data.objective,
         status: executionReady ? 'planned' : 'blocked',
         execution_ready: executionReady,
@@ -1011,10 +1146,11 @@ export class CeoRoutingService {
         ],
         approval_checkpoints: draft.data.analysis.approval_checkpoints,
         parallel_group: depthByDepartment.get(departmentId) ?? 0,
-        rationale:
-          draft.data.analysis.department_rationales.find(
-            (item) => item.department_id === departmentId,
-          )?.rationale ?? `Selected for ${department.name}.`,
+        rationale: requestedAgent
+          ? `Owner requested ${requestedAgent.name} (${requestedAgent.agent_id}) for ${department.name}.`
+          : (draft.data.analysis.department_rationales.find(
+              (item) => item.department_id === departmentId,
+            )?.rationale ?? `Selected for ${department.name}.`),
       });
     }
 

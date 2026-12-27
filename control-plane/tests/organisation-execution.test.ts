@@ -1448,7 +1448,7 @@ describe('Phase 28 autonomous workforce intelligence', () => {
       .flatMap((department) => department.roles)
       .find((role) => role.agent_id === 'red_team_ethical_hacker');
     assert.ok(redTeam);
-    assert.equal(redTeam!.classification, 'BLOCKED');
+    assert.equal(redTeam!.classification, 'PARTIALLY_OPERATIONAL');
     assert.match(redTeam!.classification_reason, /security-division/i);
 
     const productManager = initial.data.departments
@@ -1466,7 +1466,7 @@ describe('Phase 28 autonomous workforce intelligence', () => {
     if (!routed.ok) return;
     approveForDispatch(harness.ceoRouting, routed.data.plan.plan_id);
     const dispatched = await harness.execution.dispatchPlan(ownerCtx, routed.data.plan.plan_id);
-    assert.equal(dispatched.ok, true);
+    assert.equal(dispatched.ok, true, JSON.stringify(dispatched));
     if (!dispatched.ok) return;
     const processed = await harness.execution.processDispatch(
       ownerCtx,
@@ -1912,5 +1912,108 @@ describe('Phase 30 owner dispatch recovery actions', () => {
     );
     assert.equal(agentAttempt.ok, false);
     if (!agentAttempt.ok) assert.equal(agentAttempt.code, 'ORGANISATION_OWNER_ONLY');
+  });
+});
+
+
+describe('Phase 31 canonical role contracts and requested executors', () => {
+  it('runs the owner-requested specialist with its own role contract and evidence', async () => {
+    const harness = makeHarness({ useRoleCatalogue: true });
+    const routed = harness.ceoRouting.route(ownerCtx, {
+      objective: 'Build a frontend web application with an accessible interface',
+      requested_department_ids: ['engineering_development'],
+      requested_agent_ids: ['full_stack_developer'],
+      max_departments: 1,
+    });
+    assert.equal(routed.ok, true, JSON.stringify(routed));
+    if (!routed.ok) return;
+    const plan = routed.data.plan;
+    assert.equal(plan.assignments.length, 1);
+    assert.equal(plan.assignments[0]?.requested_executor_agent_id, 'full_stack_developer');
+    assert.match(plan.assignments[0]?.rationale ?? '', /Owner requested/i);
+
+    const readiness = harness.execution.checkPlan(plan);
+    assert.equal(readiness.ok, true);
+    if (!readiness.ok) return;
+    assert.equal(readiness.data.ready, true, JSON.stringify(readiness.data));
+    assert.equal(
+      readiness.data.assignments[0]?.executor?.agent_id,
+      'full_stack_developer',
+    );
+
+    approveForDispatch(harness.ceoRouting, plan.plan_id);
+    const dispatched = await harness.execution.dispatchPlan(ownerCtx, plan.plan_id);
+    assert.equal(dispatched.ok, true);
+    if (!dispatched.ok) return;
+
+    const processed = await harness.execution.processDispatch(
+      ownerCtx,
+      dispatched.data.dispatch.dispatch_id,
+      20,
+    );
+    assert.equal(processed.ok, true);
+    if (!processed.ok) return;
+    assert.equal(processed.data.dispatch.status, 'completed');
+
+    const projectTasks = harness.delegationEngine.listTasks({
+      projectId: dispatched.data.dispatch.delegation_project_id,
+      limit: 50,
+    });
+    const departmentTask = projectTasks.find(
+      (task) => task.input.role_contract !== undefined,
+    );
+    assert.ok(
+      departmentTask,
+      JSON.stringify(
+        projectTasks.map((task) => ({ agent: task.agent_id, keys: Object.keys(task.input) })),
+      ),
+    );
+    const contract = departmentTask!.input.role_contract as Record<string, unknown>;
+    assert.equal(contract.agent_id, 'full_stack_developer');
+    assert.equal(contract.department_id, 'engineering_development');
+    assert.equal(contract.requested_by_owner, true);
+    assert.match(String(contract.contract_hash), /^[a-f0-9]{64}$/);
+    assert.ok(Array.isArray(contract.capabilities));
+
+    const metadata = departmentTask!.output?.metadata as
+      | Record<string, unknown>
+      | undefined;
+    const roleExecution = metadata?.role_execution as
+      | Record<string, unknown>
+      | undefined;
+    assert.ok(roleExecution);
+    assert.equal(roleExecution!.canonical_agent_id, 'full_stack_developer');
+    assert.equal(roleExecution!.contract_enforced, true);
+    assert.equal(roleExecution!.contract_hash, contract.contract_hash);
+  });
+
+
+  it('rejects unsafe workspace file paths before dispatch', () => {
+    const { ceoRouting } = makeHarness({ useRoleCatalogue: true });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a backend service with a real test',
+      requested_department_ids: ['engineering_development'],
+      requested_agent_ids: ['full_stack_developer'],
+      workspace_files: [{ path: '../outside.env', content: 'TEJAURA_TEST=1' }],
+      test_command: 'node --test',
+      max_departments: 1,
+    });
+    assert.equal(routed.ok, false);
+    if (!routed.ok) {
+      assert.equal(routed.code, 'ORGANISATION_WORKSPACE_FILES_INVALID');
+    }
+  });
+
+  it('rejects a requested agent outside the selected departments', () => {
+    const { ceoRouting } = makeHarness({ useRoleCatalogue: true });
+    const routed = ceoRouting.route(ownerCtx, {
+      objective: 'Build a frontend web application',
+      requested_department_ids: ['engineering_development'],
+      requested_agent_ids: ['social_media_strategist'],
+    });
+    assert.equal(routed.ok, false);
+    if (!routed.ok) {
+      assert.equal(routed.code, 'ORGANISATION_AGENT_DEPARTMENT_REQUIRED');
+    }
   });
 });

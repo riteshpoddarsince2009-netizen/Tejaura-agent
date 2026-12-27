@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T16:08:46.567Z",
-  "commit": "845fd0d5877a7f0479c6d1e44c03afabc7186768",
+  "generated_at": "2026-12-27T07:20:28.646Z",
+  "commit": "1f3e9bd39e425b65bb5c3330e4d3b709b863f99b",
   "environment": {
     "docker_available": true,
     "node": "v24.22.3"
@@ -8,25 +8,22 @@
   "counts": {
     "departments": 9,
     "agents": 62,
-    "ready_agents": 57,
-    "operational_agents": 60,
-    "blocked_agents": 2,
+    "ready_agents": 59,
+    "operational_agents": 62,
+    "blocked_agents": 0,
     "local_models": 1,
     "enabled_models": 1,
     "verified_models": 1,
     "skills": 0
   },
-  "blocker_histogram": {
-    "MODEL_CAPABILITY_MISMATCH:local_security": 2
-  },
+  "blocker_histogram": {},
   "delegation_blocker_histogram": {
-    "RUNTIME_BINDING_SECURITY_DIVISION": 3,
-    "MODEL_CAPABILITY_MISMATCH:local_security": 2
+    "RUNTIME_BINDING_SECURITY_DIVISION": 3
   },
   "readiness_paths": {
-    "delegation": 57,
+    "delegation": 59,
     "security_division": 3,
-    "blocked": 2
+    "blocked": 0
   },
   "departments": [
     {
@@ -97,9 +94,9 @@
       "department_id": "security_governance",
       "name": "Cybersecurity, Ethical Hacking & Governance",
       "agents": 7,
-      "ready": 2,
-      "operational": 5,
-      "blocked": 2
+      "ready": 4,
+      "operational": 7,
+      "blocked": 0
     }
   ],
   "agents": [
@@ -206,7 +203,7 @@
       "status": "registered",
       "runtime_binding": "mission_handler",
       "requires_model": false,
-      "execution_agent_id": "ceo_strategy",
+      "execution_agent_id": "planning",
       "permission_ceiling": [
         "agent:plan",
         "ops:monitor",
@@ -520,7 +517,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "backend_engineer",
+      "execution_agent_id": "engineering",
       "permission_ceiling": [
         "agent:write_code",
         "fs:read:workspace",
@@ -562,7 +559,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "devops_engineer",
+      "execution_agent_id": "engineering",
       "permission_ceiling": [
         "agent:write_code",
         "fs:read:workspace",
@@ -582,7 +579,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "frontend_engineer",
+      "execution_agent_id": "engineering",
       "permission_ceiling": [
         "agent:write_code",
         "fs:read:workspace",
@@ -622,7 +619,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "platform_engineer",
+      "execution_agent_id": "engineering",
       "permission_ceiling": [
         "agent:write_code",
         "fs:read:workspace",
@@ -882,7 +879,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "ceo_strategy",
+      "execution_agent_id": "planning",
       "permission_ceiling": [
         "agent:plan"
       ],
@@ -1065,7 +1062,7 @@
       "status": "registered",
       "runtime_binding": "mission_handler",
       "requires_model": false,
-      "execution_agent_id": "ceo_strategy",
+      "execution_agent_id": "planning",
       "permission_ceiling": [
         "agent:plan",
         "agent:research"
@@ -1101,7 +1098,7 @@
       "status": "registered",
       "runtime_binding": "mission_handler",
       "requires_model": false,
-      "execution_agent_id": "ceo_strategy",
+      "execution_agent_id": "planning",
       "permission_ceiling": [
         "agent:plan",
         "agent:research"
@@ -1119,7 +1116,7 @@
       "status": "registered",
       "runtime_binding": "agent_loop",
       "requires_model": true,
-      "execution_agent_id": "ceo_strategy",
+      "execution_agent_id": "planning",
       "permission_ceiling": [
         "agent:plan",
         "agent:research"
@@ -1194,20 +1191,18 @@
       "name": "Compliance Agent",
       "department_id": "security_governance",
       "status": "registered",
-      "runtime_binding": "agent_loop",
-      "requires_model": true,
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
       "execution_agent_id": "compliance_analyst",
       "permission_ceiling": [
         "agent:security_review",
         "security:review"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "operational": false,
-      "readiness_path": "blocked",
-      "blockers": [
-        "MODEL_CAPABILITY_MISMATCH:local_security"
-      ]
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
     },
     {
       "agent_id": "red_team_ethical_hacker",
@@ -1234,20 +1229,18 @@
       "name": "Risk Management Agent",
       "department_id": "security_governance",
       "status": "registered",
-      "runtime_binding": "agent_loop",
-      "requires_model": true,
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
       "execution_agent_id": "incident_reviewer",
       "permission_ceiling": [
         "agent:security_review",
         "security:review"
       ],
       "max_autonomy": "L2",
-      "ready": false,
-      "operational": false,
-      "readiness_path": "blocked",
-      "blockers": [
-        "MODEL_CAPABILITY_MISMATCH:local_security"
-      ]
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
     },
     {
       "agent_id": "security_auditor",

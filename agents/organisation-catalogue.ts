@@ -342,7 +342,7 @@ const AGENT_ROWS: AgentRow[] = [
     mission: 'Implement and test backend services, data access, validation and error handling in the sandbox.',
     reports_to_agent_id: 'chief_technology_officer',
     runtime_binding: 'agent_loop',
-    execution_agent_id: 'backend_engineer',
+    execution_agent_id: 'engineering',
     capabilities: ['backend_engineering', 'testing', 'sandbox_execution'],
   },
   {
@@ -352,7 +352,7 @@ const AGENT_ROWS: AgentRow[] = [
     mission: 'Implement and test frontend interfaces, state handling and accessibility in the sandbox.',
     reports_to_agent_id: 'chief_technology_officer',
     runtime_binding: 'agent_loop',
-    execution_agent_id: 'frontend_engineer',
+    execution_agent_id: 'engineering',
     capabilities: ['frontend_engineering', 'accessibility', 'testing'],
   },
   {
@@ -383,7 +383,7 @@ const AGENT_ROWS: AgentRow[] = [
     mission: 'Maintain local runtime, deployment automation, observability and rollback safety.',
     reports_to_agent_id: 'chief_technology_officer',
     runtime_binding: 'agent_loop',
-    execution_agent_id: 'devops_engineer',
+    execution_agent_id: 'engineering',
     capabilities: ['devops', 'runtime_operations', 'rollback'],
   },
   {
@@ -393,7 +393,7 @@ const AGENT_ROWS: AgentRow[] = [
     mission: 'Design and verify local compute, storage, networking and runtime infrastructure.',
     reports_to_agent_id: 'chief_technology_officer',
     runtime_binding: 'agent_loop',
-    execution_agent_id: 'platform_engineer',
+    execution_agent_id: 'engineering',
     capabilities: ['infrastructure', 'hardware_fit', 'local_runtime'],
   },
   {
@@ -820,7 +820,7 @@ const AGENT_ROWS: AgentRow[] = [
     department_id: 'security_governance',
     mission: 'Map obligations, evidence and control gaps to compliance requirements.',
     reports_to_agent_id: 'chief_security_officer',
-    runtime_binding: 'agent_loop',
+    runtime_binding: 'mission_handler',
     execution_agent_id: 'compliance_analyst',
     output_schema: REVIEW_OUTPUT_SCHEMA,
     capabilities: ['compliance', 'control_mapping', 'evidence_gap_analysis'],
@@ -831,7 +831,7 @@ const AGENT_ROWS: AgentRow[] = [
     department_id: 'security_governance',
     mission: 'Maintain risk records, scoring and treatment recommendations.',
     reports_to_agent_id: 'chief_security_officer',
-    runtime_binding: 'agent_loop',
+    runtime_binding: 'mission_handler',
     execution_agent_id: 'incident_reviewer',
     capabilities: ['risk_management', 'risk_scoring', 'treatment_planning'],
   },
