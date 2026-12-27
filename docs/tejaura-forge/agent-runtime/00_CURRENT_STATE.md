@@ -217,3 +217,29 @@ not 16 as the original design document assumed.
 - Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 109/109; control-plane E2E 29/29; `npm run test:backup` pass; operations benchmark completed.
 - Honest limits: synchronous trace writes add latency; no dedicated background evaluator; delegation spans are not automatic; backups are not encrypted at rest; live restore drill, GPU, external cost, live model, public deployment, multi-process contention, and external brief delivery are **REAL BLOCKED (not tested)**. Production decision remains **NO-GO**.
 - Detailed status: `docs/tejaura-forge/agent-runtime/PHASE_23_6_OPERATIONAL_INTELLIGENCE.md`.
+
+## Phase 31 update — canonical role contracts and current baseline (2026-12-27)
+
+- Migration head is **62** (`062_workforce_clarification_gate`).
+- `npm run lint` exit 0; `npm test` **798 tests, 798 pass, 0 fail, 0 skipped** with Docker
+  available through `TEJAURA_CONTAINER_COMMAND="sudo -n docker"`; `npm run build` exit 0;
+  control-plane Playwright **37/37** pass; `npm run verify:ecosystem` reports 9 departments,
+  62 operational agent records, 59 delegation-ready, 3 division-backed, 0 blocked.
+- Phase 31 adds `requested_agent_ids`, `workspace_files`, and `test_command` to organisation
+  routing, carries a canonical `role_contract` with a SHA-256 hash into every delegated
+  department task, and returns `metadata.role_execution` from the agent result.
+- `npm run verify:workforce` with
+  `TEJAURA_PHASE31_SANDBOX=isolated_container_v1` and
+  `TEJAURA_CONTAINER_COMMAND="sudo -n docker"` executed **58 of 61** departmental roles through
+  real dispatch, isolated container test evidence, and independent QA. The 3 security-division
+  roles execute through the Phase 21 workflow. Evidence:
+  `docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json`.
+- `npm run verify:workbench` passed with a real `node --test` in `isolated_container_v1`,
+  a 200 preview with CSP, an unauthenticated preview 401, ECC evaluations, and rollback.
+  Evidence: `docs/tejaura-forge/evidence/workbench-live-verification.json`.
+- Honest limits: the workforce acceptance run disables the model worker, so it proves
+  execution contracts and sandbox evidence, not live model quality. Compliance and risk use
+  the deterministic security review adapter rather than advanced security model reasoning.
+  The CEO is the routing and accountability layer, not a dispatch target. Production
+  deployment remains **NO-GO** pending explicit owner approval.
+- Detailed status: `docs/tejaura-forge/agent-runtime/PHASE_31_WORKFORCE_ROLE_CONTRACTS.md`.
