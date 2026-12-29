@@ -1482,15 +1482,16 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `metadata.role_execution` with the same hash and canonical id.
 - Engineering roles use the `engineering` sandbox adapter. Owner workspace files
   and an allowlisted test command are carried into the isolated container task.
-- `npm run verify:workforce` runs the acceptance path. With
-  `TEJAURA_PHASE31_SANDBOX=isolated_container_v1` and
-  `TEJAURA_CONTAINER_COMMAND="sudo -n docker"` it executed 58 of 61 departmental
-  roles through real dispatch, role contracts, sandbox test evidence, and QA:
-  58 `VERIFIED_OPERATIONAL`, 3 security-division roles operational through the
-  Phase 21 workflow and `PARTIALLY_OPERATIONAL` for canonical dispatch, 0
-  blocked. `npm run verify:ecosystem` reports 62 operational agent records, 59
-  delegation-ready, 3 division-backed, 0 blocked. Evidence:
-  `docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json`.
+- `npm run verify:workforce` defaults to the real `isolated_container_v1`
+  sandbox and detects `docker` or `sudo -n docker` itself. It executed 58 of 61
+  departmental roles through real dispatch, role contracts, sandbox test
+  evidence, and QA: 58 `VERIFIED_OPERATIONAL`, 3 security-division roles
+  operational through the Phase 21 workflow and `PARTIALLY_OPERATIONAL` for
+  canonical dispatch, 0 blocked. `npm run verify:workforce:mock` is the explicit
+  mock-sandbox variant and is expected to fail engineering roles because
+  simulated test evidence is rejected. `npm run verify:ecosystem` reports 62
+  operational agent records, 59 delegation-ready, 3 division-backed, 0 blocked.
+  Evidence: `docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json`.
 - The run disables the model worker. It proves execution contracts, not live
   model quality. Security-division roles remain on the Phase 21 workflow. The
   CEO is the routing layer, not a dispatch target.

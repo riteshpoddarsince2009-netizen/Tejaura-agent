@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,12 +43,33 @@ interface RoleResult {
   task_errors: Array<{ task_id: string; agent_id: string; code: string; message: string }>;
 }
 
+function dockerCommandWorks(command: string[]): boolean {
+  try {
+    execFileSync(command[0]!, [...command.slice(1), 'info'], {
+      stdio: 'ignore',
+      timeout: 15_000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveDockerCommand(): void {
+  if (process.env.TEJAURA_CONTAINER_COMMAND) return;
+  if (dockerCommandWorks(['docker'])) return;
+  if (dockerCommandWorks(['sudo', '-n', 'docker'])) {
+    process.env.TEJAURA_CONTAINER_COMMAND = 'sudo -n docker';
+  }
+}
+
 async function main(): Promise<void> {
   fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
   const sandboxProvider =
-    process.env.TEJAURA_PHASE31_SANDBOX === 'isolated_container_v1'
-      ? 'isolated_container_v1'
-      : 'mock_sandbox_v1';
+    process.env.TEJAURA_PHASE31_SANDBOX === 'mock_sandbox_v1'
+      ? 'mock_sandbox_v1'
+      : 'isolated_container_v1';
+  if (sandboxProvider === 'isolated_container_v1') resolveDockerCommand();
   const bundle = createControlPlaneApp({
     stateDir,
     environment: 'development',
