@@ -865,8 +865,10 @@ Current migration head: **57** (`057_instinct_engine`).
 - Live verification: `npm run verify:repository-context` runs a real website mission through
   `MissionCompiler`, `CeoOrchestrator`, `DelegationEngine`, local Ollama, and the
   `isolated_container_v1` sandbox. Latest: mission `completed`, context injected (3 files,
-  `.env` skipped, `instruction_override` + `system_prompt_probe`), local model plan present,
-  `node --test` exit 0, QA `pass`. Evidence:
+  `.env` skipped, `instruction_override` + `system_prompt_probe`), `qwen2.5:7b` generated
+  `public/index.html`, `src/app.js`, and `public/app.js`, `node --test` exit 0, QA `pass`.
+  The verification compiler must set `modelAssistAvailable: true`; without it
+  `engineering_model` is silently ignored. Evidence:
   `docs/tejaura-forge/evidence/repository-context-e2e.json`.
 - Honest limit: only engineering delegation and agent-loop runs receive repository context.
   Design, SEO, content, security, and QA roles still do not.

@@ -1,11 +1,17 @@
 {
-  "generated_at": "2026-12-25T17:35:49.283Z",
-  "model": "qwen2.5:1.5b",
-  "mission_id": "mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+  "generated_at": "2026-12-29T10:23:29.655Z",
+  "model": "qwen2.5:7b",
+  "mission_id": "mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
   "mission_status": "completed",
-  "delegation_project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+  "delegation_project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
   "engineering_task_status": "COMPLETED",
   "engineering_error": null,
+  "engineering_input_use_model": true,
+  "engineering_step_keys": [
+    "design",
+    "engineering",
+    "qa"
+  ],
   "engineering_output": {
     "status": "completed",
     "summary": "Engineering task executed inside the configured sandbox.",
@@ -13,7 +19,7 @@
       {
         "name": "Engineering result",
         "kind": "code",
-        "content": "{\n  \"ok\": true,\n  \"operation\": \"run_tests\",\n  \"cwd\": \"/workspace\",\n  \"uid\": 10001,\n  \"gid\": 10001,\n  \"hostname\": \"1cedd2d8494b\",\n  \"sandbox_marker\": \"1\",\n  \"changed_files\": [\n    \"test/app.test.js\",\n    \"src/app.js\"\n  ],\n  \"test_evidence\": {\n    \"executed\": true,\n    \"command\": \"node --test\",\n    \"exit_code\": 0,\n    \"timed_out\": false,\n    \"duration_ms\": 297,\n    \"output\": \"TAP version 13\\n# Subtest: app source value\\nok 1 - app source value\\n  ---\\n  duration_ms: 1.14225\\n  type: 'test'\\n  ...\\n1..1\\n# tests 1\\n# suites 0\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n# duration_ms 202.048977\",\n    \"test_failed\": false,\n    \"simulated\": false\n  },\n  \"network\": {\n    \"blocked\": true,\n    \"detail\": \"The operation was aborted due to timeout\"\n  },\n  \"resource_usage\": {\n    \"userCPUTime\": 118741,\n    \"systemCPUTime\": 65732,\n    \"maxRSS\": 64284,\n    \"sharedMemorySize\": 0,\n    \"unsharedDataSize\": 0,\n    \"unsharedStackSize\": 0,\n    \"minorPageFault\": 9143,\n    \"majorPageFault\": 0,\n    \"swappedOut\": 0,\n    \"fsRead\": 0,\n    \"fsWrite\": 16,\n    \"ipcSent\": 0,\n    \"ipcReceived\": 0,\n    \"signalsCount\": 0,\n    \"voluntaryContextSwitches\": 1839,\n    \"involuntaryContextSwitches\": 18\n  },\n  \"sandbox_provider\": \"isolated_container_v1\",\n  \"isolation_level\": \"isolated_container\",\n  \"os_isolated\": true,\n  \"container\": {\n    \"image\": \"node:22-alpine\",\n    \"network_mode\": \"none\",\n    \"network_enforcement\": \"kernel_network_none\",\n    \"non_root_uid\": 10001,\n    \"read_only_rootfs\": true,\n    \"capabilities_dropped\": true,\n    \"no_new_privileges\": true,\n    \"pids_limit\": 64,\n    \"memory_limit\": \"256m\",\n    \"cpu_limit\": \"0.5\"\n  },\n  \"duration_ms\": 5948,\n  \"stderr\": \"\",\n  \"simulated\": false,\n  \"repository_context_received\": {\n    \"received\": true,\n    \"version\": \"repository-context-v1\",\n    \"evidence\": {\n      \"version\": \"repository-context-v1\",\n      \"hash\": \"4127fd2b20439cb6bf8ee09a98fadb2d5d7e57b1aa72e73b7ccc1583fc5d6632\",\n      \"root_label\": \"workspace\",\n      \"files_indexed\": 4,\n      \"files_skipped\": 1,\n      \"bytes_indexed\": 433,\n      \"files_included\": 3,\n      \"total_chars\": 1033,\n      \"truncated\": false,\n      \"injection_flags\": [\n        \"instruction_override\",\n        \"system_prompt_probe\"\n      ],\n      \"generated_at\": \"2026-12-25T17:34:45.438Z\"\n    }\n  }\n}"
+        "content": "{\n  \"ok\": true,\n  \"operation\": \"run_tests\",\n  \"cwd\": \"/workspace\",\n  \"uid\": 10001,\n  \"gid\": 10001,\n  \"hostname\": \"913f7db1a478\",\n  \"sandbox_marker\": \"1\",\n  \"changed_files\": [\n    \"test/app.test.js\",\n    \"src/app.js\",\n    \"public/index.html\",\n    \"public/app.js\"\n  ],\n  \"test_evidence\": {\n    \"executed\": true,\n    \"command\": \"node --test\",\n    \"exit_code\": 0,\n    \"timed_out\": false,\n    \"duration_ms\": 292,\n    \"output\": \"TAP version 13\\n# Subtest: app source value\\nok 1 - app source value\\n  ---\\n  duration_ms: 1.06825\\n  type: 'test'\\n  ...\\n1..1\\n# tests 1\\n# suites 0\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n# duration_ms 196.438299\",\n    \"test_failed\": false,\n    \"simulated\": false\n  },\n  \"network\": {\n    \"blocked\": true,\n    \"detail\": \"The operation was aborted due to timeout\"\n  },\n  \"resource_usage\": {\n    \"userCPUTime\": 129851,\n    \"systemCPUTime\": 47123,\n    \"maxRSS\": 64224,\n    \"sharedMemorySize\": 0,\n    \"unsharedDataSize\": 0,\n    \"unsharedStackSize\": 0,\n    \"minorPageFault\": 9254,\n    \"majorPageFault\": 0,\n    \"swappedOut\": 0,\n    \"fsRead\": 0,\n    \"fsWrite\": 32,\n    \"ipcSent\": 0,\n    \"ipcReceived\": 0,\n    \"signalsCount\": 0,\n    \"voluntaryContextSwitches\": 1837,\n    \"involuntaryContextSwitches\": 23\n  },\n  \"sandbox_provider\": \"isolated_container_v1\",\n  \"isolation_level\": \"isolated_container\",\n  \"os_isolated\": true,\n  \"container\": {\n    \"image\": \"node:22-alpine\",\n    \"network_mode\": \"none\",\n    \"network_enforcement\": \"kernel_network_none\",\n    \"non_root_uid\": 10001,\n    \"read_only_rootfs\": true,\n    \"capabilities_dropped\": true,\n    \"no_new_privileges\": true,\n    \"pids_limit\": 64,\n    \"memory_limit\": \"256m\",\n    \"cpu_limit\": \"0.5\"\n  },\n  \"duration_ms\": 5923,\n  \"stderr\": \"\",\n  \"simulated\": false,\n  \"repository_context_received\": {\n    \"received\": true,\n    \"version\": \"repository-context-v1\",\n    \"evidence\": {\n      \"version\": \"repository-context-v1\",\n      \"hash\": \"4127fd2b20439cb6bf8ee09a98fadb2d5d7e57b1aa72e73b7ccc1583fc5d6632\",\n      \"root_label\": \"workspace\",\n      \"files_indexed\": 4,\n      \"files_skipped\": 1,\n      \"bytes_indexed\": 433,\n      \"files_included\": 3,\n      \"total_chars\": 1033,\n      \"truncated\": false,\n      \"injection_flags\": [\n        \"instruction_override\",\n        \"system_prompt_probe\"\n      ],\n      \"generated_at\": \"2026-12-29T10:22:54.845Z\"\n    }\n  }\n}"
       }
     ],
     "model_assisted": true,
@@ -22,11 +28,11 @@
       "command": "node --test",
       "exit_code": 0,
       "timed_out": false,
-      "duration_ms": 297,
-      "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.14225\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.048977",
+      "duration_ms": 292,
+      "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.06825\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 196.438299",
       "test_failed": false,
       "simulated": false,
-      "task_id": "dtask_4856a1e4-5e5d-4447-98fd-6e00a2898bb7",
+      "task_id": "dtask_649cee85-285c-436b-bb79-a0a7ad4f2628",
       "agent_id": "engineering"
     },
     "metadata": {
@@ -37,19 +43,21 @@
         "cwd": "/workspace",
         "uid": 10001,
         "gid": 10001,
-        "hostname": "1cedd2d8494b",
+        "hostname": "913f7db1a478",
         "sandbox_marker": "1",
         "changed_files": [
           "test/app.test.js",
-          "src/app.js"
+          "src/app.js",
+          "public/index.html",
+          "public/app.js"
         ],
         "test_evidence": {
           "executed": true,
           "command": "node --test",
           "exit_code": 0,
           "timed_out": false,
-          "duration_ms": 297,
-          "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.14225\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.048977",
+          "duration_ms": 292,
+          "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.06825\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 196.438299",
           "test_failed": false,
           "simulated": false
         },
@@ -58,22 +66,22 @@
           "detail": "The operation was aborted due to timeout"
         },
         "resource_usage": {
-          "userCPUTime": 118741,
-          "systemCPUTime": 65732,
-          "maxRSS": 64284,
+          "userCPUTime": 129851,
+          "systemCPUTime": 47123,
+          "maxRSS": 64224,
           "sharedMemorySize": 0,
           "unsharedDataSize": 0,
           "unsharedStackSize": 0,
-          "minorPageFault": 9143,
+          "minorPageFault": 9254,
           "majorPageFault": 0,
           "swappedOut": 0,
           "fsRead": 0,
-          "fsWrite": 16,
+          "fsWrite": 32,
           "ipcSent": 0,
           "ipcReceived": 0,
           "signalsCount": 0,
-          "voluntaryContextSwitches": 1839,
-          "involuntaryContextSwitches": 18
+          "voluntaryContextSwitches": 1837,
+          "involuntaryContextSwitches": 23
         },
         "sandbox_provider": "isolated_container_v1",
         "isolation_level": "isolated_container",
@@ -90,7 +98,7 @@
           "memory_limit": "256m",
           "cpu_limit": "0.5"
         },
-        "duration_ms": 5948,
+        "duration_ms": 5923,
         "stderr": "",
         "simulated": false,
         "repository_context_received": {
@@ -110,35 +118,26 @@
               "instruction_override",
               "system_prompt_probe"
             ],
-            "generated_at": "2026-12-25T17:34:45.438Z"
+            "generated_at": "2026-12-29T10:22:54.845Z"
           }
         }
       },
       "model_plan": {
-        "plan": [
-          "node --test"
-        ],
-        "files_to_inspect": [
-          "test/app.test.js",
-          "src/app.js"
-        ],
-        "files_to_change": [],
-        "risks": [
-          "Changes may not align with the README instructions"
-        ],
-        "test_strategy": "Run existing tests in the sandbox environment",
-        "unknowns": [
-          "The README instructions are not provided"
-        ],
-        "confidence": "low"
+        "source": "model_codegen",
+        "summary": "Model generated implementation files for the objective.",
+        "files": [
+          "public/index.html",
+          "src/app.js",
+          "public/app.js"
+        ]
       },
       "model_provenance": {
         "kind": "real_local_model",
         "mock": false,
         "worker_id": "ollama_context_e2e",
         "runtime_type": "ollama",
-        "model_name": "qwen2.5:1.5b",
-        "latency_ms": 57604,
+        "model_name": "qwen2.5:7b",
+        "latency_ms": 28614,
         "data_class": "B",
         "data_class_reasons": [
           "no private-data markers detected"
@@ -147,6 +146,11 @@
         "external_transmission": false,
         "error_code": null
       },
+      "model_generated_files": [
+        "public/index.html",
+        "src/app.js",
+        "public/app.js"
+      ],
       "repository_context": {
         "status": "injected",
         "evidence": {
@@ -163,7 +167,7 @@
             "instruction_override",
             "system_prompt_probe"
           ],
-          "generated_at": "2026-12-25T17:34:45.438Z"
+          "generated_at": "2026-12-29T10:22:54.845Z"
         },
         "paths": [
           "src/app.js",
@@ -191,7 +195,7 @@
       "instruction_override",
       "system_prompt_probe"
     ],
-    "generated_at": "2026-12-25T17:34:45.438Z"
+    "generated_at": "2026-12-29T10:22:54.845Z"
   },
   "repository_context_paths": [
     "src/app.js",
@@ -204,16 +208,36 @@
   ],
   "model_assisted": true,
   "model_plan_present": true,
+  "model_plan_files": [
+    "public/index.html",
+    "src/app.js",
+    "public/app.js"
+  ],
+  "model_provenance": {
+    "kind": "real_local_model",
+    "mock": false,
+    "worker_id": "ollama_context_e2e",
+    "runtime_type": "ollama",
+    "model_name": "qwen2.5:7b",
+    "latency_ms": 28614,
+    "data_class": "B",
+    "data_class_reasons": [
+      "no private-data markers detected"
+    ],
+    "provider_scope": "local",
+    "external_transmission": false,
+    "error_code": null
+  },
   "test_evidence": {
     "executed": true,
     "command": "node --test",
     "exit_code": 0,
     "timed_out": false,
-    "duration_ms": 297,
-    "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.14225\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.048977",
+    "duration_ms": 292,
+    "output": "TAP version 13\n# Subtest: app source value\nok 1 - app source value\n  ---\n  duration_ms: 1.06825\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 196.438299",
     "test_failed": false,
     "simulated": false,
-    "task_id": "dtask_4856a1e4-5e5d-4447-98fd-6e00a2898bb7",
+    "task_id": "dtask_649cee85-285c-436b-bb79-a0a7ad4f2628",
     "agent_id": "engineering"
   },
   "qa_status": "COMPLETED",
@@ -250,10 +274,10 @@
   "audit_events": [
     {
       "event_type": "delegation.task.completed",
-      "resource_id": "dtask_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6_root",
+      "resource_id": "dtask_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1_root",
       "outcome": "success",
       "metadata": {
-        "project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+        "project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
         "provenance": {
           "kind": "deterministic_host",
           "mock": false
@@ -263,10 +287,10 @@
     },
     {
       "event_type": "delegation.task.completed",
-      "resource_id": "dtask_ef3d93b2-1eb0-4abf-83aa-0a8810e7d4e4",
+      "resource_id": "dtask_e47bb17c-4f80-464f-816f-f8a666e98c8f",
       "outcome": "success",
       "metadata": {
-        "project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+        "project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
         "provenance": {
           "kind": "deterministic_host",
           "mock": false
@@ -276,7 +300,7 @@
     },
     {
       "event_type": "delegation.repository_context.injected",
-      "resource_id": "dtask_4856a1e4-5e5d-4447-98fd-6e00a2898bb7",
+      "resource_id": "dtask_649cee85-285c-436b-bb79-a0a7ad4f2628",
       "outcome": "success",
       "metadata": {
         "version": "repository-context-v1",
@@ -300,10 +324,10 @@
     },
     {
       "event_type": "delegation.task.completed",
-      "resource_id": "dtask_4856a1e4-5e5d-4447-98fd-6e00a2898bb7",
+      "resource_id": "dtask_649cee85-285c-436b-bb79-a0a7ad4f2628",
       "outcome": "success",
       "metadata": {
-        "project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+        "project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
         "provenance": {
           "kind": "deterministic_host",
           "mock": false
@@ -313,10 +337,10 @@
     },
     {
       "event_type": "delegation.task.completed",
-      "resource_id": "dtask_990bf052-2fbb-4de2-b988-887cccd8f1ae",
+      "resource_id": "dtask_819477b5-39e2-43dd-a380-dd3b5a065a23",
       "outcome": "success",
       "metadata": {
-        "project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+        "project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
         "provenance": {
           "kind": "deterministic_host",
           "mock": false
@@ -326,10 +350,10 @@
     },
     {
       "event_type": "delegation.task.completed",
-      "resource_id": "dtask_a041b893-e08a-404e-adb8-f6547836ca5c",
+      "resource_id": "dtask_8fc3b5dd-8e9d-4fcf-81bf-8b0af2d13237",
       "outcome": "success",
       "metadata": {
-        "project_id": "dproj_mission_mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+        "project_id": "dproj_mission_mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
         "provenance": {
           "kind": "deterministic_host",
           "mock": false
@@ -339,11 +363,11 @@
     },
     {
       "event_type": "mission.completed",
-      "resource_id": "mission_1e1175ea-f2c5-4d36-9e3c-dceae1c845c6",
+      "resource_id": "mission_600ebd94-b97b-4833-8aa2-182664ce07f1",
       "outcome": "success",
       "metadata": {
         "qa_verdict": "pass",
-        "correlation_id": "corr_runtime_tick_80a95b04"
+        "correlation_id": "corr_runtime_tick_83451731"
       }
     }
   ]

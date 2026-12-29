@@ -184,6 +184,7 @@ async function main(): Promise<void> {
     contextService,
     toolSelector: new ToolSelector(),
     auditLogger,
+    modelAssistAvailable: true,
     listProjects: () => [
       {
         project_id: 'proj_context_e2e',
@@ -262,6 +263,10 @@ async function main(): Promise<void> {
   const contextMetadata = engineeringMetadata?.repository_context as Record<string, unknown> | undefined;
   const testEvidence = engineering?.output?.test_evidence as Record<string, unknown> | undefined;
   const modelPlan = engineeringMetadata?.model_plan as Record<string, unknown> | undefined;
+  const modelPlanFiles = Array.isArray(modelPlan?.files) ? modelPlan.files : [];
+  const modelPlanReady =
+    modelPlan !== undefined &&
+    (Array.isArray(modelPlan.files) || Array.isArray(modelPlan.plan));
   const events = auditStorage.getEvents();
   const evidence = {
     generated_at: new Date().toISOString(),
@@ -271,6 +276,8 @@ async function main(): Promise<void> {
     delegation_project_id: started.data.delegation_project_id,
     engineering_task_status: engineering?.status ?? null,
     engineering_error: engineering?.error ?? null,
+    engineering_input_use_model: engineering?.input.use_model ?? null,
+    engineering_step_keys: compiled.steps.map((step) => step.key),
     engineering_output: engineering?.output ?? null,
     repository_context_status: contextMetadata?.status ?? null,
     repository_context_evidence: contextMetadata?.evidence ?? null,
@@ -278,7 +285,9 @@ async function main(): Promise<void> {
     injection_flags:
       (contextMetadata?.evidence as Record<string, unknown> | undefined)?.injection_flags ?? [],
     model_assisted: engineering?.output?.model_assisted === true,
-    model_plan_present: Array.isArray(modelPlan?.plan),
+    model_plan_present: modelPlanReady,
+    model_plan_files: modelPlanFiles,
+    model_provenance: engineeringMetadata?.model_provenance ?? null,
     test_evidence: testEvidence ?? null,
     qa_status: qa?.status ?? null,
     qa_verdict: qa?.output?.verdict ?? null,
@@ -321,7 +330,7 @@ async function main(): Promise<void> {
   if (contextMetadata?.status !== 'injected') {
     throw new Error('Repository context was not injected.');
   }
-  if (!Array.isArray(modelPlan?.plan)) {
+  if (!modelPlanReady) {
     throw new Error('Engineering model plan was not produced.');
   }
   if (testEvidence?.executed !== true || testEvidence?.exit_code !== 0) {

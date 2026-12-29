@@ -23,6 +23,7 @@ Status: **REAL PASS** for the local-model paths listed below. This document reco
 | Live Workbench visual edit | `npm run verify:workbench:model` | REAL PASS, 6/6 checks | `evidence/workbench-model-edit.json` |
 | Workbench isolation | `TEJAURA_WORKBENCH_ISOLATION=container npm run verify:workbench` | REAL PASS, command ran in container | `evidence/workbench-live-verification.json` |
 | CEO planning with local model | `npm run verify:ceo-model` | REAL PASS, 5/5 tasks complete | `evidence/phase-29-ceo-model-smoke.json` |
+| Repository context + generated website | `npm run verify:repository-context` | REAL PASS, model wrote 3 files, tests exit 0 | `evidence/repository-context-e2e.json` |
 | Security division workflow | `npm run verify:phase32:security` | 9/9 checks pass | `evidence/phase-32-security-division-acceptance.json` |
 | Workforce roles with real container evidence | `npm run verify:workforce` | 58/58 attempted pass; 3 security roles use Phase 21 | `evidence/phase-31-workforce-acceptance.json` |
 | Control-plane browser suite | `npm run test:e2e:control-plane` | 37/37 pass | `/tmp/e2e-cp3.log` (run log) |
