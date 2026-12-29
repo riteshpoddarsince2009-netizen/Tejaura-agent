@@ -1109,6 +1109,14 @@ introduced the canonical project links below. It adds `project_id` to organisati
 
 ## Local Inference, Workbench Isolation, Selection, and Error Reporting
 
+- CEO planning acceptance: `npm run verify:ceo-model` routes an owner objective
+  through `CeoRoutingService.routeWithModel`, approves it, dispatches it, and
+  requires five completed tasks. Latest run: REAL PASS with `qwen2.5:7b`,
+  `validated: true`, `external_transmission: false`. Evidence:
+  `docs/tejaura-forge/evidence/phase-29-ceo-model-smoke.json`.
+- The default local model in the server and live scripts is `qwen2.5:7b`, the
+  model verified on this host. `TEJAURA_LOCAL_MODEL` overrides it, and the CEO
+  smoke discovers the first installed Ollama model when the variable is unset.
 - Local model verification: `npm run verify:model-capabilities` probes Ollama
   directly; `npm run verify:local-inference` routes six task categories
   (`coding`, `reasoning`, `summarization`, `extraction`, `classification`,

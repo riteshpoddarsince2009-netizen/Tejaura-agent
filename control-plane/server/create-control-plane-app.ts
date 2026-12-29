@@ -862,7 +862,7 @@ export function createControlPlaneApp(
   const liveModelName =
     process.env.TEJAURA_LOCAL_MODEL ??
     process.env.TEJAURA_LIVE_MODEL ??
-    'qwen2.5:1.5b';
+    'qwen2.5:7b';
   const liveModelAgent: Agent = {
     id: 'live_model_executor',
     name: 'Live Local Model Executor',

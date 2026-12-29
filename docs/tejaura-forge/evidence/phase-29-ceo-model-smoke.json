@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-29T10:11:38.990Z",
+  "status": "REAL PASS",
+  "mode": "REAL SQLITE + REAL LOCAL MODEL + REAL DELEGATION",
+  "external_transmission": false,
+  "paid_api_calls": 0,
+  "worker": "ollama_live_worker",
+  "models": [
+    "qwen2.5:7b"
+  ],
+  "plan_id": "orgplan_7239affd-09ae-4283-836a-75ba01e89df0",
+  "model_assistance": {
+    "status": "executed",
+    "worker_id": "ollama_live_worker",
+    "runtime_type": "ollama",
+    "model_name": "qwen2.5:7b",
+    "latency_ms": 44849,
+    "external_transmission": false,
+    "validated": true,
+    "generated_at": "2026-12-29T10:06:47.375Z",
+    "error_code": null
+  },
+  "clarification_questions": 5,
+  "dispatch_id": "orgdispatch_d9a992ac-df6b-442c-8106-94328e48227c",
+  "dispatch_status": "completed",
+  "project_tasks": {
+    "total": 5,
+    "completed": 5,
+    "failed": 0,
+    "waiting_for_approval": 0,
+    "queued": 0,
+    "running": 0,
+    "cancelled": 0
+  },
+  "tasks": [
+    {
+      "agent_id": "ceo_strategy",
+      "action": "agent:plan",
+      "status": "COMPLETED",
+      "error_code": null,
+      "model_latency_ms": null
+    },
+    {
+      "agent_id": "planning",
+      "action": "agent:plan",
+      "status": "COMPLETED",
+      "error_code": null,
+      "model_latency_ms": 291483
+    },
+    {
+      "agent_id": "research",
+      "action": "agent:research",
+      "status": "COMPLETED",
+      "error_code": null,
+      "model_latency_ms": 53757
+    },
+    {
+      "agent_id": "qa_reviewer",
+      "action": "agent:review",
+      "status": "COMPLETED",
+      "error_code": null,
+      "model_latency_ms": null
+    },
+    {
+      "agent_id": "ceo_strategy",
+      "action": "agent:plan",
+      "status": "COMPLETED",
+      "error_code": null,
+      "model_latency_ms": null
+    }
+  ]
+}

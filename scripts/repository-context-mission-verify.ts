@@ -31,7 +31,7 @@ import {
 import { ToolSelector } from '../agents/tool-selector.ts';
 
 const OWNER_ID = 'owner_primary';
-const MODEL = process.env.TEJAURA_OLLAMA_MODEL?.trim() || 'qwen2.5:1.5b';
+const MODEL = process.env.TEJAURA_OLLAMA_MODEL?.trim() || 'qwen2.5:7b';
 const OLLAMA_URL = process.env.TEJAURA_OLLAMA_URL?.trim() || 'http://127.0.0.1:11434';
 
 const owner: PolicyActor = {

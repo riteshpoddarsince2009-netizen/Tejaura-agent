@@ -5,8 +5,26 @@ import path from 'node:path';
 
 import { createControlPlaneApp } from '../control-plane/server/index.ts';
 
+async function discoverLocalModel(endpoint: string): Promise<string | null> {
+  try {
+    const response = await fetch(`${endpoint.replace(/\/$/, '')}/api/tags`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { models?: Array<{ name?: string }> };
+    return body.models?.find((model) => typeof model.name === 'string')?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function main(): Promise<void> {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-phase29-smoke-'));
+  const ollamaUrl = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
+  if (!process.env.TEJAURA_LOCAL_MODEL) {
+    const discovered = await discoverLocalModel(ollamaUrl);
+    if (discovered) process.env.TEJAURA_LOCAL_MODEL = discovered;
+  }
   const bundle = createControlPlaneApp({
     stateDir,
     environment: 'development',
@@ -15,7 +33,7 @@ async function main(): Promise<void> {
       {
         endpoint_id: 'ollama_local',
         runtime_type: 'ollama',
-        base_url: process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434',
+        base_url: ollamaUrl,
         node_id: 'local_host_ollama',
         enabled: true,
         requires_auth: false,
@@ -80,12 +98,30 @@ async function main(): Promise<void> {
     );
     assert.equal(processed.ok, true, processed.ok ? '' : processed.error);
     if (!processed.ok) return;
-    assert.equal(processed.data.dispatch.status, 'completed');
-
     const tasks = bundle.delegationEngine.listTasks({
       projectId: dispatched.data.dispatch.delegation_project_id,
       limit: 20,
     });
+    if (processed.data.dispatch.status !== 'completed') {
+      console.error(
+        JSON.stringify(
+          {
+            dispatch_status: processed.data.dispatch.status,
+            summary: processed.data.dispatch.summary,
+            tasks: tasks.map((task) => ({
+              agent_id: task.agent_id,
+              action: task.action,
+              status: task.status,
+              error: task.error ?? null,
+            })),
+          },
+          null,
+          2,
+        ),
+      );
+      process.exitCode = 1;
+      return;
+    }
     const summary = {
       worker: bundle.modelWorker.worker_id,
       models: health.models,
@@ -115,6 +151,19 @@ async function main(): Promise<void> {
             : null,
       })),
     };
+    const evidence = {
+      generated_at: new Date().toISOString(),
+      status: 'REAL PASS',
+      mode: 'REAL SQLITE + REAL LOCAL MODEL + REAL DELEGATION',
+      external_transmission: false,
+      paid_api_calls: 0,
+      ...summary,
+    };
+    const evidencePath = path.resolve(
+      'docs/tejaura-forge/evidence/phase-29-ceo-model-smoke.json',
+    );
+    fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
+    fs.writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
     console.log(JSON.stringify(summary, null, 2));
   } finally {
     bundle.close();
