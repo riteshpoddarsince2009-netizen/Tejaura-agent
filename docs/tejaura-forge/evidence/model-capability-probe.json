@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generated_at": "2026-12-25T14:51:19.845Z",
+  "generated_at": "2026-12-29T07:24:09.395Z",
   "endpoint": "http://127.0.0.1:11434",
   "model": "qwen2.5:7b",
   "external_transmission": false,
@@ -9,28 +9,28 @@
       "task_category": "summarization",
       "prompt": "Summarize in one sentence of at most 20 words: A local model runs on owner-controlled hardware, keeps sensitive data on the host, and never calls a paid external API.",
       "output": "A local model uses owner-controlled hardware, hosts sensitive data, and avoids external APIs.",
-      "latency_ms": 5007,
+      "latency_ms": 4789,
       "passed": true
     },
     {
       "task_category": "extraction",
       "prompt": "Return only raw JSON (no markdown) with keys people (array of strings) and companies (array of strings), extracted from: \"Ada Lovelace joined Analytical Engines Ltd in 1843.\"",
-      "output": "```json\n{\n  \"people\": [\"Ada Lovelace\"],\n  \"companies\": [\"Analytical Engines Ltd\"]\n}\n```",
-      "latency_ms": 5904,
+      "output": "{\n  \"people\": [\"Ada Lovelace\"],\n  \"companies\": [\"Analytical Engines Ltd\"]\n}",
+      "latency_ms": 5666,
       "passed": true
     },
     {
       "task_category": "classification",
       "prompt": "Classify the sentiment of \"The local deployment was fast and reliable.\" Return only one word: positive, negative, or neutral.",
       "output": "positive",
-      "latency_ms": 2098,
+      "latency_ms": 1968,
       "passed": true
     },
     {
       "task_category": "research",
       "prompt": "List exactly three risks of running AI models only on local hardware. Return one risk per line, no numbering, no introduction.",
       "output": "Limited Scalability\nHigher Energy Consumption\nIncreased Maintenance Costs",
-      "latency_ms": 3437,
+      "latency_ms": 3333,
       "passed": true
     }
   ]

@@ -1,24 +1,28 @@
 {
   "phase": 32,
   "title": "Owner HQ deterministic mission acceptance",
-  "generated_at": "2026-12-29T04:16:51.701Z",
+  "generated_at": "2026-12-29T09:14:02.358Z",
   "mode": "REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS",
   "model_worker_configured": false,
+  "local_model": null,
+  "local_model_endpoint": null,
+  "owner_supplied_starter_files": false,
+  "engineering_generated_files": false,
   "external_transmission": false,
   "paid_api_calls": 0,
   "sandbox_provider": "isolated_container_v1",
   "sandbox_isolation_level": "isolated_container",
   "status": "FAIL",
   "project": {
-    "project_id": "proj_91d1bafc-0d91-41d6-9c54-2dccf877a37c",
-    "managed_id": "proj_c0f51a78",
+    "project_id": "proj_b275e717-c54f-4d64-98c0-3973ddb338a5",
+    "managed_id": "proj_b21e2784",
     "workspace_path": "artifacts/phase32-owner-hq-workspace",
     "create_status": 201,
     "activate_status": 200
   },
   "compile": {
     "status": 201,
-    "mission_id": "mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf",
+    "mission_id": "mission_c74025f8-6082-4bc6-83ca-e8f6717f2756",
     "mission_status": "compiled",
     "steps": [
       {
@@ -41,7 +45,7 @@
   },
   "execution": {
     "start_status": 202,
-    "delegation_project_id": "dproj_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf",
+    "delegation_project_id": "dproj_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756",
     "ticks": 3,
     "mission_status": "failed",
     "mission_error": {
@@ -64,7 +68,7 @@
         "status": "failed",
         "error": {
           "code": "SANDBOX_TEST_FAILED",
-          "message": "Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.21287\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.715946",
+          "message": "Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.12994\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.407125",
           "retryable": true
         }
       },
@@ -85,7 +89,7 @@
   },
   "delegation_tasks": [
     {
-      "task_id": "dtask_2025198b-1c45-431d-93c2-74365509625c",
+      "task_id": "dtask_e58093a3-6d7a-4b9f-98ed-dab8beba755e",
       "agent_id": "ceo_strategy",
       "action": "agent:plan",
       "status": "COMPLETED",
@@ -97,7 +101,7 @@
           {
             "name": "Consolidated project report",
             "kind": "report",
-            "content": "{\n  \"objective\": \"Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.\",\n  \"verdict\": \"completed_with_failures\",\n  \"completed\": 1,\n  \"failed\": 2,\n  \"cancelled\": 0,\n  \"rejected\": 0,\n  \"qa_verdict\": null,\n  \"qa_findings\": [],\n  \"departments\": [\n    {\n      \"task_id\": \"dtask_1d2847bc-7eaf-4dbc-9db4-5736e6cdec6c\",\n      \"agent_id\": \"design\",\n      \"title\": \"Prepare implementation-ready UI/UX specification\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Design Agent produced an implementation-ready UI/UX specification.\",\n      \"deliverables\": [\n        {\n          \"name\": \"UI/UX specification\",\n          \"kind\": \"specification\",\n          \"content\": \"{\\n  \\\"objective\\\": \\\"Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.\\\",\\n  \\\"existing_repository_context\\\": null,\\n  \\\"design_principles\\\": [\\n    \\\"Dark, premium, minimal interface with strong hierarchy.\\\",\\n    \\\"Mobile-first responsive layout with touch targets at least 44px.\\\",\\n    \\\"Use #030712 background, #6366F1 primary, #06B6D4 accent.\\\",\\n    \\\"Accessible contrast, visible focus states, and semantic structure.\\\"\\n  ],\\n  \\\"deliverables\\\": [\\n    \\\"Screen and component inventory\\\",\\n    \\\"Layout and spacing specification\\\",\\n    \\\"Interaction and empty/loading/error states\\\",\\n    \\\"Accessibility checklist\\\"\\n  ],\\n  \\\"handoff_notes\\\": \\\"Implementation should consume design tokens and avoid decorative clutter.\\\"\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_e6b537dc-bbdc-4a73-ba67-03b40225edac\",\n      \"agent_id\": \"engineering\",\n      \"title\": \"Implement the website change\",\n      \"status\": \"FAILED\",\n      \"summary\": null,\n      \"deliverables\": [],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_dfa84130-f145-4088-9878-7ab23bfb31fb\",\n      \"agent_id\": \"qa_reviewer\",\n      \"title\": \"Independently verify the mission output\",\n      \"status\": \"FAILED\",\n      \"summary\": null,\n      \"deliverables\": [],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"execution_provenance\": [\n    {\n      \"agent_id\": \"design\",\n      \"task_id\": \"dtask_1d2847bc-7eaf-4dbc-9db4-5736e6cdec6c\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"engineering\",\n      \"task_id\": \"dtask_e6b537dc-bbdc-4a73-ba67-03b40225edac\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"qa_reviewer\",\n      \"task_id\": \"dtask_dfa84130-f145-4088-9878-7ab23bfb31fb\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"owner_action_required\": \"Review failed, cancelled, or rejected department tasks before accepting the result.\"\n}"
+            "content": "{\n  \"objective\": \"Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.\",\n  \"verdict\": \"completed_with_failures\",\n  \"completed\": 1,\n  \"failed\": 2,\n  \"cancelled\": 0,\n  \"rejected\": 0,\n  \"qa_verdict\": null,\n  \"qa_findings\": [],\n  \"departments\": [\n    {\n      \"task_id\": \"dtask_15979bfe-6b9b-4934-8233-bf96018793c0\",\n      \"agent_id\": \"design\",\n      \"title\": \"Prepare implementation-ready UI/UX specification\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Design Agent produced an implementation-ready UI/UX specification.\",\n      \"deliverables\": [\n        {\n          \"name\": \"UI/UX specification\",\n          \"kind\": \"specification\",\n          \"content\": \"{\\n  \\\"objective\\\": \\\"Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.\\\",\\n  \\\"existing_repository_context\\\": null,\\n  \\\"design_principles\\\": [\\n    \\\"Dark, premium, minimal interface with strong hierarchy.\\\",\\n    \\\"Mobile-first responsive layout with touch targets at least 44px.\\\",\\n    \\\"Use #030712 background, #6366F1 primary, #06B6D4 accent.\\\",\\n    \\\"Accessible contrast, visible focus states, and semantic structure.\\\"\\n  ],\\n  \\\"deliverables\\\": [\\n    \\\"Screen and component inventory\\\",\\n    \\\"Layout and spacing specification\\\",\\n    \\\"Interaction and empty/loading/error states\\\",\\n    \\\"Accessibility checklist\\\"\\n  ],\\n  \\\"handoff_notes\\\": \\\"Implementation should consume design tokens and avoid decorative clutter.\\\"\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410\",\n      \"agent_id\": \"engineering\",\n      \"title\": \"Implement the website change\",\n      \"status\": \"FAILED\",\n      \"summary\": null,\n      \"deliverables\": [],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_932515ba-6052-48f2-ad90-e89afd819230\",\n      \"agent_id\": \"qa_reviewer\",\n      \"title\": \"Independently verify the mission output\",\n      \"status\": \"FAILED\",\n      \"summary\": null,\n      \"deliverables\": [],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"execution_provenance\": [\n    {\n      \"agent_id\": \"design\",\n      \"task_id\": \"dtask_15979bfe-6b9b-4934-8233-bf96018793c0\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"engineering\",\n      \"task_id\": \"dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"qa_reviewer\",\n      \"task_id\": \"dtask_932515ba-6052-48f2-ad90-e89afd819230\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"owner_action_required\": \"Review failed, cancelled, or rejected department tasks before accepting the result.\"\n}"
           }
         ],
         "model_assisted": false,
@@ -112,27 +116,27 @@
           "event_type": "task.created",
           "message": "Created CEO consolidation task after department work reached terminal state.",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf_root"
+            "parent_task_id": "dtask_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756_root"
           },
-          "created_at": "2026-12-29T04:17:07.819Z"
+          "created_at": "2026-12-29T09:14:18.336Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:17:07.822Z"
+          "created_at": "2026-12-29T09:14:18.339Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:17:07.824Z"
+          "created_at": "2026-12-29T09:14:18.340Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"AI CEO\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:17:07.830Z"
+          "created_at": "2026-12-29T09:14:18.347Z"
         },
         {
           "event_type": "task.completed",
@@ -145,12 +149,12 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:17:07.836Z"
+          "created_at": "2026-12-29T09:14:18.352Z"
         }
       ]
     },
     {
-      "task_id": "dtask_1d2847bc-7eaf-4dbc-9db4-5736e6cdec6c",
+      "task_id": "dtask_15979bfe-6b9b-4934-8233-bf96018793c0",
       "agent_id": "design",
       "action": "agent:design",
       "status": "COMPLETED",
@@ -181,28 +185,28 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"design\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf_root",
+            "parent_task_id": "dtask_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756_root",
             "delegation_key": "design"
           },
-          "created_at": "2026-12-29T04:16:54.057Z"
+          "created_at": "2026-12-29T09:14:04.607Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.066Z"
+          "created_at": "2026-12-29T09:14:04.616Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.068Z"
+          "created_at": "2026-12-29T09:14:04.617Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"Product Designer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.087Z"
+          "created_at": "2026-12-29T09:14:04.634Z"
         },
         {
           "event_type": "task.completed",
@@ -215,18 +219,18 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:16:54.092Z"
+          "created_at": "2026-12-29T09:14:04.638Z"
         }
       ]
     },
     {
-      "task_id": "dtask_e6b537dc-bbdc-4a73-ba67-03b40225edac",
+      "task_id": "dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410",
       "agent_id": "engineering",
       "action": "agent:write_code",
       "status": "FAILED",
       "error": {
         "code": "SANDBOX_TEST_FAILED",
-        "message": "Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.21287\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.715946",
+        "message": "Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.12994\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.407125",
         "retryable": true
       },
       "output": null,
@@ -235,28 +239,28 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"engineering\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf_root",
+            "parent_task_id": "dtask_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756_root",
             "delegation_key": "engineering"
           },
-          "created_at": "2026-12-29T04:16:54.057Z"
+          "created_at": "2026-12-29T09:14:04.607Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.097Z"
+          "created_at": "2026-12-29T09:14:04.642Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.099Z"
+          "created_at": "2026-12-29T09:14:04.643Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"Software Engineer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.106Z"
+          "created_at": "2026-12-29T09:14:04.649Z"
         },
         {
           "event_type": "task.retrying",
@@ -265,35 +269,35 @@
             "error_code": "SANDBOX_TEST_FAILED",
             "retry_delay_ms": 1000
           },
-          "created_at": "2026-12-29T04:17:00.261Z"
+          "created_at": "2026-12-29T09:14:10.820Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task re-queued for retry.",
           "metadata": {
             "retry_delay_ms": 1000,
-            "next_attempt_at": "2026-12-29T04:17:01.261Z"
+            "next_attempt_at": "2026-12-29T09:14:11.820Z"
           },
-          "created_at": "2026-12-29T04:17:00.264Z"
+          "created_at": "2026-12-29T09:14:10.823Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"Software Engineer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:17:01.789Z"
+          "created_at": "2026-12-29T09:14:12.348Z"
         },
         {
           "event_type": "task.failed",
-          "message": "Task failed permanently (SANDBOX_TEST_FAILED): Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.21287\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.715946",
+          "message": "Task failed permanently (SANDBOX_TEST_FAILED): Allowlisted tests failed inside the sandbox (exit code 1).\nTAP version 13\n# Subtest: landing page exists\nnot ok 1 - landing page exists\n  ---\n  duration_ms: 2.12994\n  type: 'test'\n  location: '/workspace/test/site.test.mjs:4:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/test/site.test.mjs:5:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.407125",
           "metadata": {
             "error_code": "SANDBOX_TEST_FAILED"
           },
-          "created_at": "2026-12-29T04:17:07.809Z"
+          "created_at": "2026-12-29T09:14:18.326Z"
         }
       ]
     },
     {
-      "task_id": "dtask_dfa84130-f145-4088-9878-7ab23bfb31fb",
+      "task_id": "dtask_932515ba-6052-48f2-ad90-e89afd819230",
       "agent_id": "qa_reviewer",
       "action": "agent:review",
       "status": "FAILED",
@@ -308,10 +312,10 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"qa_reviewer\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf_root",
+            "parent_task_id": "dtask_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756_root",
             "delegation_key": "qa"
           },
-          "created_at": "2026-12-29T04:16:54.057Z"
+          "created_at": "2026-12-29T09:14:04.607Z"
         },
         {
           "event_type": "task.failed",
@@ -319,12 +323,12 @@
           "metadata": {
             "error_code": "DEPENDENCY_FAILED"
           },
-          "created_at": "2026-12-29T04:17:07.814Z"
+          "created_at": "2026-12-29T09:14:18.332Z"
         }
       ]
     },
     {
-      "task_id": "dtask_mission_mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf_root",
+      "task_id": "dtask_mission_mission_c74025f8-6082-4bc6-83ca-e8f6717f2756_root",
       "agent_id": "ceo_strategy",
       "action": "agent:plan",
       "status": "COMPLETED",
@@ -347,8 +351,8 @@
             "description": "Produce a component inventory, interaction guidance, and accessibility checklist for the requested change.",
             "action": "agent:design",
             "input": {
-              "mission_id": "mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf",
-              "mission_step_id": "mstep_a7bd8e7f-8fc2-4f7f-9adf-b710481ccd9b",
+              "mission_id": "mission_c74025f8-6082-4bc6-83ca-e8f6717f2756",
+              "mission_step_id": "mstep_8169dbe8-394d-46eb-ac6f-e6c09b566524",
               "mission_step_key": "design",
               "deliverable": "UI/UX specification with components and accessibility requirements.",
               "expected_output": "UI/UX specification with components and accessibility requirements.",
@@ -379,7 +383,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_91d1bafc-0d91-41d6-9c54-2dccf877a37c",
+                "project_id": "proj_b275e717-c54f-4d64-98c0-3973ddb338a5",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -404,8 +408,8 @@
             "description": "Inspect the authorized workspace, implement bounded changes, and run allowlisted tests in the sandbox.",
             "action": "agent:write_code",
             "input": {
-              "mission_id": "mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf",
-              "mission_step_id": "mstep_9eec7f4b-77c7-44a2-a042-d071101625c7",
+              "mission_id": "mission_c74025f8-6082-4bc6-83ca-e8f6717f2756",
+              "mission_step_id": "mstep_68874fa3-ab7e-44f9-ab54-1756ada7c891",
               "mission_step_key": "engineering",
               "deliverable": "Changed files, implementation summary, and executed test evidence.",
               "expected_output": "Changed files, implementation summary, and executed test evidence.",
@@ -441,7 +445,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_91d1bafc-0d91-41d6-9c54-2dccf877a37c",
+                "project_id": "proj_b275e717-c54f-4d64-98c0-3973ddb338a5",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -458,7 +462,7 @@
               "files": [
                 {
                   "path": "test/site.test.mjs",
-                  "content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('landing page exists', () => {\n  assert.equal(fs.existsSync('index.html'), true);\n  assert.match(fs.readFileSync('index.html', 'utf8'), /TEJAURA/);\n});\n"
+                  "content": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('landing page exists', () => {\n  assert.equal(fs.existsSync('index.html'), true);\n  assert.match(fs.readFileSync('index.html', 'utf8'), /TEJAURA/);\n  assert.equal(fs.existsSync('styles.css'), true);\n});\n"
                 }
               ],
               "test_command": "node --test",
@@ -475,8 +479,8 @@
             "description": "Review all department outputs against the acceptance criteria. The producing agent cannot be the sole reviewer.",
             "action": "agent:review",
             "input": {
-              "mission_id": "mission_195fa6cb-f09b-49e9-afe8-02f7a98f06cf",
-              "mission_step_id": "mstep_cc387367-38eb-4023-861b-33e580fc6a0e",
+              "mission_id": "mission_c74025f8-6082-4bc6-83ca-e8f6717f2756",
+              "mission_step_id": "mstep_9ed755df-af3e-407d-aef8-adb547b54d92",
               "mission_step_key": "qa",
               "deliverable": "Independent QA verdict with findings and acceptance-criteria evidence.",
               "expected_output": "Independent QA verdict with findings and acceptance-criteria evidence.",
@@ -509,7 +513,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_91d1bafc-0d91-41d6-9c54-2dccf877a37c",
+                "project_id": "proj_b275e717-c54f-4d64-98c0-3973ddb338a5",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -537,9 +541,9 @@
         },
         "delegations_created": true,
         "child_task_ids": [
-          "dtask_1d2847bc-7eaf-4dbc-9db4-5736e6cdec6c",
-          "dtask_e6b537dc-bbdc-4a73-ba67-03b40225edac",
-          "dtask_dfa84130-f145-4088-9878-7ab23bfb31fb"
+          "dtask_15979bfe-6b9b-4934-8233-bf96018793c0",
+          "dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410",
+          "dtask_932515ba-6052-48f2-ad90-e89afd819230"
         ]
       },
       "events": [
@@ -547,25 +551,25 @@
           "event_type": "task.created",
           "message": "Objective accepted for project \"Phase 32 Owner HQ Project: Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styl\".",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.032Z"
+          "created_at": "2026-12-29T09:14:04.581Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"AI CEO\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:16:54.050Z"
+          "created_at": "2026-12-29T09:14:04.601Z"
         },
         {
           "event_type": "task.children.created",
           "message": "Created 3 validated child task(s).",
           "metadata": {
             "child_task_ids": [
-              "dtask_1d2847bc-7eaf-4dbc-9db4-5736e6cdec6c",
-              "dtask_e6b537dc-bbdc-4a73-ba67-03b40225edac",
-              "dtask_dfa84130-f145-4088-9878-7ab23bfb31fb"
+              "dtask_15979bfe-6b9b-4934-8233-bf96018793c0",
+              "dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410",
+              "dtask_932515ba-6052-48f2-ad90-e89afd819230"
             ]
           },
-          "created_at": "2026-12-29T04:16:54.057Z"
+          "created_at": "2026-12-29T09:14:04.607Z"
         },
         {
           "event_type": "task.completed",
@@ -578,11 +582,19 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:16:54.070Z"
+          "created_at": "2026-12-29T09:14:04.619Z"
         }
       ]
     }
   ],
+  "engineering": {
+    "task_id": "dtask_a8472ec9-6f7e-41fa-961d-3c96b6fda410",
+    "status": "FAILED",
+    "model_assisted": false,
+    "model_plan_present": false,
+    "changed_files": [],
+    "generated_required_files": false
+  },
   "checks": {
     "mission_completed": false,
     "all_steps_completed": false,

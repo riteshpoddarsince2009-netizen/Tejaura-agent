@@ -1515,20 +1515,31 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - `npm run verify:phase32:security` runs the Phase 21 Red -> Blue -> Auditor
   workflow on real SQLite services with the deterministic mock scanner and writes
   `docs/tejaura-forge/evidence/phase-32-security-division-acceptance.json`.
-- Verification with Docker available: `npm test` 807 tests, 807 passed, 0 failed,
-  0 skipped; targeted sandbox/organisation 60/60; control-plane browser 37/37;
-  preview browser 110/110; typecheck, lint, and build pass.
-- Live local-model acceptance is environment-dependent. On 2026-12-25 the
-  workspace had no Ollama listener and no Docker daemon; Docker was started with
-  `sudo dockerd` and `node:22-alpine` was pulled for sandbox tests. Live model
-  coding benchmarks remain blocked until an Ollama-compatible endpoint and model
-  are available. Do not report them as passed.
-- `npm run verify:phase32:owner-hq` exercises the real HTTP compile, approve,
-  start, runtime, and report path. Without a model it fails closed at engineering
-  code generation and ends `QA_VERDICT_MISSING_OR_INVALID` after
-  `SANDBOX_TEST_FAILED`. Keep this evidence as a blocker, not as a completed
-  website build.
-- `npm run verify:phase32:owner-hq:supplied` passes the same pipeline with
-  owner-supplied starter files: design, engineering, real Docker test, QA,
-  mission completion, and report. It proves the pipeline, not model-driven
-  generation. Evidence: `docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json`.
+- Verification with Docker available: `npm test` 815 tests, 815 passed, 0 failed,
+  0 skipped; typecheck, lint, and build pass.
+- Live local-model acceptance now passes on this host. Ollama
+  (`http://127.0.0.1:11434`) serves `qwen2.5:7b`; the capability probe reports
+  `ok: true` with `external_transmission: false`, and the live coding benchmark
+  passes 11/11 scenarios. Evidence:
+  `docs/tejaura-forge/evidence/model-capability-probe.json` and
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- `npm run verify:phase32:owner-hq:model` passes all seven checks with real model
+  output: the model generates `index.html` and `styles.css`, the host validates
+  the paths, the existing test file stays unchanged, the Docker sandbox runs
+  `node --test` with exit code 0, QA passes, and the mission completes. Model
+  provenance records `qwen2.5:7b`, `provider_scope: local`, `data_class: B`, and
+  `external_transmission: false`. Evidence:
+  `docs/tejaura-forge/evidence/phase-32-owner-hq-model-mission.json`.
+- `npm run verify:phase32:owner-hq:model-research` passes all seven checks for a
+  model-assisted research mission through compile, owner plan approval, runtime
+  ticks, and report. Evidence:
+  `docs/tejaura-forge/evidence/phase-32-owner-hq-model-research.json`.
+- `npm run verify:phase32:owner-hq` now runs the supplied-starter path and passes:
+  design, engineering, real Docker test, QA, mission completion, and report.
+  `npm run verify:phase32:owner-hq:scratch` keeps the no-starter, no-model path;
+  it fails closed at `SANDBOX_TEST_FAILED` and then
+  `QA_VERDICT_MISSING_OR_INVALID` and is not a passing path.
+- Model JSON recovery lives in `agents/json-output-recovery.ts`; generated-file
+  policy lives in `agents/generated-file-policy.ts`. Code generation is capped
+  at 1,200 output tokens to fit the observed CPU request window.
+- Report: `docs/tejaura-forge/PHASE_32_MODEL_ACCEPTANCE.md`.

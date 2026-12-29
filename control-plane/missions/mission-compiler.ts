@@ -1315,6 +1315,7 @@ export class MissionCompiler {
       test_command: input.test_command ?? null,
       live_test: input.live_test === true,
       use_local_model: input.use_local_model === true,
+      engineering_model: input.engineering_model === true,
       require_plan_approval: input.require_plan_approval === true,
     });
     return crypto.createHash('sha256').update(payload).digest('hex');

@@ -334,6 +334,7 @@ describe('Owner HQ autonomous mission loop', () => {
     const entries = harness.bundle.missionStore.listContextEntries({
       ownerId: 'owner_hq',
       scopes: ['mission'],
+      missionId: clarifiedJson.mission.mission_id,
       limit: 10,
     });
     assert.ok(

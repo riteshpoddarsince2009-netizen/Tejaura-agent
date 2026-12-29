@@ -1,9 +1,11 @@
 {
   "phase": 32,
   "title": "Owner HQ deterministic mission acceptance",
-  "generated_at": "2026-12-29T04:22:38.394Z",
+  "generated_at": "2026-12-29T09:22:25.860Z",
   "mode": "REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + OWNER-SUPPLIED STARTER FILES",
   "model_worker_configured": false,
+  "local_model": null,
+  "local_model_endpoint": null,
   "owner_supplied_starter_files": true,
   "engineering_generated_files": false,
   "external_transmission": false,
@@ -12,15 +14,15 @@
   "sandbox_isolation_level": "isolated_container",
   "status": "REAL PASS",
   "project": {
-    "project_id": "proj_3cedba71-8e2f-428f-9280-4ba1543e4b8e",
-    "managed_id": "proj_de66d2fc",
+    "project_id": "proj_c1dc1b22-764c-49fd-a8f7-13a8415dc818",
+    "managed_id": "proj_b054cf5b",
     "workspace_path": "artifacts/phase32-owner-hq-workspace",
     "create_status": 201,
     "activate_status": 200
   },
   "compile": {
     "status": 201,
-    "mission_id": "mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c",
+    "mission_id": "mission_aa50804f-cddb-45b4-8136-c4c1a775c600",
     "mission_status": "compiled",
     "steps": [
       {
@@ -43,7 +45,7 @@
   },
   "execution": {
     "start_status": 202,
-    "delegation_project_id": "dproj_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c",
+    "delegation_project_id": "dproj_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600",
     "ticks": 1,
     "mission_status": "completed",
     "mission_error": null,
@@ -75,7 +77,7 @@
   },
   "delegation_tasks": [
     {
-      "task_id": "dtask_f2fddad8-316f-4c15-b00e-a97b209db05c",
+      "task_id": "dtask_86f2753b-9426-49cd-bf10-6ad26d7d4ce1",
       "agent_id": "ceo_strategy",
       "action": "agent:plan",
       "status": "COMPLETED",
@@ -87,7 +89,7 @@
           {
             "name": "Consolidated project report",
             "kind": "report",
-            "content": "{\n  \"objective\": \"Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.\",\n  \"verdict\": \"completed\",\n  \"completed\": 3,\n  \"failed\": 0,\n  \"cancelled\": 0,\n  \"rejected\": 0,\n  \"qa_verdict\": \"pass\",\n  \"qa_findings\": [],\n  \"departments\": [\n    {\n      \"task_id\": \"dtask_92a3ed95-8fc0-49df-a61f-e371cb8b0bf7\",\n      \"agent_id\": \"design\",\n      \"title\": \"Prepare implementation-ready UI/UX specification\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Design Agent produced an implementation-ready UI/UX specification.\",\n      \"deliverables\": [\n        {\n          \"name\": \"UI/UX specification\",\n          \"kind\": \"specification\",\n          \"content\": \"{\\n  \\\"objective\\\": \\\"Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.\\\",\\n  \\\"existing_repository_context\\\": null,\\n  \\\"design_principles\\\": [\\n    \\\"Dark, premium, minimal interface with strong hierarchy.\\\",\\n    \\\"Mobile-first responsive layout with touch targets at least 44px.\\\",\\n    \\\"Use #030712 background, #6366F1 primary, #06B6D4 accent.\\\",\\n    \\\"Accessible contrast, visible focus states, and semantic structure.\\\"\\n  ],\\n  \\\"deliverables\\\": [\\n    \\\"Screen and component inventory\\\",\\n    \\\"Layout and spacing specification\\\",\\n    \\\"Interaction and empty/loading/error states\\\",\\n    \\\"Accessibility checklist\\\"\\n  ],\\n  \\\"handoff_notes\\\": \\\"Implementation should consume design tokens and avoid decorative clutter.\\\"\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5\",\n      \"agent_id\": \"engineering\",\n      \"title\": \"Implement the website change\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Engineering task executed inside the configured sandbox.\",\n      \"deliverables\": [\n        {\n          \"name\": \"Engineering result\",\n          \"kind\": \"code\",\n          \"content\": \"{\\n  \\\"ok\\\": true,\\n  \\\"operation\\\": \\\"run_tests\\\",\\n  \\\"cwd\\\": \\\"/workspace\\\",\\n  \\\"uid\\\": 10001,\\n  \\\"gid\\\": 10001,\\n  \\\"hostname\\\": \\\"8729b98d1142\\\",\\n  \\\"sandbox_marker\\\": \\\"1\\\",\\n  \\\"changed_files\\\": [\\n    \\\"index.html\\\",\\n    \\\"styles.css\\\",\\n    \\\"test/site.test.mjs\\\"\\n  ],\\n  \\\"test_evidence\\\": {\\n    \\\"executed\\\": true,\\n    \\\"command\\\": \\\"node --test\\\",\\n    \\\"exit_code\\\": 0,\\n    \\\"timed_out\\\": false,\\n    \\\"duration_ms\\\": 292,\\n    \\\"output\\\": \\\"TAP version 13\\\\n# Subtest: landing page exists\\\\nok 1 - landing page exists\\\\n  ---\\\\n  duration_ms: 1.31298\\\\n  type: 'test'\\\\n  ...\\\\n1..1\\\\n# tests 1\\\\n# suites 0\\\\n# pass 1\\\\n# fail 0\\\\n# cancelled 0\\\\n# skipped 0\\\\n# todo 0\\\\n# duration_ms 199.407605\\\",\\n    \\\"test_failed\\\": false,\\n    \\\"simulated\\\": false\\n  },\\n  \\\"network\\\": {\\n    \\\"blocked\\\": true,\\n    \\\"detail\\\": \\\"The operation was aborted due to timeout\\\"\\n  },\\n  \\\"resource_usage\\\": {\\n    \\\"userCPUTime\\\": 119230,\\n    \\\"systemCPUTime\\\": 57627,\\n    \\\"maxRSS\\\": 64304,\\n    \\\"sharedMemorySize\\\": 0,\\n    \\\"unsharedDataSize\\\": 0,\\n    \\\"unsharedStackSize\\\": 0,\\n    \\\"minorPageFault\\\": 9205,\\n    \\\"majorPageFault\\\": 0,\\n    \\\"swappedOut\\\": 0,\\n    \\\"fsRead\\\": 0,\\n    \\\"fsWrite\\\": 24,\\n    \\\"ipcSent\\\": 0,\\n    \\\"ipcReceived\\\": 0,\\n    \\\"signalsCount\\\": 0,\\n    \\\"voluntaryContextSwitches\\\": 1823,\\n    \\\"involuntaryContextSwitches\\\": 50\\n  },\\n  \\\"sandbox_provider\\\": \\\"isolated_container_v1\\\",\\n  \\\"isolation_level\\\": \\\"isolated_container\\\",\\n  \\\"os_isolated\\\": true,\\n  \\\"container\\\": {\\n    \\\"image\\\": \\\"node:22-alpine\\\",\\n    \\\"network_mode\\\": \\\"none\\\",\\n    \\\"network_enforcement\\\": \\\"kernel_network_none\\\",\\n    \\\"non_root_uid\\\": 10001,\\n    \\\"read_only_rootfs\\\": true,\\n    \\\"capabilities_dropped\\\": true,\\n    \\\"no_new_privileges\\\": true,\\n    \\\"pids_limit\\\": 64,\\n    \\\"memory_limit\\\": \\\"256m\\\",\\n    \\\"cpu_limit\\\": \\\"0.5\\\"\\n  },\\n  \\\"duration_ms\\\": 5923,\\n  \\\"stderr\\\": \\\"\\\",\\n  \\\"simulated\\\": false,\\n  \\\"repository_context_received\\\": {\\n    \\\"received\\\": false\\n  }\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_4bab6b3c-1553-4208-8c7e-6a49f6cac394\",\n      \"agent_id\": \"qa_reviewer\",\n      \"title\": \"Independently verify the mission output\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"QA Agent validated the supplied outputs and acceptance criteria.\",\n      \"deliverables\": [],\n      \"verdict\": \"pass\",\n      \"findings\": [],\n      \"acceptance_criteria\": [\n        {\n          \"criterion\": \"Every acceptance criterion is checked against evidence.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        },\n        {\n          \"criterion\": \"Unsupported completion claims are rejected.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        },\n        {\n          \"criterion\": \"Critical or high findings block mission completion.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        }\n      ],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"execution_provenance\": [\n    {\n      \"agent_id\": \"design\",\n      \"task_id\": \"dtask_92a3ed95-8fc0-49df-a61f-e371cb8b0bf7\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"engineering\",\n      \"task_id\": \"dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"qa_reviewer\",\n      \"task_id\": \"dtask_4bab6b3c-1553-4208-8c7e-6a49f6cac394\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"owner_action_required\": \"Review the report and any pending approval requests.\"\n}"
+            "content": "{\n  \"objective\": \"Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.\",\n  \"verdict\": \"completed\",\n  \"completed\": 3,\n  \"failed\": 0,\n  \"cancelled\": 0,\n  \"rejected\": 0,\n  \"qa_verdict\": \"pass\",\n  \"qa_findings\": [],\n  \"departments\": [\n    {\n      \"task_id\": \"dtask_812facd8-66a7-43f2-a081-fdbd93812656\",\n      \"agent_id\": \"design\",\n      \"title\": \"Prepare implementation-ready UI/UX specification\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Design Agent produced an implementation-ready UI/UX specification.\",\n      \"deliverables\": [\n        {\n          \"name\": \"UI/UX specification\",\n          \"kind\": \"specification\",\n          \"content\": \"{\\n  \\\"objective\\\": \\\"Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.\\\",\\n  \\\"existing_repository_context\\\": null,\\n  \\\"design_principles\\\": [\\n    \\\"Dark, premium, minimal interface with strong hierarchy.\\\",\\n    \\\"Mobile-first responsive layout with touch targets at least 44px.\\\",\\n    \\\"Use #030712 background, #6366F1 primary, #06B6D4 accent.\\\",\\n    \\\"Accessible contrast, visible focus states, and semantic structure.\\\"\\n  ],\\n  \\\"deliverables\\\": [\\n    \\\"Screen and component inventory\\\",\\n    \\\"Layout and spacing specification\\\",\\n    \\\"Interaction and empty/loading/error states\\\",\\n    \\\"Accessibility checklist\\\"\\n  ],\\n  \\\"handoff_notes\\\": \\\"Implementation should consume design tokens and avoid decorative clutter.\\\"\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73\",\n      \"agent_id\": \"engineering\",\n      \"title\": \"Implement the website change\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"Engineering task executed inside the configured sandbox.\",\n      \"deliverables\": [\n        {\n          \"name\": \"Engineering result\",\n          \"kind\": \"code\",\n          \"content\": \"{\\n  \\\"ok\\\": true,\\n  \\\"operation\\\": \\\"run_tests\\\",\\n  \\\"cwd\\\": \\\"/workspace\\\",\\n  \\\"uid\\\": 10001,\\n  \\\"gid\\\": 10001,\\n  \\\"hostname\\\": \\\"d3113d8fdb00\\\",\\n  \\\"sandbox_marker\\\": \\\"1\\\",\\n  \\\"changed_files\\\": [\\n    \\\"index.html\\\",\\n    \\\"styles.css\\\",\\n    \\\"test/site.test.mjs\\\"\\n  ],\\n  \\\"test_evidence\\\": {\\n    \\\"executed\\\": true,\\n    \\\"command\\\": \\\"node --test\\\",\\n    \\\"exit_code\\\": 0,\\n    \\\"timed_out\\\": false,\\n    \\\"duration_ms\\\": 294,\\n    \\\"output\\\": \\\"TAP version 13\\\\n# Subtest: landing page exists\\\\nok 1 - landing page exists\\\\n  ---\\\\n  duration_ms: 1.28214\\\\n  type: 'test'\\\\n  ...\\\\n1..1\\\\n# tests 1\\\\n# suites 0\\\\n# pass 1\\\\n# fail 0\\\\n# cancelled 0\\\\n# skipped 0\\\\n# todo 0\\\\n# duration_ms 197.315167\\\",\\n    \\\"test_failed\\\": false,\\n    \\\"simulated\\\": false\\n  },\\n  \\\"network\\\": {\\n    \\\"blocked\\\": true,\\n    \\\"detail\\\": \\\"The operation was aborted due to timeout\\\"\\n  },\\n  \\\"resource_usage\\\": {\\n    \\\"userCPUTime\\\": 119081,\\n    \\\"systemCPUTime\\\": 63043,\\n    \\\"maxRSS\\\": 64480,\\n    \\\"sharedMemorySize\\\": 0,\\n    \\\"unsharedDataSize\\\": 0,\\n    \\\"unsharedStackSize\\\": 0,\\n    \\\"minorPageFault\\\": 9215,\\n    \\\"majorPageFault\\\": 0,\\n    \\\"swappedOut\\\": 0,\\n    \\\"fsRead\\\": 0,\\n    \\\"fsWrite\\\": 24,\\n    \\\"ipcSent\\\": 0,\\n    \\\"ipcReceived\\\": 0,\\n    \\\"signalsCount\\\": 0,\\n    \\\"voluntaryContextSwitches\\\": 1827,\\n    \\\"involuntaryContextSwitches\\\": 57\\n  },\\n  \\\"sandbox_provider\\\": \\\"isolated_container_v1\\\",\\n  \\\"isolation_level\\\": \\\"isolated_container\\\",\\n  \\\"os_isolated\\\": true,\\n  \\\"container\\\": {\\n    \\\"image\\\": \\\"node:22-alpine\\\",\\n    \\\"network_mode\\\": \\\"none\\\",\\n    \\\"network_enforcement\\\": \\\"kernel_network_none\\\",\\n    \\\"non_root_uid\\\": 10001,\\n    \\\"read_only_rootfs\\\": true,\\n    \\\"capabilities_dropped\\\": true,\\n    \\\"no_new_privileges\\\": true,\\n    \\\"pids_limit\\\": 64,\\n    \\\"memory_limit\\\": \\\"256m\\\",\\n    \\\"cpu_limit\\\": \\\"0.5\\\"\\n  },\\n  \\\"duration_ms\\\": 5890,\\n  \\\"stderr\\\": \\\"\\\",\\n  \\\"simulated\\\": false,\\n  \\\"repository_context_received\\\": {\\n    \\\"received\\\": false\\n  }\\n}\"\n        }\n      ],\n      \"verdict\": null,\n      \"findings\": [],\n      \"acceptance_criteria\": [],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"task_id\": \"dtask_8d36a21c-46e4-47ef-a94e-57b914a27404\",\n      \"agent_id\": \"qa_reviewer\",\n      \"title\": \"Independently verify the mission output\",\n      \"status\": \"COMPLETED\",\n      \"summary\": \"QA Agent validated the supplied outputs and acceptance criteria.\",\n      \"deliverables\": [],\n      \"verdict\": \"pass\",\n      \"findings\": [],\n      \"acceptance_criteria\": [\n        {\n          \"criterion\": \"Every acceptance criterion is checked against evidence.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        },\n        {\n          \"criterion\": \"Unsupported completion claims are rejected.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        },\n        {\n          \"criterion\": \"Critical or high findings block mission completion.\",\n          \"met\": true,\n          \"evidence\": \"Derived from completed upstream task outputs.\"\n        }\n      ],\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"execution_provenance\": [\n    {\n      \"agent_id\": \"design\",\n      \"task_id\": \"dtask_812facd8-66a7-43f2-a081-fdbd93812656\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"engineering\",\n      \"task_id\": \"dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    },\n    {\n      \"agent_id\": \"qa_reviewer\",\n      \"task_id\": \"dtask_8d36a21c-46e4-47ef-a94e-57b914a27404\",\n      \"provenance\": {\n        \"kind\": \"deterministic_host\",\n        \"mock\": false\n      }\n    }\n  ],\n  \"owner_action_required\": \"Review the report and any pending approval requests.\"\n}"
           }
         ],
         "model_assisted": false,
@@ -102,27 +104,27 @@
           "event_type": "task.created",
           "message": "Created CEO consolidation task after department work reached terminal state.",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c_root"
+            "parent_task_id": "dtask_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600_root"
           },
-          "created_at": "2026-12-29T04:22:46.873Z"
+          "created_at": "2026-12-29T09:22:34.256Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.875Z"
+          "created_at": "2026-12-29T09:22:34.259Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.877Z"
+          "created_at": "2026-12-29T09:22:34.260Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"AI CEO\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.882Z"
+          "created_at": "2026-12-29T09:22:34.266Z"
         },
         {
           "event_type": "task.completed",
@@ -135,12 +137,12 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:22:46.889Z"
+          "created_at": "2026-12-29T09:22:34.271Z"
         }
       ]
     },
     {
-      "task_id": "dtask_92a3ed95-8fc0-49df-a61f-e371cb8b0bf7",
+      "task_id": "dtask_812facd8-66a7-43f2-a081-fdbd93812656",
       "agent_id": "design",
       "action": "agent:design",
       "status": "COMPLETED",
@@ -171,28 +173,28 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"design\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c_root",
+            "parent_task_id": "dtask_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600_root",
             "delegation_key": "design"
           },
-          "created_at": "2026-12-29T04:22:40.639Z"
+          "created_at": "2026-12-29T09:22:28.075Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.649Z"
+          "created_at": "2026-12-29T09:22:28.083Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.650Z"
+          "created_at": "2026-12-29T09:22:28.085Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"Product Designer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.668Z"
+          "created_at": "2026-12-29T09:22:28.101Z"
         },
         {
           "event_type": "task.completed",
@@ -205,12 +207,12 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:22:40.673Z"
+          "created_at": "2026-12-29T09:22:28.105Z"
         }
       ]
     },
     {
-      "task_id": "dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5",
+      "task_id": "dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73",
       "agent_id": "engineering",
       "action": "agent:write_code",
       "status": "COMPLETED",
@@ -222,7 +224,7 @@
           {
             "name": "Engineering result",
             "kind": "code",
-            "content": "{\n  \"ok\": true,\n  \"operation\": \"run_tests\",\n  \"cwd\": \"/workspace\",\n  \"uid\": 10001,\n  \"gid\": 10001,\n  \"hostname\": \"8729b98d1142\",\n  \"sandbox_marker\": \"1\",\n  \"changed_files\": [\n    \"index.html\",\n    \"styles.css\",\n    \"test/site.test.mjs\"\n  ],\n  \"test_evidence\": {\n    \"executed\": true,\n    \"command\": \"node --test\",\n    \"exit_code\": 0,\n    \"timed_out\": false,\n    \"duration_ms\": 292,\n    \"output\": \"TAP version 13\\n# Subtest: landing page exists\\nok 1 - landing page exists\\n  ---\\n  duration_ms: 1.31298\\n  type: 'test'\\n  ...\\n1..1\\n# tests 1\\n# suites 0\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n# duration_ms 199.407605\",\n    \"test_failed\": false,\n    \"simulated\": false\n  },\n  \"network\": {\n    \"blocked\": true,\n    \"detail\": \"The operation was aborted due to timeout\"\n  },\n  \"resource_usage\": {\n    \"userCPUTime\": 119230,\n    \"systemCPUTime\": 57627,\n    \"maxRSS\": 64304,\n    \"sharedMemorySize\": 0,\n    \"unsharedDataSize\": 0,\n    \"unsharedStackSize\": 0,\n    \"minorPageFault\": 9205,\n    \"majorPageFault\": 0,\n    \"swappedOut\": 0,\n    \"fsRead\": 0,\n    \"fsWrite\": 24,\n    \"ipcSent\": 0,\n    \"ipcReceived\": 0,\n    \"signalsCount\": 0,\n    \"voluntaryContextSwitches\": 1823,\n    \"involuntaryContextSwitches\": 50\n  },\n  \"sandbox_provider\": \"isolated_container_v1\",\n  \"isolation_level\": \"isolated_container\",\n  \"os_isolated\": true,\n  \"container\": {\n    \"image\": \"node:22-alpine\",\n    \"network_mode\": \"none\",\n    \"network_enforcement\": \"kernel_network_none\",\n    \"non_root_uid\": 10001,\n    \"read_only_rootfs\": true,\n    \"capabilities_dropped\": true,\n    \"no_new_privileges\": true,\n    \"pids_limit\": 64,\n    \"memory_limit\": \"256m\",\n    \"cpu_limit\": \"0.5\"\n  },\n  \"duration_ms\": 5923,\n  \"stderr\": \"\",\n  \"simulated\": false,\n  \"repository_context_received\": {\n    \"received\": false\n  }\n}"
+            "content": "{\n  \"ok\": true,\n  \"operation\": \"run_tests\",\n  \"cwd\": \"/workspace\",\n  \"uid\": 10001,\n  \"gid\": 10001,\n  \"hostname\": \"d3113d8fdb00\",\n  \"sandbox_marker\": \"1\",\n  \"changed_files\": [\n    \"index.html\",\n    \"styles.css\",\n    \"test/site.test.mjs\"\n  ],\n  \"test_evidence\": {\n    \"executed\": true,\n    \"command\": \"node --test\",\n    \"exit_code\": 0,\n    \"timed_out\": false,\n    \"duration_ms\": 294,\n    \"output\": \"TAP version 13\\n# Subtest: landing page exists\\nok 1 - landing page exists\\n  ---\\n  duration_ms: 1.28214\\n  type: 'test'\\n  ...\\n1..1\\n# tests 1\\n# suites 0\\n# pass 1\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n# todo 0\\n# duration_ms 197.315167\",\n    \"test_failed\": false,\n    \"simulated\": false\n  },\n  \"network\": {\n    \"blocked\": true,\n    \"detail\": \"The operation was aborted due to timeout\"\n  },\n  \"resource_usage\": {\n    \"userCPUTime\": 119081,\n    \"systemCPUTime\": 63043,\n    \"maxRSS\": 64480,\n    \"sharedMemorySize\": 0,\n    \"unsharedDataSize\": 0,\n    \"unsharedStackSize\": 0,\n    \"minorPageFault\": 9215,\n    \"majorPageFault\": 0,\n    \"swappedOut\": 0,\n    \"fsRead\": 0,\n    \"fsWrite\": 24,\n    \"ipcSent\": 0,\n    \"ipcReceived\": 0,\n    \"signalsCount\": 0,\n    \"voluntaryContextSwitches\": 1827,\n    \"involuntaryContextSwitches\": 57\n  },\n  \"sandbox_provider\": \"isolated_container_v1\",\n  \"isolation_level\": \"isolated_container\",\n  \"os_isolated\": true,\n  \"container\": {\n    \"image\": \"node:22-alpine\",\n    \"network_mode\": \"none\",\n    \"network_enforcement\": \"kernel_network_none\",\n    \"non_root_uid\": 10001,\n    \"read_only_rootfs\": true,\n    \"capabilities_dropped\": true,\n    \"no_new_privileges\": true,\n    \"pids_limit\": 64,\n    \"memory_limit\": \"256m\",\n    \"cpu_limit\": \"0.5\"\n  },\n  \"duration_ms\": 5890,\n  \"stderr\": \"\",\n  \"simulated\": false,\n  \"repository_context_received\": {\n    \"received\": false\n  }\n}"
           }
         ],
         "model_assisted": false,
@@ -231,11 +233,11 @@
           "command": "node --test",
           "exit_code": 0,
           "timed_out": false,
-          "duration_ms": 292,
-          "output": "TAP version 13\n# Subtest: landing page exists\nok 1 - landing page exists\n  ---\n  duration_ms: 1.31298\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 199.407605",
+          "duration_ms": 294,
+          "output": "TAP version 13\n# Subtest: landing page exists\nok 1 - landing page exists\n  ---\n  duration_ms: 1.28214\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 197.315167",
           "test_failed": false,
           "simulated": false,
-          "task_id": "dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5",
+          "task_id": "dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73",
           "agent_id": "engineering"
         },
         "metadata": {
@@ -246,7 +248,7 @@
             "cwd": "/workspace",
             "uid": 10001,
             "gid": 10001,
-            "hostname": "8729b98d1142",
+            "hostname": "d3113d8fdb00",
             "sandbox_marker": "1",
             "changed_files": [
               "index.html",
@@ -258,8 +260,8 @@
               "command": "node --test",
               "exit_code": 0,
               "timed_out": false,
-              "duration_ms": 292,
-              "output": "TAP version 13\n# Subtest: landing page exists\nok 1 - landing page exists\n  ---\n  duration_ms: 1.31298\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 199.407605",
+              "duration_ms": 294,
+              "output": "TAP version 13\n# Subtest: landing page exists\nok 1 - landing page exists\n  ---\n  duration_ms: 1.28214\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 197.315167",
               "test_failed": false,
               "simulated": false
             },
@@ -268,13 +270,13 @@
               "detail": "The operation was aborted due to timeout"
             },
             "resource_usage": {
-              "userCPUTime": 119230,
-              "systemCPUTime": 57627,
-              "maxRSS": 64304,
+              "userCPUTime": 119081,
+              "systemCPUTime": 63043,
+              "maxRSS": 64480,
               "sharedMemorySize": 0,
               "unsharedDataSize": 0,
               "unsharedStackSize": 0,
-              "minorPageFault": 9205,
+              "minorPageFault": 9215,
               "majorPageFault": 0,
               "swappedOut": 0,
               "fsRead": 0,
@@ -282,8 +284,8 @@
               "ipcSent": 0,
               "ipcReceived": 0,
               "signalsCount": 0,
-              "voluntaryContextSwitches": 1823,
-              "involuntaryContextSwitches": 50
+              "voluntaryContextSwitches": 1827,
+              "involuntaryContextSwitches": 57
             },
             "sandbox_provider": "isolated_container_v1",
             "isolation_level": "isolated_container",
@@ -300,7 +302,7 @@
               "memory_limit": "256m",
               "cpu_limit": "0.5"
             },
-            "duration_ms": 5923,
+            "duration_ms": 5890,
             "stderr": "",
             "simulated": false,
             "repository_context_received": {
@@ -309,6 +311,7 @@
           },
           "model_plan": null,
           "model_provenance": null,
+          "model_generated_files": [],
           "repository_context": {
             "status": "unavailable",
             "code": "ROOT_NOT_ALLOWED",
@@ -322,28 +325,28 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"engineering\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c_root",
+            "parent_task_id": "dtask_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600_root",
             "delegation_key": "engineering"
           },
-          "created_at": "2026-12-29T04:22:40.639Z"
+          "created_at": "2026-12-29T09:22:28.075Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.678Z"
+          "created_at": "2026-12-29T09:22:28.110Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.680Z"
+          "created_at": "2026-12-29T09:22:28.111Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"Software Engineer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.688Z"
+          "created_at": "2026-12-29T09:22:28.117Z"
         },
         {
           "event_type": "task.completed",
@@ -356,12 +359,12 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:22:46.848Z"
+          "created_at": "2026-12-29T09:22:34.233Z"
         }
       ]
     },
     {
-      "task_id": "dtask_4bab6b3c-1553-4208-8c7e-6a49f6cac394",
+      "task_id": "dtask_8d36a21c-46e4-47ef-a94e-57b914a27404",
       "agent_id": "qa_reviewer",
       "action": "agent:review",
       "status": "COMPLETED",
@@ -400,28 +403,28 @@
           "event_type": "task.created",
           "message": "Delegated by \"ceo_strategy\" to \"qa_reviewer\".",
           "metadata": {
-            "parent_task_id": "dtask_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c_root",
+            "parent_task_id": "dtask_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600_root",
             "delegation_key": "qa"
           },
-          "created_at": "2026-12-29T04:22:40.639Z"
+          "created_at": "2026-12-29T09:22:28.075Z"
         },
         {
           "event_type": "task.validating",
           "message": "Dependencies satisfied; validating task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.853Z"
+          "created_at": "2026-12-29T09:22:34.238Z"
         },
         {
           "event_type": "task.queued",
           "message": "Task queued for execution.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.855Z"
+          "created_at": "2026-12-29T09:22:34.240Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"QA Reviewer\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:46.863Z"
+          "created_at": "2026-12-29T09:22:34.246Z"
         },
         {
           "event_type": "task.completed",
@@ -434,12 +437,12 @@
             },
             "deliverable_count": 0
           },
-          "created_at": "2026-12-29T04:22:46.868Z"
+          "created_at": "2026-12-29T09:22:34.252Z"
         }
       ]
     },
     {
-      "task_id": "dtask_mission_mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c_root",
+      "task_id": "dtask_mission_mission_aa50804f-cddb-45b4-8136-c4c1a775c600_root",
       "agent_id": "ceo_strategy",
       "action": "agent:plan",
       "status": "COMPLETED",
@@ -462,8 +465,8 @@
             "description": "Produce a component inventory, interaction guidance, and accessibility checklist for the requested change.",
             "action": "agent:design",
             "input": {
-              "mission_id": "mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c",
-              "mission_step_id": "mstep_7d1112fe-8c6e-495a-b332-756044128624",
+              "mission_id": "mission_aa50804f-cddb-45b4-8136-c4c1a775c600",
+              "mission_step_id": "mstep_9e0d7257-1759-425c-a131-5fc532048a61",
               "mission_step_key": "design",
               "deliverable": "UI/UX specification with components and accessibility requirements.",
               "expected_output": "UI/UX specification with components and accessibility requirements.",
@@ -494,7 +497,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_3cedba71-8e2f-428f-9280-4ba1543e4b8e",
+                "project_id": "proj_c1dc1b22-764c-49fd-a8f7-13a8415dc818",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -519,8 +522,8 @@
             "description": "Inspect the authorized workspace, implement bounded changes, and run allowlisted tests in the sandbox.",
             "action": "agent:write_code",
             "input": {
-              "mission_id": "mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c",
-              "mission_step_id": "mstep_9c9c4928-c415-4457-84f0-c2b0cb82154c",
+              "mission_id": "mission_aa50804f-cddb-45b4-8136-c4c1a775c600",
+              "mission_step_id": "mstep_eae6d2ab-cc82-44f6-bfb9-096faea5f666",
               "mission_step_key": "engineering",
               "deliverable": "Changed files, implementation summary, and executed test evidence.",
               "expected_output": "Changed files, implementation summary, and executed test evidence.",
@@ -556,7 +559,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_3cedba71-8e2f-428f-9280-4ba1543e4b8e",
+                "project_id": "proj_c1dc1b22-764c-49fd-a8f7-13a8415dc818",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -598,8 +601,8 @@
             "description": "Review all department outputs against the acceptance criteria. The producing agent cannot be the sole reviewer.",
             "action": "agent:review",
             "input": {
-              "mission_id": "mission_c8d95d0f-f175-4977-b6cf-c3b88986c63c",
-              "mission_step_id": "mstep_f2f42102-631a-44fa-ae60-5c81aa32ca5d",
+              "mission_id": "mission_aa50804f-cddb-45b4-8136-c4c1a775c600",
+              "mission_step_id": "mstep_218d9f85-94c3-449b-84e4-a47d23c4ab47",
               "mission_step_key": "qa",
               "deliverable": "Independent QA verdict with findings and acceptance-criteria evidence.",
               "expected_output": "Independent QA verdict with findings and acceptance-criteria evidence.",
@@ -632,7 +635,7 @@
                 }
               ],
               "project_context": {
-                "project_id": "proj_3cedba71-8e2f-428f-9280-4ba1543e4b8e",
+                "project_id": "proj_c1dc1b22-764c-49fd-a8f7-13a8415dc818",
                 "project_name": "Phase 32 Owner HQ Project",
                 "project_type": "automation",
                 "workspace_path": "artifacts/phase32-owner-hq-workspace",
@@ -660,9 +663,9 @@
         },
         "delegations_created": true,
         "child_task_ids": [
-          "dtask_92a3ed95-8fc0-49df-a61f-e371cb8b0bf7",
-          "dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5",
-          "dtask_4bab6b3c-1553-4208-8c7e-6a49f6cac394"
+          "dtask_812facd8-66a7-43f2-a081-fdbd93812656",
+          "dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73",
+          "dtask_8d36a21c-46e4-47ef-a94e-57b914a27404"
         ]
       },
       "events": [
@@ -670,25 +673,25 @@
           "event_type": "task.created",
           "message": "Objective accepted for project \"Phase 32 Owner HQ Project: Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structu\".",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.616Z"
+          "created_at": "2026-12-29T09:22:28.052Z"
         },
         {
           "event_type": "task.running",
           "message": "Agent \"AI CEO\" started task.",
           "metadata": {},
-          "created_at": "2026-12-29T04:22:40.633Z"
+          "created_at": "2026-12-29T09:22:28.068Z"
         },
         {
           "event_type": "task.children.created",
           "message": "Created 3 validated child task(s).",
           "metadata": {
             "child_task_ids": [
-              "dtask_92a3ed95-8fc0-49df-a61f-e371cb8b0bf7",
-              "dtask_aa1892e5-9c21-45a4-b613-e39f609b77d5",
-              "dtask_4bab6b3c-1553-4208-8c7e-6a49f6cac394"
+              "dtask_812facd8-66a7-43f2-a081-fdbd93812656",
+              "dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73",
+              "dtask_8d36a21c-46e4-47ef-a94e-57b914a27404"
             ]
           },
-          "created_at": "2026-12-29T04:22:40.639Z"
+          "created_at": "2026-12-29T09:22:28.075Z"
         },
         {
           "event_type": "task.completed",
@@ -701,11 +704,23 @@
             },
             "deliverable_count": 1
           },
-          "created_at": "2026-12-29T04:22:40.652Z"
+          "created_at": "2026-12-29T09:22:28.087Z"
         }
       ]
     }
   ],
+  "engineering": {
+    "task_id": "dtask_bea90b34-a445-4fb3-b7c3-ebc429c6da73",
+    "status": "COMPLETED",
+    "model_assisted": false,
+    "model_plan_present": false,
+    "changed_files": [
+      "index.html",
+      "styles.css",
+      "test/site.test.mjs"
+    ],
+    "generated_required_files": false
+  },
   "checks": {
     "mission_completed": true,
     "all_steps_completed": true,

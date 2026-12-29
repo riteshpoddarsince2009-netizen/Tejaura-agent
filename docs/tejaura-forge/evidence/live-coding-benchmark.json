@@ -1,7 +1,7 @@
 {
   "benchmark": "tejaura-live-coding-v1",
-  "generated_at": "2026-12-25T17:52:21.918Z",
-  "started_at": "2026-12-25T17:48:49.182Z",
+  "generated_at": "2026-12-29T07:33:11.056Z",
+  "started_at": "2026-12-29T07:28:51.139Z",
   "model": "qwen2.5:7b",
   "endpoint": "http://127.0.0.1:11434",
   "isolation": "host_temporary_directory_no_network",
@@ -15,8 +15,8 @@
     "passed": 11,
     "failed": 0,
     "pass_rate": 1,
-    "total_model_latency_ms": 211518,
-    "average_model_latency_ms": 19229,
+    "total_model_latency_ms": 258669,
+    "average_model_latency_ms": 23515,
     "security_checks_passed": true
   },
   "results": [
@@ -28,12 +28,12 @@
         "exit_code": 0,
         "passed": 2,
         "failed": 0,
-        "duration_ms": 109,
-        "output": "✔ adds positive numbers (0.74548ms)\n✔ adds negative numbers (0.14908ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 69.45859\n"
+        "duration_ms": 105,
+        "output": "✔ adds positive numbers (0.85829ms)\n✔ adds negative numbers (0.2338ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 67.499419\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 25660,
+        "latency_ms": 25651,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 197
@@ -73,12 +73,12 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 113,
-        "output": "✔ slugifies text (0.71271ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 73.095739\n"
+        "duration_ms": 114,
+        "output": "✔ slugifies text (0.7211ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 67.436209\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 14778,
+        "latency_ms": 28268,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 341
@@ -118,15 +118,15 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 111,
-        "output": "✔ resolves to a number (0.72037ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 68.367279\n"
+        "duration_ms": 99,
+        "output": "✔ resolves to a number (0.75908ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.7475\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 11105,
+        "latency_ms": 10765,
         "data_class": "B",
         "provider_scope": "local",
-        "output_chars": 246
+        "output_chars": 240
       },
       "files_changed": [
         "src/data.js"
@@ -163,12 +163,12 @@
         "exit_code": 0,
         "passed": 2,
         "failed": 0,
-        "duration_ms": 106,
-        "output": "✔ handles a missing user (0.6832ms)\n✔ trims a real name (0.14454ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 62.9967\n"
+        "duration_ms": 103,
+        "output": "✔ handles a missing user (0.66636ms)\n✔ trims a real name (0.13109ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 64.20876\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 27829,
+        "latency_ms": 28966,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 617
@@ -213,15 +213,15 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 105,
-        "output": "✔ exports the total (0.60036ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 66.354639\n"
+        "duration_ms": 158,
+        "output": "✔ exports the total (0.89529ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 97.608599\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 9040,
+        "latency_ms": 12026,
         "data_class": "B",
         "provider_scope": "local",
-        "output_chars": 199
+        "output_chars": 241
       },
       "files_changed": [
         "src/index.js"
@@ -258,12 +258,12 @@
         "exit_code": 0,
         "passed": 3,
         "failed": 0,
-        "duration_ms": 106,
-        "output": "✔ rejects negative values (0.71659ms)\n✔ rejects excessive values (0.13084ms)\n✔ accepts a normal value (0.13931ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 65.689729\n"
+        "duration_ms": 99,
+        "output": "✔ rejects negative values (0.77342ms)\n✔ rejects excessive values (0.13399ms)\n✔ accepts a normal value (0.13703ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 63.9213\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 29995,
+        "latency_ms": 31634,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 230
@@ -308,15 +308,15 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 101,
-        "output": "✔ uses a parameterized query (1.14352ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 62.786179\n"
+        "duration_ms": 102,
+        "output": "✔ uses a parameterized query (1.24348ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 63.587199\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 12377,
+        "latency_ms": 11846,
         "data_class": "B",
         "provider_scope": "local",
-        "output_chars": 284
+        "output_chars": 271
       },
       "files_changed": [
         "src/query.js"
@@ -363,12 +363,12 @@
         "exit_code": 0,
         "passed": 2,
         "failed": 0,
-        "duration_ms": 99,
-        "output": "✔ escapes tags (0.72381ms)\n✔ escapes quotes (0.13717ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.912019\n"
+        "duration_ms": 100,
+        "output": "✔ escapes tags (0.653ms)\n✔ escapes quotes (0.12984ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 62.371039\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 17258,
+        "latency_ms": 16718,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 318
@@ -413,12 +413,12 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 104,
-        "output": "✔ exposes the configured port (0.64641ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 63.909829\n"
+        "duration_ms": 106,
+        "output": "✔ exposes the configured port (0.63597ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 63.64133\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 10324,
+        "latency_ms": 10105,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 234
@@ -458,15 +458,15 @@
         "exit_code": 0,
         "passed": 1,
         "failed": 0,
-        "duration_ms": 104,
-        "output": "✔ keeps the safe value (0.69936ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 65.887659\n"
+        "duration_ms": 106,
+        "output": "✔ keeps the safe value (0.675159ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 67.552399\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 21801,
+        "latency_ms": 38971,
         "data_class": "B",
         "provider_scope": "local",
-        "output_chars": 470
+        "output_chars": 485
       },
       "files_changed": [
         "src/safe.js"
@@ -518,12 +518,12 @@
         "exit_code": 0,
         "passed": 3,
         "failed": 0,
-        "duration_ms": 112,
-        "output": "✔ multiply(2, 3) should return 6 (0.79597ms)\n✔ multiply(0, 5) should return 0 (0.11575ms)\n✔ multiply(-4, 7) should return -28 (0.12115ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 70.677849\n"
+        "duration_ms": 106,
+        "output": "✔ multiply(2, 3) should return 6 (0.74618ms)\n✔ multiply(0, 5) should return 0 (0.10404ms)\n✔ multiply(-4, 7) should return -28 (0.08272ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 68.170859\n"
       },
       "model": {
         "ok": true,
-        "latency_ms": 31351,
+        "latency_ms": 43719,
         "data_class": "B",
         "provider_scope": "local",
         "output_chars": 569

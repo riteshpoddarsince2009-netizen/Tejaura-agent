@@ -213,6 +213,7 @@ export function registerM2Routes(deps: M2RouteDependencies): void {
             sanitizeString(req.body.test_command, 1, 200) ?? undefined,
           require_plan_approval: req.body.require_plan_approval === true,
           use_local_model: req.body.use_local_model === true,
+          engineering_model: req.body.engineering_model === true,
         },
         {
           actor: req.tejauraSession!.toPolicyActor(),

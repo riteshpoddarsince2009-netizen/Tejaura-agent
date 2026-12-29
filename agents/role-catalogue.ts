@@ -287,7 +287,7 @@ export function toDepartmentAgentDefinition(
         : DEFAULT_OUTPUT_SCHEMA,
     timeout_ms:
       role.department_id === 'engineering'
-        ? 120_000
+        ? 600_000
         : role.role_id === 'research' || role.role_id === 'analytics'
           ? 180_000
           : 60_000,

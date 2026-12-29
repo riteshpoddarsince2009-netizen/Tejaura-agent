@@ -134,6 +134,30 @@ class CapturingModelWorker implements ModelWorkerClient {
   }
 }
 
+
+class CodeGenModelWorker extends CapturingModelWorker {
+  async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
+    this.requests.push(request);
+    return {
+      ok: true,
+      worker_id: this.worker_id,
+      runtime_type: this.runtime_type,
+      model_name: request.model_name,
+      output_text: JSON.stringify({
+        files: [
+          { path: 'index.html', content: '<!doctype html><html><body><h1>TEJAURA</h1></body></html>' },
+          { path: 'styles.css', content: 'body { margin: 0; }' },
+        ],
+      }),
+      untrusted_model_output: true,
+      latency_ms: 1,
+      data_class: 'B',
+      data_class_reasons: [],
+      provider_scope: 'local',
+    };
+  }
+}
+
 class HighConfidenceModelWorker extends CapturingModelWorker {
   async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
     const response = await super.infer(request);
@@ -864,4 +888,55 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
     const alerts = h.engine.watchdogScan();
     assert.ok(Array.isArray(alerts));
   });
+
+  it('merges model-generated files into sandbox engineering without changing tests', async () => {
+    const worker = new CodeGenModelWorker();
+    const h = makeHarness(worker);
+    cleanups.push(h.close);
+    const definition = DEPARTMENT_AGENT_DEFINITIONS.find((entry) => entry.id === 'engineering');
+    assert.ok(definition);
+    const result = await (
+      h.engine as unknown as {
+        runEngineering(
+          task: DelegationTaskRecord,
+          definition: unknown,
+          input: Record<string, unknown>,
+          signal: AbortSignal,
+        ): Promise<DepartmentAgentResult>;
+      }
+    ).runEngineering(
+      {
+        task_id: 'dtask_codegen',
+        description: 'Build the landing page.',
+        timeout_ms: 60_000,
+      } as DelegationTaskRecord,
+      definition,
+      {
+        use_model: true,
+        objective: 'Build a static landing page with index.html and styles.css.',
+        files: [
+          { path: 'test/site.test.mjs', content: 'assert.ok(true);' },
+        ],
+        test_command: 'node --test',
+      },
+      new AbortController().signal,
+    );
+    assert.equal(result.status, 'completed');
+    assert.equal(result.model_assisted, true);
+    const files = h.sandbox.lastInput?.files as Array<Record<string, unknown>>;
+    assert.deepEqual(
+      files.map((file) => file.path),
+      ['test/site.test.mjs', 'index.html', 'styles.css'],
+    );
+    assert.equal(
+      files.find((file) => file.path === 'test/site.test.mjs')?.content,
+      'assert.ok(true);',
+    );
+    const metadata = result.metadata as Record<string, unknown>;
+    assert.deepEqual(metadata.model_generated_files, ['index.html', 'styles.css']);
+    const provenance = metadata.model_provenance as Record<string, unknown>;
+    assert.equal(provenance.kind, 'real_local_model');
+    assert.equal(provenance.provider_scope, 'local');
+  });
+
 });

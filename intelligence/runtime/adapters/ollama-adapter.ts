@@ -180,6 +180,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
         model: request.model_name,
         messages: request.messages,
         stream: false,
+        ...(request.json_mode === true ? { format: 'json' } : {}),
         options: {
           ...(request.max_tokens !== undefined
             ? { num_predict: request.max_tokens }

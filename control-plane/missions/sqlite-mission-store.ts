@@ -1003,7 +1003,7 @@ export class SqliteMissionStore implements MissionStore {
     const rows = this.db
       .prepare(
         `SELECT * FROM context_entries WHERE ${clauses.join(' AND ')}
-         ORDER BY updated_at DESC LIMIT ?`,
+         ORDER BY updated_at DESC, created_at DESC, entry_id DESC LIMIT ?`,
       )
       .all(...values, limit) as Record<string, unknown>[];
     return rows.map(rowToContextEntry);

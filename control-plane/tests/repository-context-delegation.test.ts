@@ -93,7 +93,13 @@ class PlanWorker implements ModelWorkerClient {
       output_text: JSON.stringify({
         plan: ['Inspect src/app.ts', 'Run the supplied tests'],
         files_to_inspect: ['src/app.ts'],
-        files_to_change: [],
+        files_to_change: ['src/app.ts'],
+        files: [
+          {
+            path: 'src/app.ts',
+            content: 'export const value = 2;\n',
+          },
+        ],
         risks: ['None identified'],
         test_strategy: ['node --test'],
         unknowns: [],

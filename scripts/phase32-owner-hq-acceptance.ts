@@ -6,11 +6,16 @@ import path from 'node:path';
 import { createControlPlaneApp } from '../control-plane/server/index.ts';
 
 const suppliedStarter = process.env.TEJAURA_PHASE32_HQ_SUPPLIED === '1';
+const useModel = !suppliedStarter && process.env.TEJAURA_PHASE32_HQ_USE_MODEL === '1';
+const modelName = process.env.TEJAURA_LOCAL_MODEL ?? 'qwen2.5:7b';
+const ollamaUrl = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
 const outputPath = path.resolve(
   process.env.TEJAURA_PHASE32_HQ_EVIDENCE ??
     (suppliedStarter
       ? 'docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json'
-      : 'docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json'),
+      : useModel
+        ? 'docs/tejaura-forge/evidence/phase-32-owner-hq-model-mission.json'
+        : 'docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json'),
 );
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-phase32-hq-'));
 const password = 'TejauraPhase32Pass!987654';
@@ -61,7 +66,18 @@ async function main(): Promise<void> {
     masterKeyMaterial: 'synthetic-phase32-owner-hq-master-key',
     environment: 'development',
     liveTest: false,
-    trustedEndpoints: [],
+    trustedEndpoints: useModel
+      ? [
+          {
+            endpoint_id: 'phase32_owner_hq_ollama',
+            runtime_type: 'ollama',
+            base_url: ollamaUrl,
+            node_id: 'local_host_ollama',
+            enabled: true,
+            requires_auth: false,
+          },
+        ]
+      : [],
     sandboxProvider: 'isolated_container_v1',
     sandboxDockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? 'sudo -n docker').split(
       /\s+/,
@@ -83,8 +99,12 @@ async function main(): Promise<void> {
     generated_at: startedAt,
     mode: suppliedStarter
       ? 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + OWNER-SUPPLIED STARTER FILES'
-      : 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS',
-    model_worker_configured: false,
+      : useModel
+        ? 'REAL HTTP + REAL MISSION RUNTIME + REAL LOCAL MODEL + REAL DOCKER SANDBOX'
+        : 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS',
+    model_worker_configured: useModel,
+    local_model: useModel ? modelName : null,
+    local_model_endpoint: useModel ? ollamaUrl : null,
     owner_supplied_starter_files: suppliedStarter,
     engineering_generated_files: false,
     external_transmission: false,
@@ -199,7 +219,8 @@ async function main(): Promise<void> {
         project_id: projectId,
         environment: 'local',
         require_plan_approval: true,
-        use_local_model: false,
+        use_local_model: useModel,
+        engineering_model: useModel,
         workspace_files: workspaceFiles,
         test_command: 'node --test',
         idempotency_key: `phase32-hq-${Date.now()}`,
@@ -249,7 +270,7 @@ async function main(): Promise<void> {
       start_status: started.status,
       delegation_project_id: started.data.delegation_project_id,
     };
-    const deadline = Date.now() + 3 * 60_000;
+    const deadline = Date.now() + Number(process.env.TEJAURA_PHASE32_HQ_DEADLINE_MS ?? (useModel ? '900000' : '180000'));
     let ticks = 0;
     while (Date.now() < deadline) {
       await bundle.missionRuntime.tick();
@@ -288,12 +309,41 @@ async function main(): Promise<void> {
         })),
       };
     });
+    const engineeringTask = delegationTasks.find((task) => task.agent_id === 'engineering');
+    const engineeringOutput = (engineeringTask?.output ?? null) as Json | null;
+    const engineeringMetadata = (engineeringOutput?.metadata ?? null) as Json | null;
+    const sandboxResult = (engineeringMetadata?.sandbox_result ?? null) as Json | null;
+    const changedFiles = Array.isArray(sandboxResult?.changed_files)
+      ? (sandboxResult.changed_files as unknown[]).filter(
+          (item): item is string => typeof item === 'string',
+        )
+      : [];
+    const modelAssisted = engineeringOutput?.model_assisted === true;
+    const modelPlan = engineeringMetadata?.model_plan ?? null;
+    const engineeringGeneratedFiles =
+      useModel &&
+      modelAssisted &&
+      ['index.html', 'styles.css'].every((file) => changedFiles.includes(file));
+    evidence.engineering = {
+      task_id: engineeringTask?.task_id ?? null,
+      status: engineeringTask?.status ?? null,
+      model_assisted: modelAssisted,
+      model_plan_present: modelPlan !== null,
+      changed_files: changedFiles,
+      generated_required_files: engineeringGeneratedFiles,
+    };
+    evidence.engineering_generated_files = engineeringGeneratedFiles;
     const checks = {
       mission_completed: finalMission?.status === 'completed',
       all_steps_completed:
         finalSteps.length > 0 && finalSteps.every((step) => step.status === 'succeeded'),
       report_available: report.status === 200 && typeof reportBody?.markdown === 'string',
-      no_model_worker: true,
+      ...(useModel
+        ? {
+            model_inference_recorded: modelAssisted && modelPlan !== null,
+            engineering_generated_files: engineeringGeneratedFiles,
+          }
+        : { no_model_worker: true }),
       no_external_transmission: true,
       sandbox_not_simulated:
         String(bundle.sandboxAdapter.isolationLevel).toLowerCase().includes('container'),

@@ -75,7 +75,7 @@ export const DEPARTMENT_AGENT_DEFINITIONS: readonly DepartmentAgentDefinition[] 
     permitted_autonomy_level: 'L2',
     input_schema: TASK_SCHEMA,
     output_schema: RESULT_SCHEMA,
-    timeout_ms: 120_000,
+    timeout_ms: 600_000,
     max_retries: 1,
     max_delegation_depth: 0,
     max_children: 0,
