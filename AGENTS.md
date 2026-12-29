@@ -1111,6 +1111,11 @@ introduced the canonical project links below. It adds `project_id` to organisati
 
 ## Local Inference, Workbench Isolation, Selection, and Error Reporting
 
+- Full live launch readiness: `npm run verify:launch-readiness` starts the real
+  HTTP server, compiles and approves a mission, runs it through the live local
+  model and sandbox, and checks the report and controls. Latest run: REAL PASS,
+  `qwen2.5:7b`, `isolated_container_v1`, 4/4 tasks complete, QA pass. Evidence:
+  `docs/tejaura-forge/evidence/launch-readiness-e2e.json`.
 - CEO planning acceptance: `npm run verify:ceo-model` routes an owner objective
   through `CeoRoutingService.routeWithModel`, approves it, dispatches it, and
   requires five completed tasks. Latest run: REAL PASS with `qwen2.5:7b`,
