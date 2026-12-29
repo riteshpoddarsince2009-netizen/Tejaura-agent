@@ -32,7 +32,7 @@
     "verify:ecosystem": "tsx scripts/ecosystem-verify.ts",
     "verify:workbench": "tsx scripts/workbench-live-verify.ts",
     "test:local-model": "tsx scripts/local-model-smoke.ts",
-    "verify:local-inference": "tsx scripts/verify-local-inference.ts",
+    "verify:local-inference": "TEJAURA_INFERENCE_OUTPUT=docs/tejaura-forge/evidence/model-inference-evidence.json tsx scripts/verify-local-inference.ts",
     "verify:launch-readiness": "tsx scripts/launch-readiness-e2e.ts",
     "docker:status": "bash scripts/docker-daemon.sh status",
     "docker:start": "bash scripts/docker-daemon.sh start",

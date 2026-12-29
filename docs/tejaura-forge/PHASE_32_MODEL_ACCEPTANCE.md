@@ -16,6 +16,7 @@ Status: **REAL PASS** for the local-model paths listed below. This document reco
 | --- | --- | --- | --- |
 | Runtime capability probe | `npm run verify:model-capabilities` | `ok: true`, local only | `evidence/model-capability-probe.json` |
 | Live coding benchmark | `npm run bench:live-coding` | 11/11 scenarios, pass rate 1.0 | `evidence/live-coding-benchmark.json` |
+| Local inference routing | `npm run verify:local-inference` | 6/6 task categories, local only | `evidence/model-inference-evidence.json` |
 | Owner HQ website mission with model-generated files | `npm run verify:phase32:owner-hq:model` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-mission.json` |
 | Owner HQ research mission with model synthesis | `npm run verify:phase32:owner-hq:model-research` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-research.json` |
 | Owner HQ supplied-starter mission | `npm run verify:phase32:owner-hq` | REAL PASS | `evidence/phase-32-owner-hq-supplied-mission.json` |

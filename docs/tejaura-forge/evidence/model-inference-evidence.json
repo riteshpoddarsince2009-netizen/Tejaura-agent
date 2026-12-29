@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generated_at": "2026-12-25T14:52:17.841Z",
+  "generated_at": "2026-12-29T10:18:59.807Z",
   "endpoint": "http://127.0.0.1:11434",
   "registry_model": "qwen2.5-7b-instruct",
   "require_verified_profile": true,
@@ -21,7 +21,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 8398,
+      "latency_ms": 7962,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
@@ -34,7 +34,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 4841,
+      "latency_ms": 4621,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
@@ -47,7 +47,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 2722,
+      "latency_ms": 2486,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
@@ -60,7 +60,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 5851,
+      "latency_ms": 5639,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
@@ -73,7 +73,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 317,
+      "latency_ms": 289,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
@@ -86,7 +86,7 @@
       "model_id": "qwen2.5-7b-instruct",
       "provider_id": "local_registry",
       "provider_type": "local",
-      "latency_ms": 1767,
+      "latency_ms": 1640,
       "decision": "routed",
       "trace_models": [
         "qwen2.5-7b-instruct"
