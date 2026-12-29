@@ -163,3 +163,15 @@ export interface WorkbenchPatchResult {
   total_added: number;
   total_removed: number;
 }
+
+export interface WorkbenchAiEditResult {
+  patch: WorkbenchPatchResult;
+  model: {
+    name: string;
+    runtime_type: string;
+    latency_ms: number | null;
+    provider_scope: string | null;
+    external_transmission: boolean;
+    data_class: string | null;
+  };
+}

@@ -19,7 +19,11 @@ Status: **REAL PASS** for the local-model paths listed below. This document reco
 | Owner HQ website mission with model-generated files | `npm run verify:phase32:owner-hq:model` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-mission.json` |
 | Owner HQ research mission with model synthesis | `npm run verify:phase32:owner-hq:model-research` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-research.json` |
 | Owner HQ supplied-starter mission | `npm run verify:phase32:owner-hq` | REAL PASS | `evidence/phase-32-owner-hq-supplied-mission.json` |
-| Full test suite with Docker | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test` | 815/815 pass, 0 skipped | `/tmp/full-test4.log` (run log) |
+| Live Workbench visual edit | `npm run verify:workbench:model` | REAL PASS, 6/6 checks | `evidence/workbench-model-edit.json` |
+| Workbench isolation | `TEJAURA_WORKBENCH_ISOLATION=container npm run verify:workbench` | REAL PASS, command ran in container | `evidence/workbench-live-verification.json` |
+| Control-plane browser suite | `npm run test:e2e:control-plane` | 37/37 pass | `/tmp/e2e-cp3.log` (run log) |
+| Preview browser suite | `npm run test:e2e:preview` | 110/110 pass | `/tmp/e2e-preview.log` (run log) |
+| Full test suite with Docker | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test` | 818/818 pass, 0 skipped | `/tmp/full-test5.log` (run log) |
 
 The model website mission proved:
 
@@ -31,7 +35,25 @@ The model website mission proved:
 - Model provenance recorded `qwen2.5:7b`, `provider_scope: local`,
   `data_class: B`, and `external_transmission: false`.
 
+The Workbench visual edit proved:
+
+- Selecting an element and sending an owner instruction changed the mapped
+  `index.html` in place.
+- The model returned one complete file; the host rejected any other path.
+- The preview served the changed content with the inspector still injected.
+- The previous version stayed available as a snapshot.
+- The model was `qwen2.5:7b` with `provider_scope: local` and
+  `external_transmission: false`.
+
 ## Implementation
+
+- `WorkbenchService.editFileWithModel()` and
+  `POST /api/v1/workbench/sessions/:id/edit` add the owner-triggered visual edit.
+  It allows one file, 3–2,000 instruction characters, 6,000 file bytes, local
+  model output only, generated-file policy validation, and a snapshot before the
+  write. Tests: `control-plane/tests/workbench.test.ts` (24 pass).
+- `src/components/WorkbenchView.tsx` sends the selected element with the
+  instruction and refreshes the file, tree, and preview after a successful edit.
 
 - `intelligence/runtime/adapters/ollama-adapter.ts` supports request JSON mode
   (`format: "json"`) and passes it through `RuntimeInferenceRequest`.

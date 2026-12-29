@@ -19,6 +19,7 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Sparkles,
   Smartphone,
   Square,
   Tablet,
@@ -33,6 +34,7 @@ import {
   cancelWorkbenchCommand,
   createWorkbenchProject,
   createWorkbenchSession,
+  editWorkbenchFileWithModel,
   getWorkbenchCommand,
   getWorkbenchSnapshotDiff,
   listWorkbenchCommands,
@@ -137,6 +139,9 @@ export function WorkbenchView() {
   const [selection, setSelection] = useState<WorkbenchSelection | null>(null);
   const [selectionMatches, setSelectionMatches] = useState<WorkbenchSelectionMatch[]>([]);
   const [selectionBusy, setSelectionBusy] = useState(false);
+  const [editInstruction, setEditInstruction] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [contextObjective, setContextObjective] = useState('');
   const [contextBusy, setContextBusy] = useState(false);
   const [contextBundle, setContextBundle] = useState<RepositoryContextBundle | null>(null);
@@ -152,6 +157,37 @@ export function WorkbenchView() {
   );
   const dirty = selectedPath !== null && fileContent !== savedContent;
   const runningCommand = commands.find((command) => command.status === 'running') ?? null;
+
+  const modelEditTarget = selectionMatches[0]?.path ?? selectedPath;
+
+  const applyModelEdit = useCallback(async () => {
+    if (!session || !modelEditTarget || editInstruction.trim().length < 3) return;
+    setEditBusy(true);
+    setEditError(null);
+    setNotice(null);
+    try {
+      const result = await editWorkbenchFileWithModel({
+        sessionId: session.session_id,
+        path: modelEditTarget,
+        instruction: editInstruction.trim(),
+        selection,
+      });
+      setEditInstruction('');
+      setPreviewKey(Date.now());
+      await loadTree(session.session_id);
+      await openFile(result.patch.files[0]?.path ?? modelEditTarget);
+      setCenterTab('preview');
+      setNotice(
+        `Model edit applied to ${result.patch.files[0]?.path ?? modelEditTarget} with ${
+          result.model.name
+        } (${result.model.latency_ms ?? 0} ms, ${result.model.provider_scope ?? 'unknown'}).`,
+      );
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'The model edit failed.');
+    } finally {
+      setEditBusy(false);
+    }
+  }, [editInstruction, modelEditTarget, openFile, selection, session]);
 
   const loadSessions = useCallback(async () => {
     try {
@@ -1012,6 +1048,53 @@ export function WorkbenchView() {
                       {selection.text && (
                         <p className="mt-1 line-clamp-2 text-quiet">{selection.text}</p>
                       )}
+                      <div className="mt-2 rounded border border-line bg-ink/50 p-2">
+                        <label
+                          htmlFor="workbench-model-edit"
+                          className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-quiet"
+                        >
+                          <Sparkles className="h-3 w-3 text-jade" aria-hidden="true" />
+                          Ask TEJAURA to change this
+                        </label>
+                        <div className="mt-1 flex items-center gap-2">
+                          <input
+                            id="workbench-model-edit"
+                            value={editInstruction}
+                            onChange={(event) => setEditInstruction(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') void applyModelEdit();
+                            }}
+                            maxLength={2_000}
+                            placeholder={`e.g. improve this ${selection.tag} for mobile`}
+                            className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1 text-[11px] text-ivory placeholder:text-quiet focus:border-jade focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void applyModelEdit()}
+                            disabled={
+                              !modelEditTarget ||
+                              editBusy ||
+                              editInstruction.trim().length < 3
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-jade/40 bg-jade/10 px-2 py-1 text-[11px] text-jade disabled:opacity-40"
+                          >
+                            {editBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            {editBusy ? 'Editing' : 'Apply'}
+                          </button>
+                        </div>
+                        <p className="mt-1 truncate font-mono text-[10px] text-quiet">
+                          Target: {modelEditTarget ?? 'open a matching source file'}
+                        </p>
+                        {editError && (
+                          <p className="mt-1 text-[10px] text-rust" role="alert">
+                            {editError}
+                          </p>
+                        )}
+                      </div>
                       <div className="mt-2 space-y-1">
                         {selectionBusy && <p className="text-quiet">Finding source…</p>}
                         {!selectionBusy && selectionMatches.length === 0 && (

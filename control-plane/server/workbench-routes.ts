@@ -200,6 +200,48 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     },
   );
 
+  app.post(
+    '/api/v1/workbench/sessions/:id/edit',
+    requireOwnerAuth('governance:write'),
+    async (req: AuthedRequest, res: Response) => {
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON body required.' });
+        return;
+      }
+      const selection = isPlainObject(req.body.selection)
+        ? {
+            tag: typeof req.body.selection.tag === 'string' ? req.body.selection.tag : undefined,
+            element_id:
+              typeof req.body.selection.element_id === 'string'
+                ? req.body.selection.element_id
+                : undefined,
+            classes: Array.isArray(req.body.selection.classes)
+              ? req.body.selection.classes.filter(
+                  (item): item is string => typeof item === 'string',
+                )
+              : undefined,
+            text: typeof req.body.selection.text === 'string' ? req.body.selection.text : undefined,
+          }
+        : null;
+      try {
+        const outcome = await workbench.editFileWithModel({
+          session_id: sessionId(req),
+          owner_id: ownerId(req),
+          path: typeof req.body.path === 'string' ? req.body.path : '',
+          instruction: typeof req.body.instruction === 'string' ? req.body.instruction : '',
+          selection,
+        });
+        sendOutcome(res, outcome);
+      } catch (error) {
+        res.status(502).json({
+          ok: false,
+          code: 'MODEL_EDIT_FAILED',
+          error: error instanceof Error ? error.message : 'The model request failed.',
+        });
+      }
+    },
+  );
+
   app.get(
     '/api/v1/workbench/sessions/:id/snapshots',
     requireOwnerAuth('governance:read'),

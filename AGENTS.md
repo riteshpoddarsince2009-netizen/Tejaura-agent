@@ -1098,8 +1098,8 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `GET /api/v1/workbench/sessions`, `GET /api/v1/ecc/status`, and a preview path
   all returned 401 `MISSING_SESSION_COOKIE`.
 - Known limits: previews that emit root-absolute asset URLs (Vite default
-  `base: '/'`) need a relative base; command execution is not container-isolated;
-  preview element selection is not implemented; 37 agent-loop roles remain
+  `base: '/'`) need a relative base; development commands default to host
+  execution and production requires container isolation; 37 agent-loop roles remain
   blocked until a verified local model exists; the 3 security-division roles run
   through the division workflow rather than the delegation readiness path;
   SSE is per-process; the diff panel trims common prefix/suffix and shows the
@@ -1128,6 +1128,14 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - Preview selection: the injected inspector posts `tejaura:selection`;
   `POST /api/v1/workbench/sessions/:id/selection` ranks source candidates.
   Playwright covers the full flow.
+- Workbench model edit: `POST /api/v1/workbench/sessions/:id/edit` asks the
+  configured local model for one complete file, requires `provider_scope: local`,
+  validates the path with `agents/generated-file-policy.ts`, blocks existing test
+  files, caps the file at 6,000 bytes, snapshots the previous content, and never
+  edits a different path. `WorkbenchView` exposes the instruction field and Apply
+  button in the selection panel. Evidence:
+  `docs/tejaura-forge/evidence/workbench-model-edit.json`;
+  command: `npm run verify:workbench:model`.
 - API errors carry `code`, `component`, `timestamp`, `diagnostic_id`, and
   `recovery`. `src/api/error-details.ts` redacts tokens before display;
   `ErrorNotice` and `generation-error.ts` give recovery guidance. Do not return

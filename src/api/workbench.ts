@@ -13,6 +13,7 @@ import type {
   RepositoryContextBundle,
   WorkbenchPatchFile,
   WorkbenchPatchResult,
+  WorkbenchAiEditResult,
 } from '../types/workbench.ts';
 
 const BASE = '/api/v1/workbench';
@@ -94,6 +95,31 @@ export async function applyWorkbenchPatch(input: {
   const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchPatchResult }>(
     `${BASE}/sessions/${encodeURIComponent(input.sessionId)}/patch`,
     { method: 'POST', body: { files: input.files, reason: input.reason } },
+  );
+  return res.data.data;
+}
+
+export async function editWorkbenchFileWithModel(input: {
+  sessionId: string;
+  path: string;
+  instruction: string;
+  selection?: {
+    tag?: string;
+    element_id?: string;
+    classes?: string[];
+    text?: string;
+  } | null;
+}): Promise<WorkbenchAiEditResult> {
+  const res = await apiRequestWithMeta<{ ok: true; data: WorkbenchAiEditResult }>(
+    `${BASE}/sessions/${encodeURIComponent(input.sessionId)}/edit`,
+    {
+      method: 'POST',
+      body: {
+        path: input.path,
+        instruction: input.instruction,
+        selection: input.selection ?? null,
+      },
+    },
   );
   return res.data.data;
 }

@@ -54,6 +54,18 @@ export interface WorkbenchSelectionQuery {
   text?: string;
 }
 
+export interface WorkbenchAiEditResult {
+  patch: WorkbenchPatchResult;
+  model: {
+    name: string;
+    runtime_type: string;
+    latency_ms: number | null;
+    provider_scope: string | null;
+    external_transmission: boolean;
+    data_class: string | null;
+  };
+}
+
 export interface WorkbenchSelectionMatch {
   path: string;
   line: number;
@@ -123,6 +135,9 @@ export interface WorkbenchServiceOptions {
   containerImage?: string;
   dockerCommand?: string[];
   requireIsolation?: boolean;
+  modelWorker?: import('../../agents/model-worker/model-worker-types.ts').ModelWorkerClient | null;
+  modelName?: string;
+  modelTimeoutMs?: number;
 }
 
 import type { LifecycleHookPoint } from '../../core/hooks/index.ts';

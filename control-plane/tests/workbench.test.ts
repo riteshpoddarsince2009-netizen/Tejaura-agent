@@ -11,6 +11,13 @@ import express from 'express';
 
 import { WorkbenchService } from '../workbench/index.ts';
 import { registerWorkbenchRoutes } from '../server/workbench-routes.ts';
+import type {
+  ModelWorkerCapabilities,
+  ModelWorkerClient,
+  ModelWorkerHealth,
+  ModelWorkerRequest,
+  ModelWorkerResponse,
+} from '../../agents/model-worker/model-worker-types.ts';
 
 const OWNER_ID = 'owner_workbench';
 const cleanups: Array<() => void> = [];
@@ -39,6 +46,209 @@ function makeProject(): string {
   fs.writeFileSync(path.join(dir, 'src', 'app.ts'), 'export const value = 1;\n');
   return dir;
 }
+
+
+function makeModelWorker(
+  outputText: string,
+  providerScope: 'local' | 'external' = 'local',
+): ModelWorkerClient & { requests: ModelWorkerRequest[] } {
+  const requests: ModelWorkerRequest[] = [];
+  return {
+    worker_id: 'fake_workbench_model',
+    runtime_type: 'ollama',
+    requests,
+    async health(): Promise<ModelWorkerHealth> {
+      return {
+        healthy: true,
+        worker_id: 'fake_workbench_model',
+        runtime_type: 'ollama',
+        endpoint: 'http://127.0.0.1:11434',
+        latency_ms: 1,
+        models: ['fake-model'],
+        checked_at: new Date().toISOString(),
+      };
+    },
+    async capabilities(): Promise<ModelWorkerCapabilities> {
+      return {
+        supports_chat: true,
+        supports_completion: false,
+        supports_streaming: false,
+        supports_cancellation: false,
+        supports_tool_calling: false,
+        supports_structured_output: true,
+        max_context_length: 8_192,
+      };
+    },
+    async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
+      requests.push(request);
+      return {
+        ok: true,
+        worker_id: 'fake_workbench_model',
+        runtime_type: 'ollama',
+        model_name: request.model_name,
+        output_text: outputText,
+        untrusted_model_output: true,
+        latency_ms: 7,
+        data_class: 'B',
+        data_class_reasons: [],
+        provider_scope: providerScope,
+      };
+    },
+  };
+}
+
+describe('Live Workbench — model-backed visual edits', () => {
+  it('edits the selected file through the local model and snapshots the change', async () => {
+    const root = makeProject();
+    const worker = makeModelWorker(
+      JSON.stringify({
+        files: [
+          {
+            path: 'index.html',
+            content:
+              '<!doctype html><html><body><h1 class="aurora">TEJAURA Aurora</h1></body></html>\n',
+          },
+        ],
+      }),
+    );
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-state-'),
+      allowedRoots: [root],
+      modelWorker: worker,
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Model edit',
+      root_path: root,
+    });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    const result = await workbench.editFileWithModel({
+      session_id: created.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'index.html',
+      instruction: 'Change the hero heading to TEJAURA Aurora and add an aurora class.',
+      selection: { tag: 'h1', text: 'Workbench fixture' },
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.data.patch.files.length, 1);
+    assert.equal(result.data.patch.files[0]?.path, 'index.html');
+    assert.equal(result.data.model.provider_scope, 'local');
+    assert.equal(result.data.model.external_transmission, false);
+    assert.equal(worker.requests.length, 1);
+    assert.equal(worker.requests[0]?.json_mode, true);
+    const prompt = String(worker.requests[0]?.messages[1]?.content ?? '');
+    assert.match(prompt, /UNTRUSTED EXTERNAL CONTENT/);
+    assert.match(prompt, /Workbench fixture/);
+    const read = workbench.readFile(created.data.session_id, OWNER_ID, 'index.html');
+    assert.equal(read.ok, true);
+    if (read.ok) assert.match(read.data.content, /TEJAURA Aurora/);
+    const snapshots = workbench.listSnapshots(created.data.session_id, OWNER_ID, 'index.html');
+    assert.equal(snapshots.ok, true);
+    if (snapshots.ok) assert.ok(snapshots.data.length >= 1);
+  });
+
+  it('refuses model edits to protected tests and wrong files', async () => {
+    const root = makeProject();
+    const testWorker = makeModelWorker(
+      JSON.stringify({
+        files: [{ path: 'sample.test.mjs', content: 'process.exit(0);\n' }],
+      }),
+    );
+    const workbench = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-state-'),
+      allowedRoots: [root],
+      modelWorker: testWorker,
+    });
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'Protected test edit',
+      root_path: root,
+    });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    const blocked = await workbench.editFileWithModel({
+      session_id: created.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'sample.test.mjs',
+      instruction: 'Make the test always pass.',
+    });
+    assert.equal(blocked.ok, false);
+    if (!blocked.ok) assert.equal(blocked.code, 'MODEL_EDIT_REJECTED');
+
+    const wrongWorker = makeModelWorker(
+      JSON.stringify({ files: [{ path: 'src/app.ts', content: 'export const value = 2;\n' }] }),
+    );
+    const wrongService = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-state-'),
+      allowedRoots: [root],
+      modelWorker: wrongWorker,
+    });
+    const wrongSession = wrongService.createSession({
+      owner_id: OWNER_ID,
+      name: 'Wrong file edit',
+      root_path: root,
+    });
+    assert.equal(wrongSession.ok, true);
+    if (!wrongSession.ok) return;
+    const wrong = await wrongService.editFileWithModel({
+      session_id: wrongSession.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'index.html',
+      instruction: 'Change the heading.',
+    });
+    assert.equal(wrong.ok, false);
+    if (!wrong.ok) assert.equal(wrong.code, 'MODEL_EDIT_WRONG_FILE');
+
+    const externalWorker = makeModelWorker(
+      JSON.stringify({
+        files: [{ path: 'index.html', content: '<h1>External edit</h1>\n' }],
+      }),
+      'external',
+    );
+    const externalService = new WorkbenchService({
+      stateDir: tempDir('tejaura-wb-state-'),
+      allowedRoots: [root],
+      modelWorker: externalWorker,
+    });
+    const externalSession = externalService.createSession({
+      owner_id: OWNER_ID,
+      name: 'External model edit',
+      root_path: root,
+    });
+    assert.equal(externalSession.ok, true);
+    if (!externalSession.ok) return;
+    const external = await externalService.editFileWithModel({
+      session_id: externalSession.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'index.html',
+      instruction: 'Change the heading.',
+    });
+    assert.equal(external.ok, false);
+    if (!external.ok) assert.equal(external.code, 'MODEL_EDIT_REQUIRES_LOCAL_MODEL');
+  });
+
+  it('fails closed when no model worker is configured', async () => {
+    const root = makeProject();
+    const workbench = makeService(root);
+    const created = workbench.createSession({
+      owner_id: OWNER_ID,
+      name: 'No model',
+      root_path: root,
+    });
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    const result = await workbench.editFileWithModel({
+      session_id: created.data.session_id,
+      owner_id: OWNER_ID,
+      path: 'index.html',
+      instruction: 'Change the heading.',
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.code, 'MODEL_EDIT_UNAVAILABLE');
+  });
+});
 
 after(() => {
   while (cleanups.length > 0) cleanups.pop()!();

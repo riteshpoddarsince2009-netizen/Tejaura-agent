@@ -1389,6 +1389,9 @@ export function createControlPlaneApp(
       envMode === 'production' || process.env.TEJAURA_WORKBENCH_REQUIRE_ISOLATION === '1',
     dockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? 'docker').split(/\s+/).filter(Boolean),
     containerImage: process.env.TEJAURA_CONTAINER_IMAGE ?? 'node:22-alpine',
+    modelWorker,
+    modelName: process.env.TEJAURA_LOCAL_MODEL ?? 'qwen2.5:7b',
+    modelTimeoutMs: Number(process.env.TEJAURA_WORKBENCH_MODEL_TIMEOUT_MS ?? 180_000),
     guard: (input) => {
       const result = eccService.evaluate(input.point, {
         actorId: input.actorId,
