@@ -142,6 +142,7 @@ export function OwnerHQView({
   const [useLocalModel, setUseLocalModel] = useState(true);
   const [projectId, setProjectId] = useState('');
   const [testCommand, setTestCommand] = useState('');
+  const [workspaceFiles, setWorkspaceFiles] = useState<Array<{ path: string; content: string }>>([]);
   const [clarificationAnswers, setClarificationAnswers] = useState<Record<number, string>>({});
   const [rejectionReason, setRejectionReason] = useState('');
   const [cancelReason, setCancelReason] = useState('Owner cancelled from Owner HQ.');
@@ -266,6 +267,7 @@ export function OwnerHQView({
         project_id: projectId || null,
         environment: 'local',
         test_command: testCommand.trim() || null,
+        workspace_files: workspaceFiles,
         require_plan_approval: true,
         use_local_model: useLocalModel,
         idempotency_key: `hq:${Date.now()}`,
@@ -588,6 +590,55 @@ export function OwnerHQView({
                   placeholder="npm test"
                   className="w-full border border-line bg-ink px-3 py-2 text-xs text-ivory placeholder:text-quiet focus:border-jade focus:outline-none"
                 />
+                <label className="block text-[10px] font-medium uppercase tracking-[0.1em] text-muted" htmlFor="hq-files">
+                  Attach workspace files
+                </label>
+                <input
+                  id="hq-files"
+                  type="file"
+                  multiple
+                  accept=".txt,.md,.json,.js,.ts,.tsx,.jsx,.css,.html"
+                  onChange={async (event) => {
+                    const files = Array.from(event.target.files ?? []);
+                    const next: Array<{ path: string; content: string }> = [];
+                    for (const file of files) {
+                      if (file.size > 200_000) {
+                        setError(`"${file.name}" is larger than the 200 KB attachment limit.`);
+                        continue;
+                      }
+                      next.push({ path: file.name, content: await file.text() });
+                    }
+                    if (next.length > 0) {
+                      setWorkspaceFiles((current) => [
+                        ...current.filter(
+                          (item) => !next.some((candidate) => candidate.path === item.path),
+                        ),
+                        ...next,
+                      ]);
+                    }
+                    event.target.value = '';
+                  }}
+                  className="block w-full text-[10px] text-muted file:mr-2 file:border file:border-line file:bg-surface file:px-2 file:py-1.5 file:text-[10px] file:text-ivory"
+                />
+                {workspaceFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {workspaceFiles.map((file) => (
+                      <button
+                        key={file.path}
+                        type="button"
+                        onClick={() =>
+                          setWorkspaceFiles((current) =>
+                            current.filter((item) => item.path !== file.path),
+                          )
+                        }
+                        className="border border-line px-1.5 py-0.5 font-mono text-[8px] text-muted hover:border-rust/40 hover:text-rust"
+                        title="Remove attachment"
+                      >
+                        {file.path} ×
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <label className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
                   <input
                     type="checkbox"

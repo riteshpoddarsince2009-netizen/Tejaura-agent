@@ -1,0 +1,181 @@
+{
+  "phase": 32,
+  "title": "Provider circuit state, fallback policy, and departmental verification",
+  "generated_at": "2026-12-29T04:12:00.000Z",
+  "status": "REAL PARTIAL PASS",
+  "migration": {
+    "head": 63,
+    "name": "provider_circuit_state",
+    "additive": true,
+    "columns": [
+      "failure_category",
+      "consecutive_failures",
+      "last_failure_at",
+      "cooldown_until"
+    ]
+  },
+  "provider_resilience": {
+    "failure_categories": [
+      "none",
+      "budget_exhausted",
+      "authentication",
+      "authorization",
+      "rate_limited",
+      "unavailable",
+      "invalid_request",
+      "unknown"
+    ],
+    "cooldown_enforced": true,
+    "owner_status_api": "/api/providers/status",
+    "fallback_policy_api": "/api/providers/fallback-policy",
+    "fallback_groups": 8,
+    "fallback_policy_validated": true,
+    "paid_api_allowed": false,
+    "external_requires_owner_approval": true,
+    "tests": {
+      "file": "intelligence/tests/m2-provider-intelligence.test.ts",
+      "passed": 12,
+      "failed": 0
+    },
+    "fallback_policy_tests": {
+      "file": "intelligence/tests/model-group-policy.test.ts",
+      "passed": 2,
+      "failed": 0
+    },
+    "api_route_tests": {
+      "file": "control-plane/tests/m2-mission-api.test.ts",
+      "passed": 6,
+      "failed": 0
+    }
+  },
+  "workforce": {
+    "evidence": "docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json",
+    "mode": "REAL SQLITE + REAL DELEGATION ENGINE + ISOLATED DOCKER SANDBOX",
+    "departmental_roles": 61,
+    "dispatch_attempted": 58,
+    "verified_operational_by_run": 58,
+    "security_division_operational": 3,
+    "ceo_routing_records": 1,
+    "operational_records_total": 62,
+    "delegation_ready": 59,
+    "blocked": 0,
+    "failures": 0,
+    "docker": {
+      "server_version": "29.10.2",
+      "image": "node:22-alpine",
+      "digest": "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400"
+    }
+  },
+  "security_division": {
+    "evidence": "docs/tejaura-forge/evidence/phase-32-security-division-acceptance.json",
+    "roles": [
+      "ethical_hacker",
+      "blue_team_defender",
+      "security_auditor"
+    ],
+    "workflow": [
+      "record finding",
+      "assign blue fix",
+      "mark fixed",
+      "auditor retest",
+      "auditor close"
+    ],
+    "checks_all_true": true,
+    "scanner": "deterministic mock scanner",
+    "network_scan_executed": false
+  },
+  "live_model_acceptance": {
+    "status": "BLOCKED",
+    "reason": "No Ollama-compatible endpoint is listening on 127.0.0.1:11434 in this workspace.",
+    "benchmark_command": "npm run bench:live-coding",
+    "benchmark_error": "Local model worker is unavailable: fetch failed",
+    "owner_hq_http_mission": "Not run live because the model worker is unavailable; deterministic owner-facing dispatch acceptance passed instead.",
+    "do_not_claim": "Live local-model coding quality is not verified in this run.",
+    "owner_hq_mission": {
+      "command": "npm run verify:phase32:owner-hq",
+      "status": "BLOCKED",
+      "evidence": "docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json",
+      "project_created": true,
+      "mission_compiled": true,
+      "compiled_steps": [
+        "design",
+        "engineering",
+        "qa"
+      ],
+      "design_step": "succeeded",
+      "engineering_step": "failed",
+      "engineering_error": "SANDBOX_TEST_FAILED",
+      "qa_step": "failed",
+      "mission_status": "failed",
+      "mission_error": "QA_VERDICT_MISSING_OR_INVALID",
+      "report_available": true,
+      "sandbox_provider": "isolated_container_v1",
+      "sandbox_test_output": "The supplied test expected index.html, but no model worker was available to generate it.",
+      "conclusion": "The HTTP compile/approve/start/runtime/report pipeline executes and fails closed, but real code generation needs a running local model. Do not claim a completed website build."
+    }
+  },
+  "owner_hq_inputs": {
+    "organisation_route_client_fields": [
+      "requested_agent_ids",
+      "workspace_files",
+      "test_command"
+    ],
+    "owner_hq_passes_workspace_files": true,
+    "mission_compile_client_fields": [
+      "workspace_files",
+      "test_command",
+      "require_plan_approval",
+      "use_local_model"
+    ]
+  },
+  "honest_limits": [
+    "The security-division workflow uses the deterministic mock scanner and an owner-recorded finding; it does not prove live exploit discovery.",
+    "The 3 security-division roles are operational through the Phase 21 workflow, not through canonical organisation dispatch.",
+    "The CEO is a routing layer, not a delegated execution target.",
+    "Live local-model coding quality and live Owner HQ mission completion remain blocked without a running local model endpoint.",
+    "The provider circuit state is tested with deterministic HTTP fixtures, not a paid or live external provider.",
+    "The Owner HQ mission acceptance fails at engineering code generation because no local model worker is available; the sandbox test correctly reports the missing generated file."
+  ],
+  "verification": {
+    "full_test_suite": {
+      "command": "npm test",
+      "tests": 807,
+      "passed": 807,
+      "failed": 0,
+      "skipped": 0,
+      "docker_available": true,
+      "duration_ms": 211444
+    },
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    "lint": {
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    "targeted_sandbox_and_org_tests": {
+      "command": "npx tsx --test agents/tests/stage461-audit.test.ts execution/tests/stage46-sandbox.test.ts execution/tests/stage46-executor-integration.test.ts control-plane/tests/organisation-execution.test.ts",
+      "tests": 60,
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "preview_e2e": {
+      "command": "npm run test:e2e:preview",
+      "tests": 110,
+      "passed": 110,
+      "failed": 0
+    }
+  }
+}

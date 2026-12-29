@@ -183,6 +183,7 @@ import type {
   OrganisationRoutePlanItem,
   OrganisationRuntimeTickItem,
   OrganisationWorkforceInventoryItem,
+  ProviderStatusItem,
   SelfKnowledgeDocumentItem,
   SelfKnowledgeOverviewItem,
 } from '../types/controlPlane.ts';
@@ -571,6 +572,10 @@ export const controlPlaneApi = {
     trusted_endpoints: SystemOverviewResponse['trusted_endpoints'];
   }> {
     return apiRequest('/api/models');
+  },
+
+  getProviderStatus(): Promise<{ ok: true; status: ProviderStatusItem }> {
+    return apiRequest('/api/providers/status');
   },
 
   probeModel(modelId: string): Promise<{
@@ -1149,6 +1154,9 @@ export const controlPlaneApi = {
     priority?: number;
     deadline_at?: string | null;
     requested_department_ids?: string[];
+    requested_agent_ids?: string[];
+    workspace_files?: Array<{ path: string; content: string }>;
+    test_command?: string;
     max_departments?: number;
   }): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
     return apiRequest('/api/v1/organisation/route', {

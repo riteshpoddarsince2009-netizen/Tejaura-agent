@@ -226,11 +226,16 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
         typeof exitCode !== 'number' ||
         exitCode !== 0;
       if (testFailed) {
+        const outputExcerpt =
+          typeof rawTestEvidence?.output === 'string'
+            ? rawTestEvidence.output.slice(-1500)
+            : '';
         return {
           ok: false,
           error: {
             code: 'SANDBOX_TEST_FAILED',
-            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).`,
+            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).${outputExcerpt ? `
+${outputExcerpt}` : ''}`,
             retryable: true,
           },
         };

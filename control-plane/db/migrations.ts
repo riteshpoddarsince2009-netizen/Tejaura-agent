@@ -3936,6 +3936,18 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON organisation_routing_plans (owner_id, approval_status, created_at DESC);
     `,
   },
+  {
+    version: 63,
+    name: '063_provider_circuit_state',
+    sql: `
+      ALTER TABLE model_providers ADD COLUMN failure_category TEXT NOT NULL DEFAULT 'none';
+      ALTER TABLE model_providers ADD COLUMN consecutive_failures INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE model_providers ADD COLUMN last_failure_at TEXT;
+      ALTER TABLE model_providers ADD COLUMN cooldown_until TEXT;
+      CREATE INDEX IF NOT EXISTS idx_model_providers_cooldown
+        ON model_providers (enabled, cooldown_until);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

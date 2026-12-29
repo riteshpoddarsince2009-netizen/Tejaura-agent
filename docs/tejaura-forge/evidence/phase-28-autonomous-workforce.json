@@ -1,9 +1,9 @@
 {
   "phase": 28,
   "title": "Autonomous workforce and CEO intelligence",
-  "generated_at": "2026-12-26T17:17:09.296Z",
+  "generated_at": "2026-12-29T04:06:10.659Z",
   "mode": "REAL HTTP + REAL SQLITE DISPATCH PATH",
-  "base_url": "http://127.0.0.1:42983",
+  "base_url": "http://127.0.0.1:44281",
   "model_runtime": {
     "local_models_configured": 1,
     "model_worker": null,
@@ -25,7 +25,7 @@
     "workforce_has_ceo": true,
     "customer_support_verified": true,
     "customer_support_evidence_linked": true,
-    "product_manager_self_delegation_blocked": true,
+    "product_manager_not_falsely_verified": true,
     "context_snapshot_attached": true
   },
   "evidence": {
@@ -76,14 +76,25 @@
             "customer_intelligence_support"
           ]
         ],
-        "capability_gaps": []
+        "capability_gaps": [],
+        "model_assistance": {
+          "status": "not_configured",
+          "worker_id": null,
+          "runtime_type": null,
+          "model_name": null,
+          "latency_ms": null,
+          "external_transmission": false,
+          "validated": false,
+          "generated_at": null,
+          "error_code": "CEO_MODEL_ANALYZER_NOT_CONFIGURED"
+        }
       },
       "department_ids": [
         "customer_intelligence_support"
       ]
     },
     "routing_plan": {
-      "plan_id": "orgplan_c84ab245-7e14-4e8f-a191-67130bef922e",
+      "plan_id": "orgplan_3ef01c93-37fb-417d-a67d-da5fc925834a",
       "status": "planned",
       "execution_ready": true,
       "mission_type": "customer",
@@ -114,7 +125,7 @@
         "blockers": [],
         "assignments": [
           {
-            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "assignment_id": "assign_26ff8c96-bee2-4091-ba83-b7a7e0ac7a3f",
             "department_id": "customer_intelligence_support",
             "readiness": {
               "agent_id": "chief_customer_officer",
@@ -136,11 +147,11 @@
       }
     },
     "dispatch": {
-      "dispatch_id": "orgdispatch_a7893f86-41d1-4b49-93de-6104cd50b3c9",
+      "dispatch_id": "orgdispatch_b89636f2-1f1c-48c0-b3d3-4f0da399eb74",
       "status": "completed",
       "qa": {
         "delegation_key": "qa",
-        "task_id": "dtask_2d4485b8-899b-4eef-982e-a7129cb815b3",
+        "task_id": "dtask_942d5258-a8f6-4d34-858c-209ef635453f",
         "status": "accepted",
         "accepted": true,
         "verdict": "pass",
@@ -161,7 +172,7 @@
       "context": {
         "assignments": [
           {
-            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "assignment_id": "assign_26ff8c96-bee2-4091-ba83-b7a7e0ac7a3f",
             "canonical_agent_id": "customer_support",
             "status": "available",
             "memory_access": "project",
@@ -208,22 +219,22 @@
         "total_roles_including_ceo": 62,
         "by_classification": {
           "VERIFIED_OPERATIONAL": 1,
-          "PARTIALLY_OPERATIONAL": 31,
-          "IMPLEMENTED_BUT_NOT_VERIFIED": 19,
+          "PARTIALLY_OPERATIONAL": 38,
+          "IMPLEMENTED_BUT_NOT_VERIFIED": 22,
           "REGISTERED_ONLY": 0,
           "NOT_IMPLEMENTED": 0,
-          "BLOCKED": 10
+          "BLOCKED": 0
         },
         "verified_operational": 1,
-        "partially_operational": 31,
-        "blocked": 10,
-        "execution_ready": 51,
+        "partially_operational": 38,
+        "blocked": 0,
+        "execution_ready": 58,
         "active_assignments": 0
       },
       "execution_adapter_coverage": {
-        "direct": 6,
-        "domain_shared": 15,
-        "shared": 40,
+        "direct": 4,
+        "domain_shared": 20,
+        "shared": 37,
         "missing": 0
       },
       "model_availability": [
@@ -272,15 +283,15 @@
         {
           "model_policy": "local_security",
           "roles": 7,
-          "ready": 5,
-          "blocked": 2
+          "ready": 7,
+          "blocked": 0
         }
       ],
       "agent_health": {
         "healthy": 3,
         "degraded": 0,
         "offline": 0,
-        "unknown": 58
+        "unknown": 59
       },
       "dispatches": {
         "total": 1,
@@ -292,102 +303,21 @@
         "stale": 0,
         "open": 0
       },
-      "blocked_roles": [
-        {
-          "agent_id": "project_manager",
-          "department_id": "business_operations",
-          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-          "blockers": [
-            "SELF_DELEGATION_EXECUTOR_CONFLICT"
-          ]
-        },
-        {
-          "agent_id": "strategic_planning",
-          "department_id": "intelligence_strategy",
-          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-          "blockers": [
-            "SELF_DELEGATION_EXECUTOR_CONFLICT"
-          ]
-        },
-        {
-          "agent_id": "product_manager",
-          "department_id": "product_innovation",
-          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-          "blockers": [
-            "SELF_DELEGATION_EXECUTOR_CONFLICT"
-          ]
-        },
-        {
-          "agent_id": "product_roadmap",
-          "department_id": "product_innovation",
-          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-          "blockers": [
-            "SELF_DELEGATION_EXECUTOR_CONFLICT"
-          ]
-        },
-        {
-          "agent_id": "product_strategy",
-          "department_id": "product_innovation",
-          "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-          "blockers": [
-            "SELF_DELEGATION_EXECUTOR_CONFLICT"
-          ]
-        },
-        {
-          "agent_id": "blue_team_defence",
-          "department_id": "security_governance",
-          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
-          "blockers": [
-            "RUNTIME_BINDING_SECURITY_DIVISION"
-          ]
-        },
-        {
-          "agent_id": "compliance",
-          "department_id": "security_governance",
-          "classification_reason": "MODEL_CAPABILITY_MISMATCH:local_security",
-          "blockers": [
-            "MODEL_CAPABILITY_MISMATCH:local_security"
-          ]
-        },
-        {
-          "agent_id": "red_team_ethical_hacker",
-          "department_id": "security_governance",
-          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
-          "blockers": [
-            "RUNTIME_BINDING_SECURITY_DIVISION"
-          ]
-        },
-        {
-          "agent_id": "risk_management",
-          "department_id": "security_governance",
-          "classification_reason": "MODEL_CAPABILITY_MISMATCH:local_security",
-          "blockers": [
-            "MODEL_CAPABILITY_MISMATCH:local_security"
-          ]
-        },
-        {
-          "agent_id": "security_auditor",
-          "department_id": "security_governance",
-          "classification_reason": "This role runs through the Phase 21 security-division workflow, not organisation dispatch.",
-          "blockers": [
-            "RUNTIME_BINDING_SECURITY_DIVISION"
-          ]
-        }
-      ],
+      "blocked_roles": [],
       "departments": [
         {
           "department_id": "business_operations",
-          "health": "degraded",
+          "health": "healthy",
           "role_count": 7,
           "classifications": {
             "VERIFIED_OPERATIONAL": 0,
             "PARTIALLY_OPERATIONAL": 4,
-            "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 3,
             "REGISTERED_ONLY": 0,
             "NOT_IMPLEMENTED": 0,
-            "BLOCKED": 1
+            "BLOCKED": 0
           },
-          "execution_ready_count": 6,
+          "execution_ready_count": 7,
           "operational_count": 4
         },
         {
@@ -426,14 +356,14 @@
           "role_count": 8,
           "classifications": {
             "VERIFIED_OPERATIONAL": 0,
-            "PARTIALLY_OPERATIONAL": 4,
-            "IMPLEMENTED_BUT_NOT_VERIFIED": 4,
+            "PARTIALLY_OPERATIONAL": 6,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
             "REGISTERED_ONLY": 0,
             "NOT_IMPLEMENTED": 0,
             "BLOCKED": 0
           },
           "execution_ready_count": 8,
-          "operational_count": 4
+          "operational_count": 6
         },
         {
           "department_id": "finance_administration",
@@ -452,17 +382,17 @@
         },
         {
           "department_id": "intelligence_strategy",
-          "health": "degraded",
+          "health": "healthy",
           "role_count": 7,
           "classifications": {
             "VERIFIED_OPERATIONAL": 0,
             "PARTIALLY_OPERATIONAL": 5,
-            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
             "REGISTERED_ONLY": 0,
             "NOT_IMPLEMENTED": 0,
-            "BLOCKED": 1
+            "BLOCKED": 0
           },
-          "execution_ready_count": 6,
+          "execution_ready_count": 7,
           "operational_count": 5
         },
         {
@@ -482,33 +412,33 @@
         },
         {
           "department_id": "product_innovation",
-          "health": "degraded",
+          "health": "healthy",
           "role_count": 6,
           "classifications": {
             "VERIFIED_OPERATIONAL": 0,
             "PARTIALLY_OPERATIONAL": 2,
-            "IMPLEMENTED_BUT_NOT_VERIFIED": 1,
+            "IMPLEMENTED_BUT_NOT_VERIFIED": 4,
             "REGISTERED_ONLY": 0,
             "NOT_IMPLEMENTED": 0,
-            "BLOCKED": 3
+            "BLOCKED": 0
           },
-          "execution_ready_count": 3,
+          "execution_ready_count": 6,
           "operational_count": 2
         },
         {
           "department_id": "security_governance",
-          "health": "degraded",
+          "health": "healthy",
           "role_count": 7,
           "classifications": {
             "VERIFIED_OPERATIONAL": 0,
-            "PARTIALLY_OPERATIONAL": 0,
+            "PARTIALLY_OPERATIONAL": 5,
             "IMPLEMENTED_BUT_NOT_VERIFIED": 2,
             "REGISTERED_ONLY": 0,
             "NOT_IMPLEMENTED": 0,
-            "BLOCKED": 5
+            "BLOCKED": 0
           },
-          "execution_ready_count": 2,
-          "operational_count": 0
+          "execution_ready_count": 4,
+          "operational_count": 5
         }
       ],
       "customer_support": {
@@ -517,21 +447,19 @@
         "completed_dispatches": 1,
         "execution_evidence": [
           {
-            "dispatch_id": "orgdispatch_a7893f86-41d1-4b49-93de-6104cd50b3c9",
-            "plan_id": "orgplan_c84ab245-7e14-4e8f-a191-67130bef922e",
-            "assignment_id": "assign_daea39d7-19e3-483b-ae75-662c3d2894aa",
+            "dispatch_id": "orgdispatch_b89636f2-1f1c-48c0-b3d3-4f0da399eb74",
+            "plan_id": "orgplan_3ef01c93-37fb-417d-a67d-da5fc925834a",
+            "assignment_id": "assign_26ff8c96-bee2-4091-ba83-b7a7e0ac7a3f",
             "dispatch_status": "completed",
             "qa_accepted": true,
-            "updated_at": "2026-12-26T17:17:10.877Z"
+            "updated_at": "2026-12-29T04:06:12.372Z"
           }
         ]
       },
       "product_manager": {
-        "classification": "BLOCKED",
-        "classification_reason": "SELF_DELEGATION_EXECUTOR_CONFLICT",
-        "blockers": [
-          "SELF_DELEGATION_EXECUTOR_CONFLICT"
-        ]
+        "classification": "IMPLEMENTED_BUT_NOT_VERIFIED",
+        "classification_reason": "Adapter and action resolve, but no canonical dispatch has exercised this role yet.",
+        "blockers": []
       }
     }
   },

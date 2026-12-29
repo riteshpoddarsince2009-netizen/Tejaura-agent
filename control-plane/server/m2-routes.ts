@@ -11,6 +11,10 @@ import { parseDataClass } from '../../core/privacy/data-class.ts';
 import type { authorizeRbac } from '../../core/rbac/index.ts';
 import type { AuthenticatedSessionContext } from '../../core/auth/index.ts';
 import type { ToolSelector } from '../../agents/index.ts';
+import {
+  MODEL_GROUP_POLICIES,
+  validateModelGroupPolicies,
+} from '../../intelligence/router/model-group-policy.ts';
 import type { ContextService, ContextScope } from '../context/index.ts';
 import {
   MISSION_STATUSES,
@@ -1159,6 +1163,27 @@ export function registerM2Routes(deps: M2RouteDependencies): void {
       res.json({
         ok: true,
         budget: providerIntelligence.getBudgetStatus(missionId),
+      });
+    },
+  );
+
+  app.get(
+    '/api/providers/status',
+    requireOwnerAuth('governance:read'),
+    (_req: Request, res: Response) => {
+      res.json({ ok: true, status: providerIntelligence.providerStatusSummary() });
+    },
+  );
+
+  app.get(
+    '/api/providers/fallback-policy',
+    requireOwnerAuth('governance:read'),
+    (_req: Request, res: Response) => {
+      const validation = validateModelGroupPolicies();
+      res.status(validation.valid ? 200 : 500).json({
+        ok: validation.valid,
+        groups: MODEL_GROUP_POLICIES,
+        validation,
       });
     },
   );

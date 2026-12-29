@@ -48,7 +48,9 @@
     "verify:repository-context": "tsx scripts/repository-context-mission-verify.ts",
     "bench:live-coding": "tsx scripts/live-coding-benchmark.ts",
     "verify:ceo-model": "tsx scripts/phase29-ceo-model-smoke.ts",
-    "verify:workforce": "tsx scripts/phase31-workforce-acceptance.ts"
+    "verify:workforce": "tsx scripts/phase31-workforce-acceptance.ts",
+    "verify:phase32:security": "tsx scripts/phase32-security-acceptance.ts",
+    "verify:phase32:owner-hq": "tsx scripts/phase32-owner-hq-acceptance.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

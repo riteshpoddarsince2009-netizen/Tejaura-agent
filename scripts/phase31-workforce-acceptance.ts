@@ -34,6 +34,7 @@ interface RoleResult {
   dispatch_status: string | null;
   qa_verdict: string | null;
   qa_accepted: boolean | null;
+  qa_findings: Array<Record<string, unknown>>;
   task_count: number;
   role_contract_hash: string | null;
   role_contract_enforced: boolean;
@@ -117,6 +118,7 @@ async function main(): Promise<void> {
           dispatch_status: null,
           qa_verdict: null,
           qa_accepted: null,
+          qa_findings: [],
           task_count: 0,
           role_contract_hash: null,
           role_contract_enforced: false,
@@ -147,6 +149,7 @@ async function main(): Promise<void> {
             dispatch_status: null,
             qa_verdict: null,
             qa_accepted: null,
+          qa_findings: [],
             task_count: 0,
             role_contract_hash: null,
             role_contract_enforced: false,
@@ -173,6 +176,7 @@ async function main(): Promise<void> {
           dispatch_status: null,
           qa_verdict: null,
           qa_accepted: null,
+          qa_findings: [],
           task_count: 0,
           role_contract_hash: null,
           role_contract_enforced: false,
@@ -194,6 +198,7 @@ async function main(): Promise<void> {
           dispatch_status: null,
           qa_verdict: null,
           qa_accepted: null,
+          qa_findings: [],
           task_count: 0,
           role_contract_hash: null,
           role_contract_enforced: false,
@@ -246,6 +251,9 @@ async function main(): Promise<void> {
         qa_verdict: typeof summary.qa_verdict === 'string' ? summary.qa_verdict : null,
         qa_accepted:
           typeof summary.qa_accepted === 'boolean' ? summary.qa_accepted : null,
+        qa_findings: Array.isArray((summary.qa as Record<string, unknown> | undefined)?.findings)
+          ? ((summary.qa as Record<string, unknown>).findings as Array<Record<string, unknown>>)
+          : [],
         task_count: tasks.length,
         role_contract_hash:
           typeof contract?.contract_hash === 'string' ? contract.contract_hash : null,

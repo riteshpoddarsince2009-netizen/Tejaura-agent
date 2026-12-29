@@ -276,6 +276,82 @@ export interface ModelInventoryItem {
   version?: number;
 }
 
+export type ProviderFailureCategory =
+  | 'none'
+  | 'budget_exhausted'
+  | 'authentication'
+  | 'authorization'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'invalid_request'
+  | 'unknown';
+
+export interface ProviderStatusItem {
+  active_provider: {
+    provider_id: string;
+    provider_type: string;
+    name: string;
+    local: boolean;
+  } | null;
+  active_model: {
+    model_id: string;
+    model_name: string;
+    local: boolean;
+  } | null;
+  local_model_available: boolean;
+  local_models: Array<{ model_id: string; model_name: string; availability: string }>;
+  cloud_provider_available: boolean;
+  external_transmission_enabled: boolean;
+  fallback_state:
+    | 'local_primary'
+    | 'external_owner_approved'
+    | 'external_approval_required'
+    | 'cooldown'
+    | 'unavailable';
+  budget: {
+    allowed: boolean;
+    code: string;
+    reason: string;
+    mission_id: string | null;
+    limits: {
+      daily_requests: number;
+      daily_tokens: number;
+      mission_requests: number;
+      mission_tokens: number;
+    };
+    usage: {
+      daily_requests: number;
+      daily_tokens: number;
+      mission_requests: number;
+      mission_tokens: number;
+    };
+  };
+  budget_exhaustion: {
+    tejaura_budget_exhausted: boolean;
+    providers_exhausted: Array<{
+      provider_id: string;
+      name: string;
+      failure_category: ProviderFailureCategory;
+      cooldown_until: string | null;
+      last_failure_at: string | null;
+    }>;
+  };
+  providers: Array<{
+    provider_id: string;
+    name: string;
+    provider_type: string;
+    local: boolean;
+    enabled: boolean;
+    health_status: string;
+    failure_category: ProviderFailureCategory;
+    consecutive_failures: number;
+    cooldown_until: string | null;
+    last_error: string | null;
+    model_ids: string[];
+  }>;
+  checked_at: string;
+}
+
 export interface ComputeNodeItem {
   node_id: string;
   name: string;

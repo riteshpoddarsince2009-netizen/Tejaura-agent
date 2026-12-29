@@ -311,6 +311,10 @@ export function OrganisationView() {
   const [objective, setObjective] = useState('');
   const [priority, setPriority] = useState(50);
   const [maxDepartments, setMaxDepartments] = useState(4);
+  const [requestedDepartmentIds, setRequestedDepartmentIds] = useState<string[]>([]);
+  const [requestedAgentIds, setRequestedAgentIds] = useState<string[]>([]);
+  const [workspaceFiles, setWorkspaceFiles] = useState<Array<{ path: string; content: string }>>([]);
+  const [testCommand, setTestCommand] = useState('');
   const [clarificationAnswers, setClarificationAnswers] = useState<
     Record<string, string>
   >({});
@@ -432,6 +436,10 @@ export function OrganisationView() {
         objective: objective.trim(),
         priority,
         max_departments: maxDepartments,
+        requested_department_ids: requestedDepartmentIds,
+        requested_agent_ids: requestedAgentIds,
+        workspace_files: workspaceFiles,
+        test_command: testCommand.trim() || undefined,
       });
       setPlan(result.data.plan);
       const questions = result.data.plan.clarification_questions.length;
@@ -817,6 +825,114 @@ export function OrganisationView() {
                   </option>
                 ))}
               </select>
+            </label>
+          </div>
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <fieldset className="border border-line bg-ink/30 p-3">
+              <legend className="px-1 font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
+                Departments
+              </legend>
+              <div className="mt-1 grid max-h-32 gap-1 overflow-y-auto sm:grid-cols-2">
+                {(org?.departments ?? []).map((department) => (
+                  <label key={department.department_id} className="flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+                    <input
+                      type="checkbox"
+                      checked={requestedDepartmentIds.includes(department.department_id)}
+                      onChange={(event) =>
+                        setRequestedDepartmentIds((current) =>
+                          event.target.checked
+                            ? [...current, department.department_id]
+                            : current.filter((id) => id !== department.department_id),
+                        )
+                      }
+                      className="mt-0.5 h-3 w-3 accent-jade"
+                    />
+                    <span>{department.name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="border border-line bg-ink/30 p-3">
+              <legend className="px-1 font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
+                Requested specialists
+              </legend>
+              <div className="mt-1 grid max-h-32 gap-1 overflow-y-auto sm:grid-cols-2">
+                {(org?.agents ?? [])
+                  .filter((agent) => !agent.is_ceo)
+                  .map((agent) => (
+                    <label key={agent.agent_id} className="flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+                      <input
+                        type="checkbox"
+                        checked={requestedAgentIds.includes(agent.agent_id)}
+                        onChange={(event) =>
+                          setRequestedAgentIds((current) =>
+                            event.target.checked
+                              ? [...current, agent.agent_id]
+                              : current.filter((id) => id !== agent.agent_id),
+                          )
+                        }
+                        className="mt-0.5 h-3 w-3 accent-jade"
+                      />
+                      <span>{agent.name} · {agent.department_id.replaceAll('_', ' ')}</span>
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
+                Allowlisted test command
+              </span>
+              <input
+                value={testCommand}
+                onChange={(event) => setTestCommand(event.target.value)}
+                placeholder="npm test"
+                className="mt-2 min-h-[38px] w-full border border-line bg-ink px-3 font-mono text-[10px] text-ivory outline-none focus:border-jade/60"
+              />
+            </label>
+            <label className="block">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
+                Attach workspace file
+              </span>
+              <input
+                type="file"
+                accept=".txt,.md,.json,.js,.ts,.tsx,.jsx,.css,.html"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 200_000) {
+                    setError('Workspace files must be 200 KB or smaller.');
+                    return;
+                  }
+                  const content = await file.text();
+                  setWorkspaceFiles((current) => [
+                    ...current.filter((item) => item.path !== file.name),
+                    { path: file.name, content },
+                  ]);
+                  event.target.value = '';
+                }}
+                className="mt-2 block w-full text-[10px] text-muted file:mr-2 file:border file:border-line file:bg-surface file:px-2 file:py-1.5 file:text-[10px] file:text-ivory"
+              />
+              {workspaceFiles.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {workspaceFiles.map((file) => (
+                    <button
+                      key={file.path}
+                      type="button"
+                      onClick={() =>
+                        setWorkspaceFiles((current) =>
+                          current.filter((item) => item.path !== file.path),
+                        )
+                      }
+                      className="border border-line px-1.5 py-0.5 font-mono text-[8px] text-muted hover:border-rust/40 hover:text-rust"
+                      title="Remove file"
+                    >
+                      {file.path} ×
+                    </button>
+                  ))}
+                </div>
+              )}
             </label>
           </div>
           <button

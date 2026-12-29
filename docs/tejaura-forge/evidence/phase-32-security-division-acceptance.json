@@ -1,0 +1,36 @@
+{
+  "phase": 32,
+  "title": "Security division three-role workflow acceptance",
+  "generated_at": "2026-12-29T04:21:25.124Z",
+  "mode": "REAL SERVICE + REAL SQLITE + MOCK SCANNER",
+  "roles": {
+    "ethical_hacker": "emp_a3e11145-19b8-42d0-96f7-b431fd6c758a",
+    "blue_team_defender": "emp_9280dd35-18bc-4845-8ad4-4e3c307c0c25",
+    "security_auditor": "emp_f1127781-826f-4ecc-accd-e652c327482b"
+  },
+  "records": {
+    "asset_id": "asset_cbe57325-4080-4f22-91f5-c33aa66108c3",
+    "engagement_id": "sec_engagement_33372f8d-fbde-4ae2-a407-ff3bf1d39bd0",
+    "finding_id": "sec_finding_e199b696-2c55-4c6e-a1fa-e52983d21c49",
+    "finding_status": "closed",
+    "retest_result": "passed",
+    "closed_at": "2026-12-29T04:21:21.706Z"
+  },
+  "checks": {
+    "five_division_roles_active": true,
+    "asset_authorized": true,
+    "finding_reproduction_evidence_required": true,
+    "red_recorded_finding": true,
+    "blue_assigned_fix": true,
+    "blue_marked_fixed": true,
+    "auditor_verified": true,
+    "auditor_closed": true,
+    "no_self_verification": true
+  },
+  "honest_limits": [
+    "The scanner is the deterministic mock scanner; no network scan was performed.",
+    "The finding was recorded by the owner on behalf of the ethical-hacker employee because no live scanner is configured.",
+    "This proves the Phase 21 workflow and role separation, not exploit discovery quality.",
+    "The database is a temporary local SQLite file and is removed after the run."
+  ]
+}

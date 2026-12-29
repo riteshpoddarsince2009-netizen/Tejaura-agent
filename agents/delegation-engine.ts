@@ -3067,9 +3067,20 @@ export class DelegationEngine {
     const criteria: NonNullable<ReviewAgentResult['acceptance_criteria']> = [];
     const requestedCriteria = asStringArray(input.acceptance_criteria);
 
-    const engineeringTasks = upstream.filter(
-      (item) => isPlainObject(item) && item.agent_id === 'engineering',
-    );
+    const engineeringTasks = upstream.filter((item) => {
+      if (!isPlainObject(item)) return false;
+      if (item.agent_id === 'engineering') return true;
+      const metadata = isPlainObject(item.output)
+        ? (item.output as Record<string, unknown>).metadata
+        : null;
+      const roleExecution = isPlainObject(metadata)
+        ? (metadata as Record<string, unknown>).role_execution
+        : null;
+      return (
+        isPlainObject(roleExecution) &&
+        roleExecution.department_id === 'engineering_development'
+      );
+    });
     const engineeringEvidenceAccepted: boolean[] = [];
     for (const engineering of engineeringTasks) {
       const engineeringOutput = isPlainObject(engineering.output)
@@ -3106,13 +3117,23 @@ export class DelegationEngine {
         typeof testEvidence?.task_id === 'string' ? testEvidence.task_id : null;
       const evidenceAgentId =
         typeof testEvidence?.agent_id === 'string' ? testEvidence.agent_id : null;
+      const engineeringRoleExecution = isPlainObject(engineeringOutput.metadata)
+        ? (engineeringOutput.metadata as Record<string, unknown>).role_execution
+        : null;
+      const canonicalEngineeringAgentId =
+        isPlainObject(engineeringRoleExecution) &&
+        typeof engineeringRoleExecution.canonical_agent_id === 'string'
+          ? engineeringRoleExecution.canonical_agent_id
+          : null;
       const associatedTaskId =
         typeof engineering.task_id === 'string' ? engineering.task_id : null;
       const evidenceMismatch =
         (evidenceTaskId !== null &&
           associatedTaskId !== null &&
           evidenceTaskId !== associatedTaskId) ||
-        (evidenceAgentId !== null && evidenceAgentId !== 'engineering');
+        (evidenceAgentId !== null &&
+          evidenceAgentId !== 'engineering' &&
+          evidenceAgentId !== canonicalEngineeringAgentId);
       let accepted = false;
 
       if (testEvidence && simulationValue === true) {

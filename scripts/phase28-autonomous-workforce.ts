@@ -181,6 +181,52 @@ async function main(): Promise<void> {
         parallel_group: assignment.parallel_group,
       })),
     };
+    if (plan.clarification_status === 'required') {
+      const questions = (plan.clarification_questions as Array<Record<string, unknown>>) ?? [];
+      const clarified = await request(
+        baseUrl,
+        `/api/v1/organisation/plans/${encodeURIComponent(planId)}/clarifications`,
+        {
+          method: 'POST',
+          csrf: true,
+          cookie,
+          body: {
+            answers: questions.map((question) => ({
+              question_id: question.question_id,
+              answer:
+                'Owner confirms the bounded customer-support response plan, with no external publishing, spending, or credential change.',
+            })),
+          },
+        },
+      );
+      if (clarified.status !== 200 && clarified.status !== 201) {
+        throw new Error(`Clarification failed: ${clarified.status} ${JSON.stringify(clarified.data)}`);
+      }
+      const clarifiedPlan = dataOf(clarified).plan as Record<string, unknown> | undefined;
+      if (clarifiedPlan) {
+        Object.assign(plan, clarifiedPlan);
+      }
+    }
+    const approval = await request(
+      baseUrl,
+      `/api/v1/organisation/plans/${encodeURIComponent(planId)}/approve`,
+      {
+        method: 'POST',
+        csrf: true,
+        cookie,
+        body: {
+          reason:
+            'Owner approves the bounded customer-support response plan with no external publishing, spending, or credential change.',
+        },
+      },
+    );
+    if (approval.status !== 200 && approval.status !== 201) {
+      throw new Error(`Plan approval failed: ${approval.status} ${JSON.stringify(approval.data)}`);
+    }
+    const approvedPlan = dataOf(approval).plan as Record<string, unknown> | undefined;
+    if (approvedPlan) {
+      Object.assign(plan, approvedPlan);
+    }
     if (plan.execution_ready !== true) {
       throw new Error(`Plan is not execution-ready: ${JSON.stringify(plan.blockers)}`);
     }
@@ -327,12 +373,11 @@ async function main(): Promise<void> {
         (customer.execution_evidence as Array<Record<string, unknown>>).some(
           (item) => item.dispatch_id === dispatchId && item.qa_accepted === true,
         ),
-      product_manager_self_delegation_blocked:
-        productManager?.classification === 'BLOCKED' &&
-        Array.isArray((productManager.readiness as Record<string, unknown>)?.blockers) &&
-        ((productManager.readiness as Record<string, unknown>).blockers as string[]).includes(
-          'SELF_DELEGATION_EXECUTOR_CONFLICT',
-        ),
+      product_manager_not_falsely_verified:
+        productManager?.classification === 'IMPLEMENTED_BUT_NOT_VERIFIED' ||
+        (productManager?.classification === 'VERIFIED_OPERATIONAL' &&
+          Array.isArray(productManager.execution_evidence) &&
+          (productManager.execution_evidence as unknown[]).length > 0),
       context_snapshot_attached:
         (summary.context as Record<string, unknown> | undefined)?.available_assignments === 1,
     };

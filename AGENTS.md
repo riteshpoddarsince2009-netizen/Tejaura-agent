@@ -1487,3 +1487,44 @@ introduced the canonical project links below. It adds `project_id` to organisati
   model quality. Security-division roles remain on the Phase 21 workflow. The
   CEO is the routing layer, not a dispatch target.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_31_WORKFORCE_ROLE_CONTRACTS.md`.
+
+## Phase 32 Provider Circuit State and Departmental Verification
+
+- Migration head is **63** (`063_provider_circuit_state`). It adds
+  `failure_category`, `consecutive_failures`, `last_failure_at`, and
+  `cooldown_until` to `model_providers`. The migration is additive and existing
+  provider rows keep working.
+- `intelligence/providers/m2/provider-intelligence.ts` classifies provider
+  failures (`authentication`, `authorization`, `rate_limited`, `unavailable`,
+  `invalid_request`, `budget_exhausted`, `unknown`), records consecutive
+  failures, and sets a bounded cooldown. A provider in cooldown is skipped before
+  dispatch with `PROVIDER_COOLDOWN_ACTIVE`; successful calls clear the circuit.
+- `GET /api/providers/status` (owner `governance:read`) returns
+  `ProviderStatusSummary`: active provider, fallback state, external transmission
+  flag, budget state, circuit-broken providers, and next retry time.
+  `ModelsRuntimesView` renders the same summary. The Models screen also exposes
+  provider failure state and cooldown.
+- Organisation route requests in `src/api/client.ts` accept
+  `requested_agent_ids`, `workspace_files`, and `test_command`. `OwnerHQView`
+  passes workspace files into the CEO routing call; `OrganisationView` shows the
+  routing inputs.
+- Canonical engineering roles are recognised by QA through
+  `metadata.role_execution.department_id === 'engineering_development'`. The QA
+  review accepts the canonical agent id in test evidence instead of requiring the
+  legacy `engineering` id. This keeps role-contract dispatch and QA aligned.
+- `npm run verify:phase32:security` runs the Phase 21 Red -> Blue -> Auditor
+  workflow on real SQLite services with the deterministic mock scanner and writes
+  `docs/tejaura-forge/evidence/phase-32-security-division-acceptance.json`.
+- Verification with Docker available: `npm test` 807 tests, 807 passed, 0 failed,
+  0 skipped; targeted sandbox/organisation 60/60; control-plane browser 37/37;
+  preview browser 110/110; typecheck, lint, and build pass.
+- Live local-model acceptance is environment-dependent. On 2026-12-25 the
+  workspace had no Ollama listener and no Docker daemon; Docker was started with
+  `sudo dockerd` and `node:22-alpine` was pulled for sandbox tests. Live model
+  coding benchmarks remain blocked until an Ollama-compatible endpoint and model
+  are available. Do not report them as passed.
+- `npm run verify:phase32:owner-hq` exercises the real HTTP compile, approve,
+  start, runtime, and report path. It currently fails closed at engineering
+  code generation because no local model worker is available; the mission ends
+  `QA_VERDICT_MISSING_OR_INVALID` after `SANDBOX_TEST_FAILED`. Keep this evidence
+  as a blocker, not as a completed website build.

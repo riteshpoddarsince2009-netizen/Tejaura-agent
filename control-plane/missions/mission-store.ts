@@ -185,6 +185,10 @@ export interface MissionStore {
     latencyMs?: number | null;
     lastCheckedAt?: string | null;
     lastError?: string | null;
+    failureCategory?: ModelProviderRecord['failure_category'];
+    consecutiveFailures?: number;
+    lastFailureAt?: string | null;
+    cooldownUntil?: string | null;
     updatedAt: string;
   }): ModelProviderRecord | null;
   recordProviderUsage(params: {
