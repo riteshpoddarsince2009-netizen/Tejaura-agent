@@ -1524,7 +1524,11 @@ introduced the canonical project links below. It adds `project_id` to organisati
   coding benchmarks remain blocked until an Ollama-compatible endpoint and model
   are available. Do not report them as passed.
 - `npm run verify:phase32:owner-hq` exercises the real HTTP compile, approve,
-  start, runtime, and report path. It currently fails closed at engineering
-  code generation because no local model worker is available; the mission ends
-  `QA_VERDICT_MISSING_OR_INVALID` after `SANDBOX_TEST_FAILED`. Keep this evidence
-  as a blocker, not as a completed website build.
+  start, runtime, and report path. Without a model it fails closed at engineering
+  code generation and ends `QA_VERDICT_MISSING_OR_INVALID` after
+  `SANDBOX_TEST_FAILED`. Keep this evidence as a blocker, not as a completed
+  website build.
+- `npm run verify:phase32:owner-hq:supplied` passes the same pipeline with
+  owner-supplied starter files: design, engineering, real Docker test, QA,
+  mission completion, and report. It proves the pipeline, not model-driven
+  generation. Evidence: `docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json`.

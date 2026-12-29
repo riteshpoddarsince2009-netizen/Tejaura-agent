@@ -50,7 +50,8 @@
     "verify:ceo-model": "tsx scripts/phase29-ceo-model-smoke.ts",
     "verify:workforce": "tsx scripts/phase31-workforce-acceptance.ts",
     "verify:phase32:security": "tsx scripts/phase32-security-acceptance.ts",
-    "verify:phase32:owner-hq": "tsx scripts/phase32-owner-hq-acceptance.ts"
+    "verify:phase32:owner-hq": "tsx scripts/phase32-owner-hq-acceptance.ts",
+    "verify:phase32:owner-hq:supplied": "TEJAURA_PHASE32_HQ_SUPPLIED=1 tsx scripts/phase32-owner-hq-acceptance.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

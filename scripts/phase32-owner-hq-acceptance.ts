@@ -5,9 +5,12 @@ import path from 'node:path';
 
 import { createControlPlaneApp } from '../control-plane/server/index.ts';
 
+const suppliedStarter = process.env.TEJAURA_PHASE32_HQ_SUPPLIED === '1';
 const outputPath = path.resolve(
   process.env.TEJAURA_PHASE32_HQ_EVIDENCE ??
-    'docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json',
+    (suppliedStarter
+      ? 'docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json'
+      : 'docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json'),
 );
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-phase32-hq-'));
 const password = 'TejauraPhase32Pass!987654';
@@ -78,8 +81,12 @@ async function main(): Promise<void> {
     phase: 32,
     title: 'Owner HQ deterministic mission acceptance',
     generated_at: startedAt,
-    mode: 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS',
+    mode: suppliedStarter
+      ? 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + OWNER-SUPPLIED STARTER FILES'
+      : 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS',
     model_worker_configured: false,
+    owner_supplied_starter_files: suppliedStarter,
+    engineering_generated_files: false,
     external_transmission: false,
     paid_api_calls: 0,
     sandbox_provider: bundle.sandboxAdapter.providerId,
@@ -146,6 +153,25 @@ async function main(): Promise<void> {
       activate_status: activated.status,
     };
     const workspaceFiles = [
+      ...(suppliedStarter
+        ? [
+            {
+              path: 'index.html',
+              content: [
+                '<!doctype html>',
+                '<html lang="en">',
+                '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TEJAURA</title><link rel="stylesheet" href="styles.css"></head>',
+                '<body><main><h1>TEJAURA</h1><p>Owner-supplied starter landing page.</p></main></body>',
+                '</html>',
+                '',
+              ].join('\n'),
+            },
+            {
+              path: 'styles.css',
+              content: 'body { margin: 0; font-family: system-ui, sans-serif; background: #0e1012; color: #ece8e0; }\nmain { max-width: 64rem; margin: 0 auto; padding: 4rem 1.5rem; }\n',
+            },
+          ]
+        : []),
       {
         path: 'test/site.test.mjs',
         content: [
@@ -155,6 +181,7 @@ async function main(): Promise<void> {
           "test('landing page exists', () => {",
           "  assert.equal(fs.existsSync('index.html'), true);",
           "  assert.match(fs.readFileSync('index.html', 'utf8'), /TEJAURA/);",
+          "  assert.equal(fs.existsSync('styles.css'), true);",
           "});",
           '',
         ].join('\n'),
@@ -166,7 +193,9 @@ async function main(): Promise<void> {
       cookie,
       body: JSON.stringify({
         instruction:
-          'Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.',
+          suppliedStarter
+            ? 'Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.'
+            : 'Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.',
         project_id: projectId,
         environment: 'local',
         require_plan_approval: true,

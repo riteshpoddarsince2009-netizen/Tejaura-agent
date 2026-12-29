@@ -49,4 +49,8 @@ Status: **REAL PARTIAL PASS**
   closed at `SANDBOX_TEST_FAILED` because no local model generated `index.html`.
   QA is then blocked by its failed dependency and the mission reports
   `QA_VERDICT_MISSING_OR_INVALID`. This is a real blocker, not a successful build.
-  Do not report live model quality or a completed website as verified.
+- `npm run verify:phase32:owner-hq:supplied` passes the full pipeline with
+  owner-supplied `index.html`, `styles.css`, and a test file. Design, engineering,
+  real Docker test execution, QA, mission completion, and report all pass. This
+  proves the owner-facing pipeline, not model-driven code generation.
+- Do not report live model quality or a model-generated website as verified.
