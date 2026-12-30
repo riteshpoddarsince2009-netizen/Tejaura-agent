@@ -139,7 +139,7 @@ describe('TEJAURA Stage 4.6 — Multi-Agent API & Owner Control', () => {
 
     const agents = await reqJson(`${h.baseUrl}/api/stage46/agents`, { cookie });
     assert.equal(agents.status, 200);
-    assert.equal((agents.data.agents as unknown[]).length, 61);
+    assert.equal((agents.data.agents as unknown[]).length, 62);
 
     const sandbox = await reqJson(`${h.baseUrl}/api/stage46/sandbox`, { cookie });
     assert.equal(sandbox.status, 200);

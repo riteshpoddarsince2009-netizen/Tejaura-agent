@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-12-25T15:50:00.000Z",
+  "branch": "integration/tejaura-ecosystem",
+  "base_commit": "879569f",
+  "status": "REAL PARTIAL PASS",
+  "verification": {
+    "typecheck": "pass",
+    "full_tests": {
+      "tests": 743,
+      "pass": 743,
+      "fail": 0,
+      "skipped": 0
+    },
+    "build": "pass",
+    "control_plane_e2e": {
+      "pass": 30
+    },
+    "preview_e2e": {
+      "pass": 110
+    },
+    "workbench_live": {
+      "context_status": 200,
+      "context_files": [
+        "test.js",
+        "index.html",
+        "README.md"
+      ],
+      "context_total_chars": 999,
+      "context_fenced": true,
+      "secret_write_status": 400,
+      "command_exit_code": 0,
+      "unauth_preview_status": 401,
+      "rollback_removed_file_status": 404,
+      "ecc_evaluations": 5,
+      "ecc_blocks": 0,
+      "patch_status": 200,
+      "patch_files": [
+        "patch-a.js",
+        "patch-b.js"
+      ]
+    },
+    "ecosystem": {
+      "departments": 9,
+      "agents": 62,
+      "operational": 60,
+      "delegation_ready": 57,
+      "division_backed": 3,
+      "blocked": 2,
+      "blockers": [
+        "MODEL_CAPABILITY_MISMATCH:local_security"
+      ]
+    },
+    "advanced_security_probe": {
+      "model": "qwen2.5:7b",
+      "passed": 3,
+      "total": 8,
+      "threshold": "7/8",
+      "result": "blocked"
+    }
+  },
+  "implemented": [
+    "versioned agent prompt contract with hash, fencing, secret blocking, and audit",
+    "bounded repository context index with dependency neighbours and secret redaction",
+    "atomic multi-file workbench patch API with per-file hashes and rollback",
+    "owner-scoped workbench context endpoint and Forge retrieval panel",
+    "workbench live verification now checks context retrieval",
+    "advanced security reasoning probe and npm script",
+    "Forge multi-file patch composer with browser coverage"
+  ],
+  "not_verified": [
+    "automatic context injection into every agent step",
+    "live-model coding benchmark",
+    "first-class agent browser tool",
+    "competitor benchmark runs",
+    "advanced security reasoning for the two blocked governance agents"
+  ]
+}

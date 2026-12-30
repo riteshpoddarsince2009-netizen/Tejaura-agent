@@ -2,12 +2,19 @@ import crypto from 'node:crypto';
 
 import type { AuditLogger } from '../../core/audit/index.ts';
 import type { PolicyActor } from '../../core/policy/index.ts';
+import {
+  inspectSensitiveData,
+  sensitiveDataError,
+} from '../../core/privacy/index.ts';
 import type {
   DelegationEngine,
   DelegationTaskRecord,
   DelegationTaskStatus,
 } from '../../agents/index.ts';
-import { buildEngineeringProtocolSummary } from './engineering-protocol.ts';
+import {
+  buildEngineeringProtocolSummary,
+  type EngineeringProtocolSummary,
+} from './engineering-protocol.ts';
 import type { MissionCompiler } from './mission-compiler.ts';
 import type { MissionStore } from './mission-store.ts';
 import type {
@@ -52,6 +59,16 @@ export interface CeoOrchestratorOptions {
     correlation_id: string;
   }) => void;
   onEvent?: (eventType: string, payload: Record<string, unknown>) => void;
+  verifyMissionCompletion?: (
+    mission: Pick<MissionRecord, 'mission_id' | 'status' | 'plan' | 'mission_type'>,
+    steps: readonly MissionStepRecord[],
+    qaVerdict: string | null,
+  ) => {
+    enforced: boolean;
+    allowed: boolean;
+    protocol: EngineeringProtocolSummary;
+    reason: string | null;
+  };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -175,6 +192,7 @@ export class CeoOrchestrator {
   private readonly maxConcurrentMissions: number;
   private readonly onDelegationProjectLinked?: CeoOrchestratorOptions['onDelegationProjectLinked'];
   private readonly validateProjectForStart?: CeoOrchestratorOptions['validateProjectForStart'];
+  private readonly verifyMissionCompletion?: CeoOrchestratorOptions['verifyMissionCompletion'];
 
   constructor(options: CeoOrchestratorOptions) {
     this.store = options.store;
@@ -186,6 +204,7 @@ export class CeoOrchestrator {
     this.maxConcurrentMissions = Math.max(1, options.maxConcurrentMissions ?? 4);
     this.onDelegationProjectLinked = options.onDelegationProjectLinked;
     this.validateProjectForStart = options.validateProjectForStart;
+    this.verifyMissionCompletion = options.verifyMissionCompletion;
   }
 
   startMission(
@@ -260,6 +279,29 @@ export class CeoOrchestrator {
         error: `Mission status "${mission.status}" cannot be started.`,
         http_status: 409,
       };
+    }
+    if (mission.checkpoint?.plan_approval_required === true) {
+      const approval = isPlainObject(mission.checkpoint.plan_approval)
+        ? mission.checkpoint.plan_approval
+        : null;
+      if (approval?.status !== 'approved') {
+        return {
+          ok: false,
+          code: 'MISSION_PLAN_APPROVAL_REQUIRED',
+          error:
+            'This mission requires explicit owner approval of its plan before execution can start.',
+          http_status: 409,
+        };
+      }
+      if (approval.plan_hash !== this.planHash(mission)) {
+        return {
+          ok: false,
+          code: 'MISSION_PLAN_CHANGED',
+          error:
+            'The mission plan changed after approval. Review and approve the current plan again.',
+          http_status: 409,
+        };
+      }
     }
     if (mission.environment === 'production') {
       return {
@@ -640,6 +682,20 @@ export class CeoOrchestrator {
       nextStatus = 'running';
     }
 
+    if (nextStatus === 'completed' && this.verifyMissionCompletion) {
+      const verification = this.verifyMissionCompletion(mission, currentSteps, qaVerdict);
+      if (verification.enforced && !verification.allowed) {
+        nextStatus = 'failed';
+        error = {
+          code: 'ECC_VERIFICATION_BLOCKED',
+          message:
+            verification.reason ??
+            'ECC post_mission_verify blocked release: engineering protocol is not ready.',
+          retryable: false,
+        };
+      }
+    }
+
     const finalReport = consolidation
       ? parseDeliverableReport(consolidation)
       : this.buildFinalReport(mission, currentSteps, qaVerdict);
@@ -832,6 +888,247 @@ export class CeoOrchestrator {
     }
     return { resumed, failed };
   }
+
+  approvePlan(
+    missionId: string,
+    options: {
+      actor: PolicyActor;
+      correlation_id: string;
+      expected_version?: number;
+      note?: string | null;
+    },
+  ): MissionOperationOutcome<MissionRecord> {
+    if (options.actor.type !== 'owner' || options.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'OWNER_AUTHENTICATION_REQUIRED',
+        error: 'Only the authenticated human owner may approve a mission plan.',
+        http_status: 403,
+      };
+    }
+    const mission = this.store.getMission(missionId, options.actor.id);
+    if (!mission) {
+      return {
+        ok: false,
+        code: 'MISSION_NOT_FOUND',
+        error: 'Mission was not found.',
+        http_status: 404,
+      };
+    }
+    if (mission.status !== 'compiled') {
+      return {
+        ok: false,
+        code: 'MISSION_PLAN_NOT_APPROVABLE',
+        error: `Mission status "${mission.status}" cannot be plan-approved.`,
+        http_status: 409,
+      };
+    }
+    if (
+      options.expected_version !== undefined &&
+      mission.version !== options.expected_version
+    ) {
+      return {
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        error: 'Mission changed before its plan could be approved.',
+        http_status: 409,
+      };
+    }
+    const note = (options.note ?? '').trim();
+    if (note.length > 500) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN_APPROVAL_NOTE',
+        error: 'Plan approval note must be at most 500 characters.',
+        http_status: 400,
+      };
+    }
+    if (note.length > 0) {
+      const privacy = inspectSensitiveData(note);
+      if (privacy.blocked) {
+        return {
+          ok: false,
+          code: 'SENSITIVE_DATA_BLOCKED',
+          error: sensitiveDataError(privacy.categories),
+          http_status: 400,
+        };
+      }
+    }
+    const nowIso = this.clock().toISOString();
+    const checkpoint = isPlainObject(mission.checkpoint) ? mission.checkpoint : {};
+    const updated = this.store.updateMission({
+      missionId: mission.mission_id,
+      ownerId: options.actor.id,
+      expectedVersion: mission.version,
+      checkpoint: {
+        ...checkpoint,
+        plan_approval_required: true,
+        plan_approval: {
+          status: 'approved',
+          required: true,
+          approved_at: nowIso,
+          approved_by: options.actor.id,
+          rejected_at: null,
+          rejected_by: null,
+          rejection_reason: null,
+          plan_hash: this.planHash(mission),
+          mission_version: mission.version,
+          note: note || null,
+        },
+      },
+      updatedAt: nowIso,
+    });
+    if (!updated) {
+      return {
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        error: 'Mission changed while its plan was being approved.',
+        http_status: 409,
+      };
+    }
+    this.store.appendMissionEvent({
+      mission_id: mission.mission_id,
+      event_type: 'mission.plan_approved',
+      actor_id: options.actor.id,
+      data: { plan_hash: this.planHash(mission), note: note || null },
+      created_at: nowIso,
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: options.actor.id,
+      event_type: 'mission.plan_approved',
+      resource_type: 'mission',
+      resource_id: mission.mission_id,
+      action: 'mission:plan:approve',
+      outcome: 'success',
+      correlation_id: options.correlation_id,
+      metadata: { plan_hash: this.planHash(mission), version: updated.version },
+    });
+    return { ok: true, data: updated };
+  }
+
+  rejectPlan(
+    missionId: string,
+    options: {
+      actor: PolicyActor;
+      correlation_id: string;
+      expected_version?: number;
+      reason: string;
+    },
+  ): MissionOperationOutcome<MissionRecord> {
+    if (options.actor.type !== 'owner' || options.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'OWNER_AUTHENTICATION_REQUIRED',
+        error: 'Only the authenticated human owner may reject a mission plan.',
+        http_status: 403,
+      };
+    }
+    const reason = options.reason.trim();
+    if (reason.length < 3 || reason.length > 500) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN_REJECTION_REASON',
+        error: 'A plan rejection reason of 3-500 characters is required.',
+        http_status: 400,
+      };
+    }
+    const privacy = inspectSensitiveData(reason);
+    if (privacy.blocked) {
+      return {
+        ok: false,
+        code: 'SENSITIVE_DATA_BLOCKED',
+        error: sensitiveDataError(privacy.categories),
+        http_status: 400,
+      };
+    }
+    const mission = this.store.getMission(missionId, options.actor.id);
+    if (!mission) {
+      return {
+        ok: false,
+        code: 'MISSION_NOT_FOUND',
+        error: 'Mission was not found.',
+        http_status: 404,
+      };
+    }
+    if (mission.status !== 'compiled') {
+      return {
+        ok: false,
+        code: 'MISSION_PLAN_NOT_REJECTABLE',
+        error: `Mission status "${mission.status}" cannot be plan-rejected.`,
+        http_status: 409,
+      };
+    }
+    if (
+      options.expected_version !== undefined &&
+      mission.version !== options.expected_version
+    ) {
+      return {
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        error: 'Mission changed before its plan could be rejected.',
+        http_status: 409,
+      };
+    }
+    const nowIso = this.clock().toISOString();
+    const checkpoint = isPlainObject(mission.checkpoint) ? mission.checkpoint : {};
+    const updated = this.store.updateMission({
+      missionId: mission.mission_id,
+      ownerId: options.actor.id,
+      expectedVersion: mission.version,
+      checkpoint: {
+        ...checkpoint,
+        plan_approval_required: true,
+        plan_approval: {
+          status: 'rejected',
+          required: true,
+          approved_at: null,
+          approved_by: null,
+          rejected_at: nowIso,
+          rejected_by: options.actor.id,
+          rejection_reason: reason,
+          plan_hash: this.planHash(mission),
+          mission_version: mission.version,
+        },
+      },
+      updatedAt: nowIso,
+    });
+    if (!updated) {
+      return {
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        error: 'Mission changed while its plan was being rejected.',
+        http_status: 409,
+      };
+    }
+    this.store.appendMissionEvent({
+      mission_id: mission.mission_id,
+      event_type: 'mission.plan_rejected',
+      actor_id: options.actor.id,
+      data: { reason },
+      created_at: nowIso,
+    });
+    this.auditLogger.logEvent({
+      actor_type: 'owner',
+      actor_id: options.actor.id,
+      event_type: 'mission.plan_rejected',
+      resource_type: 'mission',
+      resource_id: mission.mission_id,
+      action: 'mission:plan:reject',
+      outcome: 'failure',
+      correlation_id: options.correlation_id,
+      metadata: { reason, version: updated.version },
+    });
+    return { ok: true, data: updated };
+  }
+
+  private planHash(mission: MissionRecord): string {
+    return crypto
+      .createHash('sha256')
+      .update(JSON.stringify(mission.plan))
+      .digest('hex');
+  }
+
 
   getMissionDetail(
     missionId: string,

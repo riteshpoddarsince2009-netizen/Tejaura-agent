@@ -140,6 +140,18 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
             typeof params.input.code_workspace === 'string'
               ? params.input.code_workspace
               : '',
+          repository_context: isRecord(params.input.repository_context)
+            ? {
+                version: params.input.repository_context.version ?? null,
+                evidence: isRecord(params.input.repository_context.evidence)
+                  ? params.input.repository_context.evidence
+                  : null,
+                prompt_text:
+                  typeof params.input.repository_context.prompt_text === 'string'
+                    ? params.input.repository_context.prompt_text
+                    : '',
+              }
+            : null,
         },
       },
       {
@@ -214,11 +226,16 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
         typeof exitCode !== 'number' ||
         exitCode !== 0;
       if (testFailed) {
+        const outputExcerpt =
+          typeof rawTestEvidence?.output === 'string'
+            ? rawTestEvidence.output.slice(-1500)
+            : '';
         return {
           ok: false,
           error: {
             code: 'SANDBOX_TEST_FAILED',
-            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).`,
+            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).${outputExcerpt ? `
+${outputExcerpt}` : ''}`,
             retryable: true,
           },
         };
@@ -262,6 +279,15 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
         simulated,
         test_evidence: testEvidence,
         changed_files: Array.isArray(result.changed_files) ? result.changed_files : [],
+        repository_context_received: isRecord(params.input.repository_context)
+          ? {
+              received: true,
+              version: params.input.repository_context.version ?? null,
+              evidence: isRecord(params.input.repository_context.evidence)
+                ? params.input.repository_context.evidence
+                : null,
+            }
+          : { received: false },
       },
     };
   }

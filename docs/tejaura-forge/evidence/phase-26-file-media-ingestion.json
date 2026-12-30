@@ -1,0 +1,122 @@
+{
+  "phase": 26,
+  "name": "Universal File and Media Ingestion",
+  "status": "REAL PARTIAL PASS",
+  "generated_at": "2026-12-25T00:00:00.000Z",
+  "branch": "integration/tejaura-ecosystem",
+  "base_commit": "af6488077459fe9090b3a4b07b64d80dfae2de2f",
+  "migration_head": 59,
+  "migration_name": "059_file_media_ingestion",
+  "artifacts": {
+    "control-plane/files/file-ingestion-service.ts": "bc5718ce7a6c3588484b6ed05fecdf0a2db0eb71dd7040a5e6be97025ab0e92f",
+    "control-plane/files/file-extractor.ts": "ab3c82a2c4ded7303ff0f935f4522eb364e35dfda98982b45fd2e124e49f7096",
+    "control-plane/files/file-validation.ts": "a2b6060f1916619208bce4e6586153e2b3bfab4d2b01b473bfff826a1e434f76",
+    "control-plane/server/file-routes.ts": "4baadabe91dc1560db6b9662762b89ca420c92d2b9b1164f898c526f6d66e9fc",
+    "src/components/FilesView.tsx": "cc16e3eba932eb113512941c1de2ad5e42a25c65c7e962e0040c32ccb5629b12",
+    "control-plane/tests/file-ingestion.test.ts": "862da29c1a6a61655fb9297414d899169dc1005cc13e886bef3e10748fcafcc0"
+  },
+  "supported_formats": [
+    "TXT",
+    "MD",
+    "CSV",
+    "JSON",
+    "XML",
+    "PDF",
+    "DOCX",
+    "XLSX",
+    "PPTX",
+    "PNG",
+    "JPG",
+    "JPEG",
+    "WEBP",
+    "GIF",
+    "MP3",
+    "WAV",
+    "M4A",
+    "AAC",
+    "OGG",
+    "FLAC",
+    "MP4",
+    "MOV",
+    "WEBM",
+    "MKV"
+  ],
+  "verified": [
+    "Owner-only upload, detail, event, search, range download, reindex, ask, summarize, compare, analysis export and delete routes",
+    "Extension, declared MIME type and real signature validation for documents, images, audio and video",
+    "UTF-8 text validation and OOXML ZIP structure checks",
+    "Real extraction from TXT, MD, CSV, JSON, XML, PDF, DOCX, XLSX and PPTX fixtures",
+    "Owner-scoped listing, detail, download, search and deletion with cross-owner denial",
+    "Filename sanitisation including traversal and reserved names",
+    "Exact deduplication by owner and SHA-256",
+    "Concurrent uploads complete independently with no cross-owner or duplicate ids",
+    "An interrupted processing record is recovered and indexed after a service restart",
+    "FTS5 passage search and deterministic Jaccard comparison",
+    "Chunk count, processing timeline, blob deletion and no resurrection after deletion",
+    "Local malware scanner rejection removes the blob and fails the file closed",
+    "Configured OCR and transcription adapter output is appended to extracted text and indexed",
+    "Grounded ask/summarize fails closed with NO_MODELS_REGISTERED when no local text model is registered",
+    "Conversation prompt receives a fenced owner-private file-context system section",
+    "Self-knowledge file_media and document_ingestion status derives from live capabilities",
+    "Files & Media owner UI at #/activity/files with drag/drop, paste, search, preview, ask, compare, reindex, download and delete",
+    "Control-plane Playwright no-overflow and axe WCAG A/AA scan for Files & Media"
+  ],
+  "verification": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "full_tests": {
+      "command": "npm test",
+      "tests": 782,
+      "passed": 782,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "duration_ms": 186530
+    },
+    "focused_tests": {
+      "command": "npx tsx --test control-plane/tests/file-ingestion.test.ts",
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "production_build": {
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 33,
+      "passed": 33,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "real_app_http": {
+      "test": "control-plane/tests/control-plane-api.test.ts",
+      "verified": [
+        "Unauthenticated upload returns 401",
+        "Owner JSON upload returns 201 with preserved byte length",
+        "Uploaded JSON is indexed to ready with a non-empty excerpt and chunks",
+        "Owner-scoped search finds the uploaded file",
+        "Range request returns 206, nosniff and exactly ten bytes"
+      ]
+    }
+  },
+  "not_tested": [
+    "Real tesseract OCR: tesseract is not installed on this host",
+    "Real local speech transcription: the configured voice worker is not running on this host",
+    "Real ffmpeg video frame, audio-track or subtitle extraction: ffmpeg is not installed",
+    "Model-grounded ask and summarize: local-models.json has no registered text model",
+    "Production-scale large-file and concurrent-upload load"
+  ],
+  "limitations": [
+    "Parsing is bounded and in-process, not an OS-level sandbox boundary",
+    "Legacy DOC, XLS, PPT, RTF and scanned image-only PDFs without OCR are unsupported",
+    "Office extraction excludes embedded images, charts, comments and macros",
+    "Video is metadata and preview only",
+    "No paid third-party AI API is used or permitted"
+  ],
+  "evidence_doc": "docs/tejaura-forge/PHASE_26_FILE_MEDIA_INGESTION.md"
+}

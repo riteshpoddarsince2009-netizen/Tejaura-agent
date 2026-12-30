@@ -345,6 +345,35 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     };
     assert.ok(providersJson.providers.some((item) => item.provider_id === 'local_registry'));
 
+    const providerStatus = await fetch(`${harness.baseUrl}/api/providers/status`, {
+      headers: headers(cookie),
+    });
+    assert.equal(providerStatus.status, 200);
+    const providerStatusJson = (await providerStatus.json()) as {
+      status: {
+        fallback_state: string;
+        external_transmission_enabled: boolean;
+        budget: { allowed: boolean };
+      };
+    };
+    assert.ok(providerStatusJson.status.fallback_state.length > 0);
+    assert.equal(providerStatusJson.status.external_transmission_enabled, false);
+    assert.equal(providerStatusJson.status.budget.allowed, true);
+
+    const fallbackPolicy = await fetch(`${harness.baseUrl}/api/providers/fallback-policy`, {
+      headers: headers(cookie),
+    });
+    assert.equal(fallbackPolicy.status, 200);
+    const fallbackPolicyJson = (await fallbackPolicy.json()) as {
+      ok: boolean;
+      groups: Array<{ group_id: string; paid_api_allowed: boolean }>;
+      validation: { valid: boolean };
+    };
+    assert.equal(fallbackPolicyJson.ok, true);
+    assert.equal(fallbackPolicyJson.validation.valid, true);
+    assert.ok(fallbackPolicyJson.groups.length >= 8);
+    assert.equal(fallbackPolicyJson.groups.every((group) => group.paid_api_allowed === false), true);
+
     const blocked = await fetch(`${harness.baseUrl}/api/providers`, {
       method: 'POST',
       headers: headers(cookie, true),

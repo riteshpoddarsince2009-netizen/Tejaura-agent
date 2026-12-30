@@ -1,0 +1,176 @@
+{
+  "feature": "owner_hq_autonomous_mission_loop",
+  "generated_at": "2026-12-25T08:30:00.000Z",
+  "classification": "REAL_PASS",
+  "summary": "Owner HQ now gates mission execution on owner plan approval, turns clarification answers into owner-confirmed mission memory, produces evidence-only mission reports, and exposes missions, approvals, workforce, memory, evolution, reports, runtime controls, kill switch, and emergency stop in one owner surface.",
+  "implemented": {
+    "plan_approval": {
+      "compile_flag": "require_plan_approval",
+      "checkpoint": "plan_approval",
+      "start_errors": [
+        "MISSION_PLAN_APPROVAL_REQUIRED",
+        "MISSION_PLAN_CHANGED"
+      ],
+      "routes": [
+        "POST /api/missions/:id/plan/approve",
+        "POST /api/missions/:id/plan/reject"
+      ],
+      "events": [
+        "mission.plan_approved",
+        "mission.plan_rejected"
+      ]
+    },
+    "clarification": {
+      "route": "POST /api/missions/:id/clarify",
+      "limits": {
+        "answers": "1-12",
+        "question_chars": 500,
+        "answer_chars": "1-2000",
+        "total_chars": 6000
+      },
+      "memory_authority": "owner_confirmed",
+      "memory_scope": "mission",
+      "event": "mission.clarified"
+    },
+    "report": {
+      "route": "GET /api/missions/:id/report",
+      "sections": [
+        "executive_summary",
+        "completed_tasks",
+        "changed_files",
+        "test_results",
+        "failed_tests",
+        "security_findings",
+        "architecture_decisions",
+        "blockers",
+        "remaining_work",
+        "next_tasks",
+        "evidence_refs",
+        "git_commit",
+        "limitations"
+      ],
+      "missing_evidence_policy": "reported_as_missing_never_inferred",
+      "privacy": "redactSensitiveData applied to every report string and Markdown"
+    },
+    "ui": {
+      "route": "#/intelligence/hq",
+      "sections": [
+        "Overview",
+        "Missions",
+        "Approvals",
+        "Workforce",
+        "Memory",
+        "Evolution",
+        "Reports",
+        "Controls"
+      ],
+      "controls": [
+        "pause runtime",
+        "resume runtime",
+        "run one tick",
+        "engage kill switch",
+        "release kill switch",
+        "emergency stop"
+      ]
+    },
+    "session_continuity": {
+      "heartbeat_interval_ms": 240000,
+      "refresh_on_visibility": true,
+      "revoked_session_action": "return_to_sign_in",
+      "transient_failure_action": "keep_session"
+    }
+  },
+  "verification": {
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    "lint": {
+      "command": "npm run lint",
+      "exit_code": 0
+    },
+    "node_tests": {
+      "command": "npm test",
+      "tests": 767,
+      "passed": 767,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 176141
+    },
+    "owner_hq_tests": {
+      "command": "npx tsx --test control-plane/tests/owner-hq.test.ts",
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "cases": [
+        "requires owner plan approval before a mission can start",
+        "serves an evidence report from persisted mission state",
+        "records plan rejection and blocks execution",
+        "answers clarifications into a corrected mission and owner-confirmed memory",
+        "builds a report that reports missing evidence and redacts sensitive values"
+      ]
+    },
+    "ui_render_tests": {
+      "command": "npx tsx --test control-plane/tests/ui-render.test.ts",
+      "tests": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "control_plane_browser_tests": {
+      "command": "npx playwright test -c playwright.control-plane.config.ts",
+      "tests": 31,
+      "passed": 31,
+      "failed": 0,
+      "coverage": [
+        "Owner HQ command surface, approvals, and controls",
+        "desktop axe scan of #/intelligence/hq",
+        "mobile axe scan of #/intelligence/hq",
+        "mobile primary navigation"
+      ]
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0
+    },
+    "prototype_browser_tests": {
+      "command": "npm run test:e2e:preview",
+      "tests": 110,
+      "passed": 110,
+      "failed": 0
+    },
+    "voice_tests": {
+      "command": "npm run test:voice",
+      "tests": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    "full_qa": {
+      "command": "npm run test:qa",
+      "exit_code": 0
+    }
+  },
+  "limits": [
+    "Plan approval is opt-in for API callers and always enabled by Owner HQ compiles.",
+    "Clarification answers become linked owner-confirmed memory; the original instruction is not rewritten.",
+    "Report extraction depends on known step-result keys and does not infer missing evidence.",
+    "No live GPU or local-model mission quality test was run for this change.",
+    "Emergency stop is not a process supervisor and cannot stop a host that is already down.",
+    "No independent external security audit was performed."
+  ],
+  "files": [
+    "control-plane/missions/mission-types.ts",
+    "control-plane/missions/mission-compiler.ts",
+    "control-plane/missions/ceo-orchestrator.ts",
+    "control-plane/missions/mission-report-service.ts",
+    "control-plane/missions/index.ts",
+    "control-plane/server/m2-routes.ts",
+    "control-plane/tests/owner-hq.test.ts",
+    "control-plane/tests/ui-render.test.ts",
+    "src/components/OwnerHQView.tsx",
+    "src/App.tsx",
+    "src/api/client.ts",
+    "src/types/controlPlane.ts",
+    "tests/control-plane-e2e/dashboard.spec.ts",
+    "docs/tejaura-forge/OWNER_HQ_AUTONOMOUS_MISSION_LOOP.md"
+  ]
+}

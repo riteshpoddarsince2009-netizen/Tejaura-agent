@@ -258,6 +258,12 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `/api/v1/modes`, and `/api/v1/decisions`. The Forge module screen reads local pack metadata but
   remains sample-only because the Phase 2.5A boundary test forbids network calls in `src/forge`.
   Migration head: `042_domain_packs_modes_decisions`.
+- Role readiness audit: `npm run verify:role-readiness` creates a temporary real
+  control plane and checks every registered organisation agent. Latest evidence
+  (`docs/tejaura-forge/evidence/role-readiness.json`): 62 records (CEO + 61 roles),
+  59 mission-handler routes ready, 3 dedicated Security Division routes, 0 blocked.
+  See `docs/tejaura-forge/agent-runtime/ROLE_READINESS_AUDIT.md`.
+
 - `control-plane/tests/support/local-process-experiment-adapter.ts` is test-only. It runs real test
   commands in a temporary directory but is not an isolation boundary; never wire it into production.
 
@@ -408,6 +414,8 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `docs/audits/ROADMAP_EXECUTION_VALIDATION.md`.
 
 ## Verification Checklist
+
+Current migration head: **57** (`057_instinct_engine`).
 
 1. `npx tsc --noEmit`
 2. `npm test`
@@ -748,7 +756,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Owner-only mutations are enforced in the services, not just the routes. Employees cannot edit their own policy. Scopes/tools/autonomy cannot exceed the role ceiling. Assignment completion needs evidence. Self-review and same-department director approval of a security fix are rejected.
 - Owner API: `/api/v1/workforce/org`, `/roles`, `/employees`, `/employees/:id/{activate,idle,block,retire,policy,sweep-idle,performance}`, `/assignments`, `/reviews`, and `/departments/:id/cycle`.
 - UI: `src/components/WorkforceOrgPanel.tsx` inside Missions → AI Workforce. It shows the CEO card, responsive org chart, department pages, employee profiles, status/workload, local model policy, autonomy, scope chips, performance history, assignment records, evidence completion, and department cycles.
-- Tests: `contracts/tests/workforce-catalogue-schema.test.ts` (2), `control-plane/tests/workforce.test.ts` (7), `control-plane/tests/workforce-routes.test.ts` (3). Full suite: 480 tests, 469 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass.
+- Tests: `contracts/tests/workforce-catalogue-schema.test.ts` (2), `control-plane/tests/workforce.test.ts` (7), `control-plane/tests/workforce-routes.test.ts` (3). Full suite: 480 tests, 469 pass, 11 skipped, 0 fail. Preview e2e: 110 pass. Control-plane e2e: 24 pass.
 - Docs: `docs/tejaura-forge/PHASE_20_WORKFORCE_REGISTRY.md` and `docs/tejaura-forge/evidence/phase-20-workforce-registry.json`.
 - Limitations: the catalogue is not 61 running models; reports stay provisional until evidence and review; the UI is a control surface, not a per-employee chat.
 
@@ -802,7 +810,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Voice reuses the local `whisper.cpp`/`piper` worker through device-signed endpoints. The voice is a TEJAURA-owned persona voice, not a clone of a real person.
 - UI: Activity → Desktop Companion (`#/activity/desktop`) in `src/components/DesktopCompanionView.tsx`. API methods are under “Phase 22 Desktop Companion” in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
 - Electron shell: `desktop/companion/` (`main.cjs`, `preload.cjs`, `tools.cjs`, `renderer/`). It polls the signed active-session endpoint, shows the HUD, executes only approved actions, posts evidence, and registers the emergency-stop shortcut. macOS and Linux are primary; Windows is intentionally incomplete.
-- Tests: `control-plane/tests/desktop-companion.test.ts` (6), `control-plane/tests/desktop-routes.test.ts` (4), migration assertions, and a UI render assertion. Full suite: 499 tests, 488 pass, 11 skipped, 0 fail. Preview e2e: 109 pass. Control-plane e2e: 24 pass. Voice worker: 7 pass.
+- Tests: `control-plane/tests/desktop-companion.test.ts` (6), `control-plane/tests/desktop-routes.test.ts` (4), migration assertions, and a UI render assertion. Full suite: 499 tests, 488 pass, 11 skipped, 0 fail. Preview e2e: 110 pass. Control-plane e2e: 24 pass. Voice worker: 7 pass.
 - Docs: `docs/tejaura-forge/PHASE_22_DESKTOP_COMPANION.md` and `docs/tejaura-forge/evidence/phase-22-desktop-companion.json`.
 - Limitations: Electron is not installed in the container, so the shell is syntax-checked only. Real desktop builds, OS-level tool QA, signed installers, physical microphone QA, and Windows support remain owner-dependent. No paid third-party AI API is used.
 
@@ -832,6 +840,44 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Verification: `npx tsc --noEmit` exit 0; `sg docker -c 'npm test'` 551 tests, 551 passed, 0 skipped, 0 failed; `npm run build` exit 0; `GET /api/health` returned `{"ok":true,"status":"ok","service":"tejaura-control-plane","primary_runtime":"airllm"}`; `GET /` returned 200.
 - Docs: `docs/tejaura-forge/PHASE_24_REFERENCE_HARDENING.md` and `docs/tejaura-forge/evidence/phase-24-reference-hardening.json`.
 - Stage B/C reference items remain deferred: prompt-budgeted context index, outcome-based routing feedback, explicit delegation/QA transition graph, structured lessons with TTL/dedupe, declarative skill manifests, and hash-chained audit log.
+
+## Automatic Repository Context (2026-12-25)
+
+- `control-plane/context/repository-context-package.ts` wraps `buildRepositoryContext()` in
+  `repository-context-v1`: max 8 files, 12,000 context characters, 14,000 prompt characters,
+  SHA-256, indexed/skipped counts, truncation, injection flags, and timestamp.
+- `DelegationEngine.buildTaskInput()` automatically attaches `repository_context` to every
+  `agent:write_code` and `agent:test` task. Roots come from `code_workspace` or
+  `project_context.workspace_path`; `allowedRoots` rejects symlinks, missing paths, and
+  cross-project roots. Injected text is checked again for sensitive data and rejected with
+  `REPOSITORY_CONTEXT_SENSITIVE_DATA` if any category remains. Audit events:
+  `delegation.repository_context.injected` / `delegation.repository_context.unavailable`.
+- `AgentSandboxExecutor` forwards the envelope into the execution job; sandbox results report
+  `repository_context_received`.
+- `ReactAgentLoop` takes an optional `repositoryContextProvider`, loads owner-scoped workbench
+  context for runs with a `project_id`, injects it into each `AgentBrainInput`, and audits
+  `agent.repository_context.injected` / `agent.repository_context.unavailable`.
+- `buildAgentDecisionPrompt()` fences repository context as untrusted data, caps it, records
+  injection flags and suspicious sources, and states that host policy, approval, and permission
+  decisions are authoritative. Secret-like context is blocked before the model call.
+- `MissionCompileInput.engineering_model: true` enables a bounded local-model engineering plan.
+  The model gets the fenced context and cannot claim file changes or test runs; the sandbox still
+  runs the allowlisted tests. `live_test` keeps its existing research/analytics/deliverable scope.
+- Owner-approved roots: `workspace`, `workbench-projects`, plus `TEJAURA_WORKBENCH_ROOTS`.
+- Tests: `control-plane/tests/repository-context-package.test.ts` (5),
+  `control-plane/tests/repository-context-delegation.test.ts` (4),
+  `control-plane/tests/agent-loop.test.ts` (2 new), and
+  `control-plane/tests/agent-prompt-contract.test.ts` (3 new).
+- Live verification: `npm run verify:repository-context` runs a real website mission through
+  `MissionCompiler`, `CeoOrchestrator`, `DelegationEngine`, local Ollama, and the
+  `isolated_container_v1` sandbox. Latest: mission `completed`, context injected (3 files,
+  `.env` skipped, `instruction_override` + `system_prompt_probe`), `qwen2.5:7b` generated
+  `public/index.html`, `src/app.js`, and `public/app.js`, `node --test` exit 0, QA `pass`.
+  The verification compiler must set `modelAssistAvailable: true`; without it
+  `engineering_model` is silently ignored. Evidence:
+  `docs/tejaura-forge/evidence/repository-context-e2e.json`.
+- Honest limit: only engineering delegation and agent-loop runs receive repository context.
+  Design, SEO, content, security, and QA roles still do not.
 
 ## Phase 23.1 Benchmark Harness
 
@@ -947,17 +993,631 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Controlled recovery actions are owner-triggered and idempotent: health recheck, task reconciliation, mission reconciliation, and backup verification. No automatic process restart or auto-spend.
 - Owner API: `control-plane/server/operations-intelligence-routes.ts` exposes `/api/operations/intelligence`, `/evaluate`, `/findings`, `/alert-rules`, `/traces`, `/resources`, `/deployment-readiness`, `/backups`, and `/recovery`. All routes use `requireOwnerAuth`.
 - Deployment readiness always returns `production_decision: NO-GO` and `production_ready: false` until explicit owner approval. The Overview panel shows findings, evidence, resources, backups, recovery actions, and readiness.
-- Tests: `control-plane/tests/operational-intelligence.test.ts` (15), plus route assertions in `control-plane-api.test.ts` and migration/UI updates. Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 109/109; control-plane E2E 29/29; `npm run test:backup` pass.
+- Tests: `control-plane/tests/operational-intelligence.test.ts` (15), plus route assertions in `control-plane-api.test.ts` and migration/UI updates. Latest verification: `npm run lint` pass; `npm test` 650 tests, 639 pass, 0 fail, 11 Docker skips; `npm run build` pass; preview E2E 110/110; control-plane E2E 29/29; `npm run test:backup` pass.
 - Benchmark: `npm run bench:phase23:operations` writes `artifacts/benchmarks/operations/phase-23-6.json`. Latest: trace write p50 7.778 ms / p95 8.901 ms, detection p50 8.476 ms / p95 9.885 ms, backup+verify p50 54.932 ms.
 - Honest limits: synchronous trace writes add API latency; no dedicated background evaluator; delegation spans not automatic; backups unencrypted; live restore drill, GPU, external cost, live model, public deployment, multi-process contention, and external brief delivery are **REAL BLOCKED (not tested)**. Production decision remains **NO-GO**.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_23_6_OPERATIONAL_INTELLIGENCE.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_ARCHITECTURE_AUDIT.md`, `docs/tejaura-forge/agent-runtime/PHASE_23_6_FINAL_REPORT.md`; evidence: `docs/tejaura-forge/evidence/phase-23-6-operational-intelligence.json`.
 
 ## P0.2 Canonical Project Integration
 
-- Migration head is **56** (`056_canonical_project_integration`). It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
+- Migration head is **57** (`057_instinct_engine`); `056_canonical_project_integration`
+introduced the canonical project links below. It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
 - `ProjectService.resolveProject()` resolves canonical `proj_` IDs, managed IDs, and delegation IDs under owner scope; legacy records are materialised once and remain aliases.
 - `MissionCompiler` resolves the canonical project before planning and stores the canonical ID on the mission and plan. `CeoOrchestrator` validates project lifecycle before start.
 - Organisation route plans and dispatch records carry `project_id`; `OrganisationExecutionService` links the start-time delegation project back to the canonical project.
 - Canonical lifecycle writes stay on the existing managed project API path through `canonical_status`; deletion archives the canonical record and returns `PROJECT_HAS_ACTIVE_MISSIONS` while missions are active.
 - Tests: `control-plane/tests/p0-2-project-integration.test.ts` (6), `m3-project-api.test.ts` (2), `m1-migrations.test.ts` (5), `m3-projects.test.ts` (5). Final verification: `npx tsc --noEmit` exit 0; full `npm test` 669 tests, 658 pass, 0 fail, 11 Docker skips; `npm run build` pass.
 - Honest limit: managed-project deploy/edit/delete controls still use managed IDs; the API resolves them to the canonical identity. Evidence: `evidence/p0-2-canonical-project-integration.json`.
+
+## ECC Enforcement and Live Workbench (Forge)
+
+- ECC is enforced on the production path, not only exported. `CeoOrchestrator`
+  accepts `verifyMissionCompletion` and refuses to mark a mission complete when
+  `post_mission_verify` denies. `MissionCompiler` runs `pre_mission_compile`.
+  `ToolGateway` and `ReactAgentLoop` receive `EccService.hooks` for
+  `pre_tool_use` / `post_tool_use`, and the loop fires `session_start` /
+  `session_end` plus `onRunCompleted`.
+- `control-plane/server/ecc-routes.ts` exposes the owner ECC surface
+  (`/api/v1/ecc/*`). `createControlPlaneApp` builds `EccService` and returns it as
+  `app.ecc`. Regression suite: `control-plane/tests/ecc-integration.test.ts`
+  (secret-bearing mission input blocked, post-verify denial fails the mission,
+  website release-readiness gate, every lifecycle point recorded).
+- Live Workbench backend: `control-plane/workbench/` (`workbench-types.ts`,
+  `workbench-service.ts`, `index.ts`) plus `control-plane/server/workbench-routes.ts`.
+  State persists as JSON under `<stateDir>/workbench/`; projects live under
+  `<stateDir>/workbench-projects/` and `<stateDir>/workspace/`.
+- Additional roots are opt-in through `TEJAURA_WORKBENCH_ROOTS` (path-delimiter
+  separated). A session root must resolve inside an allowed root or it fails with
+  `ROOT_OUTSIDE_ALLOWED`.
+- File policy: paths are resolved and must stay inside the session root; `.env`,
+  key material, and credential files are blocked; only text extensions are
+  writable; ECC secret patterns are rejected before a write; every write is
+  atomic and snapshotted so `rollback` can restore or delete the previous state;
+  `expected_sha256` gives optimistic concurrency (`FILE_VERSION_CONFLICT`).
+- Workbench writes and commands call the injected `guard`, which
+  `createControlPlaneApp` maps to `EccService.evaluate(...)`. Session creation
+  runs `session_start`, writes/commands run `pre_tool_use`, command completion
+  runs `post_tool_use` with byte counts only, and closing runs `session_end`.
+  A denied hook fails closed with `ECC_BLOCKED` and an audit entry.
+- Command policy is an exact allowlist (`npm test`, `npm run build`, `npm run lint`,
+  `npm run dev`, `npm run preview`, `npm run typecheck`, `npm run test:e2e`,
+  `npx tsc --noEmit`, `node --test`, `python3 -m pytest`, `python3 -m unittest`,
+  `git status`, `git diff`). Commands spawn without a shell, use a minimal
+  environment with a scoped `HOME`/`TMPDIR` under `<stateDir>/workbench/`, cap
+  output at 200KB, and honour pause/close/cancel/timeout. They run as the
+  control-plane service user, not in the Docker sandbox.
+- Preview is served from `/api/v1/workbench/sessions/:id/preview/*` with
+  `Content-Security-Policy: sandbox ...; frame-ancestors 'self'` so project code
+  runs in an opaque origin. The global frame-deny headers explicitly exempt this
+  one route; every other API route keeps `X-Frame-Options: DENY`.
+- `POST /api/v1/workbench/projects` creates a slugged starter site (`index.html`,
+  `styles.css`, `README.md`) under the configured projects root; the UI opens it
+  as a session. Names are slug-limited and collisions get `-2`, `-3`, and so on.
+  A projects root outside the allowed roots is refused.
+- Command history persists to `<stateDir>/workbench/workbench-commands.json`
+  (mode 0600, latest 200). A record left `running` by a restart loads as
+  `interrupted` with a stderr note.
+- Owner routes (all `requireOwnerAuth`): `GET/POST /api/v1/workbench/sessions`,
+  `POST /api/v1/workbench/projects`,
+  `GET/PATCH /sessions/:id`, `POST /sessions/:id/{pause,resume,close}`,
+  `GET /sessions/:id/tree`, `GET/PUT /sessions/:id/file`, `GET /sessions/:id/snapshots`,
+  `GET /sessions/:id/snapshots/:snapshotId/diff`, `POST /sessions/:id/rollback`,
+  `GET/POST /sessions/:id/commands`,
+  `POST /sessions/:id/commands/:commandId/cancel`, `GET /sessions/:id/events` (SSE),
+  `GET /commands/:commandId`, and the preview route.
+- `express.json({ limit: '2mb' })` is mounted for `/api/v1/workbench` ahead of the
+  global 64KB parser so a 512KB source write is accepted; the route test covers a
+  200KB write.
+- UI: `src/components/WorkbenchView.tsx` is the Forge destination (`#/forge`) with
+  file tree, editor with save/rollback and a before/after diff review panel,
+  sandboxed responsive preview, build/test/lint/typecheck buttons, live event feed,
+  command history, terminal output, and pause/resume/close controls. API helpers: `src/api/workbench.ts`; types:
+  `src/types/workbench.ts`.
+- Verification: `control-plane/tests/workbench.test.ts` (16 tests: real files,
+  snapshots/rollback/diff, conflict detection, snapshot retention, project
+  creation and slug collisions, traversal/secret/extension rejection, real
+  `node --test`, pause/close, preview resolution, scoped command HOME, preview
+  symlink-escape refusal, ECC write/command/session denial, command-history
+  recovery, restart persistence, HTTP routes + SSE + sandbox header). UI render assertion in
+  `control-plane/tests/ui-render.test.ts`. Control-plane E2E includes the Forge
+  route, preview, command controls, and project creation, and is 30/30.
+- Organisation readiness now prefers a direct execution adapter only when it can
+  serve the canonical permission ceiling, then falls back to the explicit
+  `EXECUTION_ALIASES` bridge; `selectAction` never returns an action outside the
+  ceiling. Every organisation agent binds `preferred_model_ids` to its declared
+  model policy so `NO_MODEL_POLICY` means "no model configured", not "no policy".
+- Verification scripts: `npm run verify:ecosystem` seeds a temp database and
+  writes `docs/tejaura-forge/evidence/ecosystem-verification.json` (per-agent
+  readiness and blockers); `npm run verify:workbench` boots the real app, logs in,
+  creates a project/session, writes a file, rejects a secret write, runs
+  `node --test`, serves the sandboxed preview, rolls back, and writes
+  `docs/tejaura-forge/evidence/workbench-live-verification.json`.
+- `control-plane/tests/route-auth.test.ts` probes 16 owner GET routes, 8 owner
+  POST routes, health, auth status, and the Telegram webhook without a session;
+  every owner surface returns 401 and the webhook fails closed.
+- Ecosystem-wide verification report:
+  `docs/tejaura-forge/ECOSYSTEM_VERIFICATION_2026-12-25.md` (status labels,
+  agent readiness, benchmarks, blockers, production NO-GO).
+- Latest run: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 713
+  tests, 702 pass, 0 fail, 11 Docker skips; `npm run build` pass; control-plane
+  E2E 30/30; preview E2E 110/110; voice 7/7; backup drill pass.
+- Runtime smoke (development, temp `TEJAURA_STATE_DIR`, port 3999): server booted,
+  `GET /api/health` returned 200 `{"ok":true,...}`, and unauthenticated
+  `GET /api/v1/workbench/sessions`, `GET /api/v1/ecc/status`, and a preview path
+  all returned 401 `MISSING_SESSION_COOKIE`.
+- Known limits: previews that emit root-absolute asset URLs (Vite default
+  `base: '/'`) need a relative base; development commands default to host
+  execution and production requires container isolation; 37 agent-loop roles remain
+  blocked until a verified local model exists; the 3 security-division roles run
+  through the division workflow rather than the delegation readiness path;
+  SSE is per-process; the diff panel trims common prefix/suffix and shows the
+  changed block, not a minimal line-level LCS diff; the stale control-plane E2E
+  selectors were aligned to the current UI (Chat label, "What can I help you
+  with?", "Chats" tab, collapsed revenue details, current suggestion text).
+
+## Local Inference, Workbench Isolation, Selection, and Error Reporting
+
+- Full live launch readiness: `npm run verify:launch-readiness` starts the real
+  HTTP server, compiles and approves a mission, runs it through the live local
+  model and sandbox, and checks the report and controls. Latest run: REAL PASS,
+  `qwen2.5:7b`, `isolated_container_v1`, 4/4 tasks complete, QA pass. Evidence:
+  `docs/tejaura-forge/evidence/launch-readiness-e2e.json`.
+- CEO planning acceptance: `npm run verify:ceo-model` routes an owner objective
+  through `CeoRoutingService.routeWithModel`, approves it, dispatches it, and
+  requires five completed tasks. Latest run: REAL PASS with `qwen2.5:7b`,
+  `validated: true`, `external_transmission: false`. Evidence:
+  `docs/tejaura-forge/evidence/phase-29-ceo-model-smoke.json`.
+- The default local model in the server and live scripts is `qwen2.5:7b`, the
+  model verified on this host. `TEJAURA_LOCAL_MODEL` overrides it, and the CEO
+  smoke discovers the first installed Ollama model when the variable is unset.
+- Local model verification: `npm run verify:model-capabilities` probes Ollama
+  directly; `npm run verify:local-inference` routes six task categories
+  (`coding`, `reasoning`, `summarization`, `extraction`, `classification`,
+  `research`) through `ProviderIntelligence` with `require_verified_profile`.
+  Evidence: `docs/tejaura-forge/evidence/model-capability-probe.json` and
+  `model-inference-evidence.json`. Verified model: `qwen2.5:7b` (standard
+  reasoning/coding); advanced security reasoning is intentionally not claimed.
+- `intelligence/model-registry/model-policy-resolver.ts` resolves named policies
+  (`local_research`, `local_security`, etc.) by capabilities, task categories, and
+  reasoning/coding levels. `createControlPlaneApp` uses it for organisation
+  readiness.
+- Workbench isolation: `TEJAURA_WORKBENCH_ISOLATION=container` runs commands in
+  Docker with read-only rootfs, `--network=none`, dropped caps, non-root UID, and
+  resource limits. Production defaults to container isolation and fails closed
+  when unavailable. `TEJAURA_CONTAINER_COMMAND` supports `sudo -n docker`;
+  `TEJAURA_CONTAINER_IMAGE` sets the image.
+- Preview selection: the injected inspector posts `tejaura:selection`;
+  `POST /api/v1/workbench/sessions/:id/selection` ranks source candidates.
+  Playwright covers the full flow.
+- Workbench model edit: `POST /api/v1/workbench/sessions/:id/edit` asks the
+  configured local model for one complete file, requires `provider_scope: local`,
+  validates the path with `agents/generated-file-policy.ts`, blocks existing test
+  files, caps the file at 6,000 bytes, snapshots the previous content, and never
+  edits a different path. `WorkbenchView` exposes the instruction field and Apply
+  button in the selection panel. Evidence:
+  `docs/tejaura-forge/evidence/workbench-model-edit.json`;
+  command: `npm run verify:workbench:model`.
+- API errors carry `code`, `component`, `timestamp`, `diagnostic_id`, and
+  `recovery`. `src/api/error-details.ts` redacts tokens before display;
+  `ErrorNotice` and `generation-error.ts` give recovery guidance. Do not return
+  raw provider or credential text to the UI.
+- `npm run verify:ecosystem` detects Docker through `docker` or
+  `sudo -n docker`. Current readiness: 60/62 agents operational (57 delegation-ready, 3 through
+  the security division); only `compliance` and `risk_management` remain blocked
+  because they need an advanced-reasoning local model.
+- Full suite baseline with Docker: 730 tests, 730 pass, 0 skipped. Control-plane
+  E2E 30/30; preview E2E 110/110.
+
+## Frontier Capability Hardening (2026-12-25)
+
+- `control-plane/agent-loop/prompt-contract.ts` owns the versioned `agent-decision-v3`
+  prompt. It hashes the prompt, fences observations/grounding/lessons/skills, caps each
+  block, scans for injection, blocks secret-like content before the model call, and
+  audits `agent.prompt.built` / `agent.prompt.blocked`.
+- `control-plane/context/repository-index.ts` provides a bounded read-only repository
+  index. It skips dependencies, binaries, symlinks, and secret files; extracts symbols,
+  imports, and exports; ranks by path/symbol/content; adds relative-import neighbours;
+  redacts PII and code secrets; flags injection; and returns fenced `prompt_text`.
+- `WorkbenchService.buildContext()` and `POST /api/v1/workbench/sessions/:id/context`
+  expose the index to the owner. `WorkbenchView` has a "Find relevant files" panel.
+- `WorkbenchService.applyPatch()` and `POST /api/v1/workbench/sessions/:id/patch`
+  apply 1-20 files under one transaction with per-file expected hashes, secret
+  scanning, one snapshot per file, and restore-on-failure. The Forge Patch composer
+  posts a JSON array and refreshes the tree.
+- `npm run verify:workbench` now checks context retrieval. `npm run verify:model-security`
+  runs the 8-case advanced security probe. Latest `qwen2.5:7b` result is 3/8, so
+  `local_security` stays `advanced` and `compliance` / `risk_management` stay blocked.
+- Verified: typecheck pass; `npm test` 743/743; build pass; control-plane E2E 30/30;
+  preview E2E 110/110; workbench live context 200 with fenced blocks.
+- Report: `docs/tejaura-forge/FRONTIER_CAPABILITY_PARITY_2026-12-25.md`; evidence:
+  `docs/tejaura-forge/evidence/frontier-capability-parity.json`.
+- Still not verified: automatic context injection into every agent step,
+  live-model coding benchmark, first-class agent browser tool,
+  competitor benchmark runs, and advanced security reasoning for the two blocked agents.
+
+## Cross-Department Context and AI-First Interface Notes (2026-12-25)
+
+- Repository context now has role profiles in `agents/delegation-engine.ts`:
+  `engineering`, `security`, `quality_assurance`, `design`, and `explicit`.
+  `buildRepositoryContextPackage()` accepts `profile`, `maxFiles`, and `maxChars`.
+  Profiles are recorded in the package, delegation envelope, audit event, and task
+  result metadata. Sensitive content still blocks injection and records `blocked`.
+- `control-plane/missions/mission-compiler.ts` marks design steps with `code_context`
+  when a workspace exists. QA review checks injected context for instruction flags and
+  unsafe DOM writes. Security review receives security-focused context.
+- Primary UI destinations are now **Chat, Projects, Agents, Workbench, Models, Memory,
+  Activity, Settings**. Old hash routes remain valid (`#/missions`, `#/workspaces`,
+  `#/forge`, `#/knowledge`, `#/evolution`); Business Brief is under Projects and
+  Evolution is under Settings.
+- Chat is the default screen. `MissionActivityPanel` polls real
+  `GET /api/stage46/tasks?project_id=...` data every 3 seconds and shows persisted task
+  status, agent, errors, approval waits, and owner cancellation. It never renders fake
+  progress. Starting a mission calls `processStage46Queue(8)` after project creation.
+- `scripts/live-coding-benchmark.ts` / `npm run bench:live-coding` runs 11 synthetic
+  coding scenarios through the real local Ollama worker and writes
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- Verification for the context change:
+  `npx tsx --test control-plane/tests/repository-context-delegation.test.ts` = 7 pass;
+  `npm run verify:repository-context` prints `REAL REPOSITORY CONTEXT MISSION PASS`;
+  full `npm test` = 761 tests, 761 pass, 0 fail, 0 skipped.
+- `npm run bench:live-coding` latest run: 11/11 scenarios pass, pass rate 1.0,
+  average latency 19.2s on `qwen2.5:7b`. Earlier runs varied between 9/11 and 11/11,
+  so treat this as a workflow check, not a stable model-quality score. Evidence:
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- UI verification: `npx playwright test -c playwright.control-plane.config.ts` = 30 pass;
+  `npm run test:e2e:preview` = 110 pass; `control-plane/tests/ui-render.test.ts` = 7 pass.
+
+## Owner HQ Autonomous Mission Loop
+
+- `#/intelligence/hq` is the owner command surface (`src/components/OwnerHQView.tsx`). It composes existing mission, approval, workforce, memory, evolution, report, runtime, kill-switch, and emergency-stop services. It is not a parallel execution engine.
+- `POST /api/missions/compile` accepts `require_plan_approval: true`; the compiler persists `checkpoint.plan_approval` as `pending`. `CeoOrchestrator.startMission` fails closed with `MISSION_PLAN_APPROVAL_REQUIRED` until the exact plan hash is owner-approved, and `MISSION_PLAN_CHANGED` if the plan changed.
+- Owner-only, version-checked plan routes: `POST /api/missions/:id/plan/approve` and `POST /api/missions/:id/plan/reject`. Events are `mission.plan_approved` / `mission.plan_rejected`. A rejected plan remains `compiled` so the owner can revise and compile a correction.
+- `POST /api/missions/:id/clarify` accepts 1–12 answers before execution, privacy-screens them, compiles a linked corrected mission, writes mission-scoped `owner_confirmed` memory, and records `mission.clarified`. The corrected mission inherits the parent plan-approval requirement.
+- `GET /api/missions/:id/report` builds a report from persisted mission state only: changed files, test evidence, failed tests, security findings, decisions, blockers, remaining work, next tasks, evidence refs, git commit, and limitations. Missing evidence is reported as missing. Every string passes `redactSensitiveData`.
+- The owner app refreshes `/api/auth/status` every 4 minutes and on tab visibility; a revoked session returns to sign-in, while transient network failures do not sign the owner out.
+- Verification: `npx tsc --noEmit`, `npm run lint`, `npm test` (767 pass), `npx tsx --test control-plane/tests/owner-hq.test.ts` (5 pass), `npx tsx --test control-plane/tests/ui-render.test.ts` (8 pass), `npx playwright test -c playwright.control-plane.config.ts` (31 pass), and `npm run build` all pass.
+- Docs: `docs/tejaura-forge/OWNER_HQ_AUTONOMOUS_MISSION_LOOP.md`; evidence: `docs/tejaura-forge/evidence/owner-hq-autonomous-mission-loop.json`.
+
+## Launch Readiness Notes (2026-12-26)
+
+- `npm start` uses `tsx server.ts`; `tsx` is a runtime dependency. Production owner auth
+  requires HTTPS by design. Use `NODE_ENV=staging` only on loopback/private hosts.
+- `TEJAURA_OLLAMA_URL` + `TEJAURA_LOCAL_MODEL` connect a real local Ollama worker to the
+  control plane even when `TEJAURA_LIVE_TEST` is unset. Owner HQ sends
+  `use_local_model: true`; the compiler sets `use_model` only when a model worker exists.
+  No local worker means a deterministic plan, never a paid fallback.
+- Canonical projects start `draft`. Owner HQ has an owner-only Activate control that calls
+  the managed project PATCH with `canonical_status: 'active'`. Missions cannot start on
+  `draft`, `paused`, or `completed` projects.
+- `npm run verify:launch-readiness` runs the real HTTP owner mission harness. It writes
+  `artifacts/launch-readiness-e2e/evidence.json`; the committed summary is
+  `docs/tejaura-forge/evidence/launch-readiness-e2e.json`.
+- Latest launch baseline: 768 Node tests pass, 0 skipped with Docker; preview E2E 110 pass;
+  control-plane E2E 31 pass; Docker isolation 8 pass; real owner mission `REAL PASS` with
+  `qwen2.5:7b`. Controlled local/staging launch is GO; public production remains NO-GO
+  pending TLS, independent audit or waiver, live backup/restore, device QA, and runtime
+  supervision.
+
+## Self-Knowledge and Identity Control Notes (2026-12-25)
+
+- Module: `control-plane/self-knowledge/`; migration **58**
+  (`058_identity_and_self_knowledge`) is the migration head. It adds
+  `self_identity_documents` and `self_knowledge_snapshots` plus version and
+  owner indexes. The instinct engine remains on migration 57.
+- Identity source: `core/identity/IDENTITY.md` v2.0.0. Constitution source:
+  `core/constitution/TEJAURA_CONSTITUTION.md` v1.1.0. On first boot the store imports
+  each as version 1 with a SHA-256 hash. Active identity is the runtime authority.
+- Ownership: creator and human owner are **Ritesh Poddar**. Agents remain capped at L3;
+  L4 actions require the authenticated owner.
+- Amendments are owner-only and two-step: create a draft with a required reason, then
+  activate that version. Only an active hash-bound version is read into mission context.
+  Agents have no write path.
+- `SelfKnowledgeService` reports deterministic component and capability status from
+  inspected runtime services: `VERIFIED OPERATIONAL`, `PARTIALLY OPERATIONAL`,
+  `IMPLEMENTED BUT NOT VERIFIED`, `NOT IMPLEMENTED`, or `BLOCKED`. Do not mark a
+  capability working because a config file or a route exists.
+- File/document ingestion is `NOT IMPLEMENTED`. PDF, Office, image/OCR, audio, and video
+  extraction/editing are not working. Text/Markdown/JSON/code upload is supported.
+  Image vision requires a verified model profile with an `image` modality; none is
+  registered by default.
+- `POST /api/v1/self-knowledge/verify` writes an immutable, deterministic SHA-256
+  snapshot to `self_knowledge_snapshots`. It is evidence of state, not a substitute for
+  tests or a security audit.
+- Owner API: `GET /api/v1/self-knowledge/overview`, `POST /verify`, `GET /identity`,
+  `GET /constitution`, `GET /:documentType/active`, `POST /:documentType/drafts`,
+  `POST /:documentType/:version/activate`.
+- Mission knowledge: `MissionCompiler` adds one `self_context_owner_identity` entry
+  before memory/lesson retrieval and copies it into every delegated step's
+  `context_entries`. The block is `OWNER-CONTROLLED SYSTEM IDENTITY` and carries
+  authority, model truth, capability truth, and limitations only.
+- Delegation validation allows `scope` only inside bounded `context_entries` and
+  `context_snapshot.entries` containers; `scope` remains forbidden elsewhere.
+- UI: Owner HQ → **Self-knowledge** in `src/components/SelfKnowledgeView.tsx`. It shows
+  identity/constitution versions, architecture, capability gaps, file support,
+  governance state, limitations, verification snapshots, and owner amendment controls.
+- Verification (2026-12-25/26): `npx tsc --noEmit` and `npm run lint` pass; `npm test`
+  769 pass, 0 fail, 0 skipped; control-plane E2E 32 pass; preview E2E 110 pass;
+  `npm run build` pass; `npm run verify:launch-readiness` `REAL PASS` with
+  `qwen2.5:7b`, 4/4 steps.
+- Docs: `docs/tejaura-forge/SELF_KNOWLEDGE_AND_IDENTITY.md`; evidence:
+  `docs/tejaura-forge/evidence/phase-25-self-knowledge.json`.
+- Known limits: audit writes occur after SQLite persistence; a failed audit write returns
+  `AUDIT_WRITE_FAILED` but does not roll back the row. The UI has no side-by-side diff.
+  Public production remains NO-GO.
+
+## Phase 26 Universal File and Media Ingestion
+
+- Module: `control-plane/files/`; migration head **59** (`059_file_media_ingestion`) adds
+  `ingested_files`, `file_events`, `file_chunks`, `file_chunks_fts`, `file_analyses`, and
+  `file_access_events`. The migration is additive and idempotent.
+- Formats: TXT, MD, CSV, JSON, XML, PDF, DOCX, XLSX, PPTX, PNG, JPEG, WEBP, GIF, MP3, WAV, M4A,
+  AAC, OGG, FLAC, MP4, MOV, WEBM, MKV. Validation checks extension, declared MIME type, real
+  signature, UTF-8 text, and required OOXML ZIP parts.
+- `FileIngestionService` orchestrates validation, owner-scoped storage, extraction, optional local
+  OCR/transcription/malware scan, chunking, FTS indexing, analysis, export, and deletion.
+- Owner API: `/api/v1/files/capabilities`, `POST /api/v1/files?filename=...` (raw binary body),
+  `GET /api/v1/files`, detail, events, search, content with range support, reindex, summarize, ask,
+  compare, analyses, analysis export, and delete. Reads need `governance:read`; mutations need
+  `governance:write` plus `X-TEJAURA-CSRF: 1` in the browser.
+- The global JSON parser skips `POST /api/v1/files` so an uploaded `.json` file stays a Buffer.
+  The route-level raw parser runs after owner auth.
+- Downloads set `nosniff`, `default-src 'none'` CSP, `private, no-store`, and sanitized
+  `Content-Disposition`. Invalid ranges return 416.
+- A configured local malware scanner fails closed and unlinks the blob. A stale processor cannot
+  resurrect a deleted file.
+- Conversation generation retrieves owner-private file passages for the latest user message and
+  injects them as fenced untrusted data with file-name citations.
+- Self-knowledge derives `file_media`, `document_ingestion`, `image_understanding`, and
+  `file_support` from `FileIngestionService.getCapabilities()`.
+- UI: Activity -> Files & Media (`#/activity/files`) in `src/components/FilesView.tsx`; API methods
+  are in `src/api/client.ts`; types are at the end of `src/types/controlPlane.ts`.
+- `tesseract`, the local voice worker, and `ffmpeg` are unavailable on this host. Real OCR, speech,
+  and video frame extraction are **NOT TESTED**. `local-models.json` has no text model, so ask and
+  summarize return `NO_MODELS_REGISTERED`.
+- Verification: `npx tsc --noEmit` pass; `npm test` 782 tests, 782 pass, 0 fail, 0 skipped with
+  Docker available; `npm run build` pass; `npm run test:e2e:control-plane` 33/33 pass.
+- Docs: `docs/tejaura-forge/PHASE_26_FILE_MEDIA_INGESTION.md` and
+  `docs/tejaura-forge/evidence/phase-26-file-media-ingestion.json`.
+
+## Phase 27 Real Media and Grounded File Intelligence
+
+- Migration head is **60** (`060_grounded_file_analyses`). It adds nullable `citations_json` and
+  `grounding_json` to `file_analyses`; it is additive and idempotent.
+- `control-plane/files/local-media-tools.ts` discovers and runs local `tesseract`, `ffmpeg`, and
+  `ffprobe` with `shell: false`, timeouts, and bounded output. Frame/audio buffers are capped.
+- `FileIngestionService` probes videos, stores one representative frame at
+  `<stateDir>/files/<file_id>/frame-0001.jpg`, extracts the first 120 seconds of audio, and indexes
+  a timestamped local transcript when the voice worker is configured.
+- Grounded analysis builds an 8,000-character labelled source block from real chunks. Every analysis
+  stores citations and `{supported, inferred, not_found}` grounding.
+- `ask` requires one JSON object with `answer`, `supported`, `inferred`, `not_found`, and
+  `citation_ids`. Malformed JSON retries once, then fails `GROUNDING_JSON_INVALID`. Unknown citation
+  labels retry once, then fail `MODEL_CITATION_INVALID`. Supported or inferred facts without a
+  citation fail `GROUNDING_CITATIONS_MISSING`. Summaries and AI comparisons must mention only
+  supplied labels; uncited or invented output is stored as `failed`. Rejected answers are stored
+  as `failed`.
+- `passages` uses a file-scoped FTS query so other files cannot consume the result limit.
+- New owner routes: `GET /api/v1/files/:id/passages`, `GET /api/v1/files/:id/frame`, and
+  `POST /api/v1/files/:id/extract`. `POST /api/v1/files/compare` accepts `use_model: true`.
+- `FilesView` shows citations, supported/inferred/not-found categories, passage retrieval,
+  structured extraction, AI comparison, and the extracted video frame.
+- The Python voice worker adds `-oj` output and returns `segments` with `start_ms`, `end_ms`, and
+  text. `FileIngestionService` prefixes transcript text with `[mm:ss.mmm - mm:ss.mmm]`.
+- Live Phase 27 evidence on Debian 13: tesseract 5.5.0, ffmpeg 7.1.6, whisper.cpp `tiny.en`, and
+  Ollama `qwen2.5:7b`. `scripts/phase27-live-media.ts` passed 8/8 checks; the application pipeline
+  returned real OCR text, a real frame plus timestamped transcript, and cited answers.
+  `scripts/phase27-grounded-docs.ts` passed 11/11 checks, including owner isolation, a document
+  prompt-injection fixture, AI comparison citations, and local-only routing.
+- Tests: `control-plane/tests/file-ingestion.test.ts` (15) includes fixture-grounded citation
+  validation, invented-label rejection, citation-missing rejection for answers and summaries,
+  extraction/summary citations, and video frame/transcript processing.
+  `workers/voice/test_worker.py` (8) covers whisper JSON segment parsing. Control-plane E2E is 34
+  tests, including a Files citation/grounding panel check with axe and overflow assertions.
+- Verification: `npm run lint` pass; `npm test` 785 tests, 785 pass, 0 fail, 0 skipped with
+  Docker; `npm run build` pass; control-plane E2E 34/34; preview E2E 110/110; voice 8/8.
+- Docs: `docs/tejaura-forge/PHASE_27_REAL_MEDIA_GROUNDED_INTELLIGENCE.md`; evidence:
+  `docs/tejaura-forge/evidence/phase-27-verification.json`,
+  `docs/tejaura-forge/evidence/phase-27-grounded-documents.json`, and
+  `docs/tejaura-forge/evidence/phase-27-media/phase-27-live-media-evidence.json`.
+- Limits: no image-only PDF page OCR, no video scene/visual understanding, one representative frame,
+  first 120 seconds of audio, whisper `tiny.en` misheard the synthetic brand word, no diarization,
+  no word-level alignment, CPU-only 7B inference, and citations are source locations rather than a
+  human fact check. Production remains NO-GO.
+
+## Phase 28 Autonomous Workforce and CEO Intelligence (agent-runtime)
+
+- Migration head is **61** (`061_autonomous_workforce`). It adds
+  `analysis_json` to `organisation_routing_plans` and `recovery_json` to
+  `organisation_dispatches`.
+- `CeoRoutingService.analyze()` and `route()` return a persisted
+  `OrganisationCeoAnalysis`: department rationale, complexity, estimated
+  agents/tasks/parallel work/runtime, zero-dollar budget, risk flags,
+  clarification questions, missing information, capability gaps and safe
+  parallel groups. `GET/POST /api/v1/organisation/analyze` exposes it and the
+  owner console shows it before dispatch.
+- `OrganisationExecutionService` hard-gates readiness, selects a ready
+  specialist inside the department with capability scoring, and falls back to
+  the chief. Non-CEO roles whose only executor is `ceo_strategy` are blocked
+  with `SELF_DELEGATION_EXECUTOR_CONFLICT`.
+- `contextProvider` attaches at most five authorised memory entries (4,000
+  characters) from `ContextService` to each delegated task input, using the
+  canonical agent's `memory_access`. The input carries a usage rule that memory
+  is untrusted data and cannot grant permissions.
+- Dispatch recovery is stored on every dispatch: `retry`, `reassign`, `pause`,
+  `escalate` or `none`, with reason codes and task ids. Owner cancellation
+  stops non-terminal tasks, preserves completed work, records pause recovery
+  and an audit event, and rejects completed dispatches.
+- `OrganisationWorkforceService` (`GET /api/v1/organisation/workforce`) classifies
+  all 61 departmental roles plus the CEO from real readiness, adapter, dispatch
+  and accepted-QA evidence. Statuses: `VERIFIED_OPERATIONAL`,
+  `PARTIALLY_OPERATIONAL`, `IMPLEMENTED_BUT_NOT_VERIFIED`, `REGISTERED_ONLY`,
+  `NOT_IMPLEMENTED`, `BLOCKED`. `operational_count` is verified + partial.
+- Owner console additions: CEO analysis, clarification questions, parallel
+  groups, per-assignment rationale, workforce totals, department cards, role
+  filters/evidence, recovery notes and a cancel control.
+- `npm run verify:autonomous-workforce` runs a real HTTP + SQLite workflow.
+  Latest result: 16/16 checks pass; 4/4 customer-support tasks complete with
+  independent QA `pass`; `customer_support` becomes verified operational.
+- Workforce snapshot from that run: 1 verified, 31 partial, 19 implemented not
+  verified, 0 registered-only, 0 not implemented, 10 blocked, 51 execution
+  ready. Blocked: 5 `ceo_strategy` conflicts, 3 Phase 21 security-division
+  roles, 2 security roles with unavailable `local_security`.
+- Honest limits: deterministic handlers, not live models; 5 security titles
+  collapse to 3 canonical execution identities; clarifications do not force a
+  separate dispatch acknowledgement; recovery is advisory for owner action;
+  no production action occurred.
+- Verification: typecheck, lint and build pass; full `npm test` 791 tests
+  (780 pass, 11 Docker skips, 0 fail); control-plane Playwright 35/35 pass.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_28_AUTONOMOUS_WORKFORCE.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-28-autonomous-workforce.json`.
+
+## Phase 29 CEO Model Analysis and Planning Specialists
+
+- Migration head is **62** (`062_workforce_clarification_gate`). It adds
+  `clarification_json`, `clarification_status`, and `approval_status` to
+  `organisation_routing_plans`.
+- `control-plane/organisation/ceo-model-analyzer.ts` builds a validated local
+  model analysis. Accepted fields are clarification questions, missing
+  information, and risk flags only. Invalid JSON, a model error, or an external
+  provider scope fails closed. Provenance records worker, runtime, model,
+  latency, validation, and external-transmission state.
+- `CeoRoutingService.routeWithModel()` merges validated analysis into the
+  deterministic plan. `require_model: true` returns
+  `CEO_MODEL_EXECUTION_REQUIRED` unless the model executed and validated.
+  Department selection stays deterministic.
+- Owner flow: `answerClarifications()` stores owner answers as confirmed project
+  memory, then `approvePlan()` records the owner decision. Dispatch requires plan
+  readiness, answered clarifications, owner approval, and a healthy local worker
+  for model-assisted executors.
+- A dedicated `planning` department agent implements `agent:plan`. Product
+  strategy, roadmap, management, project management, and strategic planning roles
+  bridge to `planning`. The role-catalogue CEO allowlist includes legacy execution
+  adapters so canonical dispatches can reach `research`, `analytics`, `planning`,
+  and the other established adapters.
+- Research prompt now asks for exactly three ideas. Planning has a 300-second task
+  ceiling and 700-token output ceiling; other specialist model calls keep the
+  180-second ceiling.
+- UI: `OrganisationView` shows CEO model provenance, owner answer inputs, approval
+  reason, and disables dispatch until approval. API methods:
+  `answerOrganisationClarifications()` and `approveOrganisationPlan()`.
+- Reproducible real smoke: `TEJAURA_LOCAL_MODEL=qwen2.5:7b npm run verify:ceo-model`.
+  Latest run completed 5/5 tasks with `qwen2.5:7b`; planning took 263s on CPU.
+- Verification: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm test` 795
+  tests, 784 pass, 0 fail, 11 Docker skips; `npm run build` exit 0;
+  control-plane E2E 36/36 pass.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_29_AUTONOMOUS_CEO_MODEL_ROUTING.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-29-autonomous-ceo-model-routing.json`.
+- Limit: the model does not select departments, and the CPU 7B planning call is
+  slow. Parallel model-assisted research and planning serialize on one worker.
+
+## Phase 30 Owner Dispatch Recovery Actions
+
+- `OrganisationExecutionService.recordRecoveryAction()` records owner intent for
+  a failed or blocked dispatch. Actions: `retry`, `reassign`, `escalate`,
+  `pause`, `cancel`. Status starts at `requested`; recording never executes the
+  action.
+- A reason of 3–500 characters is required. `retry` must name at least one failed
+  or approval-blocked task. Unknown tasks, more than 20 tasks, terminal/running
+  dispatches, invalid actions, and non-owner actors are rejected.
+- Route: `POST /api/v1/organisation/dispatches/:dispatchId/recovery-actions`
+  with owner auth and `governance:write`. Records append to
+  `recovery_actions_json`, update `summary.last_recovery_action`, and write an
+  `organisation.dispatch.recovery_action` audit event.
+- UI: `OrganisationView` shows recovery controls and history for failed/blocked
+  dispatches.
+- Tests: Phase 30 case in `control-plane/tests/organisation-execution.test.ts`
+  and the recovery browser case in `tests/control-plane-e2e/organisation.spec.ts`.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_30_DISPATCH_RECOVERY_ACTIONS.md`;
+  evidence: `docs/tejaura-forge/evidence/phase-30-dispatch-recovery-actions.json`.
+
+
+## Phase 31 Workforce Role Contracts
+
+- Canonical dispatch accepts `requested_agent_ids`, `workspace_files`, and
+  `test_command` on `OrganisationRouteInput`. Requested agents must exist, be
+  ready, not be the CEO, and belong to a selected department. One agent per
+  department is allowed.
+- Each delegated task carries `role_contract` with the canonical agent id,
+  mission, capabilities, tools, memory access, autonomy, input/output schemas,
+  owner-request flag, and a SHA-256 contract hash. Results carry
+  `metadata.role_execution` with the same hash and canonical id.
+- Engineering roles use the `engineering` sandbox adapter. Owner workspace files
+  and an allowlisted test command are carried into the isolated container task.
+- `npm run verify:workforce` defaults to the real `isolated_container_v1`
+  sandbox and detects `docker` or `sudo -n docker` itself. It executed 58 of 61
+  departmental roles through real dispatch, role contracts, sandbox test
+  evidence, and QA: 58 `VERIFIED_OPERATIONAL`, 3 security-division roles
+  operational through the Phase 21 workflow and `PARTIALLY_OPERATIONAL` for
+  canonical dispatch, 0 blocked. `npm run verify:workforce:mock` is the explicit
+  mock-sandbox variant and is expected to fail engineering roles because
+  simulated test evidence is rejected. `npm run verify:ecosystem` reports 62
+  operational agent records, 59 delegation-ready, 3 division-backed, 0 blocked.
+  Evidence: `docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json`.
+- The run disables the model worker. It proves execution contracts, not live
+  model quality. Security-division roles remain on the Phase 21 workflow. The
+  CEO is the routing layer, not a dispatch target.
+- Docs: `docs/tejaura-forge/agent-runtime/PHASE_31_WORKFORCE_ROLE_CONTRACTS.md`.
+
+## Phase 32 Provider Circuit State and Departmental Verification
+
+- Migration head is **63** (`063_provider_circuit_state`). It adds
+  `failure_category`, `consecutive_failures`, `last_failure_at`, and
+  `cooldown_until` to `model_providers`. The migration is additive and existing
+  provider rows keep working.
+- `intelligence/providers/m2/provider-intelligence.ts` classifies provider
+  failures (`authentication`, `authorization`, `rate_limited`, `unavailable`,
+  `invalid_request`, `budget_exhausted`, `unknown`), records consecutive
+  failures, and sets a bounded cooldown. A provider in cooldown is skipped before
+  dispatch with `PROVIDER_COOLDOWN_ACTIVE`; successful calls clear the circuit.
+- `GET /api/providers/status` (owner `governance:read`) returns
+  `ProviderStatusSummary`: active provider, fallback state, external transmission
+  flag, budget state, circuit-broken providers, and next retry time.
+  `ModelsRuntimesView` renders the same summary. The Models screen also exposes
+  provider failure state and cooldown.
+- Organisation route requests in `src/api/client.ts` accept
+  `requested_agent_ids`, `workspace_files`, and `test_command`. `OwnerHQView`
+  passes workspace files into the CEO routing call; `OrganisationView` shows the
+  routing inputs.
+- Canonical engineering roles are recognised by QA through
+  `metadata.role_execution.department_id === 'engineering_development'`. The QA
+  review accepts the canonical agent id in test evidence instead of requiring the
+  legacy `engineering` id. This keeps role-contract dispatch and QA aligned.
+- `npm run verify:phase32:security` runs the Phase 21 Red -> Blue -> Auditor
+  workflow on real SQLite services with the deterministic mock scanner and writes
+  `docs/tejaura-forge/evidence/phase-32-security-division-acceptance.json`.
+- Verification with Docker available: `npm test` 815 tests, 815 passed, 0 failed,
+  0 skipped; typecheck, lint, and build pass.
+- Live local-model acceptance now passes on this host. Ollama
+  (`http://127.0.0.1:11434`) serves `qwen2.5:7b`; the capability probe reports
+  `ok: true` with `external_transmission: false`, and the live coding benchmark
+  passes 11/11 scenarios. Evidence:
+  `docs/tejaura-forge/evidence/model-capability-probe.json` and
+  `docs/tejaura-forge/evidence/live-coding-benchmark.json`.
+- `npm run verify:phase32:owner-hq:model` passes all seven checks with real model
+  output: the model generates `index.html` and `styles.css`, the host validates
+  the paths, the existing test file stays unchanged, the Docker sandbox runs
+  `node --test` with exit code 0, QA passes, and the mission completes. Model
+  provenance records `qwen2.5:7b`, `provider_scope: local`, `data_class: B`, and
+  `external_transmission: false`. Evidence:
+  `docs/tejaura-forge/evidence/phase-32-owner-hq-model-mission.json`.
+- `npm run verify:phase32:owner-hq:model-research` passes all seven checks for a
+  model-assisted research mission through compile, owner plan approval, runtime
+  ticks, and report. Evidence:
+  `docs/tejaura-forge/evidence/phase-32-owner-hq-model-research.json`.
+- `npm run verify:phase32:owner-hq` now runs the supplied-starter path and passes:
+  design, engineering, real Docker test, QA, mission completion, and report.
+  `npm run verify:phase32:owner-hq:scratch` keeps the no-starter, no-model path;
+  it fails closed at `SANDBOX_TEST_FAILED` and then
+  `QA_VERDICT_MISSING_OR_INVALID` and is not a passing path.
+- Model JSON recovery lives in `agents/json-output-recovery.ts`; generated-file
+  policy lives in `agents/generated-file-policy.ts`. Code generation is capped
+  at 1,200 output tokens to fit the observed CPU request window.
+- Report: `docs/tejaura-forge/PHASE_32_MODEL_ACCEPTANCE.md`.
+
+## Autonomous Core
+
+- Module: `control-plane/autonomous-core/`; migration **64** (`064_autonomous_core`) adds
+  `autonomous_tasks`, `autonomous_task_events`, and `autonomous_task_checkpoints`.
+- The core is a durable owner-authenticated layer over the existing `MissionCompiler`,
+  `CeoOrchestrator`, `MissionRuntime`, `DelegationEngine`, `ResearchService`, `ContextService`,
+  ECC, audit, and fail-closed sandbox. Do not add a parallel execution engine.
+- Lifecycle: intake -> guarded research -> planning -> owner plan approval (when required) ->
+  execution -> verification -> bounded repair -> memory -> reconciliation. Every transition writes
+  an event, checkpoint, and audit record.
+- Verification is evidence-based: QA `fail`, missing engineering test evidence, failed exit codes,
+  or simulated test evidence prevents `completed`. A failed mission triggers a bounded repair
+  attempt up to `max_attempts`; exhaustion ends `failed`.
+- Research uses `HttpEgressFetcher` + `ResearchService` (SSRF/private-IP/content-type/byte/time
+  guards) and `WikipediaSearchProvider` at `en.wikipedia.org`. Evidence is hashed, persisted, and
+  passed to the mission as fenced `research_sources`; external text never enters the mission
+  classification instruction.
+- Owner API: `GET/POST /api/v1/autonomous/tasks`, `GET /:id`, `GET /:id/events`,
+  `POST /:id/start`, `POST /:id/approve`, `POST /:id/cancel`, and `POST /api/v1/autonomous/recover`.
+- `MissionRuntime` calls `reconcileAutonomousTasks(ownerId)` each tick. The runtime is still an
+  in-process loop; durable cross-process workers remain future work.
+- Tests: `control-plane/tests/autonomous-core.test.ts` (10), route assertions in
+  `control-plane/tests/control-plane-api.test.ts`, migration assertions in
+  `control-plane/tests/m1-migrations.test.ts`, a UI render assertion, and a control-plane
+  Playwright test of real research evidence. Latest full `npm test` with Docker 29.10.2
+  and `node:22-alpine`: 828 tests, 828 pass, 0 fail, 0 skipped; control-plane E2E 38/38;
+  prototype E2E 110/110.
+- Live check: `npm run verify:autonomous-core` performs real labelled internet research and mission
+  execution. Set `TEJAURA_AUTONOMOUS_USE_MODEL=1` when a verified local model is available.
+  Latest evidence: `docs/tejaura-forge/evidence/autonomous-core-live.json`.
+- Real engineering check: `npm run verify:autonomous-core:engineering` creates an owner
+  project, runs design plus engineering in `isolated_container_v1` (`node:22-alpine`,
+  non-root, network none), accepts step-level test evidence, and completes with QA `pass`.
+  Evidence: `docs/tejaura-forge/evidence/autonomous-core-engineering.json`.
+- Master specification: `docs/tejaura-forge/autonomous-core/MASTER_SPECIFICATION.md`.
+  Implementation record: `docs/tejaura-forge/autonomous-core/IMPLEMENTATION.md`.
+- Competitive benchmark: `docs/tejaura-forge/autonomous-core/COMPETITIVE_BENCHMARK.md` is
+  a reproducible protocol; external head-to-head execution is NOT DONE and no superiority
+  claim is made.
+- UI: `src/components/AutonomousCorePanel.tsx` in Missions → AI Workforce provides intake,
+  clarification answers, plan approval, cancel, recovery, research evidence, and the event ledger.
+- Honest limits: Ollama is unavailable in this container, so live model-assisted acceptance is
+  untested. Docker is available; the real isolated-container suites and the full core engineering
+  mission pass. All 62 organisation
+  records resolve to a route (59 mission-handler, 3 dedicated Security Division), but that is route
+  readiness, not per-role live-model quality. The canonical organisation catalogue and the legacy
+  Phase 20 workforce catalogue still use different department taxonomies.

@@ -74,6 +74,7 @@ const departments = departmentSpecs.map(([departmentId, agentId], index) => ({
 const plan = {
   plan_id: 'orgplan_e2e_phase7',
   owner_id: OWNER,
+  project_id: null,
   mission_id: null,
   objective: 'Build a marketing website campaign',
   mission_type: 'departmental',
@@ -97,8 +98,203 @@ const plan = {
     },
   ],
   blockers: [],
+  analysis: {
+    objective: 'Build a marketing website campaign',
+    summary: 'The CEO will coordinate two departments with independent QA.',
+    mission_type: 'engineering',
+    complexity: 'moderate',
+    estimated_agents: 4,
+    estimated_tasks: 5,
+    max_parallel_tasks: 1,
+    estimated_runtime_minutes: 5,
+    budget_usd: 0,
+    clarification_required: true,
+    clarification_questions: ['What does a successful outcome look like?'],
+    missing_information: ['SUCCESS_CRITERIA'],
+    risk_flags: ['SANDBOX_CODE_EXECUTION'],
+    approval_checkpoints: [],
+    department_rationales: [],
+    parallel_groups: [['engineering_development']],
+    capability_gaps: [],
+    model_assistance: {
+      status: 'executed',
+      worker_id: 'ollama_live_worker',
+      runtime_type: 'ollama',
+      model_name: 'qwen2.5:7b',
+      latency_ms: 1200,
+      external_transmission: false,
+      validated: true,
+      generated_at: NOW,
+      error_code: null,
+    },
+  },
+  clarification_status: 'required',
+  clarification_questions: [
+    {
+      question_id: 'q_success_criteria',
+      question: 'What does a successful outcome look like?',
+      source: 'deterministic',
+      answer: null,
+      answered_at: null,
+    },
+  ],
+  clarification_context_ids: [],
+  approval_status: 'pending',
+  approved_at: null,
+  approved_by: null,
+  approval_reason: null,
   created_at: NOW,
 };
+
+const workforceDepartments = departmentSpecs.map(([departmentId, agentId], index) => {
+    const role = {
+      ...agents[index]!,
+      classification: index === 1 ? 'VERIFIED_OPERATIONAL' : 'PARTIALLY_OPERATIONAL',
+      classification_reason:
+        index === 1
+          ? 'Completed canonical assignment with accepted QA.'
+          : 'Executable through a domain adapter without role-specific accepted evidence.',
+      readiness: {
+        agent_id: agentId,
+        execution_agent_id: 'engineering',
+        action: 'agent:write_code',
+        ready: true,
+        blockers: [],
+      },
+      adapter_specificity: 'domain_shared',
+      execution_adapter: 'engineering',
+      action: 'agent:write_code',
+      input_schema: '',
+      output_schema: '',
+      acceptance_requirements: [],
+      model_ready: true,
+      model_blockers: [],
+      active_dispatch_ids: [],
+      completed_dispatches: index === 1 ? 1 : 0,
+      failed_dispatches: 0,
+      review_status: index === 1 ? 'accepted' : 'not_run',
+      execution_evidence:
+        index === 1
+          ? [
+              {
+                dispatch_id: 'orgdispatch_e2e',
+                plan_id: plan.plan_id,
+                assignment_id: 'assign_e2e_1',
+                dispatch_status: 'completed',
+                qa_accepted: true,
+                updated_at: NOW,
+              },
+            ]
+          : [],
+      adapter_health: 'healthy',
+      adapter_busy: false,
+      current_status: 'available',
+    };
+    return {
+      department_id: departmentId,
+      name: departmentId,
+      mission: '',
+      chief_agent_id: agentId,
+      role_count: 1,
+      classifications: {
+        VERIFIED_OPERATIONAL: index === 1 ? 1 : 0,
+        PARTIALLY_OPERATIONAL: index === 1 ? 0 : 1,
+        IMPLEMENTED_BUT_NOT_VERIFIED: 0,
+        REGISTERED_ONLY: 0,
+        NOT_IMPLEMENTED: 0,
+        BLOCKED: 0,
+      },
+      execution_ready_count: 1,
+      operational_count: 1,
+      active_assignment_count: 0,
+      completed_dispatches: index === 1 ? 1 : 0,
+      failed_dispatches: 0,
+      review_status: index === 1 ? 'accepted' : 'not_run',
+      health: 'healthy',
+      blockers: [],
+      roles: [role],
+    };
+  });
+
+const workforce = {
+  generated_at: NOW,
+  owner_id: OWNER,
+  departments: workforceDepartments,
+  ceo: null,
+  counts: {
+    departments: 9,
+    departmental_roles: 61,
+    total_roles_including_ceo: 62,
+    by_classification: {
+      VERIFIED_OPERATIONAL: 1,
+      PARTIALLY_OPERATIONAL: 8,
+      IMPLEMENTED_BUT_NOT_VERIFIED: 0,
+      REGISTERED_ONLY: 0,
+      NOT_IMPLEMENTED: 0,
+      BLOCKED: 0,
+    },
+    verified_operational: 1,
+    partially_operational: 8,
+    blocked: 0,
+    execution_ready: 9,
+    active_assignments: 0,
+  },
+  execution_adapter_coverage: {
+    direct: 0,
+    domain_shared: 9,
+    shared: 0,
+    missing: 0,
+  },
+  model_availability: [{ model_policy: 'local_required', roles: 61, ready: 61, blocked: 0 }],
+  agent_health: { healthy: 9, degraded: 0, offline: 0, unknown: 0 },
+  dispatches: {
+    total: 2,
+    queued: 0,
+    running: 0,
+    completed: 2,
+    failed: 0,
+    blocked: 0,
+    stale: 0,
+    open: 0,
+  },
+  blockers: [],
+};
+
+const blockedDispatch = {
+  dispatch_id: 'orgdispatch_e2e_blocked',
+  owner_id: OWNER,
+  plan_id: plan.plan_id,
+  project_id: null,
+  delegation_project_id: 'proj_e2e_blocked',
+  root_task_id: 'dtask_e2e_root',
+  status: 'blocked',
+  assignments: [],
+  summary: {
+    project_tasks: {
+      total: 1,
+      completed: 0,
+      failed: 0,
+      waiting_for_approval: 0,
+      queued: 0,
+      running: 0,
+      cancelled: 1,
+    },
+  },
+  recovery: {
+    recommendation: 'pause',
+    reason_codes: ['CANCELLED_BY_OWNER'],
+    retryable_task_ids: [],
+    non_retryable_task_ids: [],
+    failed_task_ids: [],
+    approval_blocked_task_ids: [],
+    notes: ['Owner cancelled the dispatch before processing.'],
+  },
+  recovery_actions: [],
+  created_at: NOW,
+  updated_at: NOW,
+};
+
+let recordedRecoveryActions: Array<Record<string, unknown>> = [];
 
 const readiness = {
   ready: true,
@@ -127,6 +323,7 @@ const readiness = {
 };
 
 test.beforeEach(async ({ page }) => {
+  recordedRecoveryActions = [];
   await page.route('**/*', async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
@@ -187,17 +384,20 @@ test.beforeEach(async ({ page }) => {
     }
     if (pathname === '/api/v1/organisation/org') {
       await json({
-        departments,
-        agents,
-        ceo: null,
-        counts: {
-          departments: 9,
-          departmental_agents: 9,
-          total_agents: 9,
-          by_status: { available: 9 },
-          by_runtime_binding: { mission_handler: 9 },
+        ok: true,
+        data: {
+          departments,
+          agents,
+          ceo: null,
+          counts: {
+            departments: 9,
+            departmental_agents: 9,
+            total_agents: 9,
+            by_status: { available: 9 },
+            by_runtime_binding: { mission_handler: 9 },
+          },
+          validation: { valid: true, errors: [] },
         },
-        validation: { valid: true, errors: [] },
       });
       return;
     }
@@ -209,8 +409,84 @@ test.beforeEach(async ({ page }) => {
       await json({ ok: true, data: readiness });
       return;
     }
+    if (pathname === '/api/v1/organisation/plans/orgplan_e2e_phase7/clarifications') {
+      await json({
+        ok: true,
+        data: {
+          plan: {
+            ...plan,
+            clarification_status: 'answered',
+            clarification_questions: plan.clarification_questions.map((item) => ({
+              ...item,
+              answer: 'A verified campaign site with passing tests.',
+              answered_at: NOW,
+            })),
+          },
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/organisation/plans/orgplan_e2e_phase7/approve') {
+      await json({
+        ok: true,
+        data: {
+          plan: {
+            ...plan,
+            clarification_status: 'answered',
+            clarification_questions: plan.clarification_questions.map((item) => ({
+              ...item,
+              answer: 'A verified campaign site with passing tests.',
+              answered_at: NOW,
+            })),
+            approval_status: 'approved',
+            approved_at: NOW,
+            approved_by: OWNER,
+            approval_reason: 'Owner approved the bounded plan.',
+          },
+        },
+      });
+      return;
+    }
     if (pathname === '/api/v1/organisation/dispatches') {
-      await json({ ok: true, data: { dispatches: [] } });
+      await json({
+        ok: true,
+        data: {
+          dispatches: [
+            { ...blockedDispatch, recovery_actions: recordedRecoveryActions },
+          ],
+        },
+      });
+      return;
+    }
+    if (
+      pathname ===
+      '/api/v1/organisation/dispatches/orgdispatch_e2e_blocked/recovery-actions'
+    ) {
+      recordedRecoveryActions = [
+        {
+          action_id: 'orgrecovery_e2e_1',
+          action: 'escalate',
+          status: 'requested',
+          reason: 'Owner will review the cancelled dispatch.',
+          actor_id: OWNER,
+          task_ids: [],
+          error_code: null,
+          created_at: NOW,
+        },
+      ];
+      await json({
+        ok: true,
+        data: {
+          dispatch: {
+            ...blockedDispatch,
+            recovery_actions: recordedRecoveryActions,
+          },
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/organisation/workforce') {
+      await json({ ok: true, data: workforce });
       return;
     }
     if (pathname === '/api/v1/organisation/health') {
@@ -296,6 +572,51 @@ test('shows organisation runtime health and the selected specialist executor', a
   await expect(
     page.getByText('specialist: full_stack_developer → engineering · agent:write_code'),
   ).toBeVisible();
+});
+
+test('shows CEO analysis, clarification questions, and live workforce evidence', async ({ page }) => {
+  await page.goto('/#/missions/organisation');
+  await expect(page.getByTestId('organisation-workforce')).toBeVisible();
+  await expect(page.getByText('Workforce intelligence')).toBeVisible();
+  await expect(page.getByText('61 roles + CEO')).toBeVisible();
+  await expect(page.getByText('CEO analysis')).toBeVisible();
+  await expect(page.getByText('moderate complexity')).toBeVisible();
+  await expect(page.getByText('What does a successful outcome look like?')).toBeVisible();
+  await expect(page.getByText('Parallel groups')).toBeVisible();
+  await expect(page.getByText('1: engineering_development')).toBeVisible();
+  await expect(page.getByText(/1 verified/)).toBeVisible();
+  await expect(page.getByText(/full_stack_developer/).first()).toBeVisible();
+});
+
+test('requires owner answers and approval before dispatch', async ({ page }) => {
+  await page.goto('/#/missions/organisation');
+  await expect(page.getByText('Owner answers required before approval')).toBeVisible();
+  const dispatchButton = page.getByRole('button', { name: /Dispatch approved plan/i });
+  await expect(dispatchButton).toBeDisabled();
+
+  await page
+    .getByPlaceholder('Owner answer (stored as confirmed project memory)')
+    .fill('A verified campaign site with passing tests.');
+  await page.getByRole('button', { name: 'Submit owner answers' }).click();
+  await expect(page.getByText('Owner answers saved to project memory. Review the plan, then approve it.')).toBeVisible();
+  await expect(page.getByText('A verified campaign site with passing tests.')).toBeVisible();
+
+  await page
+    .getByLabel('Owner approval reason')
+    .fill('Owner approved the bounded plan.');
+  await page.getByRole('button', { name: 'Approve plan' }).click();
+  await expect(page.getByText('Owner approved')).toBeVisible();
+  await expect(dispatchButton).toBeEnabled();
+});
+
+test('records an owner recovery action for a blocked dispatch', async ({ page }) => {
+  await page.goto('/#/missions/organisation');
+  await expect(page.getByText('Recovery: pause')).toBeVisible();
+  await page.getByLabel('Recovery action').selectOption('escalate');
+  await page.getByLabel('Recovery reason').fill('Owner will review the cancelled dispatch.');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText(/Recovery action "escalate" recorded/)).toBeVisible();
+  await expect(page.getByText('escalate · requested')).toBeVisible();
 });
 
 test('organisation screen has no serious accessibility violations', async ({ page }) => {

@@ -22,13 +22,13 @@ after(() => {
 });
 
 describe('M1 — persistence migrations and record versioning', () => {
-  it('applies migrations 1 through 57 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, and instinct-engine tables', () => {
+  it('applies migrations 1 through 64 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, file/media-ingestion, grounded-file-analysis, workforce-clarification-gate, provider-circuit-state, and autonomous-core tables', () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
       const applied = store.getAppliedMigrations();
       const versions = applied.map((entry) => entry.version);
-      assert.deepEqual(versions, Array.from({ length: 57 }, (_, index) => index + 1));
+      assert.deepEqual(versions, Array.from({ length: 64 }, (_, index) => index + 1));
       assert.ok(applied.some((entry) => entry.name.includes('instinct_engine')));
       assert.ok(applied.some((entry) => entry.name.includes('conversations_and_messages')));
       assert.ok(applied.some((entry) => entry.name.includes('approval_subjects_and_versions')));
@@ -74,6 +74,10 @@ describe('M1 — persistence migrations and record versioning', () => {
       assert.ok(applied.some((entry) => entry.name.includes('agent_interoperability')));
       assert.ok(applied.some((entry) => entry.name.includes('operational_intelligence')));
       assert.ok(applied.some((entry) => entry.name.includes('canonical_project_integration')));
+      assert.ok(applied.some((entry) => entry.name.includes('identity_and_self_knowledge')));
+      assert.ok(applied.some((entry) => entry.name.includes('file_media_ingestion')));
+      assert.ok(applied.some((entry) => entry.name.includes('grounded_file_analyses')));
+      assert.ok(applied.some((entry) => entry.name.includes('autonomous_workforce')));
 
       const db = new DatabaseSync(dbPath);
       try {
@@ -100,8 +104,19 @@ describe('M1 — persistence migrations and record versioning', () => {
           'phone_routines',
           'phone_routine_runs',
           'phone_health_checks',
+          'ingested_files',
+          'file_events',
+          'file_chunks',
+          'file_analyses',
         ]) {
           assert.ok(tables.includes(table), table);
+        }
+        const analysisColumns = db
+          .prepare('PRAGMA table_info(file_analyses)')
+          .all()
+          .map((row) => (row as { name: string }).name);
+        for (const column of ['citations_json', 'grounding_json']) {
+          assert.ok(analysisColumns.includes(column), `file_analyses must expose ${column}`);
         }
         for (const table of [
           'missions',
@@ -216,6 +231,9 @@ describe('M1 — persistence migrations and record versioning', () => {
           'operational_findings',
           'operational_backups',
           'operational_recovery_actions',
+          'autonomous_tasks',
+          'autonomous_task_events',
+          'autonomous_task_checkpoints',
         ]) {
           assert.ok(tables.includes(table), `migration must create ${table}`);
         }
@@ -388,6 +406,22 @@ describe('M1 — persistence migrations and record versioning', () => {
           .map((row) => String((row as { name: string }).name));
         for (const column of ['replay_input_json', 'source_run_id']) {
           assert.ok(skillVersionColumns.includes(column), `skill_versions must expose ${column}`);
+        }
+
+        const providerColumns = db
+          .prepare('PRAGMA table_info(model_providers)')
+          .all()
+          .map((row) => String((row as { name: string }).name));
+        for (const column of [
+          'failure_category',
+          'consecutive_failures',
+          'last_failure_at',
+          'cooldown_until',
+        ]) {
+          assert.ok(
+            providerColumns.includes(column),
+            `model_providers must expose ${column}`,
+          );
         }
 
         const missionColumns = db

@@ -11,6 +11,7 @@ export interface ModelWorkerRequest {
   temperature?: number;
   timeout_ms?: number;
   signal?: AbortSignal;
+  json_mode?: boolean;
 }
 
 export interface ModelWorkerResponse {

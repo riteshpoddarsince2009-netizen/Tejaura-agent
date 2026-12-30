@@ -132,6 +132,12 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     });
     assert.equal(opsUnauth.status, 401);
 
+    const autonomousUnauth = await fetch(
+      `${prodSrv.baseUrl}/api/v1/autonomous/tasks`,
+      { headers: { 'x-forwarded-proto': 'https' } },
+    );
+    assert.equal(autonomousUnauth.status, 401);
+
     // 2. Plain HTTP without forwarded HTTPS is rejected with 426 in production
     const plainHttpSetup = await fetch(`${prodSrv.baseUrl}/api/auth/setup`, {
       method: 'POST',
@@ -245,6 +251,54 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.match(setCookies[0]!, /Secure/i);
     assert.match(setCookies[0]!, /SameSite=Strict/i);
     const cookie = extractCookiePair(setCookies);
+
+    // 2b. Owner-only file ingestion preserves a .json upload as binary and indexes it
+    const capabilityRes = await fetch(`${srv.baseUrl}/api/v1/files/capabilities`, {
+      headers: httpsHeaders(cookie),
+    });
+    assert.equal(capabilityRes.status, 200);
+    const deniedUpload = await fetch(`${srv.baseUrl}/api/v1/files?filename=denied.json`, {
+      method: 'POST',
+      headers: { 'x-forwarded-proto': 'https', 'Content-Type': 'application/json', 'X-TEJAURA-CSRF': '1' },
+      body: Buffer.from('{"denied":true}'),
+    });
+    assert.equal(deniedUpload.status, 401);
+    const uploadBytes = Buffer.from('{"owner":"primary","phase":26,"proof":"real ingestion"}', 'utf8');
+    const uploadRes = await fetch(`${srv.baseUrl}/api/v1/files?filename=phase26.json`, {
+      method: 'POST',
+      headers: {
+        ...httpsHeaders(cookie, true),
+      },
+      body: uploadBytes,
+    });
+    assert.equal(uploadRes.status, 201);
+    const uploadJson = (await uploadRes.json()) as { data: { file: { file_id: string; size_bytes: number } } };
+    assert.equal(uploadJson.data.file.size_bytes, uploadBytes.length);
+    let fileDetail: { status: string; text_excerpt: string; source_count: number } | null = null;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const detailRes = await fetch(`${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}`, {
+        headers: httpsHeaders(cookie),
+      });
+      assert.equal(detailRes.status, 200);
+      fileDetail = ((await detailRes.json()) as { data: { status: string; text_excerpt: string; source_count: number } }).data;
+      if (fileDetail.status === 'ready' || fileDetail.status === 'failed') break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.equal(fileDetail?.status, 'ready');
+    assert.match(fileDetail?.text_excerpt ?? '', /real ingestion/);
+    assert.ok((fileDetail?.source_count ?? 0) > 0);
+    const searchRes = await fetch(`${srv.baseUrl}/api/v1/files/search?q=ingestion`, {
+      headers: httpsHeaders(cookie),
+    });
+    assert.equal(searchRes.status, 200);
+    const searchJson = (await searchRes.json()) as { data: Array<{ file_id: string }> };
+    assert.ok(searchJson.data.some((row) => row.file_id === uploadJson.data.file.file_id));
+    const fileBlobRes = await fetch(`${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}/content`, {
+      headers: { ...httpsHeaders(cookie), Range: 'bytes=0-9' },
+    });
+    assert.equal(fileBlobRes.status, 206);
+    assert.equal(fileBlobRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal((await fileBlobRes.text()).length, 10);
 
     // 3. System Overview exposes metadata ONLY and zero secret values
     const overviewRes = await fetch(`${srv.baseUrl}/api/system/overview`, {
@@ -415,6 +469,40 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.equal(toggleSched.status, 200);
     const toggleJson = (await toggleSched.json()) as { schedule: { enabled: boolean } };
     assert.equal(toggleJson.schedule.enabled, false);
+
+    // 7b. Autonomous core intake is owner-authenticated and persisted.
+    const autonomousCreate = await fetch(
+      `${srv.baseUrl}/api/v1/autonomous/tasks`,
+      {
+        method: 'POST',
+        headers: httpsHeaders(cookie, true),
+        body: JSON.stringify({
+          objective:
+            'Research local-first AI governance models and produce an evidence-backed brief.',
+        }),
+      },
+    );
+    assert.equal(autonomousCreate.status, 200);
+    const autonomousJson = (await autonomousCreate.json()) as {
+      ok: boolean;
+      data: { task_id: string; status: string };
+    };
+    assert.equal(autonomousJson.ok, true);
+    assert.equal(autonomousJson.data.status, 'draft');
+    const autonomousRead = await fetch(
+      `${srv.baseUrl}/api/v1/autonomous/tasks/${encodeURIComponent(autonomousJson.data.task_id)}`,
+      { headers: httpsHeaders(cookie) },
+    );
+    assert.equal(autonomousRead.status, 200);
+    const autonomousDetail = (await autonomousRead.json()) as {
+      data: { task: { task_id: string }; events: Array<{ event_type: string }> };
+    };
+    assert.equal(autonomousDetail.data.task.task_id, autonomousJson.data.task_id);
+    assert.ok(
+      autonomousDetail.data.events.some(
+        (event) => event.event_type === 'task.created',
+      ),
+    );
 
     // 8. Audit trail records actions cleanly without secrets
     const auditRes = await fetch(`${srv.baseUrl}/api/audit`, {

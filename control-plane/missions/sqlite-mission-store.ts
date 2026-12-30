@@ -229,6 +229,10 @@ function rowToProvider(row: Record<string, unknown>): ModelProviderRecord {
     latency_ms: row.latency_ms === null ? null : Number(row.latency_ms),
     last_checked_at: (row.last_checked_at as string | null) ?? null,
     last_error: (row.last_error as string | null) ?? null,
+    failure_category: (row.failure_category as ModelProviderRecord['failure_category']) ?? 'none',
+    consecutive_failures: Number(row.consecutive_failures ?? 0),
+    last_failure_at: (row.last_failure_at as string | null) ?? null,
+    cooldown_until: (row.cooldown_until as string | null) ?? null,
     version: Number(row.version),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -999,7 +1003,7 @@ export class SqliteMissionStore implements MissionStore {
     const rows = this.db
       .prepare(
         `SELECT * FROM context_entries WHERE ${clauses.join(' AND ')}
-         ORDER BY updated_at DESC LIMIT ?`,
+         ORDER BY updated_at DESC, created_at DESC, entry_id DESC LIMIT ?`,
       )
       .all(...values, limit) as Record<string, unknown>[];
     return rows.map(rowToContextEntry);
@@ -1270,8 +1274,9 @@ export class SqliteMissionStore implements MissionStore {
           provider_id, provider_type, name, base_url, auth_secret_name, enabled,
           health_status, declared_capabilities_json, verified_capabilities_json,
           model_ids_json, model_metadata_json, latency_ms, last_checked_at,
-          last_error, version, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          last_error, failure_category, consecutive_failures, last_failure_at,
+          cooldown_until, version, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         provider.provider_id,
@@ -1288,6 +1293,10 @@ export class SqliteMissionStore implements MissionStore {
         provider.latency_ms,
         provider.last_checked_at,
         provider.last_error,
+        provider.failure_category,
+        provider.consecutive_failures,
+        provider.last_failure_at,
+        provider.cooldown_until,
         provider.version,
         provider.created_at,
         provider.updated_at,
@@ -1321,6 +1330,10 @@ export class SqliteMissionStore implements MissionStore {
     latencyMs?: number | null;
     lastCheckedAt?: string | null;
     lastError?: string | null;
+    failureCategory?: ModelProviderRecord['failure_category'];
+    consecutiveFailures?: number;
+    lastFailureAt?: string | null;
+    cooldownUntil?: string | null;
     updatedAt: string;
   }): ModelProviderRecord | null {
     const existing = this.getProvider(params.providerId);
@@ -1337,7 +1350,8 @@ export class SqliteMissionStore implements MissionStore {
           enabled = ?, health_status = ?, declared_capabilities_json = ?,
           verified_capabilities_json = ?, model_ids_json = ?, model_metadata_json = ?,
           latency_ms = ?, last_checked_at = ?, last_error = ?,
-          version = version + 1, updated_at = ?
+          failure_category = ?, consecutive_failures = ?, last_failure_at = ?,
+          cooldown_until = ?, version = version + 1, updated_at = ?
          WHERE provider_id = ?`,
       )
       .run(
@@ -1352,6 +1366,12 @@ export class SqliteMissionStore implements MissionStore {
           ? params.lastCheckedAt
           : existing.last_checked_at,
         params.lastError !== undefined ? params.lastError : existing.last_error,
+        params.failureCategory ?? existing.failure_category,
+        params.consecutiveFailures !== undefined
+          ? params.consecutiveFailures
+          : existing.consecutive_failures,
+        params.lastFailureAt !== undefined ? params.lastFailureAt : existing.last_failure_at,
+        params.cooldownUntil !== undefined ? params.cooldownUntil : existing.cooldown_until,
         params.updatedAt,
         params.providerId,
       );

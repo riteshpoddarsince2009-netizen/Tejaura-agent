@@ -6,6 +6,7 @@ import type {
   AgentDecision,
   AgentLoopOptions,
   AgentLoopStore,
+  AgentRepositoryContext,
   AgentRunRecord,
   AgentStepRecord,
   AgentToolGateway,
@@ -50,6 +51,9 @@ export class ReactAgentLoop {
   private readonly maxConsecutiveErrors: number;
   private readonly loopGuardOptions: AgentLoopOptions['loopGuard'];
   private readonly loopGuards = new Map<string, AgentLoopGuard>();
+  private readonly repositoryContexts = new Map<string, AgentRepositoryContext | null>();
+  private readonly repositoryContextProvider: AgentLoopOptions['repositoryContextProvider'];
+  private readonly lifecycleHooks?: AgentLoopOptions['lifecycleHooks'];
   private readonly onRunCompleted?: AgentLoopOptions['onRunCompleted'];
 
   constructor(options: AgentLoopOptions) {
@@ -69,6 +73,8 @@ export class ReactAgentLoop {
       1,
     );
     this.loopGuardOptions = options.loopGuard;
+    this.repositoryContextProvider = options.repositoryContextProvider ?? null;
+    this.lifecycleHooks = options.lifecycleHooks;
     this.onRunCompleted = options.onRunCompleted;
   }
 
@@ -111,7 +117,29 @@ export class ReactAgentLoop {
         error: { code: 'AUDIT_STORAGE_FAILURE', message: 'Audit logging failed.' },
       });
     }
+    if (this.lifecycleHooks) {
+      const startHook = this.lifecycleHooks.evaluate({
+        point: 'session_start',
+        actorId: created.agent_id,
+        missionId: created.mission_id ?? undefined,
+        payload: {
+          run_id: created.run_id,
+          agent_id: created.agent_id,
+          project_id: created.project_id,
+          objective: created.objective,
+        },
+      });
+      if (!startHook.allow) {
+        return this.finish(created, 'blocked', {
+          error: {
+            code: 'ECC_SESSION_START_BLOCKED',
+            message: startHook.reason ?? 'Blocked by session_start lifecycle hook.',
+          },
+        });
+      }
+    }
     this.loopGuards.set(created.run_id, new AgentLoopGuard(this.loopGuardOptions));
+    await this.loadRepositoryContext(created);
     return this.advance(created);
   }
 
@@ -143,6 +171,7 @@ export class ReactAgentLoop {
       created_at: nowIso(this.clock),
     });
     this.loopGuardFor(runId).reset();
+    await this.loadRepositoryContext(resumed);
     return this.advance(resumed);
   }
 
@@ -227,6 +256,7 @@ export class ReactAgentLoop {
       created_at: nowIso(this.clock),
     });
     this.loopGuardFor(run.run_id).reset();
+    await this.loadRepositoryContext(run);
     return this.advance(this.advanceStep(run, run.current_step));
   }
 
@@ -248,7 +278,33 @@ export class ReactAgentLoop {
       created_at: nowIso(this.clock),
     });
     this.loopGuards.delete(runId);
+    this.repositoryContexts.delete(runId);
     return updated;
+  }
+
+  private async loadRepositoryContext(run: AgentRunRecord): Promise<void> {
+    if (!this.repositoryContextProvider) return;
+    try {
+      const context = await this.repositoryContextProvider(run);
+      this.repositoryContexts.set(run.run_id, context);
+      if (context) {
+        this.audit(run, 'agent.repository_context.injected', 'success', 'agent:plan', {
+          paths: context.paths,
+          warnings: context.warnings,
+          evidence: context.evidence,
+          prompt_chars: context.prompt_text.length,
+        });
+      } else if (run.project_id) {
+        this.audit(run, 'agent.repository_context.unavailable', 'pending', 'agent:plan', {
+          reason: 'No authorized repository context was resolved for this run.',
+        });
+      }
+    } catch (err) {
+      this.repositoryContexts.set(run.run_id, null);
+      this.audit(run, 'agent.repository_context.unavailable', 'failure', 'agent:plan', {
+        error: err instanceof Error ? err.message : 'Repository context provider failed.',
+      });
+    }
   }
 
   private async advance(initial: AgentRunRecord): Promise<AgentRunRecord> {
@@ -342,6 +398,7 @@ export class ReactAgentLoop {
           business_grounding: grounding.text,
           lessons,
           available_skills: this.skillCatalog?.listForAgent(run.owner_id, run.agent_id, run.objective) ?? [],
+          repository_context: this.repositoryContexts.get(run.run_id)?.prompt_text ?? null,
         });
       } catch (err) {
         consecutiveErrors += 1;
@@ -660,7 +717,16 @@ export class ReactAgentLoop {
       status === 'done' ? 'success' : status === 'blocked' ? 'failure' : 'pending',
       'agent:plan',
     );
+    if (this.lifecycleHooks) {
+      this.lifecycleHooks.evaluate({
+        point: 'session_end',
+        actorId: run.agent_id,
+        missionId: run.mission_id ?? undefined,
+        payload: { run_id: run.run_id, status, error: options.error ?? null },
+      });
+    }
     this.loopGuards.delete(run.run_id);
+    this.repositoryContexts.delete(run.run_id);
     if (status === 'done') {
       try {
         this.onRunCompleted?.(updated ?? run, this.store.listSteps(run.run_id));
@@ -763,6 +829,7 @@ export class ReactAgentLoop {
     eventType: string,
     outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
     action: string,
+    metadata: Record<string, unknown> = {},
   ): boolean {
     try {
       const result = this.auditLogger.logEvent({
@@ -777,6 +844,7 @@ export class ReactAgentLoop {
           owner_id: run.owner_id,
           status: run.status,
           step: run.current_step,
+          ...metadata,
         },
         correlation_id: `corr_${run.run_id}`,
       });

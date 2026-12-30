@@ -23,6 +23,16 @@ export type ProviderType = (typeof PROVIDER_TYPES)[number];
 
 export type ProviderHealth = 'healthy' | 'degraded' | 'offline' | 'unknown';
 
+export type ProviderFailureCategory =
+  | 'none'
+  | 'budget_exhausted'
+  | 'authentication'
+  | 'authorization'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'invalid_request'
+  | 'unknown';
+
 export interface ModelProviderRecord {
   provider_id: string;
   provider_type: ProviderType;
@@ -38,6 +48,10 @@ export interface ModelProviderRecord {
   latency_ms: number | null;
   last_checked_at: string | null;
   last_error: string | null;
+  failure_category: ProviderFailureCategory;
+  consecutive_failures: number;
+  last_failure_at: string | null;
+  cooldown_until: string | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -219,6 +233,10 @@ export interface ProviderInferenceResponse {
   cancelled?: boolean;
   error_code?: string;
   error?: string;
+  http_status?: number;
+  failure_category?: ProviderFailureCategory;
+  retry_after_ms?: number | null;
+  cooldown_until?: string | null;
 }
 
 export interface ProviderGovernanceContext {
@@ -240,6 +258,57 @@ export interface ProviderHealthReport {
   latency_ms: number;
   model_count: number;
   error?: string;
+  failure_category?: ProviderFailureCategory;
+  cooldown_until?: string | null;
+  checked_at: string;
+}
+
+export interface ProviderStatusSummary {
+  active_provider: {
+    provider_id: string;
+    provider_type: ProviderType;
+    name: string;
+    local: boolean;
+  } | null;
+  active_model: {
+    model_id: string;
+    model_name: string;
+    local: boolean;
+  } | null;
+  local_model_available: boolean;
+  local_models: Array<{ model_id: string; model_name: string; availability: string }>;
+  cloud_provider_available: boolean;
+  external_transmission_enabled: boolean;
+  fallback_state:
+    | 'local_primary'
+    | 'external_owner_approved'
+    | 'external_approval_required'
+    | 'cooldown'
+    | 'unavailable';
+  budget: ProviderBudgetStatus;
+  budget_exhaustion: {
+    tejaura_budget_exhausted: boolean;
+    providers_exhausted: Array<{
+      provider_id: string;
+      name: string;
+      failure_category: ProviderFailureCategory;
+      cooldown_until: string | null;
+      last_failure_at: string | null;
+    }>;
+  };
+  providers: Array<{
+    provider_id: string;
+    name: string;
+    provider_type: ProviderType;
+    local: boolean;
+    enabled: boolean;
+    health_status: ProviderHealth;
+    failure_category: ProviderFailureCategory;
+    consecutive_failures: number;
+    cooldown_until: string | null;
+    last_error: string | null;
+    model_ids: string[];
+  }>;
   checked_at: string;
 }
 

@@ -33,6 +33,8 @@ Request:
     }
   ],
   "test_command": "node --test",
+  "require_plan_approval": true,
+  "use_local_model": true,
   "idempotency_key": "mission-key-1",
   "parent_mission_id": null
 }
@@ -46,7 +48,14 @@ Rules:
 - `workspace_files` is optional, maximum 20 files. Paths must be safe relative
   paths. Each file is limited to 200KB.
 - `test_command` is optional and limited to safe command characters.
-- `project_id`, when supplied, must resolve to a managed project.
+- `require_plan_approval` blocks `startMission` with `MISSION_PLAN_APPROVAL_REQUIRED`
+  until the owner approves the exact plan hash.
+- `use_local_model` requests local model assist for the research, analytics, and
+  deliverable steps. The compiler sets `use_model` only when the control plane has a
+  local model worker. Without a worker the plan stays deterministic; there is no paid
+  fallback.
+- `project_id`, when supplied, must resolve to a managed project. The canonical project
+  must be `active` before a mission can start.
 - `idempotency_key` makes compilation idempotent per owner.
 
 Response `201` for a new mission, `200` for an idempotent replay:

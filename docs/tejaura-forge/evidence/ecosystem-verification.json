@@ -1,0 +1,1266 @@
+{
+  "generated_at": "2026-12-29T10:24:07.010Z",
+  "commit": "0a05a092e1e27401270b225f2ff561514cd1b1a4",
+  "environment": {
+    "docker_available": true,
+    "node": "v24.22.3"
+  },
+  "counts": {
+    "departments": 9,
+    "agents": 62,
+    "ready_agents": 59,
+    "operational_agents": 62,
+    "blocked_agents": 0,
+    "local_models": 1,
+    "enabled_models": 1,
+    "verified_models": 1,
+    "skills": 0
+  },
+  "blocker_histogram": {},
+  "delegation_blocker_histogram": {
+    "RUNTIME_BINDING_SECURITY_DIVISION": 3
+  },
+  "readiness_paths": {
+    "delegation": 59,
+    "security_division": 3,
+    "blocked": 0
+  },
+  "departments": [
+    {
+      "department_id": "business_operations",
+      "name": "Business & Operations",
+      "agents": 7,
+      "ready": 7,
+      "operational": 7,
+      "blocked": 0
+    },
+    {
+      "department_id": "customer_intelligence_support",
+      "name": "Customer Intelligence & Support",
+      "agents": 7,
+      "ready": 7,
+      "operational": 7,
+      "blocked": 0
+    },
+    {
+      "department_id": "design_experience",
+      "name": "Design & Experience",
+      "agents": 6,
+      "ready": 6,
+      "operational": 6,
+      "blocked": 0
+    },
+    {
+      "department_id": "engineering_development",
+      "name": "Engineering & Development",
+      "agents": 8,
+      "ready": 8,
+      "operational": 8,
+      "blocked": 0
+    },
+    {
+      "department_id": "finance_administration",
+      "name": "Finance & Administration",
+      "agents": 6,
+      "ready": 6,
+      "operational": 6,
+      "blocked": 0
+    },
+    {
+      "department_id": "intelligence_strategy",
+      "name": "Intelligence & Strategy",
+      "agents": 7,
+      "ready": 7,
+      "operational": 7,
+      "blocked": 0
+    },
+    {
+      "department_id": "marketing_growth",
+      "name": "Marketing & Growth",
+      "agents": 7,
+      "ready": 7,
+      "operational": 7,
+      "blocked": 0
+    },
+    {
+      "department_id": "product_innovation",
+      "name": "Product & Innovation",
+      "agents": 6,
+      "ready": 6,
+      "operational": 6,
+      "blocked": 0
+    },
+    {
+      "department_id": "security_governance",
+      "name": "Cybersecurity, Ethical Hacking & Governance",
+      "agents": 7,
+      "ready": 4,
+      "operational": 7,
+      "blocked": 0
+    }
+  ],
+  "agents": [
+    {
+      "agent_id": "ceo",
+      "name": "Chief Executive Officer",
+      "department_id": "office_of_the_ceo",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "ceo_strategy",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "governance:read"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "business_automation",
+      "name": "Business Automation Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor",
+        "agent:monitor"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "business_development",
+      "name": "Business Development Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "business_development_rep",
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor",
+        "agent:monitor"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_operating_officer",
+      "name": "Chief Operating Officer",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:analyze",
+        "ops:monitor"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "partnership_research",
+      "name": "Partnership Research Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "partnerships_manager",
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor",
+        "agent:monitor"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "project_manager",
+      "name": "Project Manager Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "planning",
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor",
+        "agent:monitor"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "revenue_strategy",
+      "name": "Revenue Strategy Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "workflow_manager",
+      "name": "Workflow Manager Agent",
+      "department_id": "business_operations",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "operations_manager",
+      "permission_ceiling": [
+        "agent:plan",
+        "ops:monitor",
+        "agent:monitor"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_customer_officer",
+      "name": "Chief Customer Officer",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "customer_support",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:support_draft",
+        "support:draft"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "customer_experience",
+      "name": "Customer Experience Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "support_escalation_specialist",
+      "permission_ceiling": [
+        "agent:support_draft",
+        "support:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "customer_research",
+      "name": "Customer Research Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "customer_success",
+      "name": "Customer Success Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "customer_support",
+      "permission_ceiling": [
+        "agent:support_draft",
+        "support:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "customer_support",
+      "name": "Customer Support Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "customer_support",
+      "permission_ceiling": [
+        "agent:support_draft",
+        "support:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "feedback_analysis",
+      "name": "Feedback Analysis Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "knowledge_management",
+      "name": "Knowledge Management Agent",
+      "department_id": "customer_intelligence_support",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "brand_identity",
+      "name": "Brand Identity Agent",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "brand_designer",
+      "permission_ceiling": [
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_design_officer",
+      "name": "Chief Design Officer",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "design",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "design_research",
+      "name": "Design Research Agent",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "ux_researcher",
+      "permission_ceiling": [
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "ui_designer",
+      "name": "UI Designer Agent",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "ui_designer",
+      "permission_ceiling": [
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "ux_designer",
+      "name": "UX Designer Agent",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "design",
+      "permission_ceiling": [
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "visual_designer",
+      "name": "Visual Designer Agent",
+      "department_id": "design_experience",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "design",
+      "permission_ceiling": [
+        "agent:design",
+        "design:write"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "ai_ml_engineer",
+      "name": "AI/ML Engineer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "backend_engineer",
+      "name": "Backend Engineer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_technology_officer",
+      "name": "Chief Technology Officer",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "devops_engineer",
+      "name": "DevOps Engineer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "frontend_engineer",
+      "name": "Frontend Engineer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "full_stack_developer",
+      "name": "Full-Stack Developer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "infrastructure_engineer",
+      "name": "Infrastructure Engineer Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "software_architect",
+      "name": "Software Architect Agent",
+      "department_id": "engineering_development",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "engineering",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:read:workspace",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "accounting",
+      "name": "Accounting Agent",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "administration",
+      "name": "Administration Agent",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "budget_management",
+      "name": "Budget Management Agent",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_financial_officer",
+      "name": "Chief Financial Officer",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "financial_analyst",
+      "name": "Financial Analyst Agent",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "revenue_analyst",
+      "name": "Revenue Analyst Agent",
+      "department_id": "finance_administration",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "billing_operations_analyst",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "business_intelligence",
+      "name": "Business Intelligence Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_intelligence_officer",
+      "name": "Chief Intelligence Officer",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "competitive_analysis",
+      "name": "Competitive Analysis Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "continuous_learning",
+      "name": "Continuous Learning & Intelligence Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "evidence_auditor",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "market_research",
+      "name": "Market Research Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "opportunity_research",
+      "name": "Opportunity Research Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:research",
+        "research:read"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "strategic_planning",
+      "name": "Strategic Planning Agent",
+      "department_id": "intelligence_strategy",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "planning",
+      "permission_ceiling": [
+        "agent:plan"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "brand_marketing",
+      "name": "Brand Marketing Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "brand_manager",
+      "permission_ceiling": [
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_marketing_officer",
+      "name": "Chief Marketing Officer",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "content_social",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "content_strategist",
+      "name": "Content Strategist Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "content_strategist",
+      "permission_ceiling": [
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "conversion_optimisation",
+      "name": "Conversion Optimisation Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "content_social",
+      "permission_ceiling": [
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "growth_marketing",
+      "name": "Growth Marketing Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "growth_analyst",
+      "permission_ceiling": [
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "seo_specialist",
+      "name": "SEO Specialist Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "seo",
+      "permission_ceiling": [
+        "agent:seo_analyze",
+        "seo:analyze"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "social_media_strategist",
+      "name": "Social Media Strategist Agent",
+      "department_id": "marketing_growth",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "content_social",
+      "permission_ceiling": [
+        "agent:draft_content",
+        "content:draft"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "chief_product_officer",
+      "name": "Chief Product Officer",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "analytics",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:analyze",
+        "analytics:read"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "innovation",
+      "name": "Innovation Agent",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:plan",
+        "agent:research"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "product_manager",
+      "name": "Product Manager Agent",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "planning",
+      "permission_ceiling": [
+        "agent:plan",
+        "agent:research"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "product_research",
+      "name": "Product Research Agent",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "research",
+      "permission_ceiling": [
+        "agent:plan",
+        "agent:research"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "product_roadmap",
+      "name": "Product Roadmap Agent",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "planning",
+      "permission_ceiling": [
+        "agent:plan",
+        "agent:research"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "product_strategy",
+      "name": "Product Strategy Agent",
+      "department_id": "product_innovation",
+      "status": "registered",
+      "runtime_binding": "agent_loop",
+      "requires_model": true,
+      "execution_agent_id": "planning",
+      "permission_ceiling": [
+        "agent:plan",
+        "agent:research"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "application_security",
+      "name": "Application Security Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "security",
+      "permission_ceiling": [
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "blue_team_defence",
+      "name": "Blue Team & Defence Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "security_division",
+      "requires_model": false,
+      "execution_agent_id": "blue_team_defender",
+      "permission_ceiling": [
+        "agent:write_code",
+        "fs:write:sandbox",
+        "exec:run:sandbox"
+      ],
+      "max_autonomy": "L2",
+      "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
+    },
+    {
+      "agent_id": "chief_security_officer",
+      "name": "Chief Security Officer",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "security",
+      "permission_ceiling": [
+        "agent:plan",
+        "delegation:create",
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L3",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "compliance",
+      "name": "Compliance Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "compliance_analyst",
+      "permission_ceiling": [
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "red_team_ethical_hacker",
+      "name": "Red Team & Ethical Hacker Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "security_division",
+      "requires_model": false,
+      "execution_agent_id": "ethical_hacker",
+      "permission_ceiling": [
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L2",
+      "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
+    },
+    {
+      "agent_id": "risk_management",
+      "name": "Risk Management Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "mission_handler",
+      "requires_model": false,
+      "execution_agent_id": "incident_reviewer",
+      "permission_ceiling": [
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L2",
+      "ready": true,
+      "operational": true,
+      "readiness_path": "delegation",
+      "blockers": []
+    },
+    {
+      "agent_id": "security_auditor",
+      "name": "Security Auditor Agent",
+      "department_id": "security_governance",
+      "status": "registered",
+      "runtime_binding": "security_division",
+      "requires_model": false,
+      "execution_agent_id": "security_auditor",
+      "permission_ceiling": [
+        "agent:security_review",
+        "security:review"
+      ],
+      "max_autonomy": "L2",
+      "ready": false,
+      "operational": true,
+      "readiness_path": "security_division",
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
+    }
+  ]
+}

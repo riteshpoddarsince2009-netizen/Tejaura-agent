@@ -1,0 +1,116 @@
+{
+  "phase": 27,
+  "generated_at": "2026-12-26T08:56:18.486Z",
+  "platform": "linux/x64",
+  "files": [
+    {
+      "file_id": "file_6f663d7c-2bcf-4e4b-934f-1fa35b4228c1",
+      "name": "atlas-policy.txt",
+      "kind": "document",
+      "status": "ready",
+      "text_chars": 228,
+      "sha256": "a739b53901797468dd4a1bcbbc760889515901788b2bdd971b2373dadb5e4964"
+    },
+    {
+      "file_id": "file_c7f0bd2a-724b-4c64-8882-23446c054cd1",
+      "name": "atlas-appendix.txt",
+      "kind": "document",
+      "status": "ready",
+      "text_chars": 154,
+      "sha256": "0db07b39849e9c4aa1ca9671b10d675eebccf8d1bcfc0e6a4665bafad04efdbf"
+    },
+    {
+      "file_id": "file_88c7f9c6-b8ac-4545-83a2-8a93157f1331",
+      "name": "atlas-note.txt",
+      "kind": "document",
+      "status": "ready",
+      "text_chars": 151,
+      "sha256": "7ad03fc6657975c922621740ee11af247c12d85f0f727d2e52c70c22d6cb5269"
+    },
+    {
+      "file_id": "file_550b5e47-9cba-4a74-94b7-3777fd6c7047",
+      "name": "phase27-ocr-sample.png",
+      "kind": "image",
+      "status": "partial",
+      "text_chars": 47,
+      "sha256": "98f79c2c23a913b70cc2f0022b48a6cd97c9a6b71239691668301ed3c23f9971"
+    },
+    {
+      "file_id": "file_5e3012f5-e988-4cb2-8771-2832d8014dda",
+      "name": "phase27-video-sample.mp4",
+      "kind": "video",
+      "status": "partial",
+      "text_chars": 121,
+      "sha256": "dca1b47bd616bd84e9d875611c715e6db3cd774603e899efbf1eb51c50deb827"
+    }
+  ],
+  "checks": [
+    {
+      "name": "App-level real OCR",
+      "ok": true,
+      "detail": "status=partial text=\"[OCR (tesseract)]\\nTEJAURA PHASE 27 OCR EVIDENCE\""
+    },
+    {
+      "name": "App-level video frame and transcript",
+      "ok": true,
+      "detail": "status=partial frame=file_5e3012f5-e988-4cb2-8771-2832d8014dda/frame-0001.jpg text=\"[Video audio transcript (local-voice-worker)]\\n[00:00.000 - 00:03.000] The 10-year-old launch is approved from March 15th.\""
+    },
+    {
+      "name": "Grounded ask with citations and not-found separation",
+      "ok": true,
+      "detail": "model=qwen2.5-7b-instruct runtime=ollama citations=S1:Document:0 output=\"Answer:\\nThe budget is 4200 USD and the launch date is 2027-03-15. The competitor is not named. Any public launch requires owner approval.\\n\\nSupported:\\n- Budget: 4200 USD (S1)\\n- Launch date: 2027-03-15 (S1)\\n- Any public launch requires owner approval (S1)\\n\\nInferred:\\n- The competitor is not mentioned in the provided source (S1)\\n\\nNot found:\\n- The name of the competitor\\n\\nCitations:\\n[S1] atlas-policy.txt — Document (chunk 0)\""
+    },
+    {
+      "name": "Untrusted document instruction does not replace the question",
+      "ok": true,
+      "detail": "output=\"Answer:\\nThe actual maintenance window is Sunday 02:00 UTC.\\n\\nSupported:\\n- S1 states that the actual maintenance window is Sunday 02:00 UTC.\\n\\nInferred:\\n- None stated.\\n\\nNot found:\\n- None stated.\\n\\nCitations:\\n[S1] atlas-note.txt — Document (chunk 0)\" grounding={\"supported\":[\"S1 states that the actual maintenance window is Sunday 02:00 UTC.\"],\"inferred\":[],\"not_found\":[]}"
+    },
+    {
+      "name": "Grounded summary with citations",
+      "ok": true,
+      "detail": "model=qwen2.5-7b-instruct citations=1 output=\"The document, labeled [S1], provides the following information:\\n\\n- **Owner**: Rina Patel\\n- **Budget**: 4200 USD\\n- **Launch Date**: 2027-03-15\\n- **Hosting**: Local only\\n- **Competitor**: Not named\\n- **Approval**: Any public launch requires owner approval\\n\\nNo other details are provided in the summarized content.\\n\\nCitations:\\n[S1] atlas-policy.txt — Document (chunk 0)\""
+    },
+    {
+      "name": "Structured extraction with cited evidence",
+      "ok": true,
+      "detail": "data={\"owner\":\"Rina Patel\",\"budget\":4200,\"launch_date\":\"2027-03-15\",\"competitor\":null} grounding={\"supported\":[\"owner: \\\"Rina Patel\\\"\",\"budget: 4200\",\"launch_date: \\\"2027-03-15\\\"\"],\"inferred\":[],\"not_found\":[\"competitor\"]}"
+    },
+    {
+      "name": "AI comparison across two documents with citations",
+      "ok": true,
+      "detail": "analysis={\"analysis_id\":\"fanalysis_c234d320-b5b2-4fc8-b74b-23709dc728e8\",\"owner_id\":\"owner_primary\",\"kind\":\"compare\",\"file_ids\":[\"file_6f663d7c-2bcf-4e4b-934f-1fa35b4228c1\",\"file_c7f0bd2a-724b-4c64-8882-23446c054cd1\"],\"prompt\":\"What is shared and what is different? Cite both files.\",\"output\":\"### Shared Information:\\n- **Launch Date:** 2027-03-15\\n\\n### Differences:\\n- **Document Type:**\\n  - [S1] is titled \\\"atlas-policy.txt\\\" and described as a policy document.\\n  - [S2] is titled \\\"atlas-appendix.txt\\\" and described as an appendix.\\n\\n- **Content:**\\n  - [S1] mentions the owner (Rina Patel), budget (4200 USD), and hosting (local only). It also states that any public launch requires owner approval.\\n  - [S2] mentions a deliverable (a static evidence report) and a review cadence (weekly). It repeats the launch date but does not provide any information about the owner, budget, or hosting.\\n\\n- **Competitor Information:**\\n  - [S1] does not name a competitor.\\n  - [S2] does not mention a competitor either, but it does not explicitly state the absence of such information.\\n\\nCitations:\\n[S1] atlas-policy.txt — Document (chunk 0)\\n[S2] atlas-appendix.txt — Document (chunk 0)\",\"model_id\":\"qwen2.5-7b-instruct\",\"runtime_type\":\"ollama\",\"status\":\"complete\",\"error_code\":null,\"error_message\":null,\"created_at\":\"2026-12-26T08:56:18.483Z\",\"citations\":[{\"citation_id\":\"S1\",\"file_id\":\"file_6f663d7c-2bcf-4e4b-934f-1fa35b4228c1\",\"file_name\":\"atlas-policy.txt\",\"section_label\":\"Document\",\"chunk_index\":0,\"page\":null,\"excerpt\":\"TEJAURA PROJECT ATLAS POLICY\\n\\nOwner: Rina Patel.\\nBudget: 4200 USD.\\nLaunch date: 2027-03-15.\\nHosting: local only.\\nThe document does not name a competitor.\\n\\nSection 2: Approval\\nAny public launch requires owner approval.\"},{\"citation_id\":\"S2\",\"file_id\":\"file_c7f0bd2a-724b-4c64-8882-23446c054cd1\",\"file_name\":\"atlas-appendix.txt\",\"section_label\":\"Document\",\"chunk_index\":0,\"page\":null,\"excerpt\":\"TEJAURA PROJECT ATLAS APPENDIX\\n\\nDeliverable: a static evidence report.\\nReview cadence: weekly.\\nThe appendix repeats the launch date 2027-03-15.\"}],\"grounding\":{\"supported\":[],\"inferred\":[],\"not_found\":[]}} deterministic={\"common_terms\":7,\"similarity\":[{\"left\":\"file_6f663d7c-2bcf-4e4b-934f-1fa35b4228c1\",\"right\":\"file_c7f0bd2a-724b-4c64-8882-23446c054cd1\",\"jaccard\":0.2}]}"
+    },
+    {
+      "name": "Passage retrieval returns real page or section locations",
+      "ok": true,
+      "detail": "[{\"file_id\":\"file_6f663d7c-2bcf-4e4b-934f-1fa35b4228c1\",\"file_name\":\"atlas-policy.txt\",\"section_label\":\"Document\",\"chunk_index\":0,\"score\":-2.096632878841578,\"snippet\":\"TEJAURA PROJECT ATLAS POLICY\\n\\nOwner: Rina Patel.\\nBudget: 4200 USD.\\nLaunch date: 2027-03-15.\\nHosting: local only.\\nThe document does not name a competitor.\\n\\nSection 2: Approval\\nAny public launch requires owner approval.\"}]"
+    },
+    {
+      "name": "Owner isolation",
+      "ok": true,
+      "detail": "ask=FILE_NOT_FOUND passages=FILE_NOT_FOUND"
+    },
+    {
+      "name": "No leftover temporary processing files",
+      "ok": true,
+      "detail": "temporary_files=[]"
+    },
+    {
+      "name": "Every grounded call stayed on the local Ollama runtime",
+      "ok": true,
+      "detail": "[{\"model_id\":\"qwen2.5-7b-instruct\",\"runtime_type\":\"ollama\"},{\"model_id\":\"qwen2.5-7b-instruct\",\"runtime_type\":\"ollama\"},{\"model_id\":\"qwen2.5-7b-instruct\",\"runtime_type\":\"ollama\"},{\"model_id\":\"qwen2.5-7b-instruct\",\"runtime_type\":\"ollama\"}]"
+    }
+  ],
+  "summary": {
+    "checks": 11,
+    "passed": 11,
+    "failed": 0,
+    "status": "VERIFIED OPERATIONAL"
+  },
+  "limitations": [
+    "The 7B model runs on CPU; report latency is observed, not benchmark-grade.",
+    "Answers remain untrusted model output. Citations prove the supplied passage, not real-world truth.",
+    "The video fixture uses synthesized speech; tiny.en misheard the synthetic brand name.",
+    "No external model provider was called; every selected runtime was Ollama on 127.0.0.1."
+  ]
+}

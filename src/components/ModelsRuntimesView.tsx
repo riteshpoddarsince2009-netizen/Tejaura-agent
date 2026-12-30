@@ -6,6 +6,7 @@ import type {
   ManagedWorkerItem,
   ModelInventoryItem,
   ModelSource,
+  ProviderStatusItem,
   SystemOverviewResponse,
 } from '../types/controlPlane.ts';
 import { formatTimestamp } from './formatters.ts';
@@ -57,6 +58,8 @@ export function ModelsRuntimesView({
   const [pendingWorkerApprovals, setPendingWorkerApprovals] = useState<
     Record<string, string>
   >({});
+  const [providerStatus, setProviderStatus] = useState<ProviderStatusItem | null>(null);
+  const [providerStatusError, setProviderStatusError] = useState<string | null>(null);
 
   // Add model drawer
   const [showAddModel, setShowAddModel] = useState(false);
@@ -97,15 +100,29 @@ export function ModelsRuntimesView({
     }
   }, []);
 
+  const loadProviderStatus = useCallback(async () => {
+    try {
+      const result = await controlPlaneApi.getProviderStatus();
+      setProviderStatus(result.status);
+      setProviderStatusError(null);
+    } catch (err) {
+      setProviderStatusError(
+        err instanceof Error ? err.message : 'Unable to load provider routing status.',
+      );
+    }
+  }, []);
+
   useEffect(() => {
     void loadWorkers();
-  }, [loadWorkers]);
+    void loadProviderStatus();
+  }, [loadWorkers, loadProviderStatus]);
 
   async function refreshParent() {
     if (onRefresh) {
       await onRefresh();
     }
     await loadWorkers();
+    await loadProviderStatus();
   }
 
   async function handleProbe(id: string) {
@@ -376,6 +393,122 @@ export function ModelsRuntimesView({
           </button>
         </div>
       </div>
+
+      <section
+        aria-label="Model provider routing status"
+        className="border border-line bg-surface/40 p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-jade">
+              Provider routing
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              Local first. External transmission stays off unless the owner registers a healthy
+              provider and approves the remote call.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadProviderStatus()}
+            className="min-h-[32px] border border-line px-2 font-mono text-[9px] uppercase tracking-[0.1em] text-muted hover:border-line-strong hover:text-ivory"
+          >
+            Refresh status
+          </button>
+        </div>
+        {providerStatusError && (
+          <p role="alert" className="mt-3 border border-rust/40 bg-[#1d1110] p-2 text-[11px] text-rust">
+            {providerStatusError}
+          </p>
+        )}
+        {providerStatus && (
+          <>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {
+                  label: 'Active provider',
+                  value: providerStatus.active_provider
+                    ? `${providerStatus.active_provider.name}${providerStatus.active_provider.local ? ' · local' : ' · external'}`
+                    : 'None',
+                  tone: providerStatus.active_provider?.local ? 'text-jade' : 'text-amber',
+                },
+                {
+                  label: 'Active model',
+                  value: providerStatus.active_model?.model_name ?? 'None',
+                  tone: providerStatus.active_model ? 'text-ivory' : 'text-rust',
+                },
+                {
+                  label: 'Local model',
+                  value: providerStatus.local_model_available ? 'Available' : 'Unavailable',
+                  tone: providerStatus.local_model_available ? 'text-jade' : 'text-rust',
+                },
+                {
+                  label: 'External transmission',
+                  value: providerStatus.external_transmission_enabled ? 'Enabled' : 'Disabled',
+                  tone: providerStatus.external_transmission_enabled ? 'text-amber' : 'text-jade',
+                },
+              ].map((item) => (
+                <div key={item.label} className="border border-line bg-ink/40 px-3 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-quiet">
+                    {item.label}
+                  </p>
+                  <p className={`mt-1 truncate text-[11px] ${item.tone}`} title={item.value}>
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] uppercase tracking-[0.08em]">
+              <span className="border border-line px-2 py-1 text-quiet">
+                Fallback: {providerStatus.fallback_state.replaceAll('_', ' ')}
+              </span>
+              <span
+                className={`border px-2 py-1 ${
+                  providerStatus.budget.allowed
+                    ? 'border-jade/35 text-jade'
+                    : 'border-rust/40 text-rust'
+                }`}
+              >
+                TEJAURA budget: {providerStatus.budget.allowed ? 'available' : providerStatus.budget.code}
+              </span>
+              <span className="border border-line px-2 py-1 text-quiet">
+                Daily requests {providerStatus.budget.usage.daily_requests}/
+                {providerStatus.budget.limits.daily_requests}
+              </span>
+              {providerStatus.budget_exhaustion.providers_exhausted.length > 0 && (
+                <span className="border border-rust/40 px-2 py-1 text-rust">
+                  Provider budget/cooldown:{' '}
+                  {providerStatus.budget_exhaustion.providers_exhausted
+                    .map((item) => `${item.name} (${item.failure_category})`)
+                    .join(', ')}
+                </span>
+              )}
+            </div>
+            {providerStatus.providers.filter((provider) => !provider.local).length > 0 && (
+              <div className="mt-3 space-y-1">
+                {providerStatus.providers
+                  .filter((provider) => !provider.local)
+                  .map((provider) => (
+                    <div
+                      key={provider.provider_id}
+                      className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 font-mono text-[9px] text-muted"
+                    >
+                      <span className="truncate">
+                        {provider.name} · {provider.health_status} ·{' '}
+                        {provider.failure_category.replaceAll('_', ' ')}
+                      </span>
+                      <span className={provider.cooldown_until ? 'text-amber' : 'text-quiet'}>
+                        {provider.cooldown_until
+                          ? `cooldown until ${formatTimestamp(provider.cooldown_until)}`
+                          : `${provider.model_ids.length} model(s)`}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       {actionError && (
         <div

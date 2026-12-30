@@ -12,6 +12,11 @@ import type {
   OrganisationDispatchStatus,
   OrganisationRouteAssignment,
   OrganisationRoutePlanRecord,
+  OrganisationCeoAnalysis,
+  OrganisationClarificationQuestion,
+  OrganisationClarificationStatus,
+  OrganisationDispatchRecovery,
+  OrganisationRecoveryActionRecord,
 } from '../../agents/organisation-types.ts';
 
 function json<T>(value: unknown, fallback: T): T {
@@ -80,7 +85,53 @@ function rowToAlias(row: Record<string, unknown>): OrganisationAliasRecord {
   };
 }
 
+function emptyAnalysis(objective = ''): OrganisationCeoAnalysis {
+  return {
+    objective,
+    summary: '',
+    mission_type: 'general',
+    complexity: 'low',
+    estimated_agents: 0,
+    estimated_tasks: 0,
+    max_parallel_tasks: 0,
+    estimated_runtime_minutes: 0,
+    budget_usd: 0,
+    clarification_required: false,
+    clarification_questions: [],
+    missing_information: [],
+    risk_flags: [],
+    approval_checkpoints: [],
+    department_rationales: [],
+    parallel_groups: [],
+    capability_gaps: [],
+    model_assistance: {
+      status: 'not_requested',
+      worker_id: null,
+      runtime_type: null,
+      model_name: null,
+      latency_ms: null,
+      external_transmission: false,
+      validated: false,
+      generated_at: null,
+      error_code: null,
+    },
+  };
+}
+
+function emptyRecovery(): OrganisationDispatchRecovery {
+  return {
+    recommendation: 'none',
+    reason_codes: [],
+    retryable_task_ids: [],
+    non_retryable_task_ids: [],
+    failed_task_ids: [],
+    approval_blocked_task_ids: [],
+    notes: [],
+  };
+}
+
 function rowToPlan(row: Record<string, unknown>): OrganisationRoutePlanRecord {
+  const parsedAnalysis = json<Partial<OrganisationCeoAnalysis>>(row.analysis_json, {});
   return {
     plan_id: String(row.plan_id),
     owner_id: String(row.owner_id),
@@ -92,6 +143,26 @@ function rowToPlan(row: Record<string, unknown>): OrganisationRoutePlanRecord {
     execution_ready: Number(row.execution_ready) === 1,
     assignments: json<OrganisationRouteAssignment[]>(row.assignments_json, []),
     blockers: json<string[]>(row.blockers_json, []),
+    analysis: {
+      ...emptyAnalysis(String(row.objective)),
+      ...parsedAnalysis,
+      objective: parsedAnalysis.objective ?? String(row.objective),
+      mission_type: parsedAnalysis.mission_type ?? String(row.mission_type),
+      model_assistance: {
+        ...emptyAnalysis().model_assistance,
+        ...(parsedAnalysis.model_assistance ?? {}),
+      },
+    },
+    clarification_status: String(row.clarification_status ?? 'not_required') as OrganisationClarificationStatus,
+    clarification_questions: json<OrganisationClarificationQuestion[]>(row.clarification_json, []),
+    clarification_context_ids: json<string[]>(row.clarification_context_ids_json, []),
+    approval_status: (String(row.approval_status ?? 'pending') as 'pending' | 'approved'),
+    approved_at: row.approved_at === null || row.approved_at === undefined ? null : String(row.approved_at),
+    approved_by: row.approved_by === null || row.approved_by === undefined ? null : String(row.approved_by),
+    approval_reason:
+      row.approval_reason === null || row.approval_reason === undefined
+        ? null
+        : String(row.approval_reason),
     created_at: String(row.created_at),
   };
 }
@@ -107,6 +178,11 @@ function rowToDispatch(row: Record<string, unknown>): OrganisationDispatchRecord
     status: String(row.status) as OrganisationDispatchStatus,
     assignments: json<OrganisationDispatchAssignment[]>(row.assignments_json, []),
     summary: json<Record<string, unknown>>(row.summary_json, {}),
+    recovery: {
+      ...emptyRecovery(),
+      ...json<Partial<OrganisationDispatchRecovery>>(row.recovery_json, {}),
+    },
+    recovery_actions: json<OrganisationRecoveryActionRecord[]>(row.recovery_actions_json, []),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };
@@ -288,8 +364,10 @@ export class SqliteOrganisationStore {
       .prepare(
         `INSERT INTO organisation_routing_plans
           (plan_id, owner_id, project_id, mission_id, objective, mission_type, status,
-           execution_ready, assignments_json, blockers_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           execution_ready, assignments_json, blockers_json, analysis_json,
+           clarification_status, clarification_json, clarification_context_ids_json,
+           approval_status, approved_at, approved_by, approval_reason, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.plan_id,
@@ -302,9 +380,64 @@ export class SqliteOrganisationStore {
         record.execution_ready ? 1 : 0,
         JSON.stringify(record.assignments),
         JSON.stringify(record.blockers),
+        JSON.stringify(record.analysis),
+        record.clarification_status,
+        JSON.stringify(record.clarification_questions),
+        JSON.stringify(record.clarification_context_ids),
+        record.approval_status,
+        record.approved_at,
+        record.approved_by,
+        record.approval_reason,
         record.created_at,
       );
     return this.getPlan(record.plan_id, record.owner_id)!;
+  }
+
+  updatePlan(
+    ownerId: string,
+    planId: string,
+    patch: {
+      status?: OrganisationRoutePlanRecord['status'];
+      execution_ready?: boolean;
+      blockers?: string[];
+      analysis?: OrganisationCeoAnalysis;
+      clarification_status?: OrganisationClarificationStatus;
+      clarification_questions?: OrganisationClarificationQuestion[];
+      clarification_context_ids?: string[];
+      approval_status?: 'pending' | 'approved';
+      approved_at?: string | null;
+      approved_by?: string | null;
+      approval_reason?: string | null;
+    },
+  ): OrganisationRoutePlanRecord | null {
+    const existing = this.getPlan(planId, ownerId);
+    if (!existing) return null;
+    this.db
+      .prepare(
+        `UPDATE organisation_routing_plans
+         SET status = ?, execution_ready = ?, blockers_json = ?, analysis_json = ?,
+             clarification_status = ?, clarification_json = ?, clarification_context_ids_json = ?,
+             approval_status = ?, approved_at = ?, approved_by = ?, approval_reason = ?
+         WHERE owner_id = ? AND plan_id = ?`,
+      )
+      .run(
+        patch.status ?? existing.status,
+        (patch.execution_ready ?? existing.execution_ready) ? 1 : 0,
+        JSON.stringify(patch.blockers ?? existing.blockers),
+        JSON.stringify(patch.analysis ?? existing.analysis),
+        patch.clarification_status ?? existing.clarification_status,
+        JSON.stringify(patch.clarification_questions ?? existing.clarification_questions),
+        JSON.stringify(patch.clarification_context_ids ?? existing.clarification_context_ids),
+        patch.approval_status ?? existing.approval_status,
+        patch.approved_at === undefined ? existing.approved_at : patch.approved_at,
+        patch.approved_by === undefined ? existing.approved_by : patch.approved_by,
+        patch.approval_reason === undefined
+          ? existing.approval_reason
+          : patch.approval_reason,
+        ownerId,
+        planId,
+      );
+    return this.getPlan(planId, ownerId);
   }
 
   getPlan(planId: string, ownerId: string): OrganisationRoutePlanRecord | null {
@@ -332,8 +465,9 @@ export class SqliteOrganisationStore {
       .prepare(
         `INSERT INTO organisation_dispatches
           (dispatch_id, owner_id, plan_id, project_id, delegation_project_id,
-           root_task_id, status, assignments_json, summary_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           root_task_id, status, assignments_json, summary_json, recovery_json,
+           recovery_actions_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.dispatch_id,
@@ -345,6 +479,8 @@ export class SqliteOrganisationStore {
         record.status,
         JSON.stringify(record.assignments),
         JSON.stringify(record.summary),
+        JSON.stringify(record.recovery),
+        JSON.stringify(record.recovery_actions),
         record.created_at,
         record.updated_at,
       );
@@ -405,6 +541,8 @@ export class SqliteOrganisationStore {
     patch: {
       status?: OrganisationDispatchStatus;
       summary?: Record<string, unknown>;
+      recovery?: OrganisationDispatchRecovery;
+      recovery_actions?: OrganisationRecoveryActionRecord[];
       updated_at: string;
     },
   ): OrganisationDispatchRecord | null {
@@ -413,12 +551,14 @@ export class SqliteOrganisationStore {
     this.db
       .prepare(
         `UPDATE organisation_dispatches
-         SET status = ?, summary_json = ?, updated_at = ?
+         SET status = ?, summary_json = ?, recovery_json = ?, recovery_actions_json = ?, updated_at = ?
          WHERE owner_id = ? AND dispatch_id = ?`,
       )
       .run(
         patch.status ?? existing.status,
         JSON.stringify(patch.summary ?? existing.summary),
+        JSON.stringify(patch.recovery ?? existing.recovery),
+        JSON.stringify(patch.recovery_actions ?? existing.recovery_actions),
         patch.updated_at,
         ownerId,
         dispatchId,

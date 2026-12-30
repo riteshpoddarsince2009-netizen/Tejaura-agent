@@ -13,7 +13,7 @@ import {
 } from './live-mission-status.ts';
 
 const endpoint = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
-const modelName = process.env.TEJAURA_LIVE_MODEL ?? 'qwen2.5:1.5b';
+const modelName = process.env.TEJAURA_LIVE_MODEL ?? 'qwen2.5:7b';
 const outputDir = path.resolve(
   process.env.TEJAURA_LIVE_OUTPUT_DIR ?? 'artifacts/live-mission',
 );

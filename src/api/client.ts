@@ -7,6 +7,8 @@ import {
 import type {
   ActiveSessionInfo,
   AgentDepartment,
+  AutonomousTaskDetailItem,
+  AutonomousTaskItem,
   AgentExecutionJobItem,
   AgentExecutionLogItem,
   AgentStatus,
@@ -26,6 +28,13 @@ import type {
   ConnectorBindingItem,
   McpServerItem,
   VoiceStatusItem,
+  FileAnalysisItem,
+  FileCapabilitiesItem,
+  FileComparisonItem,
+  FileEventItem,
+  FileSourceReferenceItem,
+  IngestedFileDetailItem,
+  IngestedFileItem,
   ContentChannelItem,
   ContentItem,
   DailyBriefItem,
@@ -86,6 +95,11 @@ import type {
   ManagedProjectItem,
   ManagedProjectType,
   ManagedWorkerItem,
+  MissionDetailItem,
+  MissionItem,
+  MissionMetricsItem,
+  MissionReportItem,
+  MissionStatusItem,
   MfaFactorInfo,
   OperationalAlertRuleItem,
   OperationalBackupItem,
@@ -160,15 +174,22 @@ import type {
   MemoryVerificationStatus,
   ConversationSummary,
   OrganisationAgentItem,
+  OrganisationCeoAnalysisItem,
   OrganisationDepartmentItem,
   OrganisationDispatchItem,
+  OrganisationDispatchRecoveryItem,
   OrganisationExecutionReadinessItem,
   OrganisationHealthItem,
   OrganisationOrgViewItem,
   OrganisationPlanReadinessItem,
   OrganisationRoutePlanItem,
   OrganisationRuntimeTickItem,
+  OrganisationWorkforceInventoryItem,
+  ProviderStatusItem,
+  SelfKnowledgeDocumentItem,
+  SelfKnowledgeOverviewItem,
 } from '../types/controlPlane.ts';
+import { redactErrorText } from './error-details.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -177,6 +198,10 @@ export class ApiError extends Error {
   readonly approvalId?: string;
   readonly requiresApproval?: boolean;
   readonly retryable: boolean;
+  readonly component: string;
+  readonly timestamp: string;
+  readonly diagnosticId: string | null;
+  readonly recovery: string;
 
   constructor(
     status: number,
@@ -186,14 +211,24 @@ export class ApiError extends Error {
     approvalId?: string,
     requiresApproval?: boolean,
     retryable = false,
+    meta: {
+      component?: string;
+      timestamp?: string;
+      diagnosticId?: string | null;
+      recovery?: string;
+    } = {},
   ) {
-    super(message);
+    super(redactErrorText(message));
     this.status = status;
     this.code = code;
     this.mfaRequired = mfaRequired;
     this.approvalId = approvalId;
     this.requiresApproval = requiresApproval;
     this.retryable = retryable;
+    this.component = meta.component ?? 'web-ui';
+    this.timestamp = meta.timestamp ?? new Date().toISOString();
+    this.diagnosticId = meta.diagnosticId ?? null;
+    this.recovery = meta.recovery ?? 'Review the message and retry.';
   }
 }
 
@@ -298,14 +333,37 @@ export async function apiRequestWithMeta<T>(
       typeof data.error === 'object' && data.error !== null
         ? (data.error as Record<string, unknown>)
         : null;
-    throw new ApiError(
-      res.status,
-      typeof data.code === 'string' ? data.code : 'REQUEST_FAILED',
+    const code =
+      typeof data.code === 'string' && data.code.trim().length > 0
+        ? data.code
+        : 'REQUEST_FAILED';
+    const diagnosticId =
+      typeof data.diagnostic_id === 'string'
+        ? data.diagnostic_id
+        : res.headers.get('X-TEJAURA-DIAGNOSTIC');
+    const component =
+      typeof data.component === 'string'
+        ? data.component
+        : (res.headers.get('X-TEJAURA-COMPONENT') ?? 'control-plane-api');
+    const timestamp =
+      typeof data.timestamp === 'string'
+        ? data.timestamp
+        : (res.headers.get('Date') ?? new Date().toISOString());
+    const recovery =
+      typeof data.recovery === 'string' ? data.recovery : undefined;
+    const rawMessage =
       typeof data.error === 'string'
         ? data.error
         : typeof nestedError?.message === 'string'
           ? nestedError.message
-          : `Control plane request failed with HTTP ${res.status}.`,
+          : null;
+    const fallbackMessage = `Request failed (${code}, HTTP ${res.status})${
+      diagnosticId ? ` · diagnostic ${diagnosticId}` : ''
+    }.`;
+    throw new ApiError(
+      res.status,
+      code,
+      rawMessage ?? fallbackMessage,
       data.mfa_required === true,
       typeof data.approval_id === 'string'
         ? data.approval_id
@@ -314,6 +372,7 @@ export async function apiRequestWithMeta<T>(
           : undefined,
       data.requires_approval === true,
       data.retryable === true || nestedError?.retryable === true,
+      { component, timestamp, diagnosticId, recovery },
     );
   }
 
@@ -515,6 +574,10 @@ export const controlPlaneApi = {
     trusted_endpoints: SystemOverviewResponse['trusted_endpoints'];
   }> {
     return apiRequest('/api/models');
+  },
+
+  getProviderStatus(): Promise<{ ok: true; status: ProviderStatusItem }> {
+    return apiRequest('/api/providers/status');
   },
 
   probeModel(modelId: string): Promise<{
@@ -874,6 +937,7 @@ export const controlPlaneApi = {
       workspace_path: string;
       environment: ExecutionEnvironment;
       assigned_agent_ids: string[];
+      canonical_status: 'draft' | 'active' | 'paused' | 'archived' | 'completed';
     }>,
     version?: number,
   ): Promise<{ ok: true; project: ManagedProjectItem }> {
@@ -1062,12 +1126,39 @@ export const controlPlaneApi = {
     );
   },
 
+  analyzeOrganisationMission(input: {
+    objective: string;
+    mission_id?: string | null;
+    priority?: number;
+    deadline_at?: string | null;
+    requested_department_ids?: string[];
+    max_departments?: number;
+  }): Promise<{
+    ok: true;
+    data: { analysis: OrganisationCeoAnalysisItem; department_ids: string[] };
+  }> {
+    return apiRequest('/api/v1/organisation/analyze', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  getOrganisationWorkforce(): Promise<{
+    ok: true;
+    data: OrganisationWorkforceInventoryItem;
+  }> {
+    return apiRequest('/api/v1/organisation/workforce');
+  },
+
   routeOrganisationMission(input: {
     objective: string;
     mission_id?: string | null;
     priority?: number;
     deadline_at?: string | null;
     requested_department_ids?: string[];
+    requested_agent_ids?: string[];
+    workspace_files?: Array<{ path: string; content: string }>;
+    test_command?: string;
     max_departments?: number;
   }): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
     return apiRequest('/api/v1/organisation/route', {
@@ -1088,6 +1179,26 @@ export const controlPlaneApi = {
   ): Promise<{ ok: true; data: OrganisationPlanReadinessItem }> {
     return apiRequest(
       `/api/v1/organisation/plans/${encodeURIComponent(planId)}/readiness`,
+    );
+  },
+
+  answerOrganisationClarifications(
+    planId: string,
+    answers: Array<{ question_id: string; answer: string }>,
+  ): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/plans/${encodeURIComponent(planId)}/clarifications`,
+      { method: 'POST', body: { answers } },
+    );
+  },
+
+  approveOrganisationPlan(
+    planId: string,
+    reason?: string,
+  ): Promise<{ ok: true; data: { plan: OrganisationRoutePlanItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/plans/${encodeURIComponent(planId)}/approve`,
+      { method: 'POST', body: reason ? { reason } : {} },
     );
   },
 
@@ -1120,6 +1231,41 @@ export const controlPlaneApi = {
     );
   },
 
+  getOrganisationDispatchRecovery(
+    dispatchId: string,
+  ): Promise<{ ok: true; data: { recovery: OrganisationDispatchRecoveryItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/recovery`,
+    );
+  },
+
+  recordOrganisationRecoveryAction(
+    dispatchId: string,
+    input: {
+      action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
+      reason: string;
+      task_ids?: string[];
+    },
+  ): Promise<{ ok: true; data: { dispatch: OrganisationDispatchItem } }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/recovery-actions`,
+      { method: 'POST', body: input },
+    );
+  },
+
+  cancelOrganisationDispatch(
+    dispatchId: string,
+    reason: string,
+  ): Promise<{
+    ok: true;
+    data: { dispatch: OrganisationDispatchItem; cancelled_count: number };
+  }> {
+    return apiRequest(
+      `/api/v1/organisation/dispatches/${encodeURIComponent(dispatchId)}/cancel`,
+      { method: 'POST', body: { reason } },
+    );
+  },
+
   processOrganisationDispatch(
     dispatchId: string,
     limit = 20,
@@ -1134,6 +1280,7 @@ export const controlPlaneApi = {
     ok: true;
     runtime: OrganisationRuntimeTickItem & {
       running: boolean;
+      paused: boolean;
       pause_reason: string | null;
       interval_ms: number;
       last_tick_at: string | null;
@@ -1149,6 +1296,132 @@ export const controlPlaneApi = {
   getPersonalizationOverview(): Promise<{ ok: true; data: PersonalizationOverview }> {
     return apiRequest('/api/v1/personalization/overview');
   },
+
+  // -------------------- Owner HQ missions --------------------
+
+  compileMission(input: {
+    instruction: string;
+    project_id?: string | null;
+    conversation_id?: string | null;
+    environment?: ExecutionEnvironment;
+    autonomy_level?: AutonomyLevel;
+    idempotency_key?: string | null;
+    parent_mission_id?: string | null;
+    deadline_at?: string | null;
+    priority?: number;
+    workspace_files?: Array<{ path: string; content: string }>;
+    test_command?: string | null;
+    require_plan_approval?: boolean;
+    use_local_model?: boolean;
+  }): Promise<{
+    ok: true;
+    duplicate: boolean;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    plan: MissionItem['plan'];
+    clarification_questions: string[];
+  }> {
+    return apiRequest('/api/missions/compile', { method: 'POST', body: input });
+  },
+
+  listMissions(status?: MissionStatusItem): Promise<{ ok: true; missions: MissionItem[] }> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return apiRequest(`/api/missions${query}`);
+  },
+
+  getMission(missionId: string): Promise<{ ok: true } & MissionDetailItem> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}`);
+  },
+
+  getMissionMetrics(): Promise<{
+    ok: true;
+    metrics: MissionMetricsItem;
+    runtime: Record<string, unknown>;
+  }> {
+    return apiRequest('/api/missions/metrics');
+  },
+
+  startMission(
+    missionId: string,
+    expectedVersion?: number,
+  ): Promise<{
+    ok: true;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    delegation_project_id: string;
+    root_task_id: string;
+  }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/start`, {
+      method: 'POST',
+      body: { expected_version: expectedVersion },
+    });
+  },
+
+  cancelMission(
+    missionId: string,
+    reason: string,
+  ): Promise<{ ok: true; mission: MissionItem; steps: MissionDetailItem['steps'] }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  approveMissionPlan(
+    missionId: string,
+    expectedVersion?: number,
+    note?: string,
+  ): Promise<{ ok: true; mission: MissionItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/plan/approve`, {
+      method: 'POST',
+      body: { expected_version: expectedVersion, note: note ?? null },
+    });
+  },
+
+  rejectMissionPlan(
+    missionId: string,
+    reason: string,
+    expectedVersion?: number,
+  ): Promise<{ ok: true; mission: MissionItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/plan/reject`, {
+      method: 'POST',
+      body: { reason, expected_version: expectedVersion },
+    });
+  },
+
+  clarifyMission(
+    missionId: string,
+    answers: Array<{ question: string; answer: string }>,
+  ): Promise<{
+    ok: true;
+    mission: MissionItem;
+    steps: MissionDetailItem['steps'];
+    plan: MissionItem['plan'];
+    clarification_questions: string[];
+  }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/clarify`, {
+      method: 'POST',
+      body: { answers },
+    });
+  },
+
+  getMissionReport(missionId: string): Promise<{ ok: true; report: MissionReportItem }> {
+    return apiRequest(`/api/missions/${encodeURIComponent(missionId)}/report`);
+  },
+
+  pauseMissionRuntime(reason: string): Promise<{ ok: true }> {
+    return apiRequest('/api/runtime/pause', { method: 'POST', body: { reason } });
+  },
+
+  resumeMissionRuntime(): Promise<{ ok: true }> {
+    return apiRequest('/api/runtime/resume', { method: 'POST', body: {} });
+  },
+
+  runMissionRuntimeTick(): Promise<{ ok: true; report: Record<string, unknown> }> {
+    return apiRequest('/api/runtime/tick', { method: 'POST', body: {} });
+  },
+
+
 
   updatePersonalizationProfile(
     patch: Partial<PersonalizationProfile>,
@@ -1313,6 +1586,63 @@ export const controlPlaneApi = {
     });
     source.onerror = () => handlers.onError?.();
     return source;
+  },
+
+  // -------------------- Autonomous Core --------------------
+
+  listAutonomousTasks(): Promise<{ ok: true; tasks: AutonomousTaskItem[] }> {
+    return apiRequest('/api/v1/autonomous/tasks');
+  },
+
+  getAutonomousTask(taskId: string): Promise<{ ok: true; data: AutonomousTaskDetailItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}`);
+  },
+
+  createAutonomousTask(input: {
+    objective: string;
+    project_id?: string | null;
+    constraints?: string[];
+    research_query?: string | null;
+    research_urls?: string[];
+    use_local_model?: boolean;
+    engineering_model?: boolean;
+    live_test?: boolean;
+    auto_approve_plan?: boolean;
+    test_command?: string | null;
+    max_attempts?: number;
+  }): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest('/api/v1/autonomous/tasks', { method: 'POST', body: input });
+  },
+
+  startAutonomousTask(
+    taskId: string,
+    clarificationAnswers?: string[],
+  ): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/start`, {
+      method: 'POST',
+      body: { clarification_answers: clarificationAnswers ?? [] },
+    });
+  },
+
+  approveAutonomousPlan(taskId: string): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/approve`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  cancelAutonomousTask(
+    taskId: string,
+    reason: string,
+  ): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  recoverAutonomousTasks(): Promise<{ ok: true; data: Record<string, unknown> }> {
+    return apiRequest('/api/v1/autonomous/recover', { method: 'POST', body: {} });
   },
 
   // -------------------- Stage 4.6 Department Agents & Orchestration --------------------
@@ -2678,6 +3008,138 @@ export const controlPlaneApi = {
     return apiRequest('/api/voice/transcribe', { method: 'POST', body: input });
   },
 
+  getFileCapabilities(): Promise<{ ok: true; data: FileCapabilitiesItem }> {
+    return apiRequest('/api/v1/files/capabilities');
+  },
+
+  listFiles(limit = 50): Promise<{ ok: true; data: IngestedFileItem[] }> {
+    return apiRequest(`/api/v1/files?limit=${encodeURIComponent(String(limit))}`);
+  },
+
+  getFile(fileId: string): Promise<{ ok: true; data: IngestedFileDetailItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}`);
+  },
+
+  getFileEvents(fileId: string): Promise<{ ok: true; data: FileEventItem[] }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/events`);
+  },
+
+  searchFiles(query: string, limit = 20): Promise<{ ok: true; data: FileSourceReferenceItem[] }> {
+    return apiRequest(
+      `/api/v1/files/search?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(String(limit))}`,
+    );
+  },
+
+  getFilePassages(
+    fileId: string,
+    query = '',
+    limit = 10,
+  ): Promise<{ ok: true; data: FileSourceReferenceItem[] }> {
+    return apiRequest(
+      `/api/v1/files/${encodeURIComponent(fileId)}/passages?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(String(limit))}`,
+    );
+  },
+
+  uploadFile(file: File): Promise<{
+    ok: true;
+    data: { file: IngestedFileItem; duplicate: boolean };
+  }> {
+    return (async () => {
+      const response = await fetch(`/api/v1/files?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-TEJAURA-CSRF': '1',
+        },
+        body: file,
+      });
+      const body = (await response.json().catch(() => null)) as
+        | { ok: true; data: { file: IngestedFileItem; duplicate: boolean } }
+        | { ok: false; code?: string; error?: string }
+        | null;
+      if (!response.ok || !body || body.ok !== true) {
+        throw new ApiError(
+          response.status,
+          body && body.ok === false ? body.code ?? 'FILE_UPLOAD_FAILED' : 'FILE_UPLOAD_FAILED',
+          body && body.ok === false ? body.error ?? 'File upload failed.' : 'File upload failed.',
+        );
+      }
+      return body;
+    })();
+  },
+
+  deleteFile(fileId: string): Promise<{ ok: true; data: { deleted: true } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' });
+  },
+
+  reindexFile(fileId: string): Promise<{ ok: true; data: { queued: true } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/reindex`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  summarizeFile(fileId: string): Promise<{ ok: true; data: FileAnalysisItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/summarize`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  askFile(fileId: string, question: string): Promise<{ ok: true; data: FileAnalysisItem }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/ask`, {
+      method: 'POST',
+      body: { question },
+    });
+  },
+
+  extractFile(fileId: string, fields: string[]): Promise<{ ok: true; data: { analysis: FileAnalysisItem; data: unknown } }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/extract`, {
+      method: 'POST',
+      body: { fields },
+    });
+  },
+
+  compareFiles(
+    fileIds: string[],
+    useModel = false,
+  ): Promise<{ ok: true; data: FileComparisonItem }> {
+    return apiRequest('/api/v1/files/compare', {
+      method: 'POST',
+      body: { file_ids: fileIds, use_model: useModel },
+    });
+  },
+
+  async getFileFrameBlob(fileId: string): Promise<Blob> {
+    const response = await fetch(`/api/v1/files/${encodeURIComponent(fileId)}/frame`, {
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { code?: string; error?: string } | null;
+      throw new ApiError(response.status, body?.code ?? 'FRAME_READ_FAILED', body?.error ?? 'Frame read failed.');
+    }
+    return response.blob();
+  },
+
+  async getFileBlob(fileId: string, inline = false): Promise<Blob> {
+    const response = await fetch(
+      `/api/v1/files/${encodeURIComponent(fileId)}/content${inline ? '?inline=1' : ''}`,
+      { credentials: 'include' },
+    );
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as
+        | { code?: string; error?: string }
+        | null;
+      throw new ApiError(
+        response.status,
+        body?.code ?? 'FILE_READ_FAILED',
+        body?.error ?? 'File content could not be read.',
+      );
+    }
+    return response.blob();
+  },
+
 
   createDevicePairingCode(): Promise<{
     ok: true;
@@ -3043,6 +3505,61 @@ export const controlPlaneApi = {
     return apiRequest(`/api/operations/recovery/${encodeURIComponent(kind)}`, {
       method: 'POST',
       body: idempotencyKey ? { idempotency_key: idempotencyKey } : {},
+    });
+  },
+
+  getSelfKnowledgeOverview(): Promise<{ ok: true; data: { overview: SelfKnowledgeOverviewItem } }> {
+    return apiRequest('/api/v1/self-knowledge/overview');
+  },
+
+  verifySelfKnowledge(trigger = 'owner_request'): Promise<{
+    ok: true;
+    data: {
+      overview: SelfKnowledgeOverviewItem;
+      snapshot: { snapshot_id: string; snapshot_hash: string };
+    };
+  }> {
+    return apiRequest('/api/v1/self-knowledge/verify', {
+      method: 'POST',
+      body: { trigger },
+    });
+  },
+
+  getSelfKnowledgeDocuments(
+    documentType: 'identity' | 'constitution',
+  ): Promise<{
+    ok: true;
+    data: { documents: SelfKnowledgeDocumentItem[]; active: SelfKnowledgeDocumentItem | null };
+  }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}`);
+  },
+
+  getSelfKnowledgeActive(
+    documentType: 'identity' | 'constitution',
+  ): Promise<{
+    ok: true;
+    data: { document: SelfKnowledgeDocumentItem; content_md: string };
+  }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/active`);
+  },
+
+  createSelfKnowledgeDraft(
+    documentType: 'identity' | 'constitution',
+    input: { content_md: string; change_reason: string },
+  ): Promise<{ ok: true; data: { document: SelfKnowledgeDocumentItem } }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/drafts`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  activateSelfKnowledgeVersion(
+    documentType: 'identity' | 'constitution',
+    version: number,
+  ): Promise<{ ok: true; data: { document: SelfKnowledgeDocumentItem } }> {
+    return apiRequest(`/api/v1/self-knowledge/${documentType}/${version}/activate`, {
+      method: 'POST',
+      body: {},
     });
   },
 };

@@ -135,6 +135,66 @@ export interface ExecutionAlertRecord {
   acknowledged_at: string | null;
 }
 
+export type RepositoryContextProfile =
+  | 'engineering'
+  | 'security'
+  | 'quality_assurance'
+  | 'design'
+  | 'explicit';
+
+export interface RepositoryContextEvidenceEnvelope {
+  version: string;
+  profile?: string;
+  hash: string;
+  root_label: string;
+  files_indexed: number;
+  files_skipped: number;
+  bytes_indexed: number;
+  files_included: number;
+  total_chars: number;
+  truncated: boolean;
+  injection_flags: string[];
+  generated_at: string;
+}
+
+export interface RepositoryContextEnvelope {
+  version: string;
+  profile?: string;
+  objective: string;
+  root_label: string;
+  paths: string[];
+  prompt_text: string;
+  total_chars: number;
+  files_included: number;
+  truncated: boolean;
+  warnings: string[];
+  injection_flags: string[];
+  evidence: RepositoryContextEvidenceEnvelope;
+}
+
+export type RepositoryContextBuildResult =
+  | { ok: true; context: RepositoryContextEnvelope }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+    };
+
+export interface RepositoryContextRequest {
+  owner_id: string;
+  project_id: string;
+  mission_id: string | null;
+  objective: string;
+  root_path: string;
+  profile?: RepositoryContextProfile;
+  max_files?: number;
+  max_chars?: number;
+}
+
+export type RepositoryContextBuilder = (
+  request: RepositoryContextRequest,
+) => Promise<RepositoryContextBuildResult> | RepositoryContextBuildResult;
+
 export interface DelegationRequest {
   key: string;
   target_agent_id: string;
@@ -298,6 +358,7 @@ export interface DelegationEngineOptions {
   modelWorker?: import('./model-worker/model-worker-types.ts').ModelWorkerClient | null;
   sandboxExecutor?: DelegationSandboxExecutor | null;
   skillExecutor?: DelegationSkillExecutor | null;
+  repositoryContextBuilder?: RepositoryContextBuilder | null;
   liveTest?: boolean;
   maxConcurrentTasks?: number;
   maxDelegationDepth?: number;

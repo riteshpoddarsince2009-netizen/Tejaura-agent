@@ -74,15 +74,24 @@ function makeNode(overrides: Partial<ComputeNode> = {}): ComputeNode {
   };
 }
 
+const emptyRegistryBaseline = { ...localModelsBaseline, models: [] };
+
 describe('Stage 2 — Local Model Registry & Hardware Abstraction', () => {
-  it('validates the empty baseline local-models.json document', () => {
+  it('validates the checked-in local-models.json document', () => {
     const res = validateLocalModelRegistry(localModelsBaseline);
     assert.equal(res.valid, true);
     if (!res.valid) return;
-    assert.equal(res.data.models.length, 0);
+    assert.ok(res.data.models.length >= 1);
     assert.equal(res.data.local_first_only, true);
     assert.equal(res.data.allow_paid_third_party_apis, false);
     assert.equal(res.data.allow_secrets, false);
+  });
+
+  it('accepts an empty registry document without inventing models', () => {
+    const res = validateLocalModelRegistry(emptyRegistryBaseline);
+    assert.equal(res.valid, true);
+    if (!res.valid) return;
+    assert.equal(res.data.models.length, 0);
   });
 
   it('rejects secret-like keys, paid API URLs, credentials in URLs, and path traversal', () => {
@@ -129,7 +138,7 @@ describe('Stage 2 — Local Model Registry & Hardware Abstraction', () => {
 
   it('enforces L4 owner-only authorization for registry mutations (denies agents)', () => {
     const auditLogger = new AuditLogger({ storage: new InMemoryAuditStorage() });
-    const registry = new LocalModelRegistry(localModelsBaseline as never);
+    const registry = new LocalModelRegistry(emptyRegistryBaseline as never);
     const model = makeValidModel();
 
     const agentAttempt = registry.registerModel(model, {

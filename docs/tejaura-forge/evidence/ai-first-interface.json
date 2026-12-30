@@ -1,0 +1,72 @@
+{
+  "phase": "ai-first-interface",
+  "generated_at": "2026-12-25T00:00:00.000Z",
+  "status": "verified",
+  "primary_destinations": [
+    "Chat",
+    "Projects",
+    "Agents",
+    "Workbench",
+    "Models",
+    "Memory",
+    "Activity",
+    "Settings"
+  ],
+  "default_destination": "Chat",
+  "legacy_hash_routes_preserved": [
+    "#/missions",
+    "#/workspaces",
+    "#/forge",
+    "#/knowledge",
+    "#/evolution"
+  ],
+  "real_execution_panel": {
+    "component": "src/components/intelligence/MissionActivityPanel.tsx",
+    "data_source": "GET /api/stage46/tasks?project_id=...",
+    "poll_interval_ms": 3000,
+    "owner_actions": [
+      "cancel non-terminal task"
+    ],
+    "simulated_activity": false
+  },
+  "verification": {
+    "typecheck": "pass",
+    "lint": "pass",
+    "build": "pass",
+    "ui_render_tests": {
+      "command": "npx tsx --test control-plane/tests/ui-render.test.ts",
+      "tests": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    "control_plane_e2e": {
+      "command": "npx playwright test -c playwright.control-plane.config.ts",
+      "tests": 30,
+      "passed": 30,
+      "failed": 0
+    },
+    "mission_activity_e2e": [
+      "Mission activity \u00b7 real execution",
+      "Build the homepage",
+      "Completed"
+    ],
+    "full_suite": {
+      "command": "npm test",
+      "tests": 761,
+      "passed": 761,
+      "failed": 0,
+      "skipped": 0
+    },
+    "preview_e2e": {
+      "command": "npm run test:e2e:preview",
+      "tests": 110,
+      "passed": 110,
+      "failed": 0
+    }
+  },
+  "honest_limits": [
+    "browser suite mocks owner session and API responses",
+    "attachment upload is not implemented",
+    "activity panel shows Stage 4.6 delegation tasks only"
+  ]
+}

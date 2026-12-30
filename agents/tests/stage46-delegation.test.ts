@@ -134,6 +134,30 @@ class CapturingModelWorker implements ModelWorkerClient {
   }
 }
 
+
+class CodeGenModelWorker extends CapturingModelWorker {
+  async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
+    this.requests.push(request);
+    return {
+      ok: true,
+      worker_id: this.worker_id,
+      runtime_type: this.runtime_type,
+      model_name: request.model_name,
+      output_text: JSON.stringify({
+        files: [
+          { path: 'index.html', content: '<!doctype html><html><body><h1>TEJAURA</h1></body></html>' },
+          { path: 'styles.css', content: 'body { margin: 0; }' },
+        ],
+      }),
+      untrusted_model_output: true,
+      latency_ms: 1,
+      data_class: 'B',
+      data_class_reasons: [],
+      provider_scope: 'local',
+    };
+  }
+}
+
 class HighConfidenceModelWorker extends CapturingModelWorker {
   async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
     const response = await super.infer(request);
@@ -219,14 +243,14 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
     for (const cleanup of cleanups) cleanup();
   });
 
-  it('defines ten distinct department agents with capabilities and scoped tools', () => {
-    assert.equal(DEPARTMENT_AGENT_DEFINITIONS.length, 10);
+  it('defines eleven distinct department agents with capabilities and scoped tools', () => {
+    assert.equal(DEPARTMENT_AGENT_DEFINITIONS.length, 11);
     const ids = new Set(DEPARTMENT_AGENT_DEFINITIONS.map((agent) => agent.id));
-    assert.equal(ids.size, 10);
+    assert.equal(ids.size, 11);
     const capabilitySets = new Set(
       DEPARTMENT_AGENT_DEFINITIONS.map((agent) => agent.capabilities.join('|')),
     );
-    assert.equal(capabilitySets.size, 10);
+    assert.equal(capabilitySets.size, 11);
     assert.ok(ids.has('research'));
     assert.ok(!ids.has('watchdog'));
     for (const agent of DEPARTMENT_AGENT_DEFINITIONS) {
@@ -237,7 +261,7 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
       assert.ok(!agent.scopes.includes('permission:grant'));
     }
     const ceo = DEPARTMENT_AGENT_DEFINITIONS.find((agent) => agent.id === 'ceo_strategy')!;
-    assert.equal(ceo.allowed_delegate_ids.length, 9);
+    assert.equal(ceo.allowed_delegate_ids.length, 10);
     assert.ok(!ceo.allowed_delegate_ids.includes('ceo_strategy'));
   });
 
@@ -668,6 +692,31 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
       assert.equal(forbiddenContext.code, 'FORBIDDEN_CONTEXT_FIELDS');
     }
 
+    const contextEntryScope = h.engine.createObjective(
+      {
+        name: 'Context entry scope',
+        objective: 'Allow memory-scope metadata on a bounded mission context entry.',
+        context: {
+          context_entries: [{ entry_id: 'ctx_1', scope: 'owner', content: 'Owner context.' }],
+        },
+      },
+      { actor: OWNER, correlation_id: 'corr_ctx_scope' },
+    );
+    assert.equal(contextEntryScope.ok, true);
+
+    const forbiddenNestedScope = h.engine.createObjective(
+      {
+        name: 'Nested scope',
+        objective: 'Attempt to smuggle an actor scope outside a mission context entry.',
+        context: { delegation: { scope: 'governance:write' } },
+      },
+      { actor: OWNER, correlation_id: 'corr_nested_scope' },
+    );
+    assert.equal(forbiddenNestedScope.ok, false);
+    if (!forbiddenNestedScope.ok) {
+      assert.equal(forbiddenNestedScope.code, 'FORBIDDEN_CONTEXT_FIELDS');
+    }
+
     let deep: Record<string, unknown> = { leaf: true };
     for (let i = 0; i < 15; i += 1) deep = { nested: deep };
     const tooDeep = h.engine.createObjective(
@@ -839,4 +888,55 @@ describe('TEJAURA Stage 4.6 — Department Agents & Multi-Agent Delegation', () 
     const alerts = h.engine.watchdogScan();
     assert.ok(Array.isArray(alerts));
   });
+
+  it('merges model-generated files into sandbox engineering without changing tests', async () => {
+    const worker = new CodeGenModelWorker();
+    const h = makeHarness(worker);
+    cleanups.push(h.close);
+    const definition = DEPARTMENT_AGENT_DEFINITIONS.find((entry) => entry.id === 'engineering');
+    assert.ok(definition);
+    const result = await (
+      h.engine as unknown as {
+        runEngineering(
+          task: DelegationTaskRecord,
+          definition: unknown,
+          input: Record<string, unknown>,
+          signal: AbortSignal,
+        ): Promise<DepartmentAgentResult>;
+      }
+    ).runEngineering(
+      {
+        task_id: 'dtask_codegen',
+        description: 'Build the landing page.',
+        timeout_ms: 60_000,
+      } as DelegationTaskRecord,
+      definition,
+      {
+        use_model: true,
+        objective: 'Build a static landing page with index.html and styles.css.',
+        files: [
+          { path: 'test/site.test.mjs', content: 'assert.ok(true);' },
+        ],
+        test_command: 'node --test',
+      },
+      new AbortController().signal,
+    );
+    assert.equal(result.status, 'completed');
+    assert.equal(result.model_assisted, true);
+    const files = h.sandbox.lastInput?.files as Array<Record<string, unknown>>;
+    assert.deepEqual(
+      files.map((file) => file.path),
+      ['test/site.test.mjs', 'index.html', 'styles.css'],
+    );
+    assert.equal(
+      files.find((file) => file.path === 'test/site.test.mjs')?.content,
+      'assert.ok(true);',
+    );
+    const metadata = result.metadata as Record<string, unknown>;
+    assert.deepEqual(metadata.model_generated_files, ['index.html', 'styles.css']);
+    const provenance = metadata.model_provenance as Record<string, unknown>;
+    assert.equal(provenance.kind, 'real_local_model');
+    assert.equal(provenance.provider_scope, 'local');
+  });
+
 });

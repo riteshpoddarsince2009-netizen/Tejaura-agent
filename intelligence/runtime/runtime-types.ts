@@ -122,6 +122,7 @@ export interface RuntimeInferenceRequest {
   temperature?: number;
   timeout_ms?: number;
   signal?: AbortSignal;
+  json_mode?: boolean;
   stream?: boolean;
   onToken?: (token: string) => void;
 }

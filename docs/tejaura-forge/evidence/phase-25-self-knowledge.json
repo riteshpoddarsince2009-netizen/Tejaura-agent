@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "phase_25_self_knowledge_and_identity",
+  "recorded_at": "2026-12-25T09:00:00.000Z",
+  "repository": "riteshpoddarsince2009-netizen/Tejaura-agent",
+  "branch": "integration/tejaura-ecosystem",
+  "base_commit": "706e53daf9b4767350a17b8fba38c656ddef3bfc",
+  "classification": "REAL PARTIAL PASS",
+  "implemented": [
+    "core/identity/IDENTITY.md v2.0.0",
+    "core/constitution/TEJAURA_CONSTITUTION.md v1.1.0",
+    "migration 058_identity_and_self_knowledge",
+    "control-plane/self-knowledge/self-knowledge-types.ts",
+    "control-plane/self-knowledge/sqlite-self-knowledge-store.ts",
+    "control-plane/self-knowledge/self-knowledge-service.ts",
+    "control-plane/self-knowledge/index.ts",
+    "control-plane/server/self-knowledge-routes.ts",
+    "MissionCompiler self-knowledge context injection",
+    "Owner HQ Self-knowledge UI and identity amendment flow"
+  ],
+  "runtime_evidence": {
+    "identity_document_version": 2,
+    "constitution_document_version": 2,
+    "migration_head": 58,
+    "paid_api_fallback_enabled": false,
+    "expected_departments": 9,
+    "expected_roles": 61,
+    "self_context_entry_id": "self_context_owner_identity",
+    "verification_snapshot_hash_algorithm": "SHA-256",
+    "audit_failure_behavior": "AUDIT_WRITE_FAILED"
+  },
+  "checks": [
+    {
+      "command": "npx tsc --noEmit",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "npm test",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 769,
+      "passed": 769,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/self-knowledge.test.ts control-plane/tests/m1-migrations.test.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "npx tsx --test control-plane/tests/ui-render.test.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run lint",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "npx playwright test -c playwright.control-plane.config.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 32,
+      "passed": 32,
+      "failed": 0
+    },
+    {
+      "command": "npm run test:e2e:preview",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 110,
+      "passed": 110,
+      "failed": 0
+    },
+    {
+      "command": "npx playwright test -c playwright.control-plane.config.ts -g \"Self-knowledge\"",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "npm run verify:launch-readiness",
+      "status": "REAL PASS",
+      "exit_code": 0,
+      "model": "qwen2.5:7b",
+      "runtime": "ollama",
+      "sandbox_provider": "isolated_container_v1",
+      "completed_steps": 4,
+      "failed_steps": 0,
+      "finished_at": "2026-12-26T07:16:18.163Z"
+    }
+  ],
+  "regressions_repaired": [
+    {
+      "finding": "Delegation context validation rejected memory-scope metadata inside mission context entries.",
+      "impact": "Any mission with retrieved memory or self-knowledge context could fail with FORBIDDEN_CONTEXT_FIELDS.",
+      "fix": "Allow scope only inside bounded context_entries and context_snapshot.entries containers; keep rejecting it elsewhere.",
+      "test": "agents/tests/stage46-delegation.test.ts"
+    },
+    {
+      "finding": "Two tests depended on host TEJAURA_OLLAMA_URL environment state.",
+      "impact": "The test result changed depending on whether the host exposed an Ollama endpoint.",
+      "fix": "Pin trustedEndpoints in the test harnesses so the no-model path is deterministic.",
+      "tests": [
+        "control-plane/tests/m1-conversation-api.test.ts",
+        "control-plane/tests/owner-hq.test.ts"
+      ]
+    }
+  ],
+  "verified_behaviour": [
+    "Self-knowledge reads are owner-only.",
+    "Draft amendments do not change the active document.",
+    "Owner activation supersedes the prior active version.",
+    "Verification snapshots are immutable records with a SHA-256 hash.",
+    "Mission context receives the active identity once and every delegated step receives it.",
+    "File/document ingestion is reported as NOT IMPLEMENTED.",
+    "The owner UI renders architecture, capabilities, file support, limitations, and amendments."
+  ],
+  "not_tested_or_not_implemented": [
+    "PDF, Office, image/OCR, audio, and video ingestion or editing.",
+    "Image generation, logo generation, and motion design.",
+    "Live GPU model quality for every modality.",
+    "Independent human security audit.",
+    "Physical Android HTTPS QA.",
+    "Live payment-provider binding.",
+    "Public production deployment."
+  ],
+  "limitations": [
+    "Audit writes happen after SQLite persistence, so an audit failure returns an error but does not roll back the row.",
+    "The capability registry is deterministic and evidence-backed, not an independent scientific capability test.",
+    "The Owner HQ amendment surface is a text editor, not a visual diff viewer."
+  ]
+}

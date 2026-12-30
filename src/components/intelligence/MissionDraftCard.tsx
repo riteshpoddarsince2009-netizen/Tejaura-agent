@@ -68,11 +68,11 @@ export function MissionDraftCard({
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
-          Strategy · Research · Design
+          {created ? 'Mission started · execution status below' : 'Plan first · then execute'}
         </span>
         <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
         <span className="text-[11px] font-light text-muted">
-          External actions still require owner approval.
+          Sensitive actions still require owner approval.
         </span>
       </div>
 

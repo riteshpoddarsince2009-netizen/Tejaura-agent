@@ -13,12 +13,16 @@ import { AuthScreen } from '../../src/components/AuthScreen.tsx';
 import { BusinessOpsView } from '../../src/components/BusinessOpsView.tsx';
 import { VoiceBar } from '../../src/components/VoiceBar.tsx';
 import { ConversationsView } from '../../src/components/ConversationsView.tsx';
+import { MissionActivityPanel } from '../../src/components/intelligence/MissionActivityPanel.tsx';
 import { ModelsRuntimesView } from '../../src/components/ModelsRuntimesView.tsx';
 import { OverviewView } from '../../src/components/OverviewView.tsx';
+import { OwnerHQView } from '../../src/components/OwnerHQView.tsx';
 import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.tsx';
 import { ProjectsManagementView } from '../../src/components/ProjectsManagementView.tsx';
 import { SecurityDivisionView } from '../../src/components/SecurityDivisionView.tsx';
 import { DesktopCompanionView } from '../../src/components/DesktopCompanionView.tsx';
+import { FilesView } from '../../src/components/FilesView.tsx';
+import { WorkbenchView } from '../../src/components/WorkbenchView.tsx';
 import { SecuritySettingsView } from '../../src/components/SecuritySettingsView.tsx';
 import { SystemAdminView } from '../../src/components/SystemAdminView.tsx';
 import { TaskCenterView } from '../../src/components/TaskCenterView.tsx';
@@ -302,6 +306,8 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     );
     assert.match(workforceHtml, /Missions/);
     assert.match(workforceHtml, /Department agents/);
+    assert.match(workforceHtml, /Autonomous Core/);
+    assert.match(workforceHtml, /Independent research, planning, execution and repair/);
     assert.match(workforceHtml, /Sandbox capabilities are unavailable/);
     assert.match(workforceHtml, /Organisation/);
 
@@ -398,6 +404,48 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(html, /Request an approved desktop action/);
   });
 
+  it('renders the files and media workspace with honest ingestion framing', () => {
+    const html = renderToStaticMarkup(React.createElement(FilesView));
+    assert.match(html, /Files &amp; media/);
+    assert.match(html, /Owner-private knowledge intake/);
+    assert.match(html, /Drop files here, choose them above, or paste from the clipboard/);
+    assert.match(html, /Missing OCR, speech and vision/);
+    assert.match(html, /Select a file to inspect its extraction, preview and analysis/);
+  });
+
+  it('renders the Owner HQ command surface with mission, approval, and control framing', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(OwnerHQView, {
+        pendingApprovals: 2,
+        approvals: [],
+        approvalsLoading: false,
+        onRefreshApprovals: async () => undefined,
+      }),
+    );
+    assert.match(html, /Owner HQ/);
+    assert.match(html, /Command, inspect, decide/);
+    assert.match(html, /Give TEJAURA a mission/);
+    assert.match(html, /Plan . approve . execute/);
+    assert.match(html, /Use the verified local model/);
+    assert.match(html, /Missions/);
+    assert.match(html, /Approvals/);
+    assert.match(html, /Controls/);
+    assert.doesNotMatch(html, /ghp_|sk-[A-Za-z0-9]{16,}/);
+  });
+
+  it('renders the mission activity panel with real execution framing', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MissionActivityPanel, {
+        projectId: 'dproj_test',
+        projectName: 'Build a website',
+      }),
+    );
+    assert.match(html, /Mission activity/);
+    assert.match(html, /real execution/);
+    assert.match(html, /No simulated activity is shown/);
+    assert.doesNotMatch(html, /Strategy · Research · Design/);
+  });
+
   it('guarantees frontend source never persists secrets in localStorage or embeds server master/worker secrets', () => {
     const srcRoot = path.resolve(process.cwd(), 'src');
     const files: string[] = [];
@@ -426,5 +474,15 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
         `Frontend must never reference master encryption key env var in ${path.relative(srcRoot, filePath)}`,
       );
     }
+  });
+});
+
+describe('Live Workbench UI', () => {
+  it('renders the Forge workbench shell without network access', () => {
+    const html = renderToStaticMarkup(React.createElement(WorkbenchView));
+    assert.match(html, /TEJAURA Forge/);
+    assert.match(html, /Live Workbench/);
+    assert.match(html, /New session/);
+    assert.doesNotMatch(html, /ghp_|sk-[A-Za-z0-9]{16,}/);
   });
 });

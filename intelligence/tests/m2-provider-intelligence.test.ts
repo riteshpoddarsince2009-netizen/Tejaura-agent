@@ -82,6 +82,8 @@ describe('M2 — provider-independent model intelligence', () => {
   let server: http.Server;
   let serverUrl = '';
   let remoteHealthy = true;
+  let remoteMode: 'ok' | 'budget' | 'auth' | 'rate' | 'down' = 'ok';
+  let remoteRequests = 0;
   const cleanups: Array<() => void> = [];
 
   before(async () => {
@@ -113,7 +115,27 @@ describe('M2 — provider-independent model intelligence', () => {
         return;
       }
       if (req.method === 'GET' && req.url === '/v1/models') {
-        if (!remoteHealthy) {
+        remoteRequests += 1;
+        if (remoteMode === 'budget') {
+          res.statusCode = 403;
+          res.end(
+            JSON.stringify({
+              error: { message: 'Workspace budget exceeded for this API key.' },
+            }),
+          );
+          return;
+        }
+        if (remoteMode === 'auth') {
+          res.statusCode = 401;
+          res.end(JSON.stringify({ error: { message: 'Invalid API key.' } }));
+          return;
+        }
+        if (remoteMode === 'rate') {
+          res.statusCode = 429;
+          res.end(JSON.stringify({ error: { message: 'Rate limit exceeded.' } }));
+          return;
+        }
+        if (!remoteHealthy || remoteMode === 'down') {
           res.statusCode = 503;
           res.end(JSON.stringify({ error: 'remote down' }));
           return;
@@ -122,6 +144,16 @@ describe('M2 — provider-independent model intelligence', () => {
         return;
       }
       if (req.method === 'POST' && req.url === '/v1/chat/completions') {
+        remoteRequests += 1;
+        if (remoteMode === 'budget') {
+          res.statusCode = 403;
+          res.end(
+            JSON.stringify({
+              error: { message: 'This request requires more credits; workspace budget exceeded.' },
+            }),
+          );
+          return;
+        }
         res.end(
           JSON.stringify({
             choices: [{ message: { content: 'OK from remote provider' } }],
@@ -148,8 +180,11 @@ describe('M2 — provider-independent model intelligence', () => {
   function makeProviderHarness(budget?: Record<string, number>) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-m2-provider-'));
     cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
-    const now = new Date('2026-11-22T08:00:00Z');
+    let now = new Date('2026-11-22T08:00:00Z');
     const clock = () => now;
+    const advance = (ms: number) => {
+      now = new Date(now.getTime() + ms);
+    };
     let seq = 0;
     const auditLogger = new AuditLogger({
       storage: new InMemoryAuditStorage(),
@@ -203,7 +238,7 @@ describe('M2 — provider-independent model intelligence', () => {
       budget,
     });
     cleanups.push(() => missionStore.close());
-    return { provider, missionStore, auditLogger, clock };
+    return { provider, missionStore, registry, auditLogger, clock, advance };
   }
 
   function governance(clock: () => Date, auditLogger: AuditLogger) {
@@ -518,5 +553,264 @@ describe('M2 — provider-independent model intelligence', () => {
         (item) => item.code === 'PROVIDER_NOT_HEALTHY' || item.code === 'CAPABILITY_NOT_VERIFIED',
       ),
     );
+  });
+
+  it('keeps local routing when the local model is healthy and reports no external fallback', async () => {
+    const h = makeProviderHarness();
+    const status = h.provider.providerStatusSummary();
+    assert.equal(status.local_model_available, true);
+    assert.equal(status.active_provider?.local, true);
+    assert.equal(status.fallback_state, 'local_primary');
+    assert.equal(status.external_transmission_enabled, false);
+    assert.equal(status.budget_exhaustion.providers_exhausted.length, 0);
+  });
+
+  it('fails closed with an owner intervention when no local or external model can satisfy the task', async () => {
+    const h = makeProviderHarness();
+    for (const model of h.registry.listModels()) {
+      h.registry.updateAvailability(model.model_id, 'unavailable');
+    }
+    const result = await h.provider.invoke(
+      {
+        task_id: 'task_no_fallback',
+        required_capabilities: ['chat'],
+        min_context_length: 1024,
+        data_class: 'B',
+      },
+      { messages: [{ role: 'user', content: 'Say OK.' }], max_tokens: 16 },
+      governance(h.clock, h.auditLogger),
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.decision.paid_api_fallback_used, false);
+    assert.ok(
+      result.error_code === 'PROVIDER_FALLBACK_EXHAUSTED' ||
+        result.error_code === 'NO_ELIGIBLE_LOCAL_MODEL' ||
+        result.error_code === 'NO_ELIGIBLE_PROVIDER',
+      JSON.stringify(result),
+    );
+    assert.equal(result.owner_intervention_required, true);
+  });
+
+  it('classifies OpenRouter-style workspace budget 403, opens a cooldown, and does not retry it', async () => {
+    remoteMode = 'budget';
+    remoteRequests = 0;
+    try {
+      const h = makeProviderHarness();
+      const registered = h.provider.registerProvider(
+        {
+          provider_type: 'openai_compatible',
+          name: 'Owner OpenRouter gateway',
+          base_url: `${serverUrl}/v1`,
+          model_ids: ['remote-a'],
+          declared_capabilities: ['chat', 'text_generation'],
+          model_metadata: {
+            'remote-a': {
+              declared_capabilities: ['chat', 'text_generation'],
+              context_length: 8192,
+            },
+          },
+          enabled: true,
+        },
+        {
+          actor: {
+            id: 'owner_m2',
+            type: 'owner' as const,
+            trusted_autonomy_level: 'L4' as const,
+            trusted_authenticated: true,
+          },
+          correlation_id: 'corr_budget',
+        },
+      );
+      assert.equal(registered.ok, true);
+      if (!registered.ok) return;
+
+      const report = await h.provider.healthCheck(registered.provider.provider_id);
+      assert.equal(report.healthy, false);
+      assert.equal(report.failure_category, 'budget_exhausted');
+      assert.ok(report.cooldown_until);
+      const firstRequests = remoteRequests;
+      assert.ok(firstRequests > 0);
+
+      const second = await h.provider.healthCheck(registered.provider.provider_id);
+      assert.equal(second.healthy, false);
+      assert.equal(second.failure_category, 'budget_exhausted');
+      assert.equal(remoteRequests, firstRequests, 'cooling provider must not be called again');
+
+      const status = h.provider.providerStatusSummary();
+      assert.equal(status.budget_exhaustion.providers_exhausted.length, 1);
+      assert.equal(
+        status.budget_exhaustion.providers_exhausted[0]?.failure_category,
+        'budget_exhausted',
+      );
+
+      const routed = h.provider.route({
+        task_id: 'task_budget_cooldown',
+        required_capabilities: ['chat'],
+        min_context_length: 1024,
+        preferred_provider_id: registered.provider.provider_id,
+        preferred_model_id: 'remote-a',
+        data_class: 'B',
+      });
+      assert.equal(routed.decision, 'unavailable');
+      assert.ok(
+        routed.rejected_candidates.some(
+          (candidate) => candidate.code === 'PROVIDER_COOLDOWN_ACTIVE',
+        ),
+      );
+    } finally {
+      remoteMode = 'ok';
+    }
+  });
+
+  it('distinguishes authentication and rate-limit failures from budget exhaustion', async () => {
+    for (const [mode, expected] of [
+      ['auth', 'authentication'],
+      ['rate', 'rate_limited'],
+    ] as const) {
+      remoteMode = mode;
+      try {
+        const h = makeProviderHarness();
+        const registered = h.provider.registerProvider(
+          {
+            provider_type: 'openai_compatible',
+            name: `Owner gateway ${mode}`,
+            base_url: `${serverUrl}/v1`,
+            model_ids: ['remote-a'],
+            enabled: true,
+          },
+          {
+            actor: {
+              id: 'owner_m2',
+              type: 'owner' as const,
+              trusted_autonomy_level: 'L4' as const,
+              trusted_authenticated: true,
+            },
+            correlation_id: `corr_${mode}`,
+          },
+        );
+        assert.equal(registered.ok, true);
+        if (!registered.ok) return;
+        const report = await h.provider.healthCheck(registered.provider.provider_id);
+        assert.equal(report.failure_category, expected);
+      } finally {
+        remoteMode = 'ok';
+      }
+    }
+  });
+
+  it('recovers after the provider cooldown expires', async () => {
+    remoteMode = 'down';
+    try {
+      const h = makeProviderHarness();
+      const registered = h.provider.registerProvider(
+        {
+          provider_type: 'openai_compatible',
+          name: 'Owner recovery gateway',
+          base_url: `${serverUrl}/v1`,
+          model_ids: ['remote-a'],
+          enabled: true,
+        },
+        {
+          actor: {
+            id: 'owner_m2',
+            type: 'owner' as const,
+            trusted_autonomy_level: 'L4' as const,
+            trusted_authenticated: true,
+          },
+          correlation_id: 'corr_recovery',
+        },
+      );
+      assert.equal(registered.ok, true);
+      if (!registered.ok) return;
+      const failed = await h.provider.healthCheck(registered.provider.provider_id);
+      assert.equal(failed.failure_category, 'unavailable');
+      remoteMode = 'ok';
+      h.advance(31_000);
+      const recovered = await h.provider.healthCheck(registered.provider.provider_id);
+      assert.equal(recovered.healthy, true);
+      assert.equal(recovered.failure_category, 'none');
+      assert.equal(recovered.cooldown_until, null);
+    } finally {
+      remoteMode = 'ok';
+    }
+  });
+
+  it('returns an owner-facing budget error instead of a paid fallback on external 403', async () => {
+    remoteMode = 'ok';
+    const h = makeProviderHarness();
+    const registered = h.provider.registerProvider(
+      {
+        provider_type: 'openai_compatible',
+        name: 'Owner OpenRouter gateway',
+        base_url: `${serverUrl}/v1`,
+        model_ids: ['remote-a'],
+        declared_capabilities: ['chat', 'text_generation'],
+        model_metadata: {
+          'remote-a': {
+            declared_capabilities: ['chat', 'text_generation'],
+            context_length: 8192,
+          },
+        },
+        enabled: true,
+      },
+      {
+        actor: {
+          id: 'owner_m2',
+          type: 'owner' as const,
+          trusted_autonomy_level: 'L4' as const,
+          trusted_authenticated: true,
+        },
+        correlation_id: 'corr_external_budget',
+      },
+    );
+    assert.equal(registered.ok, true);
+    if (!registered.ok) return;
+    await h.provider.healthCheck(registered.provider.provider_id);
+    await h.provider.verifyModel(registered.provider.provider_id, 'remote-a');
+    remoteMode = 'budget';
+    try {
+      const approval = {
+        id: 'apr_remote_budget',
+        task_id: 'task_external_budget',
+        action: 'model:invoke_remote' as const,
+        requested_by: 'agent_planner',
+        requested_at: '2026-11-22T08:00:00Z',
+        status: 'approved' as const,
+        reviewed_by: 'owner:primary',
+        reviewed_at: '2026-11-22T08:01:00Z',
+        reason: 'Owner approved one external call for provider failure acceptance.',
+        environment: 'local' as const,
+        scope: {
+          resources: [`provider:${registered.provider.provider_id}:model:remote-a`],
+          permissions: ['model:invoke:remote'],
+          single_use: true,
+          expires_at: '2026-11-22T09:00:00Z',
+        },
+      };
+      const result = await h.provider.invoke(
+        {
+          task_id: 'task_external_budget',
+          required_capabilities: ['chat'],
+          min_context_length: 1024,
+          preferred_provider_id: registered.provider.provider_id,
+          preferred_model_id: 'remote-a',
+          data_class: 'B',
+        },
+        { messages: [{ role: 'user', content: 'Say OK.' }], max_tokens: 16 },
+        {
+          ...governance(h.clock, h.auditLogger),
+          approval,
+        },
+      );
+      assert.equal(result.ok, false);
+      assert.equal(result.error_code, 'PROVIDER_BUDGET_EXHAUSTED');
+      assert.equal(result.response?.failure_category, 'budget_exhausted');
+      assert.equal(result.decision.decision, 'unavailable');
+      assert.equal(result.owner_intervention_required, true);
+      assert.match(result.error ?? '', /budget exhaustion/i);
+      assert.equal(result.decision.paid_api_fallback_used, false);
+    } finally {
+      remoteMode = 'ok';
+    }
   });
 });

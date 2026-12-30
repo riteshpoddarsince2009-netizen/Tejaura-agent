@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 
 import type { AuditLogger } from '../../core/audit/index.ts';
+import { createDefaultLifecycleHookRegistry } from '../../core/hooks/index.ts';
 import type { SkillCatalog } from '../skills/index.ts';
 import { POLICY_ACTION_CATALOG } from '../../core/policy/index.ts';
 import {
@@ -15,6 +16,7 @@ import type { ContextService } from '../context/context-service.ts';
 import type { ContextSelection } from '../context/context-types.ts';
 import type { MissionStore } from './mission-store.ts';
 import type {
+  MissionClarificationAnswer,
   MissionCompileContext,
   MissionCompileInput,
   MissionCompileOutcome,
@@ -51,8 +53,11 @@ export interface MissionCompilerOptions {
   ) => MissionProjectSummary | null;
   auditLogger?: AuditLogger | null;
   skillCatalog?: SkillCatalog | null;
+  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   clock?: () => Date;
   maxSteps?: number;
+  modelAssistAvailable?: boolean;
+  selfKnowledgeContext?: () => string;
 }
 
 interface DraftStep extends MissionStepDefinition {
@@ -74,6 +79,10 @@ function words(value: string): string[] {
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function trimText(value: string, max = 500): string {
@@ -344,8 +353,11 @@ export class MissionCompiler {
   private readonly resolveProjectById: MissionCompilerOptions['resolveProject'];
   private readonly auditLogger: AuditLogger | null;
   private readonly skillCatalog: SkillCatalog | null;
+  private readonly lifecycleHooks: import('../../core/hooks/index.ts').LifecycleHookRegistry;
   private readonly clock: () => Date;
   private readonly maxSteps: number;
+  private readonly modelAssistAvailable: boolean;
+  private readonly selfKnowledgeContext?: () => string;
 
   constructor(options: MissionCompilerOptions) {
     this.store = options.store;
@@ -355,8 +367,12 @@ export class MissionCompiler {
     this.resolveProjectById = options.resolveProject;
     this.auditLogger = options.auditLogger ?? null;
     this.skillCatalog = options.skillCatalog ?? null;
+    this.lifecycleHooks =
+      options.lifecycleHooks ?? createDefaultLifecycleHookRegistry();
     this.clock = options.clock ?? (() => new Date());
     this.maxSteps = Math.max(1, Math.min(12, options.maxSteps ?? 8));
+    this.modelAssistAvailable = options.modelAssistAvailable === true;
+    this.selfKnowledgeContext = options.selfKnowledgeContext;
   }
 
   compile(
@@ -409,6 +425,19 @@ export class MissionCompiler {
         ok: false,
         code: 'INVALID_TEST_COMMAND',
         error: 'test_command may contain only letters, numbers, spaces, and safe path characters.',
+      };
+    }
+
+    const compileHook = this.lifecycleHooks.evaluate({
+      point: 'pre_mission_compile',
+      actorId: ctx.actor.id,
+      payload: { instruction, project_id: input.project_id ?? null },
+    });
+    if (!compileHook.allow) {
+      return {
+        ok: false,
+        code: 'ECC_PRE_MISSION_COMPILE_BLOCKED',
+        error: compileHook.reason ?? 'Blocked by pre_mission_compile lifecycle hook.',
       };
     }
 
@@ -529,10 +558,41 @@ export class MissionCompiler {
         max_chars: 2_000,
       },
     );
+    const selfKnowledgeText = this.selfKnowledgeContext?.().trim() ?? '';
+    const selfKnowledgeEntryId = 'self_context_owner_identity';
+    const selfKnowledgeEntry = selfKnowledgeText
+      ? {
+          entry_id: selfKnowledgeEntryId,
+          owner_id: ctx.actor.id,
+          scope: 'company' as const,
+          project_id: null,
+          mission_id: null,
+          conversation_id: null,
+          agent_id: null,
+          title: 'Owner-controlled system identity and constitution',
+          content: selfKnowledgeText,
+          tags: ['identity', 'constitution', 'governance', 'self-knowledge'],
+          sensitivity: 'internal' as const,
+          source: 'self_knowledge.active_documents',
+          source_reference: 'self_identity_documents:active',
+          authority: 'owner_confirmed' as const,
+          confidence: 1,
+          memory_category: 'rules' as const,
+          verification_status: 'confirmed' as const,
+          superseded_by: null,
+          expires_at: null,
+          version: 1,
+          created_at: this.clock().toISOString(),
+          updated_at: this.clock().toISOString(),
+        }
+      : null;
     const planningEntries = [
+      ...(selfKnowledgeEntry ? [selfKnowledgeEntry] : []),
       ...lessonSelection.entries,
       ...contextSelection.entries.filter(
-        (entry) => !lessonSelection.entries.some((lesson) => lesson.entry_id === entry.entry_id),
+        (entry) =>
+          entry.entry_id !== selfKnowledgeEntryId &&
+          !lessonSelection.entries.some((lesson) => lesson.entry_id === entry.entry_id),
       ),
     ];
     const planningSelection: ContextSelection = {
@@ -615,6 +675,7 @@ export class MissionCompiler {
         approval_checkpoint: params.approvalCheckpoint === true,
         selected_tools: tools.tools.map((tool) => tool.id),
         context_entry_ids: unique([
+          ...(selfKnowledgeEntry ? [selfKnowledgeEntryId] : []),
           ...lessonSelection.entries.map((entry) => entry.entry_id),
           ...stepContext.entries.map((entry) => entry.entry_id),
         ]),
@@ -1063,8 +1124,11 @@ export class MissionCompiler {
           priority,
           deadline_at: deadlineAt,
           workspace_files: workspace.files,
+          research_sources: (input.research_sources ?? []).slice(0, 20),
           test_command: testCommand,
           live_test: input.live_test === true,
+          use_local_model: input.use_local_model === true,
+          engineering_model: input.engineering_model === true,
         },
       ),
     );
@@ -1102,7 +1166,35 @@ export class MissionCompiler {
       context_snapshot: plan.context_snapshot,
       result: null,
       error: null,
-      checkpoint: null,
+      checkpoint:
+        input.require_plan_approval === true ||
+        input.use_local_model === true ||
+        input.live_test === true ||
+        input.engineering_model === true
+          ? {
+              ...(input.require_plan_approval === true
+                ? {
+                    plan_approval_required: true,
+                    plan_approval: {
+                      status: 'pending',
+                      required: true,
+                      approved_at: null,
+                      approved_by: null,
+                      rejected_at: null,
+                      rejected_by: null,
+                      rejection_reason: null,
+                      plan_hash: null,
+                      mission_version: null,
+                    },
+                  }
+                : {}),
+              execution_options: {
+                use_local_model: input.use_local_model === true,
+                live_test: input.live_test === true,
+                engineering_model: input.engineering_model === true,
+              },
+            }
+          : null,
       idempotency_key: idempotencyKey,
       idempotency_hash: idempotencyHash,
       version: 1,
@@ -1221,8 +1313,12 @@ export class MissionCompiler {
       priority: input.priority ?? null,
       create_schedule: input.create_schedule ?? false,
       workspace_files: input.workspace_files ?? [],
+      research_sources: input.research_sources ?? [],
       test_command: input.test_command ?? null,
       live_test: input.live_test === true,
+      use_local_model: input.use_local_model === true,
+      engineering_model: input.engineering_model === true,
+      require_plan_approval: input.require_plan_approval === true,
     });
     return crypto.createHash('sha256').update(payload).digest('hex');
   }
@@ -1269,6 +1365,9 @@ export class MissionCompiler {
         create_schedule: false,
         environment: input.environment ?? parent.environment,
         autonomy_level: input.autonomy_level ?? parent.autonomy_level,
+        require_plan_approval:
+          input.require_plan_approval ??
+          parent.checkpoint?.plan_approval_required === true,
       },
       ctx,
     );
@@ -1330,6 +1429,139 @@ export class MissionCompiler {
     };
   }
 
+
+  clarifyMission(
+    missionId: string,
+    answers: MissionClarificationAnswer[],
+    ctx: MissionCompileContext,
+  ): MissionCompileOutcome {
+    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+      return {
+        ok: false,
+        code: 'OWNER_AUTHENTICATION_REQUIRED',
+        error: 'Only the authenticated human owner may answer mission clarifications.',
+      };
+    }
+    const parent = this.store.getMission(missionId, ctx.actor.id);
+    if (!parent) {
+      return {
+        ok: false,
+        code: 'MISSION_NOT_FOUND',
+        error: 'Mission was not found.',
+      };
+    }
+    if (!['needs_clarification', 'compiled'].includes(parent.status)) {
+      return {
+        ok: false,
+        code: 'MISSION_CLARIFICATION_NOT_ALLOWED',
+        error: `Clarifications are allowed only before execution starts (current status "${parent.status}").`,
+      };
+    }
+    const normalized = answers
+      .map((answer) => ({
+        question: answer.question.trim(),
+        answer: answer.answer.trim(),
+      }))
+      .filter((answer) => answer.question.length > 0 || answer.answer.length > 0);
+    if (normalized.length === 0 || normalized.length > 12) {
+      return {
+        ok: false,
+        code: 'INVALID_MISSION_CLARIFICATION',
+        error: 'Provide between 1 and 12 clarification answers.',
+      };
+    }
+    for (const answer of normalized) {
+      if (answer.question.length > 500 || answer.answer.length < 1 || answer.answer.length > 2000) {
+        return {
+          ok: false,
+          code: 'INVALID_MISSION_CLARIFICATION',
+          error: 'Each answer needs a question under 500 characters and an answer of 1-2,000 characters.',
+        };
+      }
+    }
+    const content = [
+      'Owner clarification answers:',
+      ...normalized.map(
+        (answer) => `- Q: ${answer.question || 'Clarification'}\n  A: ${answer.answer}`,
+      ),
+    ].join('\n');
+    if (content.length > 6_000) {
+      return {
+        ok: false,
+        code: 'MISSION_CLARIFICATION_TOO_LARGE',
+        error: 'Clarification answers must fit within 6,000 characters.',
+      };
+    }
+    const privacy = inspectSensitiveData(content);
+    if (privacy.blocked) {
+      return {
+        ok: false,
+        code: 'SENSITIVE_DATA_BLOCKED',
+        error: sensitiveDataError(privacy.categories),
+      };
+    }
+
+    const parentExecution = isPlainObject(parent.checkpoint?.execution_options)
+      ? parent.checkpoint.execution_options
+      : {};
+    const corrected = this.compile(
+      {
+        instruction: content,
+        parent_mission_id: parent.mission_id,
+        project_id: parent.project_id,
+        correction_mode: true,
+        create_schedule: false,
+        environment: parent.environment,
+        autonomy_level: parent.autonomy_level,
+        require_plan_approval: parent.checkpoint?.plan_approval_required === true,
+        use_local_model: parentExecution.use_local_model === true,
+        live_test: parentExecution.live_test === true,
+        engineering_model: parentExecution.engineering_model === true,
+      },
+      ctx,
+    );
+    if (!corrected.ok) return corrected;
+
+    const memory = this.contextService.remember(
+      {
+        scope: 'mission',
+        title: `Owner clarifications for ${parent.mission_id}`.slice(0, 200),
+        content,
+        tags: ['clarification', 'owner-approved'],
+        project_id: corrected.mission.project_id,
+        mission_id: corrected.mission.mission_id,
+        sensitivity: 'internal',
+        source: 'owner:mission_clarification',
+        source_reference: `mission:${parent.mission_id}`,
+        authority: 'owner_confirmed',
+        confidence: 1,
+        memory_category: 'project',
+        verification_status: 'confirmed',
+      },
+      {
+        actor: ctx.actor,
+        owner_id: ctx.actor.id,
+        correlation_id: ctx.correlation_id,
+      },
+    );
+
+    this.store.appendMissionEvent({
+      mission_id: corrected.mission.mission_id,
+      event_type: 'mission.clarified',
+      actor_id: ctx.actor.id,
+      data: {
+        parent_mission_id: parent.mission_id,
+        answer_count: normalized.length,
+        memory_entry_id: memory.ok ? memory.entry.entry_id : null,
+        memory_error: memory.ok ? null : memory.code,
+      },
+      created_at: this.clock().toISOString(),
+    });
+
+    return corrected;
+  }
+
+
   private toDelegationRequest(
     step: MissionStepRecord,
     objective: string,
@@ -1341,8 +1573,17 @@ export class MissionCompiler {
       priority: number;
       deadline_at: string | null;
       workspace_files: MissionWorkspaceFile[];
+      research_sources: Array<{
+        source_id: string;
+        title: string;
+        notes: string;
+        url?: string | null;
+        truth_class?: string | null;
+      }>;
       test_command: string | null;
       live_test: boolean;
+      use_local_model: boolean;
+      engineering_model: boolean;
     },
   ): DelegationRequest {
     const stepContext = step.context_entry_ids
@@ -1375,9 +1616,13 @@ export class MissionCompiler {
       live_test: execution.live_test,
     };
     if (
-      execution.live_test &&
+      (execution.live_test || execution.use_local_model) &&
+      this.modelAssistAvailable &&
       (step.key === 'research' || step.key === 'analytics' || step.key === 'deliverable')
     ) {
+      input.use_model = true;
+    }
+    if (execution.engineering_model && this.modelAssistAvailable && step.key === 'engineering') {
       input.use_model = true;
     }
     if (step.key === 'deliverable') {
@@ -1390,13 +1635,29 @@ export class MissionCompiler {
         ? path.join(workspacePath, 'project-plan.json')
         : '';
     }
+    if (
+      step.key === 'design' &&
+      typeof projectContext.workspace_path === 'string' &&
+      projectContext.workspace_path.trim().length > 0
+    ) {
+      input.code_context = true;
+    }
     if (step.key === 'research') {
       input.research_question = objective;
-      input.sources = stepContext.map((entry) => ({
-        id: entry.entry_id,
-        title: entry.title,
-        notes: entry.content,
-      }));
+      input.sources = [
+        ...stepContext.map((entry) => ({
+          id: entry.entry_id,
+          title: entry.title,
+          notes: entry.content,
+        })),
+        ...execution.research_sources.map((source) => ({
+          id: source.source_id,
+          title: source.title,
+          notes: source.notes,
+          url: source.url ?? null,
+          truth_class: source.truth_class ?? null,
+        })),
+      ];
     }
     if (step.key === 'content') {
       input.requested_publish = publishRequested;

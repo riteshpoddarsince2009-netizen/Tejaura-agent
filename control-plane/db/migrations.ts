@@ -3768,6 +3768,250 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON instincts (owner_id, project_id);
     `,
   },
+  {
+    version: 58,
+    name: '058_identity_and_self_knowledge',
+    sql: `
+      CREATE TABLE IF NOT EXISTS self_identity_documents (
+        document_id TEXT PRIMARY KEY,
+        document_type TEXT NOT NULL CHECK (document_type IN ('identity', 'constitution')),
+        version INTEGER NOT NULL CHECK (version >= 1),
+        content_md TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active', 'draft', 'superseded')),
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        activated_by TEXT,
+        activated_at TEXT,
+        change_reason TEXT NOT NULL,
+        UNIQUE (document_type, version)
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_self_identity_one_active
+        ON self_identity_documents (document_type)
+        WHERE status = 'active';
+      CREATE INDEX IF NOT EXISTS idx_self_identity_type_version
+        ON self_identity_documents (document_type, version DESC);
+
+      CREATE TABLE IF NOT EXISTS self_knowledge_snapshots (
+        snapshot_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        generated_at TEXT NOT NULL,
+        overall_status TEXT NOT NULL,
+        snapshot_hash TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        trigger TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_self_knowledge_snapshots_owner
+        ON self_knowledge_snapshots (owner_id, generated_at DESC);
+    `,
+  },
+  {
+    version: 59,
+    name: '059_file_media_ingestion',
+    sql: `
+      CREATE TABLE IF NOT EXISTS ingested_files (
+        file_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        original_name TEXT NOT NULL,
+        safe_name TEXT NOT NULL,
+        extension TEXT NOT NULL,
+        format TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('document', 'image', 'audio', 'video')),
+        declared_mime TEXT,
+        detected_mime TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+        sha256 TEXT NOT NULL,
+        storage_rel_path TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'ready', 'partial', 'failed', 'deleted')),
+        stage TEXT NOT NULL CHECK (stage IN ('uploaded', 'validated', 'stored', 'metadata_extracted', 'content_extracted', 'indexed', 'analyzed', 'failed')),
+        error_code TEXT,
+        error_message TEXT,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        text_content TEXT NOT NULL DEFAULT '',
+        text_chars INTEGER NOT NULL DEFAULT 0,
+        text_truncated INTEGER NOT NULL DEFAULT 0,
+        summary TEXT,
+        malware_scan_status TEXT NOT NULL DEFAULT 'not_configured',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        processed_at TEXT,
+        deleted_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_ingested_files_owner_sha_active
+        ON ingested_files (owner_id, sha256)
+        WHERE status IN ('pending', 'processing', 'ready', 'partial');
+      CREATE INDEX IF NOT EXISTS idx_ingested_files_owner_created
+        ON ingested_files (owner_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_ingested_files_owner_status
+        ON ingested_files (owner_id, status);
+
+      CREATE TABLE IF NOT EXISTS file_chunks (
+        file_id TEXT NOT NULL REFERENCES ingested_files(file_id) ON DELETE CASCADE,
+        owner_id TEXT NOT NULL,
+        chunk_index INTEGER NOT NULL,
+        section_label TEXT NOT NULL,
+        content TEXT NOT NULL,
+        char_count INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (file_id, chunk_index)
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_chunks_owner
+        ON file_chunks (owner_id, file_id);
+
+      CREATE VIRTUAL TABLE IF NOT EXISTS file_chunks_fts USING fts5(
+        file_id UNINDEXED,
+        owner_id UNINDEXED,
+        chunk_index UNINDEXED,
+        section_label UNINDEXED,
+        content,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+
+      CREATE TABLE IF NOT EXISTS file_events (
+        event_id TEXT PRIMARY KEY,
+        file_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        status TEXT NOT NULL,
+        code TEXT,
+        message TEXT,
+        detail_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_events_file_created
+        ON file_events (file_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_file_events_owner_created
+        ON file_events (owner_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS file_analyses (
+        analysis_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('summary', 'question', 'compare', 'extract')),
+        file_ids_json TEXT NOT NULL,
+        prompt TEXT,
+        output TEXT NOT NULL,
+        model_id TEXT,
+        runtime_type TEXT,
+        status TEXT NOT NULL CHECK (status IN ('complete', 'unavailable', 'failed')),
+        error_code TEXT,
+        error_message TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_file_analyses_owner_created
+        ON file_analyses (owner_id, created_at DESC);
+    `,
+  },
+  {
+    version: 60,
+    name: '060_grounded_file_analyses',
+    sql: `
+      ALTER TABLE file_analyses ADD COLUMN citations_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE file_analyses ADD COLUMN grounding_json TEXT NOT NULL DEFAULT '{}';
+    `,
+  },
+  {
+    version: 61,
+    name: '061_autonomous_workforce',
+    sql: `
+      ALTER TABLE organisation_routing_plans ADD COLUMN analysis_json TEXT NOT NULL DEFAULT '{}';
+      ALTER TABLE organisation_dispatches ADD COLUMN recovery_json TEXT NOT NULL DEFAULT '{}';
+      CREATE INDEX IF NOT EXISTS idx_organisation_dispatches_status
+        ON organisation_dispatches (owner_id, status, updated_at DESC);
+    `,
+  },
+  {
+    version: 62,
+    name: '062_workforce_clarification_gate',
+    sql: `
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_status TEXT NOT NULL DEFAULT 'not_required';
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE organisation_routing_plans ADD COLUMN clarification_context_ids_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE organisation_routing_plans ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'pending';
+      ALTER TABLE organisation_routing_plans ADD COLUMN approved_at TEXT;
+      ALTER TABLE organisation_routing_plans ADD COLUMN approved_by TEXT;
+      ALTER TABLE organisation_routing_plans ADD COLUMN approval_reason TEXT;
+      ALTER TABLE organisation_dispatches ADD COLUMN recovery_actions_json TEXT NOT NULL DEFAULT '[]';
+      CREATE INDEX IF NOT EXISTS idx_organisation_plans_approval
+        ON organisation_routing_plans (owner_id, approval_status, created_at DESC);
+    `,
+  },
+  {
+    version: 63,
+    name: '063_provider_circuit_state',
+    sql: `
+      ALTER TABLE model_providers ADD COLUMN failure_category TEXT NOT NULL DEFAULT 'none';
+      ALTER TABLE model_providers ADD COLUMN consecutive_failures INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE model_providers ADD COLUMN last_failure_at TEXT;
+      ALTER TABLE model_providers ADD COLUMN cooldown_until TEXT;
+      CREATE INDEX IF NOT EXISTS idx_model_providers_cooldown
+        ON model_providers (enabled, cooldown_until);
+    `,
+  },
+  {
+    version: 64,
+    name: '064_autonomous_core',
+    sql: `
+      CREATE TABLE IF NOT EXISTS autonomous_tasks (
+        task_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        objective TEXT NOT NULL,
+        project_id TEXT,
+        workspace_path TEXT,
+        constraints_json TEXT NOT NULL DEFAULT '[]',
+        research_urls_json TEXT NOT NULL DEFAULT '[]',
+        research_query TEXT,
+        options_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        attempt INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL DEFAULT 2,
+        current_mission_id TEXT,
+        mission_ids_json TEXT NOT NULL DEFAULT '[]',
+        clarifications_json TEXT NOT NULL DEFAULT '[]',
+        research_json TEXT NOT NULL DEFAULT '{}',
+        plan_json TEXT NOT NULL DEFAULT '{}',
+        result_json TEXT NOT NULL DEFAULT '{}',
+        error_json TEXT,
+        checkpoint_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_tasks_owner_created
+        ON autonomous_tasks (owner_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_autonomous_tasks_owner_status
+        ON autonomous_tasks (owner_id, status, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS autonomous_task_events (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_events_task
+        ON autonomous_task_events (task_id, event_id ASC);
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_events_owner
+        ON autonomous_task_events (owner_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS autonomous_task_checkpoints (
+        checkpoint_id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        state_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_checkpoints_task
+        ON autonomous_task_checkpoints (task_id, created_at ASC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

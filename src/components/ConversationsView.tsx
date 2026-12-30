@@ -6,6 +6,8 @@ import type {
   ConversationMessageItem,
 } from '../types/controlPlane.ts';
 import { formatTimestamp } from './formatters.ts';
+import { ErrorNotice } from './ErrorNotice.tsx';
+import { describeGenerationError } from './intelligence/generation-error.ts';
 
 export function ConversationsView({
   voiceDraft = null,
@@ -21,7 +23,7 @@ export function ConversationsView({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [streamingId, setStreamingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown | null>(null);
   const streamRef = useRef<EventSource | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
@@ -33,7 +35,7 @@ export function ConversationsView({
       setConversations(result.conversations);
       setActiveId((current) => current ?? result.conversations[0]?.conversation_id ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load conversations.');
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -65,7 +67,7 @@ export function ConversationsView({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load messages.');
+          setError(err);
         }
       });
     return () => {
@@ -169,7 +171,7 @@ export function ConversationsView({
       activeIdRef.current = result.conversation.conversation_id;
       setActiveId(result.conversation.conversation_id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create a conversation.');
+      setError(err);
     } finally {
       setBusy(false);
     }
@@ -195,7 +197,7 @@ export function ConversationsView({
       ]);
       attachStream(result.assistant_message.message_id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send the message.');
+      setError(err);
     } finally {
       setBusy(false);
     }
@@ -206,7 +208,7 @@ export function ConversationsView({
     try {
       await controlPlaneApi.stopConversationMessage(streamingId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to stop generation.');
+      setError(err);
     }
   }
 
@@ -222,13 +224,13 @@ export function ConversationsView({
         </p>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-sm border border-rust/40 bg-[#1d1110] p-3 text-sm text-rust"
-        >
-          {error}
-        </div>
+      {error !== null && (
+        <ErrorNotice
+          error={error}
+          fallback="The conversation action could not be completed."
+          onDismiss={() => setError(null)}
+          className="rounded-sm"
+        />
       )}
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
@@ -328,12 +330,17 @@ export function ConversationsView({
                       (message.status === 'pending' || message.status === 'streaming'
                         ? 'Thinking…'
                         : '')}
-                    {message.status === 'failed' && (
-                      <span className="mt-1 block text-[11px] text-rust">
-                        {message.error_code ?? 'Generation failed'}
-                        {message.error_message ? `: ${message.error_message}` : ''}
-                      </span>
-                    )}
+                    {message.status === 'failed' && (() => {
+                      const info = describeGenerationError(
+                        message.error_code,
+                        message.error_message,
+                      );
+                      return (
+                        <span className="mt-1 block text-[11px] text-rust">
+                          {info.title}. {info.message} Next: {info.recovery}
+                        </span>
+                      );
+                    })()}
                     {message.status === 'stopped' && (
                       <span className="mt-1 block text-[11px] text-amber">Stopped by owner.</span>
                     )}

@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-12-29T09:43:43.853Z",
+  "mode": "REAL HTTP + REAL LOCAL MODEL + LIVE WORKBENCH",
+  "model": "qwen2.5:7b",
+  "endpoint": "http://127.0.0.1:11434",
+  "auth": {
+    "setup": 201,
+    "login": 200,
+    "cookie": true
+  },
+  "session": {
+    "status": 200,
+    "id": "wbs_ea94780e-c0bf-44b0-9fb9-eb74792922b8"
+  },
+  "write": {
+    "status": 200
+  },
+  "edit": {
+    "status": 200,
+    "ok": true,
+    "code": null,
+    "error": null,
+    "transaction_id": "wbpatch_65c6225a-1069-403b-a91a-740624470dc4",
+    "model": {
+      "name": "qwen2.5:7b",
+      "runtime_type": "ollama",
+      "latency_ms": 14196,
+      "provider_scope": "local",
+      "external_transmission": false,
+      "data_class": "B"
+    }
+  },
+  "file": {
+    "status": 200,
+    "changed": true,
+    "retains_original_structure": true,
+    "content_preview": "<!doctype html>\n<html lang=\"en\">\n  <head><meta charset=\"utf-8\"><title>TEJAURA site</title></head>\n  <body>\n    <main>\n      <h1 class=\"aurora\">TEJAURA Aurora</h1>\n      <p>Static page.</p>\n    </main>\n  </body>\n</html>"
+  },
+  "preview": {
+    "status": 200,
+    "shows_edit": true,
+    "inspector": true
+  },
+  "snapshots": {
+    "status": 200,
+    "count": 2
+  },
+  "checks": {
+    "edit_ok": true,
+    "file_changed": true,
+    "preview_shows_edit": true,
+    "snapshot_created": true,
+    "local_model": true,
+    "no_external_transmission": true
+  },
+  "status": "REAL PASS"
+}

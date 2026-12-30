@@ -1,85 +1,89 @@
 # Release Readiness and Owner Acceptance
 
-**Package date:** 2026-11-22
+**Package date:** 2026-12-26
 **Version:** `0.0.0` (pre-alpha)
-**Branch:** `control-panel-prototype`
-**Certification commit:** `02806ff`
-**Decision:** **NO-GO for production. CONDITIONAL PASS for staging and owner review.**
+**Branch:** `integration/tejaura-ecosystem`
+**Decision:** **GO for a controlled local/staging launch. NO-GO for public production.**
 
-**Phase 7-10 update:** Evolution Phases 1-7 are implemented and evidenced in
-`docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md`. Phase 8 adds memory consolidation,
-lesson capture, and one-way `MEMORY.md`/`USER.md` projection, documented in
-`docs/tejaura-evolution/PHASE_8_MEMORY_AND_LESSONS.md`. Phase 9 adds trace-learned,
-versioned skills with stored replay evidence and unhealthy gating, documented in
-`docs/tejaura-forge/PHASE_9_SKILL_LIBRARY.md`. Phase 10 adds event-driven triggers, owner
-pause/resume, and a missed-slot watchdog that records gaps without backfilling them, documented
-in `docs/tejaura-forge/PHASE_10_TRIGGERS_DAEMON.md`. The production decision is unchanged
-pending owner review and the open conditions below.
+The detailed launch evidence is in `docs/LAUNCH_READINESS.md` and
+`docs/tejaura-forge/evidence/launch-readiness-e2e.json`. That work fixed the production start,
+connected the verified local Ollama model to owner missions, added project activation to
+Owner HQ, and ran a real owner mission end to end.
 
-No production deployment, PR merge, external publishing, credential change, or paid
-infrastructure was performed.
+No production deployment, public publishing, credential change, or paid infrastructure was
+performed.
 
 ---
 
 ## 1. Certified scope
 
-- Prompts 1–9 are complete and evidenced in `docs/audits/`.
-- M3 canonical project identity, evidence, decisions, activity, and managed/delegation
-  links are implemented and tested.
-- Owner L4 authority, L3 agent ceiling, approval separation, and paid-provider exclusion
-  are enforced by policy and regression tests.
-- Memory and lesson lifecycle covers failure lessons, rejected-approval lessons, corrected-retry
-  lessons, scope TTLs, duplicate consolidation, and one-way owner workspace projection.
-- The skill library learns parameterised skills from successful traces, stores replay input,
-  refuses secret-like traces, and offers only healthy skills with passing replays.
-- Trigger daemon supports cron and event triggers, owner pause/resume, dedupe, and missed-slot
-  evidence. Background work stops with the host; production requires a persistent volume,
-  process supervisor, and external uptime watchdog.
-- Local production build and browser preview pass.
+- Owner setup, login, session, CSRF, project creation, project activation, mission compile,
+  clarification, plan approval, execution, report, pause, and resume work over real HTTP.
+- A real owner mission completed four steps: research, analytics, deliverable, and QA. The
+  research, analytics, and deliverable steps used `qwen2.5:7b` through Ollama. QA used
+  deterministic host logic.
+- The deliverable was a real JSON file, read back and hashed. The mission did not call an
+  external or paid model API.
+- Docker isolation tests ran with `node:22-alpine`; they were not skipped.
+- Existing Stage 4.6, M1-M3, ECC, workforce, memory, evolution, assurance, phone, desktop,
+  security, and business-ops suites remain in the regression baseline.
+- Production responses carry `X-Frame-Options: DENY`, `Content-Security-Policy:
+  frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, and
+  `Referrer-Policy: no-referrer`.
 
 ## 2. Verification matrix
 
 | Check | Evidence | Result |
 |---|---|---|
 | Typecheck | `npx tsc --noEmit` | Pass |
-| Node tests | `npm test` | 361 tests: 350 pass, 0 fail, 11 skipped |
-| Browser E2E | `PLAYWRIGHT_PREVIEW=1 npx playwright test` | 107 pass, 0 fail |
-| Control-plane E2E | `npx playwright test -c playwright.control-plane.config.ts` | 23 pass, 0 fail |
-| Full QA | `npm run test:qa` | Exit 0 |
+| Node tests | `npm test` with Docker | 768 tests, 768 pass, 0 fail, 0 skipped |
+| Docker isolation | Stage 4.6 container suites | 8 pass, 0 skipped |
+| Browser E2E | `npm run test:e2e:preview` | 110 pass, 0 fail |
+| Control-plane E2E | `npm run test:e2e:control-plane` | 31 pass, 0 fail |
 | Production build | `npm run build` | Pass |
 | Dependency audit | `npm audit` | 0 vulnerabilities |
-| Security audit | `PROMPT_7_SECURITY_GOVERNANCE_AUDIT.md` | No open Critical/High |
-| Mission reliability | `control-plane/tests/audit/mission-reliability-audit.test.ts` | Included in full suite |
+| Production start | `npm start` with production env | Health `200`, root `200` |
+| Real owner mission | `scripts/launch-readiness-e2e.ts` | `REAL PASS` |
+| Local inference | `npm run verify:local-inference` | 6/6 task categories on `qwen2.5:7b` |
+| Voice worker | `npm run test:voice` | 7 pass |
 
-The 11 skipped tests require Docker with `node:22-alpine`. They are not passes.
+The real owner mission evidence includes model latency, data class, local-only provider scope,
+`external_transmission: false`, per-step provenance, deliverable SHA-256, and the QA finding
+`RESEARCH_SYNTHETIC_ONLY`.
 
 ## 3. Open release conditions
 
-These are blocking for production:
+These are blocking for public production, not for a loopback/private staging pilot:
 
-1. **Independent audit sign-off.** The Prompt 7 audit was performed by the implementing
-   agent and cannot self-certify. A separate reviewer must sign off, or the owner must
-   record a written waiver.
-2. **Docker container tests.** Run the skipped isolation tests on a Docker-capable host.
-3. **Physical GPU/AirLLM verification.** Record model load, throughput, memory, and
-   unload behavior on the target hardware.
-4. **Production edge policy.** Configure TLS, HSTS, and CSP at the reverse proxy.
-5. **Sample provider data.** Remove or relabel commercial provider samples in the visual
-   prototype.
-6. **Stage 5 connectors.** Remain inactive until owner credentials, per-project grants,
-   and explicit approval are recorded.
+1. **Independent audit sign-off.** The security audit was performed by the implementing agent
+   and cannot self-certify. A separate reviewer must sign off, or the owner must record a
+   written waiver.
+2. **TLS reverse proxy.** Production owner auth rejects plain HTTP by design. Terminate TLS,
+   enable HSTS, and serve the CSP from the proxy.
+3. **Live backup and restore drill.** Run `npm run backup:state` and
+   `npm run restore:state -- <archive> --force` on the launch host and keep the evidence.
+4. **Physical device QA.** Owner browser, microphone, and any phone or desktop companion must
+   be tested on real hardware over HTTPS.
+5. **Unattended runtime.** Production needs a process supervisor, persistent volume, external
+   uptime watchdog, and an owner-approved retention policy.
+6. **Payment-provider test mode.** Do not enable billing until a real provider sandbox confirms
+   webhook signatures, idempotency, duplicate events, failure, cancel, refund, and
+   reconciliation.
+7. **Stage 5 connectors.** Remain inactive until owner credentials, per-project grants, and
+   explicit approval are recorded.
 
 ## 4. Staging entry criteria
 
-- [x] Typecheck, tests, build, and E2E pass locally.
+- [x] Typecheck, tests, build, and browser suites pass locally.
 - [x] Dependency audit clean.
 - [x] No open Critical/High security finding.
-- [x] Handover runbook available.
-- [x] Rollback path documented.
+- [x] Real owner mission passes over HTTP with the local model.
+- [x] Docker-capable container tests ran and passed.
+- [x] `.env.example` documents the production port, state directory, local model, and sandbox.
 - [ ] Independent audit or owner waiver.
-- [ ] Docker-capable container test run.
-- [ ] Target GPU/AirLLM verification.
-- [ ] Staging master key and worker token provisioned outside the repository.
+- [ ] TLS reverse proxy and private staging host.
+- [ ] Staging master key, worker token, and owner password provisioned outside the repository.
+- [ ] Live backup and restore drill on the staging host.
 
 ## 5. Rollback plan
 
@@ -99,8 +103,8 @@ The owner must explicitly accept each item below. Agents cannot sign for the own
 - [ ] I have reviewed `docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md` and the evidence bundle.
 - [ ] I accept that the Prompt 7 audit is internal until an independent reviewer signs off
       or I record a waiver.
-- [ ] I understand that 11 Docker tests are skipped in this environment.
-- [ ] I understand that physical GPU/AirLLM verification is pending.
+- [ ] I understand that the launch evidence used Ollama on CPU, not a physical GPU/AirLLM worker.
+- [ ] I understand that public production still requires TLS, an independent audit or waiver, and a live backup/restore drill.
 - [ ] I understand that Stage 5 external connectors remain inactive.
 - [ ] I authorize staging use only, with no production deployment, PR merge, external
       publishing, credential change, or paid infrastructure.

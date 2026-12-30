@@ -4,6 +4,7 @@ import {
   BookOpen,
   Dna,
   FolderGit2,
+  Hammer,
   ListTodo,
   LogOut,
   Menu,
@@ -18,9 +19,11 @@ import { ApprovalInboxView } from './components/ApprovalInboxView.tsx';
 import { PhoneAgentView } from './components/PhoneAgentView.tsx';
 import { SecurityDivisionView } from './components/SecurityDivisionView.tsx';
 import { DesktopCompanionView } from './components/DesktopCompanionView.tsx';
+import { FilesView } from './components/FilesView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { IntelligenceView } from './components/intelligence/IntelligenceView.tsx';
+import { OwnerHQView } from './components/OwnerHQView.tsx';
 import { BusinessBriefView } from './components/BusinessBriefView.tsx';
 import { BusinessOpsView, OPS_TAB_IDS, type OpsTab } from './components/BusinessOpsView.tsx';
 import { EvolutionView } from './components/EvolutionView.tsx';
@@ -40,6 +43,7 @@ import { RulesRegulationsView } from './components/RulesRegulationsView.tsx';
 import { SystemAdminView } from './components/SystemAdminView.tsx';
 import { TaskCenterView } from './components/TaskCenterView.tsx';
 import { SkillForgeView } from './components/SkillForgeView.tsx';
+import { WorkbenchView } from './components/WorkbenchView.tsx';
 import type {
   ApprovalItem,
   AuditLogItem,
@@ -60,12 +64,15 @@ type ViewTab =
   | 'tasks'
   | 'approvals'
   | 'phone'
+  | 'files'
   | 'conversations'
+  | 'hq'
   | 'schedules'
   | 'agents'
   | 'workforce'
   | 'organisation'
   | 'projects'
+  | 'workbench'
   | 'skills'
   | 'business'
   | 'operations'
@@ -86,6 +93,9 @@ type PrimaryDestination =
   | 'intelligence'
   | 'missions'
   | 'workspaces'
+  | 'forge'
+  | 'models'
+  | 'memory'
   | 'knowledge'
   | 'evolution'
   | 'activity'
@@ -104,49 +114,56 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'intelligence',
     label: 'Chat',
     icon: Sparkles,
-    tabs: ['conversations'],
+    tabs: ['conversations', 'hq'],
     defaultTab: 'conversations',
   },
   {
-    id: 'missions',
-    label: 'Missions',
-    icon: ListTodo,
-    tabs: ['workforce', 'organisation', 'tasks', 'schedules', 'agents'],
-    defaultTab: 'workforce',
-  },
-  {
     id: 'workspaces',
-    label: 'Workspaces',
+    label: 'Projects',
     icon: FolderGit2,
-    tabs: ['projects', 'skills', 'operations'],
+    tabs: ['projects', 'skills', 'operations', 'business'],
     defaultTab: 'projects',
   },
   {
-    id: 'knowledge',
-    label: 'Knowledge',
-    icon: BookOpen,
-    tabs: ['business'],
-    defaultTab: 'business',
+    id: 'missions',
+    label: 'Agents',
+    icon: ListTodo,
+    tabs: ['agents', 'workforce', 'organisation', 'tasks', 'schedules'],
+    defaultTab: 'agents',
   },
   {
-    id: 'evolution',
-    label: 'Evolution',
+    id: 'forge',
+    label: 'Workbench',
+    icon: Hammer,
+    tabs: ['workbench'],
+    defaultTab: 'workbench',
+  },
+  {
+    id: 'models',
+    label: 'Models',
+    icon: BookOpen,
+    tabs: ['models'],
+    defaultTab: 'models',
+  },
+  {
+    id: 'memory',
+    label: 'Memory',
     icon: Dna,
-    tabs: ['evolution'],
-    defaultTab: 'evolution',
+    tabs: ['memory'],
+    defaultTab: 'memory',
   },
   {
     id: 'activity',
     label: 'Activity',
     icon: Activity,
-    tabs: ['approvals', 'phone', 'desktop', 'audit', 'division', 'overview'],
+    tabs: ['approvals', 'files', 'phone', 'desktop', 'audit', 'division', 'overview'],
     defaultTab: 'approvals',
   },
   {
     id: 'settings',
     label: 'Settings',
     icon: Settings,
-    tabs: ['settings', 'personalization', 'memory', 'rules', 'models', 'policy', 'security', 'admin'],
+    tabs: ['settings', 'personalization', 'rules', 'policy', 'security', 'admin', 'evolution'],
     defaultTab: 'settings',
   },
 ];
@@ -156,12 +173,15 @@ const TAB_LABELS: Record<ViewTab, string> = {
   tasks: 'Tasks',
   approvals: 'Approvals',
   phone: 'Phone Agent',
+  files: 'Files & Media',
   conversations: 'Chat',
+  hq: 'Owner HQ',
   schedules: 'Schedules',
   agents: 'Agents',
-  workforce: 'Missions',
+  workforce: 'Workforce',
   organisation: 'Organisation',
   projects: 'Projects',
+  workbench: 'Live Workbench',
   skills: 'Skill Forge',
   business: 'Business Brief',
   operations: 'Business Ops',
@@ -184,17 +204,20 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   tasks: 'missions',
   approvals: 'activity',
   phone: 'activity',
+  files: 'activity',
   conversations: 'intelligence',
+  hq: 'intelligence',
   schedules: 'missions',
   agents: 'missions',
   workforce: 'missions',
   organisation: 'missions',
   projects: 'workspaces',
+  workbench: 'forge',
   skills: 'workspaces',
-  business: 'knowledge',
+  business: 'workspaces',
   operations: 'workspaces',
-  evolution: 'evolution',
-  models: 'settings',
+  evolution: 'settings',
+  models: 'models',
   policy: 'settings',
   audit: 'activity',
   division: 'activity',
@@ -202,7 +225,7 @@ const TAB_TO_PRIMARY: Record<ViewTab, PrimaryDestination> = {
   security: 'settings',
   admin: 'settings',
   personalization: 'settings',
-  memory: 'settings',
+  memory: 'memory',
   rules: 'settings',
   settings: 'settings',
 };
@@ -212,12 +235,15 @@ const TAB_HASH: Record<ViewTab, string> = {
   tasks: '#/missions/tasks',
   approvals: '#/activity',
   phone: '#/activity/phone',
+  files: '#/activity/files',
   conversations: '#/intelligence',
+  hq: '#/intelligence/hq',
   schedules: '#/missions/schedules',
   agents: '#/missions/agents',
   workforce: '#/missions',
   organisation: '#/missions/organisation',
   projects: '#/workspaces',
+  workbench: '#/forge',
   skills: '#/workspaces/skills',
   business: '#/knowledge',
   operations: '#/workspaces/operations',
@@ -260,7 +286,10 @@ function parseTabHash(
   const segments = path.split('/').filter(Boolean);
   if (segments.length === 0) return null;
   const [root, section, detail] = segments;
-  if (root === 'intelligence') return { tab: 'conversations' };
+  if (root === 'intelligence') {
+    return { tab: section === 'hq' ? 'hq' : 'conversations' };
+  }
+  if (root === 'hq') return { tab: 'hq' };
   if (root === 'missions') {
     if (section === 'tasks') return { tab: 'tasks', taskId: detail };
     if (section === 'schedules') return { tab: 'schedules' };
@@ -276,6 +305,7 @@ function parseTabHash(
     }
     return { tab: 'projects' };
   }
+  if (root === 'forge') return { tab: 'workbench' };
   if (root === 'knowledge') {
     return { tab: 'business', knowledgeProductId: section ? decodeURIComponent(section) : undefined };
   }
@@ -283,6 +313,7 @@ function parseTabHash(
   if (root === 'activity') {
     if (section === 'audit') return { tab: 'audit' };
     if (section === 'phone') return { tab: 'phone' };
+    if (section === 'files') return { tab: 'files' };
     if (section === 'division') return { tab: 'division' };
     if (section === 'desktop') return { tab: 'desktop' };
     if (section === 'system') return { tab: 'overview' };
@@ -307,7 +338,7 @@ const MOBILE_PRIMARY: Array<{
   icon: typeof Activity;
 }> = [
   { id: 'intelligence', label: 'Chat', icon: Sparkles },
-  { id: 'missions', label: 'Missions', icon: ListTodo },
+  { id: 'missions', label: 'Agents', icon: ListTodo },
   { id: 'activity', label: 'Activity', icon: Activity },
   { id: 'more', label: 'More', icon: Menu },
 ];
@@ -624,6 +655,33 @@ export default function App() {
     }
   }, [owner?.session_id, loadAllControlPlaneData]);
 
+  useEffect(() => {
+    if (!owner) return;
+    let cancelled = false;
+    const keepAlive = async () => {
+      try {
+        const status = await controlPlaneApi.getAuthStatus();
+        if (cancelled) return;
+        if (!status.authenticated) {
+          setOwner(null);
+          setSessionNotice('Your owner session expired or was revoked. Please sign in again.');
+        }
+      } catch {
+        // Transient network failures must not sign the owner out.
+      }
+    };
+    const timer = window.setInterval(() => void keepAlive(), 4 * 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void keepAlive();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [owner?.session_id]);
+
   async function handleRunWorkerTick() {
     setTickBusy(true);
     setTickNotice(null);
@@ -889,6 +947,19 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'hq' && (
+            <OwnerHQView
+              pendingApprovals={pendingApprovalsCount}
+              approvals={approvals}
+              approvalsLoading={dataLoading}
+              onRefreshApprovals={loadAllControlPlaneData}
+              onOpenApprovals={() => setActiveTab('approvals')}
+              onOpenMissions={() => setActiveTab('tasks')}
+              onOpenRules={() => setActiveTab('rules')}
+              onOpenHistory={() => setActiveTab('audit')}
+            />
+          )}
+
           {activeTab === 'tasks' && (
             <TaskCenterView
               tasks={tasks}
@@ -920,6 +991,7 @@ export default function App() {
           )}
 
           {activeTab === 'phone' && <PhoneAgentView />}
+          {activeTab === 'files' && <FilesView />}
           {activeTab === 'conversations' && (
             <IntelligenceView
               pendingApprovals={pendingApprovalsCount}
@@ -970,6 +1042,7 @@ export default function App() {
           {activeTab === 'operations' && (
             <BusinessOpsView initialTab={operationsTab} onTabChange={setOperationsTab} />
           )}
+          {activeTab === 'workbench' && <WorkbenchView />}
           {activeTab === 'skills' && <SkillForgeView agents={agents} />}
 
           {activeTab === 'evolution' && <EvolutionView />}
@@ -1122,7 +1195,7 @@ export default function App() {
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               {PRIMARY_NAV.filter((item) =>
-                ['workspaces', 'knowledge', 'evolution', 'settings'].includes(item.id),
+                ['workspaces', 'forge', 'models', 'memory', 'settings'].includes(item.id),
               ).map((item) => {
                 const Icon = item.icon;
                 const active = activePrimary === item.id;

@@ -22,6 +22,8 @@ import { validateControlledEndpointUrl } from '../../runtime/endpoint-guard.ts';
 import { performSafeRuntimeHttpCall } from '../../runtime/adapters/http-helper.ts';
 import type {
   ModelProviderRecord,
+  ProviderFailureCategory,
+  ProviderStatusSummary,
   ProviderBudgetConfig,
   ProviderBudgetStatus,
   ProviderGovernanceContext,
@@ -192,6 +194,90 @@ function providerHeaders(
   return auth;
 }
 
+const DEFAULT_PROVIDER_COOLDOWNS_MS: Record<ProviderFailureCategory, number> = {
+  none: 0,
+  budget_exhausted: 15 * 60_000,
+  authentication: 10 * 60_000,
+  authorization: 10 * 60_000,
+  rate_limited: 60_000,
+  unavailable: 30_000,
+  invalid_request: 5 * 60_000,
+  unknown: 30_000,
+};
+
+function boundedCooldown(value: number): number {
+  return Math.max(1_000, Math.min(24 * 60 * 60_000, Math.round(value)));
+}
+
+function providerCooldownMs(category: ProviderFailureCategory): number {
+  const envName = `TEJAURA_PROVIDER_COOLDOWN_${category.toUpperCase()}_MS`;
+  const raw = process.env[envName];
+  if (raw && /^[0-9]+$/.test(raw)) {
+    return boundedCooldown(Number(raw));
+  }
+  return DEFAULT_PROVIDER_COOLDOWNS_MS[category];
+}
+
+function errorBodyText(json: unknown, rawText?: string): string {
+  const parts: string[] = [];
+  if (typeof rawText === 'string' && rawText.trim()) parts.push(rawText);
+  if (isPlainObject(json)) {
+    parts.push(JSON.stringify(json));
+    if (isPlainObject(json.error)) parts.push(JSON.stringify(json.error));
+  }
+  return parts.join(' ').toLowerCase().slice(0, 4_000);
+}
+
+export function classifyProviderFailure(
+  status: number,
+  json: unknown,
+  rawText?: string,
+): ProviderFailureCategory {
+  const body = errorBodyText(json, rawText);
+  const budgetSignal = /(budget|credit|quota|insufficient|exceeded|billing|workspace.*limit)/i.test(
+    body,
+  );
+  if (status === 402) return 'budget_exhausted';
+  if (status === 403 && budgetSignal) return 'budget_exhausted';
+  if (status === 401) return 'authentication';
+  if (status === 403) return 'authorization';
+  if (status === 429) return 'rate_limited';
+  if (status >= 500) return 'unavailable';
+  if (status === 400 || status === 404 || status === 409 || status === 422) {
+    return 'invalid_request';
+  }
+  if (status === 0) return 'unavailable';
+  return 'unknown';
+}
+
+function providerFailureMessage(
+  provider: ModelProviderRecord,
+  category: ProviderFailureCategory,
+  cooldownUntil: string | null,
+  detail?: string,
+): string {
+  const until = cooldownUntil ? ` until ${cooldownUntil}` : '';
+  if (category === 'budget_exhausted') {
+    return `Provider "${provider.name}" reported workspace budget exhaustion. TEJAURA will not retry this provider${until}. Add provider budget or choose another owner-approved provider; no paid fallback was attempted.`;
+  }
+  if (category === 'authentication') {
+    return `Provider "${provider.name}" rejected its credential. Check the Secret Vault reference; the provider is cooling down${until}.`;
+  }
+  if (category === 'authorization') {
+    return `Provider "${provider.name}" denied this request. Check the provider policy and model access; the provider is cooling down${until}.`;
+  }
+  if (category === 'rate_limited') {
+    return `Provider "${provider.name}" rate-limited TEJAURA. Retry after the cooldown${until}.`;
+  }
+  if (category === 'unavailable') {
+    return `Provider "${provider.name}" is unavailable. TEJAURA will retry after the cooldown${until}.`;
+  }
+  if (category === 'invalid_request') {
+    return `Provider "${provider.name}" rejected the request as invalid. Fix the model or request configuration${detail ? `: ${detail.slice(0, 200)}` : '.'}`;
+  }
+  return `Provider "${provider.name}" failed${detail ? `: ${detail.slice(0, 200)}` : '.'}`;
+}
+
 function extractOpenAiText(json: unknown): string {
   if (!isPlainObject(json)) return '';
   const choices = Array.isArray(json.choices) ? json.choices : [];
@@ -344,6 +430,153 @@ export class ProviderIntelligence {
     return this.store.getProvider(providerId);
   }
 
+  getProviderCooldown(provider: ModelProviderRecord): {
+    active: boolean;
+    until: string | null;
+    remaining_ms: number;
+    category: ProviderFailureCategory;
+  } {
+    if (!provider.cooldown_until) {
+      return { active: false, until: null, remaining_ms: 0, category: provider.failure_category };
+    }
+    const untilMs = Date.parse(provider.cooldown_until);
+    const remaining = Number.isFinite(untilMs) ? untilMs - this.clock().getTime() : 0;
+    return {
+      active: remaining > 0,
+      until: provider.cooldown_until,
+      remaining_ms: Math.max(0, remaining),
+      category: provider.failure_category,
+    };
+  }
+
+  private markProviderFailure(
+    provider: ModelProviderRecord,
+    category: ProviderFailureCategory,
+    retryAfterMs?: number | null,
+  ): ModelProviderRecord | null {
+    const now = this.clock();
+    const cooldownMs = retryAfterMs && retryAfterMs > 0
+      ? boundedCooldown(retryAfterMs)
+      : providerCooldownMs(category);
+    const cooldownUntil = new Date(now.getTime() + cooldownMs).toISOString();
+    return this.store.updateProvider({
+      providerId: provider.provider_id,
+      healthStatus: category === 'unavailable' ? 'offline' : 'degraded',
+      failureCategory: category,
+      consecutiveFailures: provider.consecutive_failures + 1,
+      lastFailureAt: now.toISOString(),
+      cooldownUntil,
+      lastError: providerFailureMessage(provider, category, cooldownUntil),
+      lastCheckedAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    });
+  }
+
+  private markProviderSuccess(provider: ModelProviderRecord): ModelProviderRecord | null {
+    if (provider.provider_type === 'local') return provider;
+    return this.store.updateProvider({
+      providerId: provider.provider_id,
+      healthStatus: 'healthy',
+      failureCategory: 'none',
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      cooldownUntil: null,
+      lastError: null,
+      lastCheckedAt: this.clock().toISOString(),
+      updatedAt: this.clock().toISOString(),
+    });
+  }
+
+  providerStatusSummary(): ProviderStatusSummary {
+    const checkedAt = this.clock().toISOString();
+    const localModels = this.registry.listModels();
+    const providers = this.listProviders();
+    const externalProviders = providers.filter((provider) => provider.provider_type !== 'local');
+    const activeLocalModel = localModels.find((model) => model.availability === 'available') ?? null;
+    const localAvailable = activeLocalModel !== null;
+    const cloudAvailable = externalProviders.some(
+      (provider) =>
+        provider.enabled &&
+        provider.health_status === 'healthy' &&
+        !this.getProviderCooldown(provider).active,
+    );
+    const decision = this.route({
+      task_id: 'provider_status',
+      required_capabilities: ['chat'],
+      min_context_length: 0,
+      allow_queue: true,
+      data_class: 'B',
+    });
+    const routedExternal = decision.provider?.provider_type !== 'local';
+    const anyCooldown = externalProviders.some((provider) => this.getProviderCooldown(provider).active);
+    const budget = this.getBudgetStatus(null);
+    return {
+      active_provider: decision.provider
+        ? {
+            provider_id: decision.provider.provider_id,
+            provider_type: decision.provider.provider_type,
+            name: decision.provider.name,
+            local: decision.provider.provider_type === 'local',
+          }
+        : null,
+      active_model: decision.model
+        ? {
+            model_id: decision.model.model_id,
+            model_name: decision.model.model_name,
+            local: decision.provider?.provider_type === 'local',
+          }
+        : null,
+      local_model_available: localAvailable,
+      local_models: localModels.map((model) => ({
+        model_id: model.model_id,
+        model_name: model.model_name,
+        availability: model.availability,
+      })),
+      cloud_provider_available: cloudAvailable,
+      external_transmission_enabled: cloudAvailable,
+      fallback_state: routedExternal
+        ? decision.decision === 'approval_required'
+          ? 'external_approval_required'
+          : 'external_owner_approved'
+        : localAvailable
+          ? 'local_primary'
+          : anyCooldown
+            ? 'cooldown'
+            : 'unavailable',
+      budget,
+      budget_exhaustion: {
+        tejaura_budget_exhausted: !budget.allowed,
+        providers_exhausted: externalProviders
+          .filter(
+            (provider) =>
+              provider.failure_category === 'budget_exhausted' ||
+              this.getProviderCooldown(provider).active,
+          )
+          .map((provider) => ({
+            provider_id: provider.provider_id,
+            name: provider.name,
+            failure_category: provider.failure_category,
+            cooldown_until: provider.cooldown_until,
+            last_failure_at: provider.last_failure_at,
+          })),
+      },
+      providers: providers.map((provider) => ({
+        provider_id: provider.provider_id,
+        name: provider.name,
+        provider_type: provider.provider_type,
+        local: provider.provider_type === 'local',
+        enabled: provider.enabled,
+        health_status: provider.health_status,
+        failure_category: provider.failure_category,
+        consecutive_failures: provider.consecutive_failures,
+        cooldown_until: provider.cooldown_until,
+        last_error: provider.last_error,
+        model_ids: provider.model_ids,
+      })),
+      checked_at: checkedAt,
+    };
+  }
+
   registerProvider(
     input: RegisterProviderInput,
     ctx: { actor: import('../../../core/policy/index.ts').PolicyActor; correlation_id: string },
@@ -428,6 +661,10 @@ export class ProviderIntelligence {
       latency_ms: null,
       last_checked_at: null,
       last_error: null,
+      failure_category: 'none',
+      consecutive_failures: 0,
+      last_failure_at: null,
+      cooldown_until: null,
       version: 1,
       created_at: nowIso,
       updated_at: nowIso,
@@ -485,13 +722,7 @@ export class ProviderIntelligence {
       this.secretResolver,
     );
     if (headers.error) {
-      const updated = this.store.updateProvider({
-        providerId: provider.provider_id,
-        healthStatus: 'offline',
-        lastError: headers.error,
-        lastCheckedAt: this.clock().toISOString(),
-        updatedAt: this.clock().toISOString(),
-      });
+      const updated = this.markProviderFailure(provider, 'authentication');
       return {
         provider_id: provider.provider_id,
         provider_type: provider.provider_type,
@@ -499,8 +730,29 @@ export class ProviderIntelligence {
         status: 'offline',
         latency_ms: 0,
         model_count: provider.model_ids.length,
-        error: headers.error,
+        error: updated?.last_error ?? headers.error,
+        failure_category: 'authentication',
+        cooldown_until: updated?.cooldown_until ?? null,
         checked_at: updated?.last_checked_at ?? this.clock().toISOString(),
+      };
+    }
+    const cooldown = this.getProviderCooldown(provider);
+    if (cooldown.active) {
+      return {
+        provider_id: provider.provider_id,
+        provider_type: provider.provider_type,
+        healthy: false,
+        status: provider.health_status === 'offline' ? 'offline' : 'degraded',
+        latency_ms: 0,
+        model_count: provider.model_ids.length,
+        error: providerFailureMessage(
+          provider,
+          cooldown.category,
+          cooldown.until,
+        ),
+        failure_category: cooldown.category,
+        cooldown_until: cooldown.until,
+        checked_at: this.clock().toISOString(),
       };
     }
     const apiBase = providerApiBase(provider.provider_type, provider.base_url);
@@ -513,24 +765,48 @@ export class ProviderIntelligence {
     });
     const models = this.parseModelIds(provider.provider_type, response.json);
     const healthy = response.ok;
-    const status = healthy ? 'healthy' : response.status === 0 ? 'offline' : 'degraded';
+    if (!healthy) {
+      const category = classifyProviderFailure(
+        response.status,
+        response.json,
+        response.error,
+      );
+      const updated = this.markProviderFailure(provider, category);
+      return {
+        provider_id: provider.provider_id,
+        provider_type: provider.provider_type,
+        healthy: false,
+        status: updated?.health_status ?? 'degraded',
+        latency_ms: response.latency_ms,
+        model_count: provider.model_ids.length,
+        error: updated?.last_error ?? providerFailureMessage(provider, category, updated?.cooldown_until ?? null),
+        failure_category: category,
+        cooldown_until: updated?.cooldown_until ?? null,
+        checked_at: this.clock().toISOString(),
+      };
+    }
     const updated = this.store.updateProvider({
       providerId: provider.provider_id,
-      healthStatus: status,
+      healthStatus: 'healthy',
       modelIds: models.length > 0 ? models : provider.model_ids,
       latencyMs: response.latency_ms,
       lastCheckedAt: this.clock().toISOString(),
-      lastError: healthy ? null : response.error ?? 'Provider health check failed.',
+      lastError: null,
+      failureCategory: 'none',
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      cooldownUntil: null,
       updatedAt: this.clock().toISOString(),
     });
     return {
       provider_id: provider.provider_id,
       provider_type: provider.provider_type,
-      healthy,
-      status,
+      healthy: true,
+      status: 'healthy',
       latency_ms: response.latency_ms,
       model_count: (updated?.model_ids ?? provider.model_ids).length,
-      ...(healthy ? {} : { error: response.error ?? 'Provider health check failed.' }),
+      failure_category: 'none',
+      cooldown_until: null,
       checked_at: this.clock().toISOString(),
     };
   }
@@ -1003,12 +1279,24 @@ export class ProviderIntelligence {
     );
     return {
       ok: response.ok,
-      decision,
+      decision:
+        response.ok
+          ? decision
+          : {
+              ...decision,
+              decision: 'unavailable',
+              code: response.error_code ?? 'PROVIDER_INFERENCE_FAILED',
+              reason: response.error ?? 'Provider inference failed.',
+            },
       response,
       error_code: response.error_code,
       error: response.error,
       fallback_attempts: fallbackAttempts,
       fallback_details: fallbackDetails,
+      owner_intervention_required:
+        response.failure_category === 'budget_exhausted' ||
+        response.failure_category === 'authentication' ||
+        response.failure_category === 'authorization',
     };
   }
 
@@ -1123,6 +1411,10 @@ export class ProviderIntelligence {
       latency_ms: null,
       last_checked_at: nowIso,
       last_error: null,
+      failure_category: 'none',
+      consecutive_failures: 0,
+      last_failure_at: null,
+      cooldown_until: null,
       version: 1,
       created_at: nowIso,
       updated_at: nowIso,
@@ -1171,6 +1463,16 @@ export class ProviderIntelligence {
           model_id: '',
           code: 'PROVIDER_DISABLED',
           reason: 'Provider is disabled.',
+        });
+        return false;
+      }
+      const cooldown = this.getProviderCooldown(provider);
+      if (cooldown.active) {
+        rejected.push({
+          provider_id: provider.provider_id,
+          model_id: '',
+          code: 'PROVIDER_COOLDOWN_ACTIVE',
+          reason: `Provider is cooling down after ${cooldown.category} until ${cooldown.until}.`,
         });
         return false;
       }
@@ -1595,6 +1897,7 @@ export class ProviderIntelligence {
       this.secretResolver,
     );
     if (headers.error) {
+      const updated = this.markProviderFailure(provider, 'authentication');
       return {
         ok: false,
         provider_id: provider.provider_id,
@@ -1605,7 +1908,9 @@ export class ProviderIntelligence {
         finish_reason: 'error',
         latency_ms: 0,
         error_code: 'PROVIDER_SECRET_NOT_CONFIGURED',
-        error: headers.error,
+        error: updated?.last_error ?? headers.error,
+        failure_category: 'authentication',
+        cooldown_until: updated?.cooldown_until ?? null,
       };
     }
     const apiBase = providerApiBase(provider.provider_type, provider.base_url);
@@ -1644,6 +1949,26 @@ export class ProviderIntelligence {
       signal: request.signal,
     });
     if (!response.ok) {
+      const category = classifyProviderFailure(
+        response.status,
+        response.json,
+        response.error,
+      );
+      const updated = this.markProviderFailure(provider, category);
+      const errorCode =
+        category === 'budget_exhausted'
+          ? 'PROVIDER_BUDGET_EXHAUSTED'
+          : category === 'authentication'
+            ? 'PROVIDER_AUTHENTICATION_FAILED'
+            : category === 'authorization'
+              ? 'PROVIDER_AUTHORIZATION_FAILED'
+              : category === 'rate_limited'
+                ? 'PROVIDER_RATE_LIMITED'
+                : category === 'unavailable'
+                  ? 'PROVIDER_UNAVAILABLE'
+                  : category === 'invalid_request'
+                    ? 'PROVIDER_INVALID_REQUEST'
+                    : 'PROVIDER_INFERENCE_FAILED';
       return {
         ok: false,
         provider_id: provider.provider_id,
@@ -1654,10 +1979,16 @@ export class ProviderIntelligence {
         finish_reason: 'error',
         latency_ms: response.latency_ms,
         cancelled: response.cancelled,
-        error_code: response.error_code ?? 'PROVIDER_INFERENCE_FAILED',
-        error: response.error ?? 'Provider inference failed.',
+        error_code: errorCode,
+        error:
+          updated?.last_error ??
+          providerFailureMessage(provider, category, updated?.cooldown_until ?? null, response.error),
+        http_status: response.status,
+        failure_category: category,
+        cooldown_until: updated?.cooldown_until ?? null,
       };
     }
+    this.markProviderSuccess(provider);
     const output = isGemini
       ? extractGeminiText(response.json)
       : extractOpenAiText(response.json);
@@ -1670,6 +2001,8 @@ export class ProviderIntelligence {
       untrusted_model_output: true,
       finish_reason: 'stop',
       latency_ms: response.latency_ms,
+      http_status: response.status,
+      failure_category: 'none',
     };
   }
 

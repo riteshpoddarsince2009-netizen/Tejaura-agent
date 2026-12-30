@@ -188,6 +188,7 @@ export class OllamaModelWorker implements ModelWorkerClient {
           temperature: request.temperature,
           timeout_ms: timeoutMs,
           signal,
+          json_mode: request.json_mode,
         },
         {
           actor: this.actor(),

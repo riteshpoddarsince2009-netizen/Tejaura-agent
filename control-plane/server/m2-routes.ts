@@ -11,10 +11,16 @@ import { parseDataClass } from '../../core/privacy/data-class.ts';
 import type { authorizeRbac } from '../../core/rbac/index.ts';
 import type { AuthenticatedSessionContext } from '../../core/auth/index.ts';
 import type { ToolSelector } from '../../agents/index.ts';
+import {
+  MODEL_GROUP_POLICIES,
+  validateModelGroupPolicies,
+} from '../../intelligence/router/model-group-policy.ts';
 import type { ContextService, ContextScope } from '../context/index.ts';
 import {
   MISSION_STATUSES,
+  buildMissionReport,
   type CeoOrchestrator,
+  type MissionClarificationAnswer,
   type MissionCompiler,
   type MissionRuntime,
   type MissionStatus,
@@ -205,6 +211,9 @@ export function registerM2Routes(deps: M2RouteDependencies): void {
             : undefined,
           test_command:
             sanitizeString(req.body.test_command, 1, 200) ?? undefined,
+          require_plan_approval: req.body.require_plan_approval === true,
+          use_local_model: req.body.use_local_model === true,
+          engineering_model: req.body.engineering_model === true,
         },
         {
           actor: req.tejauraSession!.toPolicyActor(),
@@ -537,6 +546,159 @@ export function registerM2Routes(deps: M2RouteDependencies): void {
         plan: outcome.mission.plan,
         clarification_questions: outcome.clarification_questions,
       });
+    },
+  );
+
+  app.post(
+    '/api/missions/:id/clarify',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const missionId = sanitizeString(req.params.id, 2, 128);
+      if (!missionId || !isPlainObject(req.body) || !Array.isArray(req.body.answers)) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_MISSION_CLARIFICATION',
+          error: 'Mission ID and an answers array are required.',
+        });
+        return;
+      }
+      const answers: MissionClarificationAnswer[] = [];
+      for (const raw of req.body.answers.slice(0, 12)) {
+        if (!isPlainObject(raw)) continue;
+        const question =
+          typeof raw.question === 'string' ? raw.question.trim().slice(0, 500) : '';
+        const answer =
+          typeof raw.answer === 'string' ? raw.answer.trim().slice(0, 2_000) : '';
+        if (answer.length === 0) continue;
+        answers.push({ question, answer });
+      }
+      if (answers.length === 0) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_MISSION_CLARIFICATION',
+          error: 'At least one non-empty answer is required.',
+        });
+        return;
+      }
+      const outcome = missionCompiler.clarifyMission(missionId, answers, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_mission_clarify',
+      });
+      if (!outcome.ok) {
+        res.status(
+          outcome.code === 'MISSION_NOT_FOUND'
+            ? 404
+            : outcome.code === 'MISSION_CLARIFICATION_NOT_ALLOWED'
+              ? 409
+              : 400,
+        ).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.status(201).json({
+        ok: true,
+        mission: outcome.mission,
+        steps: outcome.steps,
+        plan: outcome.mission.plan,
+        clarification_questions: outcome.clarification_questions,
+      });
+    },
+  );
+
+  app.post(
+    '/api/missions/:id/plan/approve',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const missionId = sanitizeString(req.params.id, 2, 128);
+      if (!missionId) {
+        res.status(400).json({ ok: false, code: 'INVALID_MISSION_ID', error: 'Valid mission ID required.' });
+        return;
+      }
+      const expectedVersion =
+        isPlainObject(req.body) && typeof req.body.expected_version === 'number'
+          ? Math.round(req.body.expected_version)
+          : undefined;
+      const note =
+        isPlainObject(req.body) && typeof req.body.note === 'string'
+          ? req.body.note.slice(0, 500)
+          : null;
+      const outcome = ceoOrchestrator.approvePlan(missionId, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_mission_plan_approve',
+        expected_version: expectedVersion,
+        note,
+      });
+      if (!outcome.ok) {
+        res.status(outcome.http_status ?? 400).json({
+          ok: false,
+          code: outcome.code,
+          error: outcome.error,
+        });
+        return;
+      }
+      res.json({ ok: true, mission: outcome.data });
+    },
+  );
+
+  app.post(
+    '/api/missions/:id/plan/reject',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const missionId = sanitizeString(req.params.id, 2, 128);
+      const reason = isPlainObject(req.body)
+        ? sanitizeString(req.body.reason, 3, 500)
+        : null;
+      if (!missionId || !reason) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_PLAN_REJECTION_REASON',
+          error: 'Mission ID and a 3-500 character rejection reason are required.',
+        });
+        return;
+      }
+      const expectedVersion =
+        typeof req.body.expected_version === 'number'
+          ? Math.round(req.body.expected_version)
+          : undefined;
+      const outcome = ceoOrchestrator.rejectPlan(missionId, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_mission_plan_reject',
+        expected_version: expectedVersion,
+        reason,
+      });
+      if (!outcome.ok) {
+        res.status(outcome.http_status ?? 400).json({
+          ok: false,
+          code: outcome.code,
+          error: outcome.error,
+        });
+        return;
+      }
+      res.json({ ok: true, mission: outcome.data });
+    },
+  );
+
+  app.get(
+    '/api/missions/:id/report',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const missionId = sanitizeString(req.params.id, 2, 128);
+      if (!missionId) {
+        res.status(400).json({ ok: false, code: 'INVALID_MISSION_ID', error: 'Valid mission ID required.' });
+        return;
+      }
+      const detail = ceoOrchestrator.getMissionDetail(
+        missionId,
+        req.tejauraSession!.owner_id,
+      );
+      if (!detail.ok) {
+        res.status(detail.http_status ?? 404).json({
+          ok: false,
+          code: detail.code,
+          error: detail.error,
+        });
+        return;
+      }
+      res.json({ ok: true, report: buildMissionReport(detail.data, clock()) });
     },
   );
 
@@ -1002,6 +1164,27 @@ export function registerM2Routes(deps: M2RouteDependencies): void {
       res.json({
         ok: true,
         budget: providerIntelligence.getBudgetStatus(missionId),
+      });
+    },
+  );
+
+  app.get(
+    '/api/providers/status',
+    requireOwnerAuth('governance:read'),
+    (_req: Request, res: Response) => {
+      res.json({ ok: true, status: providerIntelligence.providerStatusSummary() });
+    },
+  );
+
+  app.get(
+    '/api/providers/fallback-policy',
+    requireOwnerAuth('governance:read'),
+    (_req: Request, res: Response) => {
+      const validation = validateModelGroupPolicies();
+      res.status(validation.valid ? 200 : 500).json({
+        ok: validation.valid,
+        groups: MODEL_GROUP_POLICIES,
+        validation,
       });
     },
   );

@@ -1,0 +1,2 @@
+TEJAURA text fixture.
+Local file ingestion works.

@@ -43,6 +43,7 @@ export const DEPARTMENT_AGENT_DEFINITIONS: readonly DepartmentAgentDefinition[] 
       'security',
       'qa_reviewer',
       'research',
+      'planning',
     ],
     risk_level: 'low',
     requires_model: false,
@@ -74,7 +75,7 @@ export const DEPARTMENT_AGENT_DEFINITIONS: readonly DepartmentAgentDefinition[] 
     permitted_autonomy_level: 'L2',
     input_schema: TASK_SCHEMA,
     output_schema: RESULT_SCHEMA,
-    timeout_ms: 120_000,
+    timeout_ms: 600_000,
     max_retries: 1,
     max_delegation_depth: 0,
     max_children: 0,
@@ -298,6 +299,35 @@ export const DEPARTMENT_AGENT_DEFINITIONS: readonly DepartmentAgentDefinition[] 
     requires_model: false,
   },
   {
+    id: 'planning',
+    name: 'Planning Specialist Agent',
+    department: 'executive',
+    role: 'Product, Project and Strategic Planning',
+    description:
+      'Produces bounded, owner-reviewable plans with milestones, assumptions, risks and acceptance criteria. It never executes the plan it produces, never approves its own work and cannot delegate further.',
+    capabilities: [
+      'product_planning',
+      'project_planning',
+      'roadmap_planning',
+      'strategic_planning',
+      'risk_and_assumption_mapping',
+    ],
+    allowed_actions: ['agent:plan'],
+    allowed_tool_ids: ['plan_workspace'],
+    scopes: ['agent:plan'],
+    preferred_model_ids: ['tejaura-reasoning-primary'],
+    permitted_autonomy_level: 'L1',
+    input_schema: TASK_SCHEMA,
+    output_schema: RESULT_SCHEMA,
+    timeout_ms: 300_000,
+    max_retries: 1,
+    max_delegation_depth: 0,
+    max_children: 0,
+    allowed_delegate_ids: [],
+    risk_level: 'low',
+    requires_model: false,
+  },
+  {
     id: 'research',
     name: 'Research Agent',
     department: 'research',
@@ -341,3 +371,7 @@ export function getDepartmentAgentDefinition(
 ): DepartmentAgentDefinition | null {
   return DEPARTMENT_AGENT_BY_ID.get(agentId) ?? null;
 }
+
+export const PLANNING_AGENT_DEFINITION = DEPARTMENT_AGENT_DEFINITIONS.find(
+  (definition) => definition.id === 'planning',
+)!;

@@ -35,3 +35,34 @@ export {
   MEMORY_VERIFICATION_STATUSES,
   RETRIEVAL_STRATEGIES,
 } from './context-types.ts';
+export {
+  buildRepositoryContext,
+  buildRepositoryIndex,
+  extractExports,
+  extractImports,
+  extractSymbols,
+  searchRepositoryIndex,
+} from './repository-index.ts';
+export type {
+  RepositoryContextBundle,
+  RepositoryContextFile,
+  RepositoryContextOptions,
+  RepositoryIndex,
+  RepositoryIndexOptions,
+  RepositoryIndexedFile,
+} from './repository-index.ts';
+export {
+  REPOSITORY_CONTEXT_VERSION,
+  REPOSITORY_CONTEXT_MAX_FILES,
+  REPOSITORY_CONTEXT_MAX_CHARS,
+  REPOSITORY_CONTEXT_MAX_PROMPT_CHARS,
+  REPOSITORY_CONTEXT_MAX_FILE_BYTES,
+  REPOSITORY_CONTEXT_MAX_TOTAL_BYTES,
+  buildRepositoryContextPackage,
+} from './repository-context-package.ts';
+export type {
+  RepositoryContextPackage,
+  RepositoryContextPackageOptions,
+  RepositoryContextPackageResult,
+  RepositoryContextEvidence,
+} from './repository-context-package.ts';

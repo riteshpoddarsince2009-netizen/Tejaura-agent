@@ -1,0 +1,94 @@
+{
+  "phase": "cross-department-context-intelligence",
+  "generated_at": "2026-12-25T00:00:00.000Z",
+  "status": "verified",
+  "profiles": {
+    "engineering": {
+      "actions": [
+        "agent:write_code",
+        "agent:test"
+      ],
+      "max_files": 8,
+      "max_chars": 12000
+    },
+    "security": {
+      "actions": [
+        "agent:security_review"
+      ],
+      "max_files": 6,
+      "max_chars": 10000
+    },
+    "quality_assurance": {
+      "actions": [
+        "agent:review"
+      ],
+      "max_files": 8,
+      "max_chars": 12000
+    },
+    "design": {
+      "actions": [
+        "agent:design"
+      ],
+      "max_files": 6,
+      "max_chars": 8000
+    },
+    "explicit": {
+      "actions": [
+        "code_context: true"
+      ],
+      "max_files": 4,
+      "max_chars": 8000
+    }
+  },
+  "verification": {
+    "command": "npx tsx --test control-plane/tests/repository-context-delegation.test.ts",
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "duration_ms": 3787.96,
+    "cases": [
+      "engineering context built, screened, injected, audited",
+      "fenced context reaches model-assisted planning",
+      "sensitive builder output rejected",
+      "outside owner root denied",
+      "security profile injected with flags",
+      "analytics receives no code context by default",
+      "explicit opt-in does not widen defaults"
+    ],
+    "full_suite": {
+      "command": "npm test",
+      "tests": 761,
+      "passed": 761,
+      "failed": 0,
+      "skipped": 0
+    },
+    "security_regression": {
+      "test": "does not let a completed QA/security fail verdicts roll up as a clean project",
+      "result": "pass",
+      "fix": "detect [REDACTED_SECRET] placeholders as possible secret exposure"
+    },
+    "real_repository_context_mission": {
+      "command": "npm run verify:repository-context",
+      "output": "REAL REPOSITORY CONTEXT MISSION PASS",
+      "model": "qwen2.5:1.5b",
+      "mission_status": "completed",
+      "context_status": "injected",
+      "sandbox_test_exit_code": 0,
+      "evidence": "docs/tejaura-forge/evidence/repository-context-e2e.json"
+    }
+  },
+  "files": [
+    "agents/delegation-engine.ts",
+    "agents/delegation-types.ts",
+    "control-plane/context/repository-context-package.ts",
+    "control-plane/missions/mission-compiler.ts",
+    "control-plane/server/create-control-plane-app.ts",
+    "control-plane/tests/repository-context-delegation.test.ts"
+  ],
+  "limitations": [
+    "lexical retrieval, not a symbol graph",
+    "design context requires mission compiler opt-in",
+    "non-code roles receive no context without explicit request",
+    "synthetic repository tests do not measure production code quality"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "phase": 32,
+  "title": "Owner HQ live local-model research mission",
+  "generated_at": "2026-12-29T08:41:11.882Z",
+  "mode": "REAL HTTP + REAL MISSION RUNTIME + REAL LOCAL MODEL + OWNER APPROVAL",
+  "model": "qwen2.5:7b",
+  "endpoint": "http://127.0.0.1:11434",
+  "external_transmission": false,
+  "paid_api_calls": 0,
+  "status": "REAL PASS",
+  "owner_authenticated": true,
+  "compile": {
+    "status": 201,
+    "mission_id": "mission_91c02c1c-70e8-4b84-b20c-30c8427f55f5",
+    "mission_status": "compiled",
+    "steps": [
+      {
+        "key": "research",
+        "agent_id": "research",
+        "action": "agent:research"
+      },
+      {
+        "key": "analytics",
+        "agent_id": "analytics",
+        "action": "agent:analyze"
+      },
+      {
+        "key": "qa",
+        "agent_id": "qa_reviewer",
+        "action": "agent:review"
+      }
+    ],
+    "research_use_model": true
+  },
+  "execution": {
+    "ticks": 1,
+    "mission_status": "completed",
+    "mission_error": null,
+    "steps": [
+      {
+        "key": "research",
+        "agent_id": "research",
+        "action": "agent:research",
+        "status": "succeeded",
+        "error": null
+      },
+      {
+        "key": "analytics",
+        "agent_id": "analytics",
+        "action": "agent:analyze",
+        "status": "succeeded",
+        "error": null
+      },
+      {
+        "key": "qa",
+        "agent_id": "qa_reviewer",
+        "action": "agent:review",
+        "status": "succeeded",
+        "error": null
+      }
+    ],
+    "delegation_project_id": "dproj_mission_mission_91c02c1c-70e8-4b84-b20c-30c8427f55f5",
+    "research_task": {
+      "task_id": "dtask_b49e94cf-e923-43e8-b7b4-db07d8883e53",
+      "status": "COMPLETED",
+      "model_assisted": true,
+      "model_provenance": {
+        "kind": "real_local_model",
+        "mock": false,
+        "worker_id": "ollama_live_worker",
+        "runtime_type": "ollama",
+        "model_name": "qwen2.5:7b",
+        "latency_ms": 44903,
+        "data_class": "B",
+        "data_class_reasons": [
+          "no private-data markers detected"
+        ],
+        "provider_scope": "local",
+        "external_transmission": false,
+        "error_code": null
+      },
+      "output_summary": "Research Agent used a real local model to synthesize a brief from 1 supplied source(s)."
+    }
+  },
+  "checks": {
+    "mission_completed": true,
+    "all_steps_completed": true,
+    "model_assisted": true,
+    "real_local_model": true,
+    "local_provider_scope": true,
+    "data_class_not_d": true,
+    "no_external_transmission": true
+  },
+  "completed": true
+}

@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-27T03:21:57.338Z",
+  "endpoint": "http://127.0.0.1:11434",
+  "registry_model": "qwen2.5-7b-instruct",
+  "require_verified_profile": true,
+  "external_transmission": false,
+  "checks": {
+    "coding": true,
+    "reasoning": true,
+    "summarization": true,
+    "extraction": true,
+    "classification": true,
+    "research": true
+  },
+  "steps": [
+    {
+      "task_category": "coding",
+      "prompt": "Write a JavaScript function named slugify that lowercases text, trims it, replaces runs of non-alphanumeric characters with a single hyphen, and removes leading or trailing hyphens. Return only raw code, no markdown.",
+      "output": "```javascript\nfunction slugify(text) {\n    text = text.toLowerCase().trim();\n    text = text.replace(/[^a-z0-9]+/g, '-');\n    text = text.replace(/^-+|-+$/g, '');\n    return text;\n}\n```",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 10721,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    },
+    {
+      "task_category": "reasoning",
+      "prompt": "Return only raw JSON (no markdown) with keys status (string \"ok\"), model (string), and count (number 3).",
+      "output": "{\n  \"status\": \"ok\",\n  \"model\": \"Qwen\",\n  \"count\": 3\n}",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 5171,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    },
+    {
+      "task_category": "summarization",
+      "prompt": "Summarize in one sentence of at most 20 words: A local model runs on owner-controlled hardware, keeps sensitive data on the host, and never calls a paid external API.",
+      "output": "A local model uses owner-controlled hardware, hosts sensitive data, and avoids external APIs.",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 4827,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    },
+    {
+      "task_category": "extraction",
+      "prompt": "Return only raw JSON (no markdown) with keys people (array of strings) and companies (array of strings), extracted from: \"Ada Lovelace joined Analytical Engines Ltd in 1843.\"",
+      "output": "{\n  \"people\": [\"Ada Lovelace\"],\n  \"companies\": [\"Analytical Engines Ltd\"]\n}",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 5206,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    },
+    {
+      "task_category": "classification",
+      "prompt": "Classify the sentiment of \"The local deployment was fast and reliable.\" Return only one word: positive, negative, or neutral.",
+      "output": "positive",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 2081,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    },
+    {
+      "task_category": "research",
+      "prompt": "List exactly three risks of running AI models only on local hardware. Return one risk per line, no numbering, no introduction.",
+      "output": "Limited Scalability\nHigher Energy Consumption\nIncreased Maintenance Costs",
+      "model_id": "qwen2.5-7b-instruct",
+      "provider_id": "local_registry",
+      "provider_type": "local",
+      "latency_ms": 3359,
+      "decision": "routed",
+      "trace_models": [
+        "qwen2.5-7b-instruct"
+      ]
+    }
+  ]
+}

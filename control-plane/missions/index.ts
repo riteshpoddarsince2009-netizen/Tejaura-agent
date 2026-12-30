@@ -12,8 +12,14 @@ export type {
 } from './mission-runtime.ts';
 export { SqliteMissionStore } from './sqlite-mission-store.ts';
 export type { MissionStore } from './mission-store.ts';
+export { buildMissionReport } from './mission-report-service.ts';
+export type {
+  MissionReport,
+  MissionReportTestResult,
+} from './mission-report-service.ts';
 export type {
   MissionCheckpointRecord,
+  MissionClarificationAnswer,
   MissionCompileContext,
   MissionCompileInput,
   MissionCompileOutcome,

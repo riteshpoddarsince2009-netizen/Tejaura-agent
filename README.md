@@ -114,4 +114,5 @@ To avoid ambiguity, TEJAURA strictly separates automated-test-verified capabilit
 - [Development Roadmap](docs/ROADMAP.md)
 - [Current Status](docs/status.md)
 - [Operational Handover](docs/HANDOVER.md)
+- [Launch Readiness](docs/LAUNCH_READINESS.md)
 - [Release Readiness and Owner Acceptance](docs/RELEASE_READINESS.md)

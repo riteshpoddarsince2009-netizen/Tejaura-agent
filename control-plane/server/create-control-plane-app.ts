@@ -64,6 +64,7 @@ import {
   LocalModelRegistry,
   type LocalModelRegistryDocument,
 } from '../../intelligence/model-registry/local-model-registry.ts';
+import { resolveModelPolicyReadiness } from '../../intelligence/model-registry/model-policy-resolver.ts';
 import { ModelRouter } from '../../intelligence/router/index.ts';
 import {
   PRIMARY_LOCAL_RUNTIME,
@@ -94,6 +95,7 @@ import {
   type DelegationSkillExecutor,
   type DelegationStore,
   type ModelWorkerClient,
+  type RepositoryContextBuilder,
 } from '../../agents/index.ts';
 import { ManagementService } from '../management/index.ts';
 import {
@@ -101,7 +103,7 @@ import {
   SqliteConversationStore,
   type ConversationStore,
 } from '../conversations/index.ts';
-import { ContextService } from '../context/index.ts';
+import { buildRepositoryContextPackage, ContextService } from '../context/index.ts';
 import type { ContextMemoryAccess } from '../context/index.ts';
 import {
   PersonalizationService,
@@ -147,7 +149,26 @@ import { registerSecurityDivisionRoutes } from './security-division-routes.ts';
 import { registerEvolutionRoutes } from './evolution-routes.ts';
 import { registerMcpRoutes } from './mcp-routes.ts';
 import { registerVoiceRoutes } from './voice-routes.ts';
+import {
+  createLocalMalwareScanner,
+  createLocalOcrRunner,
+  createLocalVideoTools,
+  FileIngestionService,
+  localVoiceWorkerConfigured,
+  SqliteFileStore,
+} from '../files/index.ts';
+import { registerFileRoutes } from './file-routes.ts';
 import { registerPersonalizationRoutes } from './personalization-routes.ts';
+import { registerEccRoutes } from './ecc-routes.ts';
+import { EccService } from '../ecc/index.ts';
+import {
+  SelfKnowledgeService,
+  SqliteSelfKnowledgeStore,
+} from '../self-knowledge/index.ts';
+import { registerSelfKnowledgeRoutes } from './self-knowledge-routes.ts';
+import { registerWorkbenchRoutes } from './workbench-routes.ts';
+import { registerAutonomousCoreRoutes } from './autonomous-core-routes.ts';
+import { WorkbenchService } from '../workbench/index.ts';
 import { registerWebhookRoutes } from './webhook-routes.ts';
 import {
   DailyBriefService,
@@ -167,6 +188,13 @@ import {
   SqliteOperationalFindingStore,
   SqliteRecoveryStore,
 } from '../operations/index.ts';
+import {
+  AutonomousCoreService,
+  SearxngSearchProvider,
+  SqliteAutonomousCoreStore,
+  WikipediaSearchProvider,
+  type AutonomousSearchProvider,
+} from '../autonomous-core/index.ts';
 import { HttpEgressFetcher, ResearchService, SqliteResearchStore } from '../research/index.ts';
 import {
   InstagramPublisher,
@@ -235,9 +263,11 @@ import {
   WorkforceReviewService,
 } from '../workforce/index.ts';
 import {
+  buildCeoModelAnalyzer,
   CeoRoutingService,
   OrganisationExecutionService,
   OrganisationService,
+  OrganisationWorkforceService,
   SqliteOrganisationStore,
 } from '../organisation/index.ts';
 import { SettingsService, SqliteSettingsStore } from '../settings/index.ts';
@@ -386,6 +416,7 @@ export interface ControlPlaneAppBundle {
   organisationStore: SqliteOrganisationStore;
   organisation: OrganisationService;
   organisationExecution: OrganisationExecutionService;
+  organisationWorkforce: OrganisationWorkforceService;
   ceoRouting: CeoRoutingService;
   securityDivisionStore: SqliteSecurityDivisionStore;
   securityDivision: SecurityDivisionService;
@@ -398,15 +429,23 @@ export interface ControlPlaneAppBundle {
   toolGateway: ToolGateway;
   mcpRegistry: McpRegistry;
   voice: VoiceService;
+  fileStore: SqliteFileStore;
+  fileIngestion: FileIngestionService;
   killSwitch: OperationalKillSwitch;
   contextService: ContextService;
   instinctService: InstinctService;
+  selfKnowledgeStore: SqliteSelfKnowledgeStore;
+  selfKnowledge: SelfKnowledgeService;
+  ecc: EccService;
+  workbench: WorkbenchService;
   personalizationStore: SqlitePersonalizationStore;
   personalization: PersonalizationService;
   toolSelector: ToolSelector;
   missionCompiler: MissionCompiler;
   ceoOrchestrator: CeoOrchestrator;
   missionRuntime: MissionRuntime;
+  autonomousCore: AutonomousCoreService;
+  autonomousCoreStore: SqliteAutonomousCoreStore;
   providerIntelligence: ProviderIntelligence;
   close: () => void;
   shutdown: (options?: {
@@ -535,6 +574,17 @@ function getDefaultTrustedEndpoints(): TrustedRuntimeEndpoint[] {
       auth_token_env_var: 'TEJAURA_AIRLLM_WORKER_TOKEN',
     });
   }
+  const ollamaUrl = process.env.TEJAURA_OLLAMA_URL;
+  if (typeof ollamaUrl === 'string' && ollamaUrl.trim().length > 0) {
+    endpoints.push({
+      endpoint_id: 'ollama_local',
+      runtime_type: 'ollama',
+      base_url: ollamaUrl.trim(),
+      node_id: 'local_host_ollama',
+      enabled: true,
+      requires_auth: false,
+    });
+  }
   return endpoints;
 }
 
@@ -590,6 +640,30 @@ function sanitizeString(value: unknown, minLen: number, maxLen: number): string 
 
 function normalizeHostPort(hostHeader: string | undefined): string {
   return (hostHeader ?? '').trim().toLowerCase();
+}
+
+function buildAutonomousSearch(): AutonomousSearchProvider | null {
+  if (process.env.TEJAURA_RESEARCH_SEARCH_DISABLED === '1') return null;
+  const endpoint = process.env.TEJAURA_SEARXNG_URL?.trim() ?? '';
+  if (endpoint) {
+    try {
+      const host = new URL(endpoint).hostname;
+      if (host) {
+        return new SearxngSearchProvider({
+          endpoint,
+          fetcher: new HttpEgressFetcher({ allowedDomains: [host], timeoutMs: 12_000 }),
+        });
+      }
+    } catch {
+      // A malformed endpoint falls back to the bounded Wikipedia provider.
+    }
+  }
+  return new WikipediaSearchProvider({
+    fetcher: new HttpEgressFetcher({
+      allowedDomains: ['en.wikipedia.org'],
+      timeoutMs: 12_000,
+    }),
+  });
 }
 
 export function createControlPlaneApp(
@@ -819,7 +893,10 @@ export function createControlPlaneApp(
   const ollamaEndpoint = trustedEndpoints.find(
     (endpoint) => endpoint.runtime_type === 'ollama' && endpoint.enabled,
   );
-  const liveModelName = process.env.TEJAURA_LIVE_MODEL ?? 'qwen2.5:1.5b';
+  const liveModelName =
+    process.env.TEJAURA_LOCAL_MODEL ??
+    process.env.TEJAURA_LIVE_MODEL ??
+    'qwen2.5:7b';
   const liveModelAgent: Agent = {
     id: 'live_model_executor',
     name: 'Live Local Model Executor',
@@ -862,7 +939,7 @@ export function createControlPlaneApp(
           process.env.TEJAURA_AIRLLM_WORKER_TOKEN ?? '',
         ].filter((value) => value.length >= 8),
       })
-    : liveTest && ollamaEndpoint
+    : ollamaEndpoint
       ? new OllamaModelWorker({
           worker_id: 'ollama_live_worker',
           runtime,
@@ -884,6 +961,45 @@ export function createControlPlaneApp(
       'LIVE_TEST requires a trusted Ollama endpoint or an AirLLM worker endpoint.',
     );
   }
+  const workspaceRoot = path.resolve(stateDir, 'workspace');
+  fs.mkdirSync(workspaceRoot, { recursive: true });
+  const workbenchProjectsRoot = path.resolve(stateDir, 'workbench-projects');
+  fs.mkdirSync(workbenchProjectsRoot, { recursive: true });
+  const repositoryContextAllowedRoots = [
+    workspaceRoot,
+    workbenchProjectsRoot,
+    ...(process.env.TEJAURA_WORKBENCH_ROOTS ?? '')
+      .split(path.delimiter)
+      .map((root) => root.trim())
+      .filter(Boolean),
+  ];
+  const repositoryContextBuilder: RepositoryContextBuilder = (request) => {
+    const built = buildRepositoryContextPackage(request.root_path, request.objective, {
+      allowedRoots: repositoryContextAllowedRoots,
+      profile: request.profile,
+      maxFiles: request.max_files,
+      maxChars: request.max_chars,
+    });
+    if (!built.ok) return built;
+    const pkg = built.package;
+    return {
+      ok: true,
+      context: {
+        version: pkg.version,
+        profile: pkg.profile,
+        objective: pkg.objective,
+        root_label: pkg.root_label,
+        paths: pkg.paths,
+        prompt_text: pkg.prompt_text,
+        total_chars: pkg.total_chars,
+        files_included: pkg.files_included,
+        truncated: pkg.truncated,
+        warnings: pkg.warnings,
+        injection_flags: pkg.injection_flags,
+        evidence: pkg.evidence,
+      },
+    };
+  };
   const sandboxExecutor = new AgentSandboxExecutor({
     executionEngine,
     providerId: requestedSandboxProvider,
@@ -911,6 +1027,7 @@ export function createControlPlaneApp(
     modelWorker,
     sandboxExecutor,
     skillExecutor: delegationSkillExecutor,
+    repositoryContextBuilder,
     liveTest,
     maxConcurrentTasks: options.maxConcurrentDelegationTasks ?? 2,
     maxTotalTasksPerProject: options.maxTotalDelegationTasksPerProject ?? 40,
@@ -1057,8 +1174,6 @@ export function createControlPlaneApp(
           })
         : undefined,
   });
-  const workspaceRoot = path.resolve(stateDir, 'workspace');
-  fs.mkdirSync(workspaceRoot, { recursive: true });
   const contextService = new ContextService({
     store: missionStore,
     auditLogger,
@@ -1079,6 +1194,7 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  let fileIngestion: FileIngestionService | null = null;
   const conversationService = new ConversationService({
     store: conversationStore,
     router,
@@ -1090,6 +1206,10 @@ export function createControlPlaneApp(
     contextService,
     businessService,
     personalization,
+    fileContextProvider: (input) => {
+      if (!fileIngestion) return null;
+      return fileIngestion.retrieveContext(input as unknown as Parameters<FileIngestionService['retrieveContext']>[0], input.query, 6);
+    },
   });
   const toolSelector = new ToolSelector();
 
@@ -1286,6 +1406,40 @@ export function createControlPlaneApp(
     },
   });
 
+  const eccService = new EccService({ auditLogger, clock });
+
+  const workbench = new WorkbenchService({
+    stateDir: path.resolve(stateDir, 'workbench'),
+    allowedRoots: repositoryContextAllowedRoots,
+    projectsRoot: workbenchProjectsRoot,
+    auditLogger,
+    clock,
+    commandIsolation:
+      process.env.TEJAURA_WORKBENCH_ISOLATION === 'container' ||
+      (envMode === 'production' && process.env.TEJAURA_WORKBENCH_ISOLATION !== 'host')
+        ? 'container'
+        : 'host',
+    requireIsolation:
+      envMode === 'production' || process.env.TEJAURA_WORKBENCH_REQUIRE_ISOLATION === '1',
+    dockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? 'docker').split(/\s+/).filter(Boolean),
+    containerImage: process.env.TEJAURA_CONTAINER_IMAGE ?? 'node:22-alpine',
+    modelWorker,
+    modelName: process.env.TEJAURA_LOCAL_MODEL ?? 'qwen2.5:7b',
+    modelTimeoutMs: Number(process.env.TEJAURA_WORKBENCH_MODEL_TIMEOUT_MS ?? 180_000),
+    guard: (input) => {
+      const result = eccService.evaluate(input.point, {
+        actorId: input.actorId,
+        toolId: input.toolId,
+        payload: input.payload,
+      });
+      return {
+        allow: result.allow,
+        reason: result.reason,
+        blocked_by: result.blocked_by,
+      };
+    },
+  });
+
   const toolStore = new SqliteToolStore({ dbPath: resolvedDbPath });
   seedBuiltinTools(toolStore, clock().toISOString());
   let modesForTools: OperatingModeService | null = null;
@@ -1298,6 +1452,7 @@ export function createControlPlaneApp(
     executors: createBuiltinExecutors(),
     workspaceRoot,
     clock,
+    lifecycleHooks: eccService.hooks,
     modeGuard: {
       canAct: (ctx, action) =>
         modesForTools?.canAct(ctx, action) ?? {
@@ -1332,9 +1487,59 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  const voiceWorkerUrl = process.env.TEJAURA_VOICE_WORKER_URL?.trim() || 'http://127.0.0.1:8766';
   const voice = new VoiceService({
-    baseUrl: process.env.TEJAURA_VOICE_WORKER_URL?.trim() || 'http://127.0.0.1:8766',
+    baseUrl: voiceWorkerUrl,
     token: process.env.TEJAURA_VOICE_WORKER_TOKEN?.trim() || '',
+    timeoutMs: envPositiveInt('TEJAURA_VOICE_TIMEOUT_MS', 180_000),
+  });
+  const fileStore = new SqliteFileStore({ dbPath: resolvedDbPath });
+  const ocrRunner = createLocalOcrRunner();
+  const videoTools = createLocalVideoTools();
+  const malwareScanner = createLocalMalwareScanner();
+  const voiceWorkerConfigured =
+    localVoiceWorkerConfigured(voiceWorkerUrl) &&
+    Boolean(process.env.TEJAURA_VOICE_WORKER_TOKEN?.trim());
+  fileIngestion = new FileIngestionService({
+    store: fileStore,
+    storageRoot: path.join(stateDir, 'files'),
+    auditLogger,
+    router,
+    systemConfig,
+    environment: envMode === 'development' || envMode === 'test' ? 'local' : envMode,
+    clock,
+    maxFileBytes: envPositiveInt('TEJAURA_FILE_MAX_BYTES', 25 * 1024 * 1024),
+    maxTextChars: envPositiveInt('TEJAURA_FILE_MAX_TEXT_CHARS', 2_000_000),
+    ocrConfigured: ocrRunner.configured,
+    ocr: ocrRunner.run,
+    videoToolsConfigured: videoTools.configured,
+    probeVideo: videoTools.probe,
+    extractVideoFrame: videoTools.extractFrame,
+    extractVideoAudio: videoTools.extractAudio,
+    transcriptionConfigured: voiceWorkerConfigured,
+    transcribeAudio: voiceWorkerConfigured
+      ? async (bytes, mimeType) => {
+          if (bytes.length > 8 * 1024 * 1024) return null;
+          const response = await voice.transcribe({
+            audio_base64: bytes.toString('base64'),
+            mime_type: mimeType,
+          });
+          const text = typeof response.text === 'string' ? response.text.trim() : '';
+          const segments = Array.isArray(response.segments)
+            ? response.segments
+                .filter((segment): segment is Record<string, unknown> => Boolean(segment) && typeof segment === 'object')
+                .map((segment) => ({
+                  start_ms: typeof segment.start_ms === 'number' ? segment.start_ms : null,
+                  end_ms: typeof segment.end_ms === 'number' ? segment.end_ms : null,
+                  text: typeof segment.text === 'string' ? segment.text : '',
+                }))
+                .filter((segment) => segment.text.length > 0)
+            : undefined;
+          return text.length > 0 ? { text, engine: 'local-voice-worker', segments } : null;
+        }
+      : undefined,
+    malwareScannerConfigured: malwareScanner.configured,
+    malwareScanner: malwareScanner.run,
   });
   const agentStore = new SqliteAgentLoopStore({ dbPath: resolvedDbPath });
   const skillStore = new SqliteSkillStore({ dbPath: resolvedDbPath });
@@ -1370,6 +1575,25 @@ export function createControlPlaneApp(
     memoryAccessResolver: (agentId) => organisationMemoryAccessResolver(agentId),
     skillCatalog: skills,
     clock,
+    lifecycleHooks: eccService.hooks,
+    repositoryContextProvider: (run) => {
+      if (!run.project_id) return null;
+      const session = workbench
+        .listSessions(run.owner_id)
+        .find((item) => item.project_id === run.project_id);
+      if (!session) return null;
+      const built = buildRepositoryContextPackage(session.root_path, run.objective, {
+        allowedRoots: repositoryContextAllowedRoots,
+        profile: 'engineering',
+      });
+      if (!built.ok) return null;
+      return {
+        prompt_text: built.package.prompt_text,
+        paths: built.package.paths,
+        warnings: built.package.warnings,
+        evidence: { ...built.package.evidence },
+      };
+    },
     onRunCompleted: (run, steps) => {
       const toolSteps = steps.filter(
         (step) => step.status === 'complete' && step.tool_name !== null,
@@ -1655,15 +1879,81 @@ export function createControlPlaneApp(
         : { ok: false, code: linked.code, error: linked.error };
     },
     modelVerifier: (modelIds) => {
-      const missing = modelIds.filter((modelId) => {
-        const model = registry.getModel(modelId);
-        return !model || !model.enabled || model.compatibility_status !== 'verified';
-      });
-      return {
-        ready: missing.length === 0,
-        blockers: missing.map((modelId) => `MODEL_NOT_VERIFIED:${modelId}`),
-      };
+      const result = resolveModelPolicyReadiness(registry, modelIds);
+      return { ready: result.ready, blockers: result.blockers };
     },
+    modelExecution: modelWorker
+      ? {
+          enabled: true,
+          worker_id: modelWorker.worker_id,
+          runtime_type: modelWorker.runtime_type,
+          model_name: airllmEndpoint ? 'tejaura-reasoning-primary' : liveModelName,
+          health: (timeoutMs) => modelWorker.health(timeoutMs),
+        }
+      : undefined,
+    contextProvider: (request) => {
+      try {
+        const selection = contextService.retrieve(
+          {
+            actor: {
+              id: request.agent_id,
+              type: 'agent',
+              trusted_autonomy_level: request.max_autonomy,
+              trusted_authenticated: false,
+            },
+            owner_id: request.ctx.owner_id,
+            correlation_id: request.ctx.correlation_id,
+            memory_access: request.memory_access as ContextMemoryAccess,
+          },
+          {
+            query: request.objective,
+            project_id: request.project_id,
+            mission_id: request.mission_id,
+            agent_id: request.agent_id,
+            strategy: 'hybrid',
+            memory_access: request.memory_access as ContextMemoryAccess,
+            include_restricted: false,
+            include_observed: true,
+            limit: 5,
+            max_chars: 4_000,
+          },
+        );
+        return {
+          status: 'available',
+          memory_access: request.memory_access,
+          entries: selection.entries.map((entry) => ({
+            entry_id: entry.entry_id,
+            title: entry.title,
+            content: entry.content,
+            authority: entry.authority,
+            confidence: entry.confidence,
+            entry_scope: entry.scope,
+            source_reference: entry.source_reference,
+          })),
+          total_chars: selection.total_chars,
+          truncated: selection.truncated,
+          excluded_count: selection.excluded.length,
+          error_code: null,
+        };
+      } catch {
+        return {
+          status: 'unavailable',
+          memory_access: request.memory_access,
+          entries: [],
+          total_chars: 0,
+          truncated: false,
+          excluded_count: 0,
+          error_code: 'CONTEXT_RETRIEVAL_FAILED',
+        };
+      }
+    },
+  });
+  const organisationWorkforce = new OrganisationWorkforceService({
+    organisation,
+    execution: organisationExecution,
+    store: organisationStore,
+    delegationEngine,
+    clock,
   });
   organisationMemoryAccessResolver = (agentId) =>
     (organisation.getAgent(agentId)?.memory_access as ContextMemoryAccess | undefined) ??
@@ -1681,6 +1971,72 @@ export function createControlPlaneApp(
     store: organisationStore,
     auditLogger,
     clock,
+    ...(modelWorker
+      ? {
+          modelAnalyzer: buildCeoModelAnalyzer(
+            modelWorker,
+            airllmEndpoint ? 'tejaura-reasoning-primary' : liveModelName,
+          ),
+        }
+      : {}),
+    clarificationContextProvider: (ctx, projectId, missionId) => {
+      if (!projectId && !missionId) return [];
+      try {
+        const retrieved = contextService.retrieve(
+          {
+            actor: ctx.actor,
+            owner_id: ctx.owner_id,
+            correlation_id: ctx.correlation_id,
+            memory_access: 'owner',
+          },
+          {
+            query: 'owner approved plan clarification acceptance criteria deadline',
+            project_id: projectId,
+            mission_id: missionId,
+            strategy: 'hybrid',
+            memory_access: 'owner',
+            include_restricted: false,
+            include_observed: false,
+            limit: 5,
+          },
+        );
+        return retrieved.entries.map((entry) => `${entry.title}: ${entry.content}`.slice(0, 1_500));
+      } catch {
+        return [];
+      }
+    },
+    clarificationContextWriter: (plan, answers, ctx) => {
+      const content = answers
+        .map((item) => `Q: ${item.question}\nA: ${item.answer ?? ''}`)
+        .join('\n')
+        .slice(0, 19_000);
+      const remembered = contextService.remember(
+        {
+          scope: plan.project_id ? 'project' : 'decision',
+          project_id: plan.project_id,
+          mission_id: plan.mission_id,
+          title: `Owner clarifications for ${plan.objective}`.slice(0, 200),
+          content,
+          tags: ['organisation-plan', 'owner-clarification', plan.plan_id],
+          source: 'owner:organisation_plan_clarification',
+          source_reference: plan.plan_id,
+          authority: 'owner_confirmed',
+          confidence: 1,
+          memory_category: 'project',
+          verification_status: 'confirmed',
+          sensitivity: 'internal',
+        },
+        {
+          actor: ctx.actor,
+          owner_id: ctx.owner_id,
+          correlation_id: ctx.correlation_id,
+        },
+      );
+      if (!remembered.ok) {
+        return { ok: false, code: remembered.code, error: remembered.error };
+      }
+      return { ok: true, data: { entry_ids: [remembered.entry.entry_id] } };
+    },
     executionCheck: (agent) => {
       const readiness = organisationExecution.checkAgent(agent.agent_id);
       return readiness.ok
@@ -1754,13 +2110,17 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  let selfKnowledgeContext: (() => string) | null = null;
   const missionCompiler = new MissionCompiler({
     store: missionStore,
     contextService,
     toolSelector,
     auditLogger,
     skillCatalog: skills,
+    lifecycleHooks: eccService.hooks,
     clock,
+    modelAssistAvailable: modelWorker !== null,
+    selfKnowledgeContext: () => selfKnowledgeContext?.() ?? '',
     listProjects: (ctx) => {
       if (!ctx) return [];
       const listed = projectService.listProjects(
@@ -1826,6 +2186,23 @@ export function createControlPlaneApp(
       mission_tokens: envPositiveInt('TEJAURA_PROVIDER_MISSION_TOKENS', 50_000),
     },
   });
+  const selfKnowledgeStore = new SqliteSelfKnowledgeStore({ dbPath: resolvedDbPath });
+  const selfKnowledge = new SelfKnowledgeService({
+    store: selfKnowledgeStore,
+    auditLogger,
+    registry,
+    providerIntelligence,
+    systemConfig,
+    repoRoot: process.cwd(),
+    environment: envMode,
+    buildCommit: process.env.TEJAURA_BUILD_COMMIT ?? null,
+    sandboxProvider: requestedSandboxProvider,
+    isOwnerInitialized: () => Boolean(identityStore.load().owner),
+    isKillSwitchPaused: () => killSwitch.isPaused(),
+    fileCapabilities: () => fileIngestion?.getCapabilities() ?? null,
+    clock,
+  });
+  selfKnowledgeContext = () => selfKnowledge.controlContext();
   const ceoOrchestrator = new CeoOrchestrator({
     store: missionStore,
     delegationEngine,
@@ -1834,6 +2211,8 @@ export function createControlPlaneApp(
     clock,
     maxConcurrentMissions: options.maxConcurrentMissions ?? 4,
     onEvent: emitTriggerEvent,
+    verifyMissionCompletion: (mission, steps, qaVerdict) =>
+      eccService.verifyMissionCompletion(mission, steps, qaVerdict),
     validateProjectForStart: (projectId, actor, correlation_id) => {
       const checked = projectService.validateProjectExecution(
         projectId,
@@ -1868,6 +2247,9 @@ export function createControlPlaneApp(
     },
   });
   const ownerId = () => identityStore.load().owner?.owner_id ?? 'owner_primary';
+  const autonomousCoreRef: { current: AutonomousCoreService | null } = {
+    current: null,
+  };
   const missionRuntime = new MissionRuntime({
     delegationEngine,
     ceoOrchestrator,
@@ -1881,8 +2263,48 @@ export function createControlPlaneApp(
     deliverInteropMessages: (limit) => agentInterop.deliverDue(limit, ownerId()),
     reconcileOrganisationDispatches: () =>
       organisationExecution.reconcilePendingDispatches(ownerId()),
+    reconcileAutonomousTasks: async (reconcileOwnerId) =>
+      autonomousCoreRef.current?.reconcile(reconcileOwnerId) ?? {
+        scanned: 0,
+        updated: 0,
+        completed: 0,
+        failed: 0,
+        awaiting_approval: 0,
+        skipped: 0,
+      },
     traceRecorder: traces,
   });
+  const autonomousCoreStore = new SqliteAutonomousCoreStore({
+    dbPath: resolvedDbPath,
+  });
+  const autonomousSearch = buildAutonomousSearch();
+  const autonomousCore = new AutonomousCoreService({
+    store: autonomousCoreStore,
+    compiler: missionCompiler,
+    ceo: ceoOrchestrator,
+    runtime: missionRuntime,
+    auditLogger,
+    research,
+    context: contextService,
+    search: autonomousSearch,
+    clock,
+    isPaused: () => killSwitch.isPaused(),
+    resolveOwnerActor: (reconcileOwnerId) => ({
+      id: reconcileOwnerId,
+      type: 'owner',
+      trusted_authenticated: true,
+      trusted_autonomy_level: 'L4',
+    }),
+    defaults: {
+      use_local_model: modelWorker !== null,
+      engineering_model: modelWorker !== null,
+      live_test: liveTest,
+      auto_approve_plan: false,
+      research_limit: envPositiveInt('TEJAURA_AUTONOMOUS_RESEARCH_LIMIT', 3),
+    },
+    maxAttempts: envPositiveInt('TEJAURA_AUTONOMOUS_MAX_ATTEMPTS', 2),
+  });
+  autonomousCoreRef.current = autonomousCore;
 
   const app = express();
   app.disable('x-powered-by');
@@ -1902,12 +2324,17 @@ export function createControlPlaneApp(
     if (req.secure || req.header('x-forwarded-proto')?.split(',')[0]?.trim() === 'https') {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
-    if (req.path.startsWith('/api/')) {
+    // The Forge preview is the only API surface the owner may frame. It is
+    // served with a sandbox CSP so project code runs in an opaque origin.
+    const isWorkbenchPreview = /^\/api\/v1\/workbench\/sessions\/[^/]+\/preview\//.test(
+      req.path,
+    );
+    if (req.path.startsWith('/api/') && !isWorkbenchPreview) {
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Cache-Control', 'no-store, max-age=0');
       res.setHeader('Pragma', 'no-cache');
     }
-    if (isDeployment) {
+    if (isDeployment && !isWorkbenchPreview) {
       // Deployment UI is never embeddable; local preview keeps iframe support.
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
@@ -1915,8 +2342,25 @@ export function createControlPlaneApp(
     next();
   });
 
+  const apiErrorBody = (
+    req: Request & { tejauraCorrelationId?: string },
+    code: string,
+    message: string,
+    recovery: string,
+  ): Record<string, unknown> => ({
+    ok: false,
+    code,
+    error: message,
+    component: 'control-plane-api',
+    timestamp: clock().toISOString(),
+    diagnostic_id: req.tejauraCorrelationId ?? null,
+    recovery,
+  });
+
   app.use('/api', (req: AuthedRequest, res: Response, next: NextFunction) => {
     req.tejauraCorrelationId = `corr_http_${crypto.randomUUID().slice(0, 12)}`;
+    res.setHeader('X-TEJAURA-DIAGNOSTIC', req.tejauraCorrelationId);
+    res.setHeader('X-TEJAURA-COMPONENT', 'control-plane-api');
     const trace = traces.startTrace({
       owner_id: req.tejauraSession?.owner_id ?? 'anonymous',
       correlation_id: req.tejauraCorrelationId,
@@ -1972,12 +2416,20 @@ export function createControlPlaneApp(
   });
 
   app.use('/api/voice/transcribe', express.json({ limit: '12mb', strict: true }));
+  // Workbench file writes can carry up to 512KB of source, above the global 64KB cap.
+  app.use('/api/v1/workbench', express.json({ limit: '2mb', strict: true }));
 
   app.use(
     '/api',
     express.json({
       limit: '64kb',
       strict: true,
+      // The file upload route owns its binary body, including .json files, after owner auth.
+      // Skipping it here keeps an uploaded JSON document a Buffer instead of a parsed object.
+      type: (req) => {
+        if (req.method === 'POST' && (req as Request).originalUrl.split('?')[0] === '/api/v1/files') return false;
+        return 'application/json';
+      },
       verify: (req, _res, buffer) => {
         (req as Request & { rawBody?: string }).rawBody = buffer.toString('utf8');
       },
@@ -1998,26 +2450,35 @@ export function createControlPlaneApp(
       }
       const typed = err as { type?: string; status?: number };
       if (typed?.type === 'entity.too.large' || typed?.status === 413) {
-        res.status(413).json({
-          ok: false,
-          code: 'PAYLOAD_TOO_LARGE',
-          error: 'Request JSON payload exceeds the 64KB control plane limit.',
-        });
+        res.status(413).json(
+          apiErrorBody(
+            req,
+            'PAYLOAD_TOO_LARGE',
+            'Request JSON payload exceeds the 64KB control plane limit.',
+            'Reduce the request body and retry. Large source files belong in the workbench file route.',
+          ),
+        );
         return;
       }
       if (err instanceof SyntaxError || typed?.status === 400) {
-        res.status(400).json({
-          ok: false,
-          code: 'INVALID_JSON',
-          error: 'Malformed JSON request body.',
-        });
+        res.status(400).json(
+          apiErrorBody(
+            req,
+            'INVALID_JSON',
+            'Malformed JSON request body.',
+            'Send a valid JSON object with a Content-Type of application/json.',
+          ),
+        );
         return;
       }
-      res.status(500).json({
-        ok: false,
-        code: 'INTERNAL_CONTROL_PLANE_ERROR',
-        error: 'Internal control plane error.',
-      });
+      res.status(500).json(
+        apiErrorBody(
+          req,
+          'INTERNAL_CONTROL_PLANE_ERROR',
+          'Internal control plane error.',
+          'Retry once. If it persists, quote the diagnostic reference when reporting it.',
+        ),
+      );
     },
   );
 
@@ -5492,6 +5953,34 @@ export function createControlPlaneApp(
     personalization,
   });
 
+  registerWorkbenchRoutes({ app, requireOwnerAuth, workbench });
+
+  registerAutonomousCoreRoutes({
+    app,
+    requireOwnerAuth,
+    autonomousCore,
+  });
+
+  registerSelfKnowledgeRoutes({ app, requireOwnerAuth, selfKnowledge });
+
+  registerEccRoutes({
+    app,
+    requireOwnerAuth,
+    ecc: eccService,
+    collectScanInput: (ownerId) => ({
+      hooks: eccService.hooks,
+      tools: toolStore.listTools().map((tool) => ({
+        id: tool.name,
+        permission_scope: tool.permission_scope,
+        enabled: tool.enabled,
+      })),
+      mcpServers: mcpRegistry.list(ownerId).map((server) => ({
+        id: server.server_id,
+        endpoint: server.url,
+      })),
+    }),
+  });
+
   registerM2Routes({
     app,
     requireOwnerAuth,
@@ -5579,6 +6068,7 @@ export function createControlPlaneApp(
     requireOwnerAuth,
     organisation,
     organisationExecution,
+    organisationWorkforce,
     ceoRouting,
   });
 
@@ -5653,24 +6143,29 @@ export function createControlPlaneApp(
 
   registerVoiceRoutes({ app, requireOwnerAuth, voice });
 
+  registerFileRoutes({ app, requireOwnerAuth, files: fileIngestion! });
+
   registerWebhookRoutes({
     app,
     connectors,
   });
 
   // Any unmatched /api route fails closed with JSON 404.
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({
-      ok: false,
-      code: 'API_ROUTE_NOT_FOUND',
-      error: 'Control plane API endpoint not found.',
-    });
+  app.use('/api', (req: Request, res: Response) => {
+    res.status(404).json(
+      apiErrorBody(
+        req,
+        'API_ROUTE_NOT_FOUND',
+        'Control plane API endpoint not found.',
+        'Check the endpoint path and method against the owner API contract.',
+      ),
+    );
   });
 
   app.use(
     (
       err: unknown,
-      _req: Request,
+      req: Request,
       res: Response,
       next: (error?: unknown) => void,
     ) => {
@@ -5678,11 +6173,14 @@ export function createControlPlaneApp(
         next(err);
         return;
       }
-      res.status(500).json({
-        ok: false,
-        code: 'INTERNAL_CONTROL_PLANE_ERROR',
-        error: 'Internal control-plane error.',
-      });
+      res.status(500).json(
+        apiErrorBody(
+          req,
+          'INTERNAL_CONTROL_PLANE_ERROR',
+          'Internal control-plane error.',
+          'Retry once. If it persists, quote the diagnostic reference when reporting it.',
+        ),
+      );
     },
   );
 
@@ -5695,6 +6193,7 @@ export function createControlPlaneApp(
     if (ownsConversationStore) conversationStore.close();
     missionStore.close();
     instinctService.close();
+    selfKnowledgeStore.close();
     personalizationStore.close();
     if (ownsProjectStore) projectStore.close();
     businessStore.close();
@@ -5805,6 +6304,7 @@ export function createControlPlaneApp(
     organisationStore,
     organisation,
     organisationExecution,
+    organisationWorkforce,
     ceoRouting,
     securityDivisionStore,
     securityDivision,
@@ -5817,18 +6317,29 @@ export function createControlPlaneApp(
     toolGateway,
     mcpRegistry,
     voice,
+    fileStore,
+    fileIngestion,
     contextService,
     instinctService,
+    selfKnowledgeStore,
+    selfKnowledge,
+    ecc: eccService,
+    workbench,
     personalizationStore,
     personalization,
     toolSelector,
     missionCompiler,
     ceoOrchestrator,
     missionRuntime,
+    autonomousCore,
+    autonomousCoreStore,
     providerIntelligence,
     close: () => {
       missionRuntime.stop();
       orchestrator.stopWorkerLoop();
+      autonomousCoreStore.close();
+      workbench.close();
+      fileIngestion?.close();
       closeStores();
     },
     shutdown: async (shutdownOptions = {}) => {
@@ -5868,6 +6379,8 @@ export function createControlPlaneApp(
       } catch (err) {
         errors.push(err instanceof Error ? err.message : 'execution shutdown failed');
       }
+      workbench.close();
+      fileIngestion?.close();
       closeStores();
       return {
         mission_runtime_drained: missionDrain.drained,

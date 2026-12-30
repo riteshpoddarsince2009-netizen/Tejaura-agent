@@ -221,6 +221,14 @@ export interface MissionDetail {
   final_report: Record<string, unknown> | null;
 }
 
+export interface MissionResearchSource {
+  source_id: string;
+  title: string;
+  notes: string;
+  url?: string | null;
+  truth_class?: string | null;
+}
+
 export interface MissionCompileInput {
   instruction: string;
   project_id?: string | null;
@@ -234,8 +242,29 @@ export interface MissionCompileInput {
   create_schedule?: boolean;
   correction_mode?: boolean;
   workspace_files?: MissionWorkspaceFile[];
+  research_sources?: MissionResearchSource[];
   test_command?: string | null;
   live_test?: boolean;
+  use_local_model?: boolean;
+  engineering_model?: boolean;
+  require_plan_approval?: boolean;
+}
+
+export interface MissionClarificationAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface MissionPlanApprovalRecord {
+  status: 'pending' | 'approved' | 'rejected';
+  required: boolean;
+  approved_at: string | null;
+  approved_by: string | null;
+  rejected_at: string | null;
+  rejected_by: string | null;
+  rejection_reason: string | null;
+  plan_hash: string | null;
+  mission_version: number | null;
 }
 
 export interface MissionCompileContext {

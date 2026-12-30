@@ -1,9 +1,13 @@
 # TEJAURA Constitution
 
-**Document Version:** 1.0.0  
-**Status:** Enacted Specification (Runtime enforcement planned in Stage 1)
+**Document Version:** 1.1.0
+**Creator:** Ritesh Poddar
+**Human Owner:** Ritesh Poddar
+**Status:** Enacted. Runtime policy, approvals, kill switch and audit enforcement exist; owner-only activation is required for amendments.
 
 This constitution defines the non-negotiable governance principles, authority boundaries, and autonomy levels for TEJAURA. Every module, agent, adapter, and interface built within TEJAURA must comply with these rules.
+
+The runtime keeps a versioned, SHA-256-bound copy of this document in `self_identity_documents`. Amendments are drafts until the authenticated owner activates them. Agents may read the active constitution; they may not amend or activate it.
 
 ---
 
