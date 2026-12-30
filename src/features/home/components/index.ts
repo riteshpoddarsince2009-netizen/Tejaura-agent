@@ -1,0 +1,10 @@
+export { Contact } from "./Contact";
+export { FinalCTA } from "./FinalCTA";
+export { Hero } from "./Hero";
+export { LoadingSequence } from "./LoadingSequence";
+export { Principles } from "./Principles";
+export { Process } from "./Process";
+export { Services } from "./Services";
+export { TechStack } from "./TechStack";
+export { Why } from "./Why";
+export { Work } from "./Work";

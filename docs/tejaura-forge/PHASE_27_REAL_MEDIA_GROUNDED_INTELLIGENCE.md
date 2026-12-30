@@ -19,19 +19,19 @@ Evidence files:
 - `docs/tejaura-forge/evidence/phase-27-media/video-sample.mp4`
 - `docs/tejaura-forge/evidence/phase-27-media/README.md` (hashes and provenance)
 
-| Capability | Result | Real observation |
-| --- | --- | --- |
-| Image OCR | PASS | Tesseract returned `TEJAURA PHASE 27 OCR EVIDENCE` from a generated PNG in 126 ms. The app indexed the same text as `[OCR (tesseract)]`. |
-| Video probe | PASS | ffprobe returned H.264 960x540, 25 fps, 3.0 s, one audio stream. |
-| Video frame | PASS | ffmpeg produced a 9,673-byte JPEG at 1 s; the app stored it as `frame-0001.jpg`. |
-| Video audio | PASS | ffmpeg produced a 96,334-byte 16 kHz mono WAV. |
-| Speech transcription | PASS | whisper.cpp `tiny.en` transcribed the synthesized audio and returned `start_ms` / `end_ms` segments. |
-| Grounded ask | PASS | `qwen2.5:7b` answered budget `4200`, launch `2027-03-15`, separated the missing competitor, and cited `S1`. |
-| Grounded summary | PASS | Summary contained the budget and a real file/chunk citation. |
-| Structured extraction | PASS | Fields returned `owner`, `budget`, `launch_date`; `competitor` stayed `not_found` with citations. |
-| AI comparison | PASS | Two files produced one grounded analysis citing both `S1` and `S2`. |
-| Owner isolation | PASS | A second owner received `FILE_NOT_FOUND` for ask and passages. |
-| Local-only routing | PASS | All four model analyses selected `qwen2.5-7b-instruct` on `runtime_type: ollama`. |
+| Capability            | Result | Real observation                                                                                                                         |
+| --------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Image OCR             | PASS   | Tesseract returned `TEJAURA PHASE 27 OCR EVIDENCE` from a generated PNG in 126 ms. The app indexed the same text as `[OCR (tesseract)]`. |
+| Video probe           | PASS   | ffprobe returned H.264 960x540, 25 fps, 3.0 s, one audio stream.                                                                         |
+| Video frame           | PASS   | ffmpeg produced a 9,673-byte JPEG at 1 s; the app stored it as `frame-0001.jpg`.                                                         |
+| Video audio           | PASS   | ffmpeg produced a 96,334-byte 16 kHz mono WAV.                                                                                           |
+| Speech transcription  | PASS   | whisper.cpp `tiny.en` transcribed the synthesized audio and returned `start_ms` / `end_ms` segments.                                     |
+| Grounded ask          | PASS   | `qwen2.5:7b` answered budget `4200`, launch `2027-03-15`, separated the missing competitor, and cited `S1`.                              |
+| Grounded summary      | PASS   | Summary contained the budget and a real file/chunk citation.                                                                             |
+| Structured extraction | PASS   | Fields returned `owner`, `budget`, `launch_date`; `competitor` stayed `not_found` with citations.                                        |
+| AI comparison         | PASS   | Two files produced one grounded analysis citing both `S1` and `S2`.                                                                      |
+| Owner isolation       | PASS   | A second owner received `FILE_NOT_FOUND` for ask and passages.                                                                           |
+| Local-only routing    | PASS   | All four model analyses selected `qwen2.5-7b-instruct` on `runtime_type: ollama`.                                                        |
 
 Observed transcript from the synthetic fixture: `The 10-year-old launch is approved from March
 15th.` This is a real `tiny.en` ASR error on the synthetic brand word. It is recorded, not
@@ -138,13 +138,13 @@ untrusted.
 
 ## 4. API and UI changes
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/files/:id/passages?q=...&limit=...` | Per-file FTS passages or the first chunks |
-| GET | `/api/v1/files/:id/frame` | Owner-only extracted JPEG frame, `private, no-store`, restrictive CSP |
-| POST | `/api/v1/files/:id/extract` | Structured JSON extraction with citations and `not_found` |
-| POST | `/api/v1/files/:id/ask` | Grounded answer with validated citation labels |
-| POST | `/api/v1/files/compare` | Deterministic comparison, or grounded AI comparison with `use_model: true` |
+| Method | Path                                         | Purpose                                                                    |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------- |
+| GET    | `/api/v1/files/:id/passages?q=...&limit=...` | Per-file FTS passages or the first chunks                                  |
+| GET    | `/api/v1/files/:id/frame`                    | Owner-only extracted JPEG frame, `private, no-store`, restrictive CSP      |
+| POST   | `/api/v1/files/:id/extract`                  | Structured JSON extraction with citations and `not_found`                  |
+| POST   | `/api/v1/files/:id/ask`                      | Grounded answer with validated citation labels                             |
+| POST   | `/api/v1/files/compare`                      | Deterministic comparison, or grounded AI comparison with `use_model: true` |
 
 `FilesView` now shows source citations, supported/inferred/not-found categories, per-file passage
 retrieval, structured extraction, AI comparison, and an extracted representative video frame.

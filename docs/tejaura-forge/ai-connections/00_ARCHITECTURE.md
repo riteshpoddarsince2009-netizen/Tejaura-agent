@@ -46,18 +46,18 @@ Control plane (Express)
 
 Relevant code:
 
-| Area | File | Current state |
-|---|---|---|
-| Vault | `core/secrets/secrets-manager.ts` | Real AES-256-GCM storage, audit, rotation, deletion, metadata listing |
-| Vault backend | `core/secrets/vault-backends.ts` | Atomic file write, `0600`, refuses web-served directories |
-| Crypto | `core/security/crypto-utils.ts` | HKDF-derived AES-256 key, random IV, GCM tag |
-| RBAC | `core/rbac/rbac-engine.ts` | Owner has secrets and registry permissions; agents blocked |
-| Policy | `core/policy/policy-evaluator.ts` | Local and remote model invocation actions exist; remote is L3 |
-| Registry | `intelligence/model-registry/` | Local/open-weight registry and JSON schema |
-| Router | `intelligence/router/model-router.ts` | Deterministic local-only routing; paid fallback disabled |
-| Adapter | `intelligence/providers/local/openai-compatible-adapter.ts` | Server-only, endpoint allowlist, secret resolver, redaction |
-| Server | `control-plane/server/create-control-plane-app.ts` | No `/api/v1/connections`, no vault HTTP route |
-| UI | `src/prototype/screens/VaultScreen.tsx` | Sample-only vault preview |
+| Area          | File                                                        | Current state                                                         |
+| ------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| Vault         | `core/secrets/secrets-manager.ts`                           | Real AES-256-GCM storage, audit, rotation, deletion, metadata listing |
+| Vault backend | `core/secrets/vault-backends.ts`                            | Atomic file write, `0600`, refuses web-served directories             |
+| Crypto        | `core/security/crypto-utils.ts`                             | HKDF-derived AES-256 key, random IV, GCM tag                          |
+| RBAC          | `core/rbac/rbac-engine.ts`                                  | Owner has secrets and registry permissions; agents blocked            |
+| Policy        | `core/policy/policy-evaluator.ts`                           | Local and remote model invocation actions exist; remote is L3         |
+| Registry      | `intelligence/model-registry/`                              | Local/open-weight registry and JSON schema                            |
+| Router        | `intelligence/router/model-router.ts`                       | Deterministic local-only routing; paid fallback disabled              |
+| Adapter       | `intelligence/providers/local/openai-compatible-adapter.ts` | Server-only, endpoint allowlist, secret resolver, redaction           |
+| Server        | `control-plane/server/create-control-plane-app.ts`          | No `/api/v1/connections`, no vault HTTP route                         |
+| UI            | `src/prototype/screens/VaultScreen.tsx`                     | Sample-only vault preview                                             |
 
 The missing pieces are additive: connection persistence, provider adapters, discovery,
 registry projection, HTTP routes, and UI.
@@ -124,11 +124,11 @@ existing local registry; it projects both local and remote models into one read 
 
 Every model record has three provenance groups:
 
-| Group | Example fields | Rule |
-|---|---|---|
-| Discovered | model ID, display name, context window, supported methods | Written only from a provider response |
+| Group          | Example fields                                                        | Rule                                                      |
+| -------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| Discovered     | model ID, display name, context window, supported methods             | Written only from a provider response                     |
 | Owner-provided | parameter count, model size, pricing notes, rate limits, custom notes | Written only by the owner; never overwritten by discovery |
-| Unknown | any field the provider did not return | Stored as `null`, displayed as `Unknown` |
+| Unknown        | any field the provider did not return                                 | Stored as `null`, displayed as `Unknown`                  |
 
 ### 3.4 Routing Interface
 
@@ -137,25 +137,20 @@ traffic.
 
 ```ts
 export type TaskClass =
-  | 'reasoning'
-  | 'coding'
-  | 'design'
-  | 'fast-general'
-  | 'vision'
-  | 'embeddings';
+  "reasoning" | "coding" | "design" | "fast-general" | "vision" | "embeddings";
 
 export interface RoutingRequest {
   task_class: TaskClass;
   required_capabilities: string[];
   min_context_tokens?: number;
-  max_cost_tier?: 'free' | 'metered-low' | 'metered-high';
+  max_cost_tier?: "free" | "metered-low" | "metered-high";
   preferred_connection_id?: string;
   preferred_model_id?: string;
   allow_fallback: boolean;
 }
 
 export interface RoutingDecision {
-  decision: 'routed' | 'no_eligible_model';
+  decision: "routed" | "no_eligible_model";
   selected_model_id: string | null;
   selected_connection_id: string | null;
   paid_api_fallback_used: false;
@@ -211,9 +206,9 @@ export interface ProviderProfile {
   provider_id: string;
   label: string;
   default_endpoint: string | null;
-  credential_header: 'authorization-bearer' | 'x-goog-api-key' | 'custom';
-  discovery: 'openai-models' | 'gemini-models' | 'none';
-  response_probe: 'openai-chat' | 'gemini-generate-content' | 'none';
+  credential_header: "authorization-bearer" | "x-goog-api-key" | "custom";
+  discovery: "openai-models" | "gemini-models" | "none";
+  response_probe: "openai-chat" | "gemini-generate-content" | "none";
   supports_custom_endpoint: boolean;
   docs_url: string;
 }
@@ -229,13 +224,13 @@ export interface ProviderAdapter {
 
 ### 4.1 Initial profiles
 
-| Profile | Discovery | Credential header | Endpoint shape | Notes |
-|---|---|---|---|---|
-| Groq | OpenAI-style `GET /models` | `Authorization: Bearer` | `https://api.groq.com/openai/v1` | OpenAI-compatible chat completions |
-| Google Gemini | Gemini `GET /v1beta/models` | `x-goog-api-key` | `https://generativelanguage.googleapis.com/v1beta` | Different response shape and generation method |
-| OpenAI-compatible | `GET /models` where supported | `Authorization: Bearer` (configurable) | Owner-supplied base URL | Provider identity is not assumed |
-| Custom provider | None by default | Configurable | Owner-supplied | Owner enters metadata; unknown stays unknown |
-| Local/self-hosted | OpenAI-compatible `GET /models` | Optional | Loopback or private network | Must pass the endpoint guard |
+| Profile           | Discovery                       | Credential header                      | Endpoint shape                                     | Notes                                          |
+| ----------------- | ------------------------------- | -------------------------------------- | -------------------------------------------------- | ---------------------------------------------- |
+| Groq              | OpenAI-style `GET /models`      | `Authorization: Bearer`                | `https://api.groq.com/openai/v1`                   | OpenAI-compatible chat completions             |
+| Google Gemini     | Gemini `GET /v1beta/models`     | `x-goog-api-key`                       | `https://generativelanguage.googleapis.com/v1beta` | Different response shape and generation method |
+| OpenAI-compatible | `GET /models` where supported   | `Authorization: Bearer` (configurable) | Owner-supplied base URL                            | Provider identity is not assumed               |
+| Custom provider   | None by default                 | Configurable                           | Owner-supplied                                     | Owner enters metadata; unknown stays unknown   |
+| Local/self-hosted | OpenAI-compatible `GET /models` | Optional                               | Loopback or private network                        | Must pass the endpoint guard                   |
 
 Provider facts and official links are in [`05_PROVIDER_NOTES.md`](05_PROVIDER_NOTES.md).
 
@@ -264,15 +259,15 @@ draft → validating → healthy
                   └→ unknown    (provider did not answer with usable evidence)
 ```
 
-| Step | Evidence stored | UI label |
-|---|---|---|
-| Create | connection metadata, secret reference | `Not validated` |
-| Credential check | HTTP status, validation time, redacted error | `Credential verified` or `Credential rejected` |
-| Provider identity | profile match, endpoint origin | `Provider identified` |
-| Model discovery | model count, discovery time, source | `N models discovered` |
-| Capability check | reported capabilities, unknown fields | `Verified` / `Owner-provided` / `Unknown` |
-| Response probe | latency, finish reason, usage, redacted error | `Response verified` or `Probe failed` |
-| Health update | aggregate status, last validated | `Healthy` / `Degraded` / `Invalid` / `Unreachable` |
+| Step              | Evidence stored                               | UI label                                           |
+| ----------------- | --------------------------------------------- | -------------------------------------------------- |
+| Create            | connection metadata, secret reference         | `Not validated`                                    |
+| Credential check  | HTTP status, validation time, redacted error  | `Credential verified` or `Credential rejected`     |
+| Provider identity | profile match, endpoint origin                | `Provider identified`                              |
+| Model discovery   | model count, discovery time, source           | `N models discovered`                              |
+| Capability check  | reported capabilities, unknown fields         | `Verified` / `Owner-provided` / `Unknown`          |
+| Response probe    | latency, finish reason, usage, redacted error | `Response verified` or `Probe failed`              |
+| Health update     | aggregate status, last validated              | `Healthy` / `Degraded` / `Invalid` / `Unreachable` |
 
 A connection can be `healthy` after credential + discovery even if the response probe has not
 run. The UI must say which stage was reached. It must not claim “working model” from a model
@@ -282,17 +277,17 @@ list alone.
 
 ## 6. Data ownership and boundaries
 
-| Data | Owner | Storage | Browser access |
-|---|---|---|---|
-| API key / token | Owner | Secret Vault (encrypted) | Never |
-| Connection name, endpoint, notes | Owner | SQLite metadata | Yes |
-| Secret reference key name | Owner | SQLite metadata | Yes (name only) |
-| Discovered model metadata | Provider | SQLite metadata | Yes |
-| Owner-provided model metadata | Owner | SQLite metadata | Yes |
-| Validation runs and redacted errors | System | SQLite metadata | Yes |
-| Routing assignment | Owner | SQLite metadata | Yes |
-| Audit events | System | Audit log | Yes, filtered; no secrets |
-| Raw provider response | Provider | Not persisted by default | No |
+| Data                                | Owner    | Storage                  | Browser access            |
+| ----------------------------------- | -------- | ------------------------ | ------------------------- |
+| API key / token                     | Owner    | Secret Vault (encrypted) | Never                     |
+| Connection name, endpoint, notes    | Owner    | SQLite metadata          | Yes                       |
+| Secret reference key name           | Owner    | SQLite metadata          | Yes (name only)           |
+| Discovered model metadata           | Provider | SQLite metadata          | Yes                       |
+| Owner-provided model metadata       | Owner    | SQLite metadata          | Yes                       |
+| Validation runs and redacted errors | System   | SQLite metadata          | Yes                       |
+| Routing assignment                  | Owner    | SQLite metadata          | Yes                       |
+| Audit events                        | System   | Audit log                | Yes, filtered; no secrets |
+| Raw provider response               | Provider | Not persisted by default | No                        |
 
 Do not persist raw provider responses. Persist normalized fields and a redacted error code.
 If debugging needs a sample, store it only with an explicit owner action and redaction, or
@@ -305,12 +300,12 @@ keep it in memory for the request lifetime.
 The AI Connections workspace is a dedicated section of the control panel. It has three
 working views and one flow:
 
-| View | Purpose |
-|---|---|
-| Connections | List, health, detail, test, edit, disable, reconnect, delete |
+| View           | Purpose                                                                          |
+| -------------- | -------------------------------------------------------------------------------- |
+| Connections    | List, health, detail, test, edit, disable, reconnect, delete                     |
 | Model registry | Discovered and owner-provided models, capabilities, context, health, preferences |
-| Secret Vault | Metadata-only references, rotation status, deletion, no reveal |
-| Add connection | Provider, name, credential, optional metadata, save, validate |
+| Secret Vault   | Metadata-only references, rotation status, deletion, no reveal                   |
+| Add connection | Provider, name, credential, optional metadata, save, validate                    |
 
 The main interface stays simple. Advanced metadata is behind “Optional details” and
 “Provider notes”. The representative UI is documented in [`04_UI_SPEC.md`](04_UI_SPEC.md).
@@ -319,17 +314,17 @@ The main interface stays simple. Advanced metadata is behind “Optional details
 
 ## 8. Failure modes and honest states
 
-| Failure | User sees | System does |
-|---|---|---|
-| Invalid key | “Credential rejected” with provider code | No retry loop; audit `connection.validation_failed` |
-| Rate limited | “Provider rate limit; try after Retry-After” | Store `RATE_LIMITED`, do not mark invalid |
-| Timeout | “Provider did not respond in time” | Store `TIMEOUT`, health `unreachable` |
-| Malformed response | “Provider returned an unexpected response” | Store `MALFORMED_PROVIDER_RESPONSE`; no partial model claims |
-| Discovery unsupported | “Model list not available for this provider” | Keep connection, owner-provided models allowed |
-| Probe unsupported | “Response test not supported” | Keep discovery evidence, do not fake success |
-| Secret missing | “Credential reference missing” | Block provider call, audit |
-| Vault decryption failure | “Credential unavailable” | Block call, alert, never log ciphertext |
-| Audit failure | “Action blocked because audit is unavailable” | Fail closed, roll back metadata write |
+| Failure                  | User sees                                     | System does                                                  |
+| ------------------------ | --------------------------------------------- | ------------------------------------------------------------ |
+| Invalid key              | “Credential rejected” with provider code      | No retry loop; audit `connection.validation_failed`          |
+| Rate limited             | “Provider rate limit; try after Retry-After”  | Store `RATE_LIMITED`, do not mark invalid                    |
+| Timeout                  | “Provider did not respond in time”            | Store `TIMEOUT`, health `unreachable`                        |
+| Malformed response       | “Provider returned an unexpected response”    | Store `MALFORMED_PROVIDER_RESPONSE`; no partial model claims |
+| Discovery unsupported    | “Model list not available for this provider”  | Keep connection, owner-provided models allowed               |
+| Probe unsupported        | “Response test not supported”                 | Keep discovery evidence, do not fake success                 |
+| Secret missing           | “Credential reference missing”                | Block provider call, audit                                   |
+| Vault decryption failure | “Credential unavailable”                      | Block call, alert, never log ciphertext                      |
+| Audit failure            | “Action blocked because audit is unavailable” | Fail closed, roll back metadata write                        |
 
 No failure path returns the submitted key. No failure path marks a connection healthy.
 

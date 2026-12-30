@@ -1,5 +1,5 @@
 export interface ModelWorkerMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: "system" | "user" | "assistant";
   content: string;
 }
 
@@ -32,9 +32,9 @@ export interface ModelWorkerResponse {
   timed_out?: boolean;
   error_code?: string;
   error?: string;
-  data_class?: 'A' | 'B' | 'C' | 'D';
+  data_class?: "A" | "B" | "C" | "D";
   data_class_reasons?: string[];
-  provider_scope?: 'local' | 'external';
+  provider_scope?: "local" | "external";
 }
 
 export interface ModelWorkerHealth {

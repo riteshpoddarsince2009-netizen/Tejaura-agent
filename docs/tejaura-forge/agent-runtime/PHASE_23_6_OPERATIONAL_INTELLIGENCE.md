@@ -12,14 +12,14 @@ This phase adds an operational layer that observes real system state, explains e
 
 `control-plane/db/migrations.ts` adds `055_operational_intelligence`:
 
-| Table | Purpose |
-| --- | --- |
-| `execution_traces` | Root execution records with owner, correlation, mission/task/agent/model, status, duration, verification, and redacted summaries. |
-| `execution_trace_spans` | Ordered spans with component, actor, status, detail, and metadata. |
-| `operational_alert_rules` | Per-owner rule enablement, severity, and thresholds. |
-| `operational_findings` | Deduplicated findings with evidence, confidence, classification, status, and occurrence count. |
-| `operational_backups` | Backup manifest record, checksums, verification, restore status. |
-| `operational_recovery_actions` | Idempotent recovery action history. |
+| Table                          | Purpose                                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `execution_traces`             | Root execution records with owner, correlation, mission/task/agent/model, status, duration, verification, and redacted summaries. |
+| `execution_trace_spans`        | Ordered spans with component, actor, status, detail, and metadata.                                                                |
+| `operational_alert_rules`      | Per-owner rule enablement, severity, and thresholds.                                                                              |
+| `operational_findings`         | Deduplicated findings with evidence, confidence, classification, status, and occurrence count.                                    |
+| `operational_backups`          | Backup manifest record, checksums, verification, restore status.                                                                  |
+| `operational_recovery_actions` | Idempotent recovery action history.                                                                                               |
 
 Migration head is now **55**.
 
@@ -150,26 +150,26 @@ The service does not automatically restart processes, auto-approve actions, or a
 
 All routes require owner authentication.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/operations/intelligence` | Summary, findings, resources, storage, scheduler, latest backup, recovery history, readiness. |
-| POST | `/api/operations/intelligence/evaluate` | Run detection against a fresh snapshot. |
-| GET | `/api/operations/findings` | List findings, optionally filtered by status or classification. |
-| POST | `/api/operations/findings/:id/acknowledge` | Owner acknowledgement. |
-| POST | `/api/operations/findings/:id/resolve` | Owner resolution. |
-| GET | `/api/operations/alert-rules` | List rules. |
-| PATCH | `/api/operations/alert-rules/:id` | Update enablement, severity, or thresholds. |
-| GET | `/api/operations/traces` | List traces. |
-| GET | `/api/operations/traces/:id` | Trace detail with spans. |
-| GET | `/api/operations/traces/correlation/:id` | All traces for one correlation ID. |
-| GET | `/api/operations/resources` | Resource and storage snapshot. |
-| GET | `/api/operations/deployment-readiness` | Readiness report. |
-| GET | `/api/operations/backups` | List backups. |
-| POST | `/api/operations/backups` | Create a backup. |
-| POST | `/api/operations/backups/:id/verify` | Verify checksums and integrity. |
-| POST | `/api/operations/backups/:id/restore` | Restore with explicit confirmation and force guard. |
-| GET | `/api/operations/recovery` | Recovery action history. |
-| POST | `/api/operations/recovery/:kind` | Run a controlled recovery action. |
+| Method | Route                                      | Purpose                                                                                       |
+| ------ | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| GET    | `/api/operations/intelligence`             | Summary, findings, resources, storage, scheduler, latest backup, recovery history, readiness. |
+| POST   | `/api/operations/intelligence/evaluate`    | Run detection against a fresh snapshot.                                                       |
+| GET    | `/api/operations/findings`                 | List findings, optionally filtered by status or classification.                               |
+| POST   | `/api/operations/findings/:id/acknowledge` | Owner acknowledgement.                                                                        |
+| POST   | `/api/operations/findings/:id/resolve`     | Owner resolution.                                                                             |
+| GET    | `/api/operations/alert-rules`              | List rules.                                                                                   |
+| PATCH  | `/api/operations/alert-rules/:id`          | Update enablement, severity, or thresholds.                                                   |
+| GET    | `/api/operations/traces`                   | List traces.                                                                                  |
+| GET    | `/api/operations/traces/:id`               | Trace detail with spans.                                                                      |
+| GET    | `/api/operations/traces/correlation/:id`   | All traces for one correlation ID.                                                            |
+| GET    | `/api/operations/resources`                | Resource and storage snapshot.                                                                |
+| GET    | `/api/operations/deployment-readiness`     | Readiness report.                                                                             |
+| GET    | `/api/operations/backups`                  | List backups.                                                                                 |
+| POST   | `/api/operations/backups`                  | Create a backup.                                                                              |
+| POST   | `/api/operations/backups/:id/verify`       | Verify checksums and integrity.                                                               |
+| POST   | `/api/operations/backups/:id/restore`      | Restore with explicit confirmation and force guard.                                           |
+| GET    | `/api/operations/recovery`                 | Recovery action history.                                                                      |
+| POST   | `/api/operations/recovery/:kind`           | Run a controlled recovery action.                                                             |
 
 The daily brief now includes confirmed and suspected operational findings and up to three recommendations.
 
@@ -177,33 +177,33 @@ The Overview screen now shows operational status, findings with evidence, resour
 
 ## Owner-level precepts and how they are preserved
 
-| Precept | Implementation |
-| --- | --- |
-| Owner holds L4, agents capped at L3 | All operational routes use owner authentication. Findings and recommendations never execute actions. Recovery is owner-triggered. |
-| Sensitive actions require owner approval | Restore requires `RESTORE` plus force; deployment stays NO-GO; no auto-approval. |
-| Local-first, no paid third-party AI | No model call is added. Unavailable models recommend verified local routing only. |
-| No secrets in repo | Backups exclude identity, vault, and master key files. Traces are redacted. |
-| Honest failure states | Missing data is not promoted to healthy. GPU and external cost are explicitly not-connected. |
-| Evidence over confidence | Findings carry evidence, confidence, and confirmed/suspected classification. |
-| Bounded retries | Recovery actions are idempotent; no unbounded retry loop is added. |
-| Explainability | Traces carry correlation, task, mission, agent, model, status, duration, and verification. |
-| Owner-visible alerts | Findings, daily brief, and Overview panel. No silent suppression. |
-| Deployment honesty | Readiness report cannot return production GO. |
+| Precept                                  | Implementation                                                                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Owner holds L4, agents capped at L3      | All operational routes use owner authentication. Findings and recommendations never execute actions. Recovery is owner-triggered. |
+| Sensitive actions require owner approval | Restore requires `RESTORE` plus force; deployment stays NO-GO; no auto-approval.                                                  |
+| Local-first, no paid third-party AI      | No model call is added. Unavailable models recommend verified local routing only.                                                 |
+| No secrets in repo                       | Backups exclude identity, vault, and master key files. Traces are redacted.                                                       |
+| Honest failure states                    | Missing data is not promoted to healthy. GPU and external cost are explicitly not-connected.                                      |
+| Evidence over confidence                 | Findings carry evidence, confidence, and confirmed/suspected classification.                                                      |
+| Bounded retries                          | Recovery actions are idempotent; no unbounded retry loop is added.                                                                |
+| Explainability                           | Traces carry correlation, task, mission, agent, model, status, duration, and verification.                                        |
+| Owner-visible alerts                     | Findings, daily brief, and Overview panel. No silent suppression.                                                                 |
+| Deployment honesty                       | Readiness report cannot return production GO.                                                                                     |
 
 ## Verification
 
 Commands and results:
 
-| Check | Result |
-| --- | --- |
-| `npm run lint` | exit 0 — **REAL PASS** |
-| `npx tsx --test control-plane/tests/operational-intelligence.test.ts` | 15/15 pass — **REAL PASS** |
-| `npm test` | 650 tests, 639 pass, 0 fail, 11 Docker skips — **REAL PASS (deterministic scope)** |
-| `npm run build` | exit 0, existing chunk-size warning — **REAL PASS** |
-| `npm run test:e2e:preview` | 109/109 pass — **REAL PASS** |
-| `npm run test:e2e:control-plane` | 29/29 pass — **REAL PASS** |
-| `npm run test:backup` | pass — **REAL PASS** |
-| `npm run bench:phase23:operations` | trace write p50 7.778 ms / p95 8.901 ms; query p50 0.186 ms; detection p50 8.476 ms / p95 9.885 ms; backup+verify p50 54.932 ms — **REAL PARTIAL PASS** |
+| Check                                                                 | Result                                                                                                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                                                        | exit 0 — **REAL PASS**                                                                                                                                  |
+| `npx tsx --test control-plane/tests/operational-intelligence.test.ts` | 15/15 pass — **REAL PASS**                                                                                                                              |
+| `npm test`                                                            | 650 tests, 639 pass, 0 fail, 11 Docker skips — **REAL PASS (deterministic scope)**                                                                      |
+| `npm run build`                                                       | exit 0, existing chunk-size warning — **REAL PASS**                                                                                                     |
+| `npm run test:e2e:preview`                                            | 109/109 pass — **REAL PASS**                                                                                                                            |
+| `npm run test:e2e:control-plane`                                      | 29/29 pass — **REAL PASS**                                                                                                                              |
+| `npm run test:backup`                                                 | pass — **REAL PASS**                                                                                                                                    |
+| `npm run bench:phase23:operations`                                    | trace write p50 7.778 ms / p95 8.901 ms; query p50 0.186 ms; detection p50 8.476 ms / p95 9.885 ms; backup+verify p50 54.932 ms — **REAL PARTIAL PASS** |
 
 The 11 skipped tests are Docker-dependent container isolation tests. A skip is not a pass.
 

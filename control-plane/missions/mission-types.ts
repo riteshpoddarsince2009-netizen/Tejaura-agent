@@ -1,52 +1,45 @@
-import type {
-  AutonomyLevel,
-  ExecutionEnvironment,
-} from '../../contracts/types/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { DelegationRequest } from '../../agents/index.ts';
+import type { AutonomyLevel, ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { DelegationRequest } from "../../agents/index.ts";
 
 export const MISSION_STATUSES = [
-  'needs_clarification',
-  'compiled',
-  'running',
-  'paused',
-  'waiting_for_approval',
-  'completed',
-  'failed',
-  'cancelled',
+  "needs_clarification",
+  "compiled",
+  "running",
+  "paused",
+  "waiting_for_approval",
+  "completed",
+  "failed",
+  "cancelled",
 ] as const;
 
 export type MissionStatus = (typeof MISSION_STATUSES)[number];
 
 export const MISSION_STEP_STATUSES = [
-  'planned',
-  'queued',
-  'running',
-  'waiting_for_approval',
-  'succeeded',
-  'failed',
-  'cancelled',
-  'blocked',
+  "planned",
+  "queued",
+  "running",
+  "waiting_for_approval",
+  "succeeded",
+  "failed",
+  "cancelled",
+  "blocked",
 ] as const;
 
 export type MissionStepStatus = (typeof MISSION_STEP_STATUSES)[number];
 
 export type MissionType =
-  | 'research'
-  | 'website'
-  | 'content'
-  | 'analytics'
-  | 'support'
-  | 'security'
-  | 'operations'
-  | 'general';
+  | "research"
+  | "website"
+  | "content"
+  | "analytics"
+  | "support"
+  | "security"
+  | "operations"
+  | "general";
 
 export type MissionRequirementKind =
-  | 'functional'
-  | 'constraint'
-  | 'evidence'
-  | 'quality'
-  | 'delivery';
+  "functional" | "constraint" | "evidence" | "quality" | "delivery";
 
 export interface MissionRequirement {
   id: string;
@@ -256,7 +249,7 @@ export interface MissionClarificationAnswer {
 }
 
 export interface MissionPlanApprovalRecord {
-  status: 'pending' | 'approved' | 'rejected';
+  status: "pending" | "approved" | "rejected";
   required: boolean;
   approved_at: string | null;
   approved_by: string | null;
@@ -289,8 +282,7 @@ export type MissionCompileOutcome =
     };
 
 export type MissionOperationOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status?: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status?: number };
 
 export interface MissionStartOptions {
   expected_version?: number;

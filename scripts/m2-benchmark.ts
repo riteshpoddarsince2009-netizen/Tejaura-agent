@@ -1,21 +1,21 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import systemConfig from '../core/configuration/system.json' with { type: 'json' };
-import { ApprovalService } from '../core/approvals/index.ts';
-import { AuditLogger, InMemoryAuditStorage } from '../core/audit/index.ts';
-import { DelegationEngine, SqliteDelegationStore } from '../agents/index.ts';
+import systemConfig from "../core/configuration/system.json" with { type: "json" };
+import { ApprovalService } from "../core/approvals/index.ts";
+import { AuditLogger, InMemoryAuditStorage } from "../core/audit/index.ts";
+import { DelegationEngine, SqliteDelegationStore } from "../agents/index.ts";
 import {
   CeoOrchestrator,
   MissionCompiler,
   MissionRuntime,
   SqliteMissionStore,
-} from '../control-plane/missions/index.ts';
-import { ContextService } from '../control-plane/context/index.ts';
-import { ToolSelector } from '../agents/index.ts';
+} from "../control-plane/missions/index.ts";
+import { ContextService } from "../control-plane/context/index.ts";
+import { ToolSelector } from "../agents/index.ts";
 
-const OWNER_ID = 'owner_benchmark';
+const OWNER_ID = "owner_benchmark";
 const MISSION_COUNT = Number(process.env.M2_BENCH_MISSIONS ?? 30);
 
 function percentile(values: number[], p: number): number {
@@ -26,9 +26,9 @@ function percentile(values: number[], p: number): number {
 }
 
 async function main(): Promise<void> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-m2-bench-'));
-  const missionStore = new SqliteMissionStore({ dbPath: path.join(dir, 'mission.db') });
-  const delegationStore = new SqliteDelegationStore({ dbPath: path.join(dir, 'delegation.db') });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-m2-bench-"));
+  const missionStore = new SqliteMissionStore({ dbPath: path.join(dir, "mission.db") });
+  const delegationStore = new SqliteDelegationStore({ dbPath: path.join(dir, "delegation.db") });
   const auditLogger = new AuditLogger({ storage: new InMemoryAuditStorage() });
   const approvals = new ApprovalService({ designatedOwnerId: OWNER_ID, auditLogger });
   const delegationEngine = new DelegationEngine({
@@ -60,8 +60,8 @@ async function main(): Promise<void> {
   });
   const actor = {
     id: OWNER_ID,
-    type: 'owner' as const,
-    trusted_autonomy_level: 'L4' as const,
+    type: "owner" as const,
+    trusted_autonomy_level: "L4" as const,
     trusted_authenticated: true,
   };
 
@@ -95,15 +95,17 @@ async function main(): Promise<void> {
     let ticks = 0;
     for (; ticks < 40; ticks += 1) {
       await runtime.tick();
-      const active = ceo.listMissions(OWNER_ID).filter((mission) =>
-        ['compiled', 'running', 'waiting_for_approval', 'paused'].includes(mission.status),
-      );
+      const active = ceo
+        .listMissions(OWNER_ID)
+        .filter((mission) =>
+          ["compiled", "running", "waiting_for_approval", "paused"].includes(mission.status),
+        );
       if (active.length === 0) break;
     }
     const executionElapsed = performance.now() - executionStart;
     const missions = ceo.listMissions(OWNER_ID);
-    const completed = missions.filter((mission) => mission.status === 'completed').length;
-    const failed = missions.filter((mission) => mission.status === 'failed').length;
+    const completed = missions.filter((mission) => mission.status === "completed").length;
+    const failed = missions.filter((mission) => mission.status === "failed").length;
     const steps = missions.reduce(
       (total, mission) => total + missionStore.getMissionSteps(mission.mission_id).length,
       0,
@@ -122,10 +124,8 @@ async function main(): Promise<void> {
           execution: {
             total_ms: Math.round(executionElapsed),
             ticks,
-            missions_per_second:
-              Math.round((completed / (executionElapsed / 1000)) * 100) / 100,
-            average_mission_ms:
-              completed > 0 ? Math.round(executionElapsed / completed) : null,
+            missions_per_second: Math.round((completed / (executionElapsed / 1000)) * 100) / 100,
+            average_mission_ms: completed > 0 ? Math.round(executionElapsed / completed) : null,
             completed,
             failed,
             steps,

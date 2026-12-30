@@ -27,29 +27,29 @@ gates. It does not change the existing migrations or production behavior.
 
 ### 1.2 Existing tables (migrations 1–4)
 
-| Migration | Table | Purpose |
-|---|---|---|
-| 1 | `schema_migrations` | Applied migration records |
-| 1 | `tasks` | Orchestrated task queue |
-| 1 | `task_events` | Task state transitions |
-| 1 | `schedules` | Recurring task templates |
-| 1 | `execution_attempts` | Leases and attempts |
-| 1 | `approvals` | Owner-bound approvals |
-| 1 | `idempotency_records` | Task-side-effect idempotency |
-| 2 | `agent_execution_jobs` | Sandboxed agent jobs |
-| 2 | `agent_execution_logs` | Agent job logs |
-| 3 | `managed_agents` | Owner-managed agent definitions |
-| 3 | `managed_models` | Owner-managed model registry |
-| 3 | `managed_workers` | Runtime workers/endpoints |
-| 3 | `managed_projects` | Owner-managed projects/sites |
-| 3 | `system_config_kv` | Runtime system configuration |
-| 3 | `system_backups` | Management backup records |
-| 4 | `department_agent_state` | Stage 4.6 agent state |
-| 4 | `delegation_projects` | Stage 4.6 objective containers |
-| 4 | `delegation_tasks` | Stage 4.6 task DAG |
-| 4 | `delegation_task_events` | Delegation task events |
-| 4 | `model_worker_heartbeats` | Worker health snapshots |
-| 4 | `execution_alerts` | Watchdog alerts |
+| Migration | Table                     | Purpose                         |
+| --------- | ------------------------- | ------------------------------- |
+| 1         | `schema_migrations`       | Applied migration records       |
+| 1         | `tasks`                   | Orchestrated task queue         |
+| 1         | `task_events`             | Task state transitions          |
+| 1         | `schedules`               | Recurring task templates        |
+| 1         | `execution_attempts`      | Leases and attempts             |
+| 1         | `approvals`               | Owner-bound approvals           |
+| 1         | `idempotency_records`     | Task-side-effect idempotency    |
+| 2         | `agent_execution_jobs`    | Sandboxed agent jobs            |
+| 2         | `agent_execution_logs`    | Agent job logs                  |
+| 3         | `managed_agents`          | Owner-managed agent definitions |
+| 3         | `managed_models`          | Owner-managed model registry    |
+| 3         | `managed_workers`         | Runtime workers/endpoints       |
+| 3         | `managed_projects`        | Owner-managed projects/sites    |
+| 3         | `system_config_kv`        | Runtime system configuration    |
+| 3         | `system_backups`          | Management backup records       |
+| 4         | `department_agent_state`  | Stage 4.6 agent state           |
+| 4         | `delegation_projects`     | Stage 4.6 objective containers  |
+| 4         | `delegation_tasks`        | Stage 4.6 task DAG              |
+| 4         | `delegation_task_events`  | Delegation task events          |
+| 4         | `model_worker_heartbeats` | Worker health snapshots         |
+| 4         | `execution_alerts`        | Watchdog alerts                 |
 
 ### 1.3 What is not persisted
 
@@ -423,23 +423,23 @@ future encrypted full-database backup path.
 
 ## 4. Index and query plan
 
-| Query | Index |
-|---|---|
-| Conversation list by owner, updated | `idx_conversations_owner_updated` |
-| Conversation by project | `idx_conversations_owner_project` |
-| Message thread | `idx_messages_conversation_created` |
-| Message idempotency | `idx_messages_client_id` |
-| Citations by message | `idx_message_citations_message` |
-| Action refs by target | `idx_message_action_refs_target` |
-| Approval subject | `idx_approvals_subject` |
-| Approval queue | `idx_approvals_status_requested` |
-| Project evidence | `idx_project_evidence_project` |
-| Project decisions | `idx_project_decisions_project` |
-| Project activity | `idx_project_activity_project` |
-| Audit by time | `idx_audit_index_time` |
-| Audit by resource | `idx_audit_index_resource` |
-| Audit by actor | `idx_audit_index_actor` |
-| Idempotency expiry | `idx_api_idempotency_expiry` |
+| Query                               | Index                               |
+| ----------------------------------- | ----------------------------------- |
+| Conversation list by owner, updated | `idx_conversations_owner_updated`   |
+| Conversation by project             | `idx_conversations_owner_project`   |
+| Message thread                      | `idx_messages_conversation_created` |
+| Message idempotency                 | `idx_messages_client_id`            |
+| Citations by message                | `idx_message_citations_message`     |
+| Action refs by target               | `idx_message_action_refs_target`    |
+| Approval subject                    | `idx_approvals_subject`             |
+| Approval queue                      | `idx_approvals_status_requested`    |
+| Project evidence                    | `idx_project_evidence_project`      |
+| Project decisions                   | `idx_project_decisions_project`     |
+| Project activity                    | `idx_project_activity_project`      |
+| Audit by time                       | `idx_audit_index_time`              |
+| Audit by resource                   | `idx_audit_index_resource`          |
+| Audit by actor                      | `idx_audit_index_actor`             |
+| Idempotency expiry                  | `idx_api_idempotency_expiry`        |
 
 Do not add indexes speculatively. Measure with `EXPLAIN QUERY PLAN` on representative data.
 
@@ -447,19 +447,19 @@ Do not add indexes speculatively. Measure with `EXPLAIN QUERY PLAN` on represent
 
 ## 5. Retention and deletion
 
-| Data | Default proposal | Deletion |
-|---|---|---|
-| Conversations | 90 days after last message, configurable | Soft delete; hard purge L4 + backup + audit |
-| Messages | Same as conversation | Cascade with conversation purge |
-| Citations | Same as message | Cascade |
-| Action refs | Same as message | Cascade |
-| Project evidence | Project lifetime | Versioned/corrected, not silently overwritten |
-| Project decisions | Project lifetime | Immutable; supersede with a new decision |
-| Project activity | 1 year | Archive, then purge with audit |
-| Audit | Owner/legal policy | Append-only; archive/WORM later |
-| Attachments | While referenced | Purge with audit and hash record |
-| Backups | 30 days default | Encrypted, restore-tested |
-| API idempotency | 24 hours | Expiry cleanup |
+| Data              | Default proposal                         | Deletion                                      |
+| ----------------- | ---------------------------------------- | --------------------------------------------- |
+| Conversations     | 90 days after last message, configurable | Soft delete; hard purge L4 + backup + audit   |
+| Messages          | Same as conversation                     | Cascade with conversation purge               |
+| Citations         | Same as message                          | Cascade                                       |
+| Action refs       | Same as message                          | Cascade                                       |
+| Project evidence  | Project lifetime                         | Versioned/corrected, not silently overwritten |
+| Project decisions | Project lifetime                         | Immutable; supersede with a new decision      |
+| Project activity  | 1 year                                   | Archive, then purge with audit                |
+| Audit             | Owner/legal policy                       | Append-only; archive/WORM later               |
+| Attachments       | While referenced                         | Purge with audit and hash record              |
+| Backups           | 30 days default                          | Encrypted, restore-tested                     |
+| API idempotency   | 24 hours                                 | Expiry cleanup                                |
 
 Deletion is not a normal UI action. A hard delete requires L4 authority, a verified backup,
 and an audit record.
@@ -665,14 +665,14 @@ decision. This gate is not satisfied by the current plaintext SQLite schema.
 
 Proposed flags (configuration, not a new framework):
 
-| Flag | Default | Purpose |
-|---|---|---|
-| `TEJAURA_CONVERSATIONS_ENABLED` | `false` | Enable conversation routes |
-| `TEJAURA_CHAT_STREAMING_ENABLED` | `false` | Enable SSE/model call |
-| `TEJAURA_APPROVAL_SUBJECTS_V1` | `false` | Use typed subject routing |
-| `TEJAURA_PROJECT_READ_MODEL` | `false` | Use evidence/decision/activity |
-| `TEJAURA_VAULT_HTTP` | `false` | Enable vault metadata routes |
-| `TEJAURA_AUDIT_INDEX` | `false` | Query the projection |
+| Flag                             | Default | Purpose                        |
+| -------------------------------- | ------- | ------------------------------ |
+| `TEJAURA_CONVERSATIONS_ENABLED`  | `false` | Enable conversation routes     |
+| `TEJAURA_CHAT_STREAMING_ENABLED` | `false` | Enable SSE/model call          |
+| `TEJAURA_APPROVAL_SUBJECTS_V1`   | `false` | Use typed subject routing      |
+| `TEJAURA_PROJECT_READ_MODEL`     | `false` | Use evidence/decision/activity |
+| `TEJAURA_VAULT_HTTP`             | `false` | Enable vault metadata routes   |
+| `TEJAURA_AUDIT_INDEX`            | `false` | Query the projection           |
 
 Rollback rules:
 
@@ -740,20 +740,20 @@ to approve again without a new approval.
 
 Add structured fields without logging sensitive content:
 
-| Field | Purpose |
-|---|---|
-| `request_id` | Trace a request |
-| `correlation_id` | Link audit/task/model events |
-| `route` | Endpoint |
-| `method` | HTTP method |
-| `status` | HTTP status |
-| `latency_ms` | Performance |
-| `owner_id` | Owner scope (not a secret) |
-| `resource_type` / `resource_id` | Audit target |
-| `model_id` / `runtime_type` | Routing |
-| `fallback_used` | Model substitution |
-| `queue_depth` | Degraded mode |
-| `audit_write_ok` | Fail-closed signal |
+| Field                           | Purpose                      |
+| ------------------------------- | ---------------------------- |
+| `request_id`                    | Trace a request              |
+| `correlation_id`                | Link audit/task/model events |
+| `route`                         | Endpoint                     |
+| `method`                        | HTTP method                  |
+| `status`                        | HTTP status                  |
+| `latency_ms`                    | Performance                  |
+| `owner_id`                      | Owner scope (not a secret)   |
+| `resource_type` / `resource_id` | Audit target                 |
+| `model_id` / `runtime_type`     | Routing                      |
+| `fallback_used`                 | Model substitution           |
+| `queue_depth`                   | Degraded mode                |
+| `audit_write_ok`                | Fail-closed signal           |
 
 Never log:
 

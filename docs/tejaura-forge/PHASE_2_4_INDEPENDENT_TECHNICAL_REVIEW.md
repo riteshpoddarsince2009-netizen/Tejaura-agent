@@ -55,15 +55,15 @@ PR #5 should be treated as a design/documentation PR. It is not a production app
 
 ### 2.1 Documents reviewed
 
-| Document | Reviewed |
-|---|---|
-| [`PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md`](./PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md) | Yes |
-| [`PHASE_2_4_API_CONTRACTS.md`](./PHASE_2_4_API_CONTRACTS.md) | Yes |
-| [`PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md`](./PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md) | Yes |
-| [`PHASE_2_4_SECURITY_DESIGN.md`](./PHASE_2_4_SECURITY_DESIGN.md) | Yes |
-| [`README.md`](./README.md) Phase 2.4 index | Yes |
-| [`CONTROL_PANEL_UX_BLUEPRINT.md`](./CONTROL_PANEL_UX_BLUEPRINT.md) endpoint section | Yes, for reconciliation |
-| [`PHASE_2_2_INDEPENDENT_AUDIT.md`](./PHASE_2_2_INDEPENDENT_AUDIT.md) and [`PHASE_2_3_AUTOMATED_QA.md`](./PHASE_2_3_AUTOMATED_QA.md) | Read for context only |
+| Document                                                                                                                            | Reviewed                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| [`PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md`](./PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md)                                  | Yes                     |
+| [`PHASE_2_4_API_CONTRACTS.md`](./PHASE_2_4_API_CONTRACTS.md)                                                                        | Yes                     |
+| [`PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md`](./PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md)                                                      | Yes                     |
+| [`PHASE_2_4_SECURITY_DESIGN.md`](./PHASE_2_4_SECURITY_DESIGN.md)                                                                    | Yes                     |
+| [`README.md`](./README.md) Phase 2.4 index                                                                                          | Yes                     |
+| [`CONTROL_PANEL_UX_BLUEPRINT.md`](./CONTROL_PANEL_UX_BLUEPRINT.md) endpoint section                                                 | Yes, for reconciliation |
+| [`PHASE_2_2_INDEPENDENT_AUDIT.md`](./PHASE_2_2_INDEPENDENT_AUDIT.md) and [`PHASE_2_3_AUTOMATED_QA.md`](./PHASE_2_3_AUTOMATED_QA.md) | Read for context only   |
 
 ### 2.2 Code inspected
 
@@ -110,23 +110,23 @@ PR #5 should be treated as a design/documentation PR. It is not a production app
 
 These claims were checked against the repository and are materially accurate.
 
-| Claim in Phase 2.4 | Evidence |
-|---|---|
-| The control plane has no `/api/conversations`, `/api/messages`, or streaming routes. | Route registry in `control-plane/server/create-control-plane-app.ts`; no matching route was found. |
-| Approval decisions require an authenticated, designated, non-self owner. | `core/approvals/approval-service.ts:188-360` checks `authenticated`, owner actor type, `SELF_APPROVAL_FORBIDDEN`, and `NON_DESIGNATED_OWNER_FORBIDDEN`. |
-| Wildcard approval scopes are rejected. | `core/approvals/approval-service.ts` rejects wildcard scope before persistence; the reason code is present. |
-| Approval expiry is checked before decision. | `core/approvals/approval-service.ts:286-310` transitions an expired request to `expired` and returns `APPROVAL_EXPIRED`. |
-| Audit failure blocks an approval decision. | `core/approvals/approval-service.ts:337-357` returns `AUDIT_STORAGE_FAILURE` before `store.save`. |
-| Single-use consumption checks task, action, environment, resource, and permission scope. | `core/approvals/approval-service.ts:416-560`. |
-| RBAC includes the permissions named in the design. | `core/rbac/rbac-types.ts` includes `governance:read/write`, `approval:decide`, `secrets:*`, `model:registry:write`, and `audit:read`; `core/rbac/rbac-engine.ts:119` emits `AGENT_PRIVILEGED_PERMISSION_FORBIDDEN`. |
-| Session cookies are `HttpOnly`, `Secure`, `SameSite`, `Path=/`, and `Partitioned` for the embedded HTTPS mode. | `core/auth/session-manager.ts:48-118`; the embedded iframe test also asserts `SameSite=None; HttpOnly; Secure; Partitioned` in `control-plane/tests/stage45-auth-and-management.test.ts`. |
-| CSRF uses a static header plus an Origin/Referer host check. | `control-plane/server/create-control-plane-app.ts:595-665`; the check skips `GET`, `HEAD`, and `OPTIONS`. |
-| The API rate limit is 180 requests/minute/IP with a `429 RATE_LIMITED` and `Retry-After`. | `control-plane/server/create-control-plane-app.ts:513-547`. |
-| The JSON body limit is 64 KB. | `express.json({ limit: '64kb', strict: true })` in the app factory. |
-| Vault values use AES-256-GCM with AAD and atomic file writes. | `core/secrets/secrets-manager.ts:209-305`; `aadFor` is `secret:<key>:<scope>`; failed audit rolls back the write. |
-| SQLite uses WAL, foreign keys, and a busy timeout. | `control-plane/db/sqlite-store.ts:694-697`. |
-| The security design is candid about residual gaps. | It explicitly lists no CSP/HSTS, no step-up MFA, no passkey HTTP flow, no hash chain, no multi-owner isolation, no egress proxy, and plaintext SQLite/backups in `PHASE_2_4_SECURITY_DESIGN.md:590-600`. |
-| Phase 2.4 documents have no broken internal links. | Link check over the four Phase 2.4 docs plus README returned `bad_links []`. |
+| Claim in Phase 2.4                                                                                             | Evidence                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The control plane has no `/api/conversations`, `/api/messages`, or streaming routes.                           | Route registry in `control-plane/server/create-control-plane-app.ts`; no matching route was found.                                                                                                                  |
+| Approval decisions require an authenticated, designated, non-self owner.                                       | `core/approvals/approval-service.ts:188-360` checks `authenticated`, owner actor type, `SELF_APPROVAL_FORBIDDEN`, and `NON_DESIGNATED_OWNER_FORBIDDEN`.                                                             |
+| Wildcard approval scopes are rejected.                                                                         | `core/approvals/approval-service.ts` rejects wildcard scope before persistence; the reason code is present.                                                                                                         |
+| Approval expiry is checked before decision.                                                                    | `core/approvals/approval-service.ts:286-310` transitions an expired request to `expired` and returns `APPROVAL_EXPIRED`.                                                                                            |
+| Audit failure blocks an approval decision.                                                                     | `core/approvals/approval-service.ts:337-357` returns `AUDIT_STORAGE_FAILURE` before `store.save`.                                                                                                                   |
+| Single-use consumption checks task, action, environment, resource, and permission scope.                       | `core/approvals/approval-service.ts:416-560`.                                                                                                                                                                       |
+| RBAC includes the permissions named in the design.                                                             | `core/rbac/rbac-types.ts` includes `governance:read/write`, `approval:decide`, `secrets:*`, `model:registry:write`, and `audit:read`; `core/rbac/rbac-engine.ts:119` emits `AGENT_PRIVILEGED_PERMISSION_FORBIDDEN`. |
+| Session cookies are `HttpOnly`, `Secure`, `SameSite`, `Path=/`, and `Partitioned` for the embedded HTTPS mode. | `core/auth/session-manager.ts:48-118`; the embedded iframe test also asserts `SameSite=None; HttpOnly; Secure; Partitioned` in `control-plane/tests/stage45-auth-and-management.test.ts`.                           |
+| CSRF uses a static header plus an Origin/Referer host check.                                                   | `control-plane/server/create-control-plane-app.ts:595-665`; the check skips `GET`, `HEAD`, and `OPTIONS`.                                                                                                           |
+| The API rate limit is 180 requests/minute/IP with a `429 RATE_LIMITED` and `Retry-After`.                      | `control-plane/server/create-control-plane-app.ts:513-547`.                                                                                                                                                         |
+| The JSON body limit is 64 KB.                                                                                  | `express.json({ limit: '64kb', strict: true })` in the app factory.                                                                                                                                                 |
+| Vault values use AES-256-GCM with AAD and atomic file writes.                                                  | `core/secrets/secrets-manager.ts:209-305`; `aadFor` is `secret:<key>:<scope>`; failed audit rolls back the write.                                                                                                   |
+| SQLite uses WAL, foreign keys, and a busy timeout.                                                             | `control-plane/db/sqlite-store.ts:694-697`.                                                                                                                                                                         |
+| The security design is candid about residual gaps.                                                             | It explicitly lists no CSP/HSTS, no step-up MFA, no passkey HTTP flow, no hash chain, no multi-owner isolation, no egress proxy, and plaintext SQLite/backups in `PHASE_2_4_SECURITY_DESIGN.md:590-600`.            |
+| Phase 2.4 documents have no broken internal links.                                                             | Link check over the four Phase 2.4 docs plus README returned `bad_links []`.                                                                                                                                        |
 
 The documents also correctly avoid claiming that the prototype is connected. The README and
 the Phase 2.4 status lines say the integration is design/planning only.
@@ -142,28 +142,28 @@ fixed before the relevant phase. “Low” means documentation or completeness d
 
 ### Summary
 
-| ID | Severity | Area | Finding |
-|---|---|---|---|
-| H1 | High | SSE / CSRF | `GET /messages/:id/stream` is state-changing, but the contract calls the stream read-only. |
-| H2 | High | Message persistence | “Persist only after terminal” contradicts the pending assistant message and the insert-placeholder transaction. |
-| H3 | High | Schema / concurrency | New `version`, `subject_type`, and `subject_id` columns are not wired into record types or SQL write paths. |
-| H4 | High | Approvals | `decision_reason` has no storage, and the decision path overwrites the request `reason`. |
-| H5 | High | Frontend transport | The existing client cannot send `If-Match`/`Idempotency-Key` or read `ETag`. |
-| H6 | High | Rollout | Migration 6 is orphaned; Phase 2.5/2.6 require its idempotency and artifact tables. |
-| M1 | Medium | Data model | API fields for attachments, drafts, vault metadata, and evidence versioning lack storage or flow. |
-| M2 | Medium | Approvals | Expired approvals are not swept; `expireApproval` has no caller and pending counts can include expired records. |
-| M3 | Medium | Error contract | Proposed error codes do not match the codes the existing services return. |
-| M4 | Medium | API surface | `/api/v1` is both “new domains only” and a duplicate of existing write domains; `/conversations/search` is ordered after `/:id`. |
-| M5 | Medium | Work items | `WorkItemSummary.project_id` conflates managed `proj_` IDs and delegation `dproj_` IDs. |
-| M6 | Medium | Security sequencing | Step-up MFA is required by the security design but is not defined in the Phase 2.7/2.10 contracts. |
-| M7 | Medium | Audit | The Phase 2.11 hash chain has no columns in Migration 9/10. |
-| M8 | Medium | Data protection | Conversation and message content is plaintext at rest; the security doc acknowledges it but does not gate real owner content on it. |
-| M9 | Medium | Architecture accuracy | The architecture says the delegation engine calls `preferred_model_ids[0]`; the code only has an unused helper. |
-| M10 | Medium | Delivery | PR #5’s title/body do not describe the Phase 2.4 documents on the branch. |
-| L1 | Low | Idempotency | `api_idempotency_keys` stores `response_json`, while the contract promises a response body hash. |
-| L2 | Low | API completeness | Usage, `needs_rotation`, environment nullability, and draft semantics are under-specified. |
-| L3 | Low | Documentation | The UX blueprint still names `/api/conversations`, an old stop path, and a POST-returns-stream flow. |
-| L4 | Low | Error catalogue | Several used error codes are missing from the catalogue. |
+| ID  | Severity | Area                  | Finding                                                                                                                             |
+| --- | -------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | High     | SSE / CSRF            | `GET /messages/:id/stream` is state-changing, but the contract calls the stream read-only.                                          |
+| H2  | High     | Message persistence   | “Persist only after terminal” contradicts the pending assistant message and the insert-placeholder transaction.                     |
+| H3  | High     | Schema / concurrency  | New `version`, `subject_type`, and `subject_id` columns are not wired into record types or SQL write paths.                         |
+| H4  | High     | Approvals             | `decision_reason` has no storage, and the decision path overwrites the request `reason`.                                            |
+| H5  | High     | Frontend transport    | The existing client cannot send `If-Match`/`Idempotency-Key` or read `ETag`.                                                        |
+| H6  | High     | Rollout               | Migration 6 is orphaned; Phase 2.5/2.6 require its idempotency and artifact tables.                                                 |
+| M1  | Medium   | Data model            | API fields for attachments, drafts, vault metadata, and evidence versioning lack storage or flow.                                   |
+| M2  | Medium   | Approvals             | Expired approvals are not swept; `expireApproval` has no caller and pending counts can include expired records.                     |
+| M3  | Medium   | Error contract        | Proposed error codes do not match the codes the existing services return.                                                           |
+| M4  | Medium   | API surface           | `/api/v1` is both “new domains only” and a duplicate of existing write domains; `/conversations/search` is ordered after `/:id`.    |
+| M5  | Medium   | Work items            | `WorkItemSummary.project_id` conflates managed `proj_` IDs and delegation `dproj_` IDs.                                             |
+| M6  | Medium   | Security sequencing   | Step-up MFA is required by the security design but is not defined in the Phase 2.7/2.10 contracts.                                  |
+| M7  | Medium   | Audit                 | The Phase 2.11 hash chain has no columns in Migration 9/10.                                                                         |
+| M8  | Medium   | Data protection       | Conversation and message content is plaintext at rest; the security doc acknowledges it but does not gate real owner content on it. |
+| M9  | Medium   | Architecture accuracy | The architecture says the delegation engine calls `preferred_model_ids[0]`; the code only has an unused helper.                     |
+| M10 | Medium   | Delivery              | PR #5’s title/body do not describe the Phase 2.4 documents on the branch.                                                           |
+| L1  | Low      | Idempotency           | `api_idempotency_keys` stores `response_json`, while the contract promises a response body hash.                                    |
+| L2  | Low      | API completeness      | Usage, `needs_rotation`, environment nullability, and draft semantics are under-specified.                                          |
+| L3  | Low      | Documentation         | The UX blueprint still names `/api/conversations`, an old stop path, and a POST-returns-stream flow.                                |
+| L4  | Low      | Error catalogue       | Several used error codes are missing from the catalogue.                                                                            |
 
 ---
 
@@ -379,7 +379,7 @@ Extend the client transport, not just the endpoint wrappers. For example:
 
 ```ts
 type ApiRequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
   idempotencyKey?: string;
@@ -510,11 +510,11 @@ that checks the list, the badge, and the decide path.
 
 **Evidence**
 
-| Contract code | Actual code | Evidence |
-|---|---|---|
-| `UNAUTHENTICATED` | `MISSING_SESSION_COOKIE` | `PHASE_2_4_API_CONTRACTS.md:1161`; `core/auth/auth-service.ts:1024` |
-| `AGENT_PRIVILEGE_FORBIDDEN` | `AGENT_PRIVILEGED_PERMISSION_FORBIDDEN` | `PHASE_2_4_API_CONTRACTS.md:1168`; `core/rbac/rbac-engine.ts:119` |
-| `APPROVAL_ALREADY_DECIDED` | `INVALID_STATE_TRANSITION` | `PHASE_2_4_API_CONTRACTS.md:1172`; `core/approvals/approval-service.ts:217` |
+| Contract code               | Actual code                             | Evidence                                                                    |
+| --------------------------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`           | `MISSING_SESSION_COOKIE`                | `PHASE_2_4_API_CONTRACTS.md:1161`; `core/auth/auth-service.ts:1024`         |
+| `AGENT_PRIVILEGE_FORBIDDEN` | `AGENT_PRIVILEGED_PERMISSION_FORBIDDEN` | `PHASE_2_4_API_CONTRACTS.md:1168`; `core/rbac/rbac-engine.ts:119`           |
+| `APPROVAL_ALREADY_DECIDED`  | `INVALID_STATE_TRANSITION`              | `PHASE_2_4_API_CONTRACTS.md:1172`; `core/approvals/approval-service.ts:217` |
 
 **Why it matters**
 
@@ -542,7 +542,7 @@ aliases only if needed. Add one test per code against the actual service.
   (`:961-999`), and `/api/v1/approvals/:id/decide` (`:653`). These are existing domains,
   not new ones.
 - `GET /api/v1/conversations/:id` is documented at `:389`; `GET
-  /api/v1/conversations/search` is documented later at `:554`. If implemented in that
+/api/v1/conversations/search` is documented later at `:554`. If implemented in that
   order with Express, `search` is captured by `/:id`.
 
 **Why it matters**
@@ -939,20 +939,20 @@ that those controls exist.
 
 `ARCH` = `PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md`; `API` = `PHASE_2_4_API_CONTRACTS.md`; `DATA` = `PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md`; `SEC` = `PHASE_2_4_SECURITY_DESIGN.md`; `BLUEPRINT` = `CONTROL_PANEL_UX_BLUEPRINT.md`.
 
-| Claim A | Claim B | Status |
-|---|---|---|
-| `GET /messages/:id/stream` starts inference (`ARCH:351-358`) | “The stream is read-only” (`API:1274`) | **Contradiction** |
-| “Persist assistant message only after terminal” (`ARCH:366`) | Pending assistant in `202` (`API:462`); insert placeholder (`DATA:683`) | **Contradiction** |
-| `ApprovalDetail.decision_reason` (`API:593`) | One `reason` column (`control-plane/db/migrations.ts:132`); decision overwrites (`core/approvals/approval-service.ts:327`) | **Missing storage / data loss** |
-| `version` on approval/project/agent/model (`API:603,751,911,983`) | No version in approval/project types; no columns for agents/models | **Not wired** |
-| `If-Match` required (`API:66,189`) | Client sends no headers (`src/api/client.ts:67-104`) | **Not implementable from UI** |
-| Migration 6 tables (`DATA:207-250`) | Phase 2.5/2.6 require idempotency; no phase applies Migration 6 | **Orphaned migration** |
-| `/api/v1` for “new domains only” (`API:1281`) | `/api/v1` duplicates projects/agents/models/approvals (`API:819,890,961,653`) | **Contradiction** |
-| `/api/v1/conversations/:id` (`API:389`) | `/api/v1/conversations/search` (`API:554`) documented after `/:id` | **Route-shadowing hazard** |
-| “Delegation engine calls preferred_model_ids[0]” (`ARCH:494`) | Security says handlers do not call it (`SEC:366-367`); only unused helper (`agents/delegation-engine.ts:808`) | **Overstated** |
-| Step-up MFA required (`SEC:143`) | Phase 2.7/2.10 no MFA item; Phase 2.11 adds it (`DATA:635`) | **Unscheduled** |
-| Audit hash chain (`SEC:511`) | Migration 9/10 no hash columns (`DATA:350-395`) | **Missing schema** |
-| Blueprint `/api/conversations` (`BLUEPRINT:906-913`) | API `/api/v1/conversations` (`API:323`) | **Stale reference** |
+| Claim A                                                           | Claim B                                                                                                                    | Status                          |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `GET /messages/:id/stream` starts inference (`ARCH:351-358`)      | “The stream is read-only” (`API:1274`)                                                                                     | **Contradiction**               |
+| “Persist assistant message only after terminal” (`ARCH:366`)      | Pending assistant in `202` (`API:462`); insert placeholder (`DATA:683`)                                                    | **Contradiction**               |
+| `ApprovalDetail.decision_reason` (`API:593`)                      | One `reason` column (`control-plane/db/migrations.ts:132`); decision overwrites (`core/approvals/approval-service.ts:327`) | **Missing storage / data loss** |
+| `version` on approval/project/agent/model (`API:603,751,911,983`) | No version in approval/project types; no columns for agents/models                                                         | **Not wired**                   |
+| `If-Match` required (`API:66,189`)                                | Client sends no headers (`src/api/client.ts:67-104`)                                                                       | **Not implementable from UI**   |
+| Migration 6 tables (`DATA:207-250`)                               | Phase 2.5/2.6 require idempotency; no phase applies Migration 6                                                            | **Orphaned migration**          |
+| `/api/v1` for “new domains only” (`API:1281`)                     | `/api/v1` duplicates projects/agents/models/approvals (`API:819,890,961,653`)                                              | **Contradiction**               |
+| `/api/v1/conversations/:id` (`API:389`)                           | `/api/v1/conversations/search` (`API:554`) documented after `/:id`                                                         | **Route-shadowing hazard**      |
+| “Delegation engine calls preferred_model_ids[0]” (`ARCH:494`)     | Security says handlers do not call it (`SEC:366-367`); only unused helper (`agents/delegation-engine.ts:808`)              | **Overstated**                  |
+| Step-up MFA required (`SEC:143`)                                  | Phase 2.7/2.10 no MFA item; Phase 2.11 adds it (`DATA:635`)                                                                | **Unscheduled**                 |
+| Audit hash chain (`SEC:511`)                                      | Migration 9/10 no hash columns (`DATA:350-395`)                                                                            | **Missing schema**              |
+| Blueprint `/api/conversations` (`BLUEPRINT:906-913`)              | API `/api/v1/conversations` (`API:323`)                                                                                    | **Stale reference**             |
 
 ---
 
@@ -1023,28 +1023,28 @@ executed with the current client:
 
 ## 10. Evidence index
 
-| Claim / finding | Evidence |
-|---|---|
-| No conversation/message/stream routes | `control-plane/server/create-control-plane-app.ts` route registry |
-| Approval self/owner/expiry/audit checks | `core/approvals/approval-service.ts:188-360` |
-| Approval consume binding | `core/approvals/approval-service.ts:416-560` |
-| `expireApproval` has no caller | Repository search; only definition at `core/approvals/approval-service.ts:367` |
-| `reason` overwritten on decision | `core/approvals/approval-service.ts:327`; `control-plane/db/sqlite-store.ts:1551-1594` |
-| Approval table only has one `reason` | `control-plane/db/migrations.ts:132` |
-| Approval record lacks version/subject | `core/approvals/approval-types.ts:1-5` |
-| Project record lacks version | `control-plane/db/store-types.ts:355-372` |
-| Managed agents/models lack version | `control-plane/db/migrations.ts:248-278` and following |
-| Client has no custom headers/ETag | `src/api/client.ts:67-104` |
-| GET skips CSRF | `control-plane/server/create-control-plane-app.ts:595-601` |
-| Rate limit 180/min | `control-plane/server/create-control-plane-app.ts:513-547` |
-| Session cookie flags | `core/auth/session-manager.ts:48-118` |
-| Vault AES-GCM/AAD/rollback | `core/secrets/secrets-manager.ts:209-305` |
-| SQLite WAL/FK/busy timeout | `control-plane/db/sqlite-store.ts:694-697` |
-| Delegation `dproj_` IDs | `agents/delegation-engine.ts:428` |
-| Managed `proj_` IDs | `control-plane/management/management-service.ts:2043` |
-| Unused model helper | `agents/delegation-engine.ts:808`; `PHASE_2_4_SECURITY_DESIGN.md:366-367` |
-| Security residual gaps | `PHASE_2_4_SECURITY_DESIGN.md:590-600` |
-| No broken internal links | Link check returned `bad_links []` |
+| Claim / finding                         | Evidence                                                                               |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| No conversation/message/stream routes   | `control-plane/server/create-control-plane-app.ts` route registry                      |
+| Approval self/owner/expiry/audit checks | `core/approvals/approval-service.ts:188-360`                                           |
+| Approval consume binding                | `core/approvals/approval-service.ts:416-560`                                           |
+| `expireApproval` has no caller          | Repository search; only definition at `core/approvals/approval-service.ts:367`         |
+| `reason` overwritten on decision        | `core/approvals/approval-service.ts:327`; `control-plane/db/sqlite-store.ts:1551-1594` |
+| Approval table only has one `reason`    | `control-plane/db/migrations.ts:132`                                                   |
+| Approval record lacks version/subject   | `core/approvals/approval-types.ts:1-5`                                                 |
+| Project record lacks version            | `control-plane/db/store-types.ts:355-372`                                              |
+| Managed agents/models lack version      | `control-plane/db/migrations.ts:248-278` and following                                 |
+| Client has no custom headers/ETag       | `src/api/client.ts:67-104`                                                             |
+| GET skips CSRF                          | `control-plane/server/create-control-plane-app.ts:595-601`                             |
+| Rate limit 180/min                      | `control-plane/server/create-control-plane-app.ts:513-547`                             |
+| Session cookie flags                    | `core/auth/session-manager.ts:48-118`                                                  |
+| Vault AES-GCM/AAD/rollback              | `core/secrets/secrets-manager.ts:209-305`                                              |
+| SQLite WAL/FK/busy timeout              | `control-plane/db/sqlite-store.ts:694-697`                                             |
+| Delegation `dproj_` IDs                 | `agents/delegation-engine.ts:428`                                                      |
+| Managed `proj_` IDs                     | `control-plane/management/management-service.ts:2043`                                  |
+| Unused model helper                     | `agents/delegation-engine.ts:808`; `PHASE_2_4_SECURITY_DESIGN.md:366-367`              |
+| Security residual gaps                  | `PHASE_2_4_SECURITY_DESIGN.md:590-600`                                                 |
+| No broken internal links                | Link check returned `bad_links []`                                                     |
 
 ---
 

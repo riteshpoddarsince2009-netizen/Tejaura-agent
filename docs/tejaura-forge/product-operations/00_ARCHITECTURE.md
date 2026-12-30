@@ -123,15 +123,15 @@ Every product follows a continuous loop:
 Build → Test → Release → Monitor → Maintain → Improve → Review → Repeat
 ```
 
-| Stage | Operational question | Evidence required |
-|---|---|---|
-| Build | Is the product being assembled against an approved scope? | Task graph, code changes, design records |
-| Test | Does it pass regression, security, accessibility, and performance checks? | Test runs, scan results, review verdicts |
-| Release | Is the release approved and reversible? | Owner approval for production, release notes, rollback plan |
-| Monitor | Is the live product healthy? | Real health samples, logs, alerts, error budget |
-| Maintain | Are dependencies, backups, docs, and infrastructure current? | Maintenance tasks, verification records |
-| Improve | Are usability, accessibility, performance, and growth improving? | Before/after evidence, review notes |
-| Review | Should the product continue, change, pause, or retire? | Monthly review pack, owner decision |
+| Stage    | Operational question                                                      | Evidence required                                           |
+| -------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Build    | Is the product being assembled against an approved scope?                 | Task graph, code changes, design records                    |
+| Test     | Does it pass regression, security, accessibility, and performance checks? | Test runs, scan results, review verdicts                    |
+| Release  | Is the release approved and reversible?                                   | Owner approval for production, release notes, rollback plan |
+| Monitor  | Is the live product healthy?                                              | Real health samples, logs, alerts, error budget             |
+| Maintain | Are dependencies, backups, docs, and infrastructure current?              | Maintenance tasks, verification records                     |
+| Improve  | Are usability, accessibility, performance, and growth improving?          | Before/after evidence, review notes                         |
+| Review   | Should the product continue, change, pause, or retire?                    | Monthly review pack, owner decision                         |
 
 A stage transition is not a label change. It requires the evidence listed for that stage.
 If a signal is unavailable, the UI says “Not connected” or “Unknown.”
@@ -158,20 +158,20 @@ owner-gated action has an approval record.
 
 ### 6.1 Reuse
 
-| Capability | Existing system | Reuse rule |
-|---|---|---|
-| Product identity | `managed_projects` | Canonical record; add a 1:1 operations profile |
-| Task queue | `tasks`, `task_events` | Add product/team scope and dependencies; do not create a second queue |
-| Recurring work | `schedules` | Extend recurrence and scope; keep idempotent per-slot keys |
-| Multi-agent execution | `delegation_projects`, `delegation_tasks` | Use for bounded multi-step work; do not duplicate dependency logic |
-| Agents | `managed_agents`, `department_agent_state` | Team membership references existing agents |
-| Approvals | `core/approvals` | Reuse the approval service and non-self-approval check |
-| Policy | `core/policy` | Reuse action catalog, scopes, and fail-closed evaluation |
-| RBAC | `core/rbac` | Add product-scoped permissions; no wildcard |
-| Audit | `core/audit` | Mandatory for mutations and incident actions |
-| Alerts | `execution_alerts` | Reuse for worker/task alerts; link to incidents |
-| Models | `intelligence/model-registry` | Consume model health and routing; no duplicate registry |
-| Connections | AI Connections package | Consume connection health and vault references; never read secret values |
+| Capability            | Existing system                            | Reuse rule                                                               |
+| --------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| Product identity      | `managed_projects`                         | Canonical record; add a 1:1 operations profile                           |
+| Task queue            | `tasks`, `task_events`                     | Add product/team scope and dependencies; do not create a second queue    |
+| Recurring work        | `schedules`                                | Extend recurrence and scope; keep idempotent per-slot keys               |
+| Multi-agent execution | `delegation_projects`, `delegation_tasks`  | Use for bounded multi-step work; do not duplicate dependency logic       |
+| Agents                | `managed_agents`, `department_agent_state` | Team membership references existing agents                               |
+| Approvals             | `core/approvals`                           | Reuse the approval service and non-self-approval check                   |
+| Policy                | `core/policy`                              | Reuse action catalog, scopes, and fail-closed evaluation                 |
+| RBAC                  | `core/rbac`                                | Add product-scoped permissions; no wildcard                              |
+| Audit                 | `core/audit`                               | Mandatory for mutations and incident actions                             |
+| Alerts                | `execution_alerts`                         | Reuse for worker/task alerts; link to incidents                          |
+| Models                | `intelligence/model-registry`              | Consume model health and routing; no duplicate registry                  |
+| Connections           | AI Connections package                     | Consume connection health and vault references; never read secret values |
 
 ### 6.2 Gaps
 

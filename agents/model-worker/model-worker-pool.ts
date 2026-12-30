@@ -1,4 +1,4 @@
-import type { ModelWorkerClient } from './model-worker-types.ts';
+import type { ModelWorkerClient } from "./model-worker-types.ts";
 
 interface PendingJob<T> {
   run: () => Promise<T>;
@@ -77,7 +77,7 @@ export async function probeWorker(
       healthy: false,
       latency_ms: 0,
       models: [],
-      error: err instanceof Error ? err.message : 'Worker health probe failed.',
+      error: err instanceof Error ? err.message : "Worker health probe failed.",
     };
   }
 }

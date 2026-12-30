@@ -62,17 +62,42 @@
       "skipped_reason": "Docker-dependent container isolation tests; skips are not passes.",
       "result": "REAL PASS (deterministic in-process scope)"
     },
-    "build": { "command": "npm run build", "exit_code": 0, "result": "REAL PASS with the existing chunk-size warning" },
-    "preview_e2e": { "command": "npm run test:e2e:preview", "tests": 109, "pass": 109, "fail": 0, "result": "REAL PASS" },
-    "control_plane_e2e": { "command": "npm run test:e2e:control-plane", "tests": 29, "pass": 29, "fail": 0, "result": "REAL PASS" },
-    "backup_script_drill": { "command": "npm run test:backup", "exit_code": 0, "result": "REAL PASS" },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "result": "REAL PASS with the existing chunk-size warning"
+    },
+    "preview_e2e": {
+      "command": "npm run test:e2e:preview",
+      "tests": 109,
+      "pass": 109,
+      "fail": 0,
+      "result": "REAL PASS"
+    },
+    "control_plane_e2e": {
+      "command": "npm run test:e2e:control-plane",
+      "tests": 29,
+      "pass": 29,
+      "fail": 0,
+      "result": "REAL PASS"
+    },
+    "backup_script_drill": {
+      "command": "npm run test:backup",
+      "exit_code": 0,
+      "result": "REAL PASS"
+    },
     "benchmark": {
       "command": "npm run bench:phase23:operations",
       "artifact": "artifacts/benchmarks/operations/phase-23-6.json",
       "trace_write": { "count": 200, "p50_ms": 7.778, "p95_ms": 8.901, "max_ms": 11.891 },
       "trace_query": { "count": 50, "p50_ms": 0.186, "p95_ms": 0.337, "max_ms": 3.829 },
       "detection": { "count": 100, "p50_ms": 8.476, "p95_ms": 9.885, "max_ms": 46.959 },
-      "backup_create_and_verify": { "count": 3, "p50_ms": 54.932, "p95_ms": 57.458, "max_ms": 57.458 },
+      "backup_create_and_verify": {
+        "count": 3,
+        "p50_ms": 54.932,
+        "p95_ms": 57.458,
+        "max_ms": 57.458
+      },
       "deduplicated_findings": 3,
       "db_size_bytes": 2539520,
       "baseline_comparable": false,

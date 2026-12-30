@@ -20,11 +20,7 @@
     },
     "workbench_live": {
       "context_status": 200,
-      "context_files": [
-        "test.js",
-        "index.html",
-        "README.md"
-      ],
+      "context_files": ["test.js", "index.html", "README.md"],
       "context_total_chars": 999,
       "context_fenced": true,
       "secret_write_status": 400,
@@ -34,10 +30,7 @@
       "ecc_evaluations": 5,
       "ecc_blocks": 0,
       "patch_status": 200,
-      "patch_files": [
-        "patch-a.js",
-        "patch-b.js"
-      ]
+      "patch_files": ["patch-a.js", "patch-b.js"]
     },
     "ecosystem": {
       "departments": 9,
@@ -46,9 +39,7 @@
       "delegation_ready": 57,
       "division_backed": 3,
       "blocked": 2,
-      "blockers": [
-        "MODEL_CAPABILITY_MISMATCH:local_security"
-      ]
+      "blockers": ["MODEL_CAPABILITY_MISMATCH:local_security"]
     },
     "advanced_security_probe": {
       "model": "qwen2.5:7b",

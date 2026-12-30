@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ChangeApplicationRecord,
   ExperimentRecord,
@@ -10,11 +10,11 @@ import type {
   ImprovementStandingPolicyRecord,
   ImprovementStore,
   RollbackRecord,
-} from './improvement-types.ts';
+} from "./improvement-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Improvement store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Improvement store requires a safe database path.");
   }
   return dbPath;
 }
@@ -35,15 +35,16 @@ function toProposal(row: Record<string, unknown>): ImprovementProposalRecord {
     problem: String(row.problem),
     evidence: parseJson<Array<Record<string, unknown>>>(row.evidence_json, []),
     proposed_change: String(row.proposed_change),
-    risk_level: row.risk_level as ImprovementProposalRecord['risk_level'],
-    change_class: row.change_class as ImprovementProposalRecord['change_class'],
-    status: row.status as ImprovementProposalRecord['status'],
-    created_by: String(row.created_by ?? 'unknown'),
-    dedupe_key: row.dedupe_key === null || row.dedupe_key === undefined ? null : String(row.dedupe_key),
-    likely_cause: String(row.likely_cause ?? ''),
-    test_plan: String(row.test_plan ?? ''),
-    rollback_plan: String(row.rollback_plan ?? ''),
-    source: String(row.source ?? 'manual'),
+    risk_level: row.risk_level as ImprovementProposalRecord["risk_level"],
+    change_class: row.change_class as ImprovementProposalRecord["change_class"],
+    status: row.status as ImprovementProposalRecord["status"],
+    created_by: String(row.created_by ?? "unknown"),
+    dedupe_key:
+      row.dedupe_key === null || row.dedupe_key === undefined ? null : String(row.dedupe_key),
+    likely_cause: String(row.likely_cause ?? ""),
+    test_plan: String(row.test_plan ?? ""),
+    rollback_plan: String(row.rollback_plan ?? ""),
+    source: String(row.source ?? "manual"),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };
@@ -59,8 +60,8 @@ function toExperiment(row: Record<string, unknown>): ExperimentRecord {
     confidence: row.confidence === null ? null : Number(row.confidence),
     guardrail_regression: Number(row.guardrail_regression) === 1,
     business_kpi_regression: Number(row.business_kpi_regression ?? 0) === 1,
-    cases: parseJson<ExperimentRecord['cases']>(row.cases_json, []),
-    result: row.result as ExperimentRecord['result'],
+    cases: parseJson<ExperimentRecord["cases"]>(row.cases_json, []),
+    result: row.result as ExperimentRecord["result"],
     detail: String(row.detail),
     created_at: String(row.created_at),
   };
@@ -71,10 +72,10 @@ function toReview(row: Record<string, unknown>): ImprovementReviewRecord {
     review_id: String(row.review_id),
     proposal_id: String(row.proposal_id),
     owner_id: String(row.owner_id),
-    review_type: row.review_type as ImprovementReviewRecord['review_type'],
+    review_type: row.review_type as ImprovementReviewRecord["review_type"],
     reviewer_id: String(row.reviewer_id),
     reviewer_actor_type: String(row.reviewer_actor_type),
-    decision: row.decision as ImprovementReviewRecord['decision'],
+    decision: row.decision as ImprovementReviewRecord["decision"],
     reason: String(row.reason),
     artifact_hash: row.artifact_hash === null ? null : String(row.artifact_hash),
     created_at: String(row.created_at),
@@ -86,11 +87,11 @@ function toStandingPolicy(row: Record<string, unknown>): ImprovementStandingPoli
     policy_id: String(row.policy_id),
     owner_id: String(row.owner_id),
     name: String(row.name),
-    change_classes: parseJson<ImprovementStandingPolicyRecord['change_classes']>(
+    change_classes: parseJson<ImprovementStandingPolicyRecord["change_classes"]>(
       row.change_classes_json,
       [],
     ),
-    max_risk: 'low',
+    max_risk: "low",
     max_applications: Number(row.max_applications),
     applications_used: Number(row.applications_used),
     enabled: Number(row.enabled) === 1,
@@ -110,7 +111,7 @@ function toMonitorCheck(row: Record<string, unknown>): ImprovementMonitorCheckRe
     baseline_value: row.baseline_value === null ? null : Number(row.baseline_value),
     observed_value: row.observed_value === null ? null : Number(row.observed_value),
     sample_size: Number(row.sample_size),
-    status: row.status as ImprovementMonitorCheckRecord['status'],
+    status: row.status as ImprovementMonitorCheckRecord["status"],
     detail: String(row.detail),
     checked_at: String(row.checked_at),
   };
@@ -137,9 +138,9 @@ function toApplication(row: Record<string, unknown>): ChangeApplicationRecord {
     rollback_artifact: parseJson<Record<string, unknown>>(row.rollback_artifact_json, {}),
     monitor_window_hours: Number(row.monitor_window_hours ?? 24),
     auto_rollback_on_regression: Number(row.auto_rollback_on_regression ?? 0) === 1,
-    monitor_status: (row.monitor_status ?? 'pending') as ChangeApplicationRecord['monitor_status'],
+    monitor_status: (row.monitor_status ?? "pending") as ChangeApplicationRecord["monitor_status"],
     applied_at: String(row.applied_at),
-    status: row.status as ChangeApplicationRecord['status'],
+    status: row.status as ChangeApplicationRecord["status"],
   };
 }
 
@@ -188,21 +189,23 @@ export class SqliteImprovementStore implements ImprovementStore {
 
   getProposal(proposalId: string, ownerId: string): ImprovementProposalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM improvement_proposals WHERE proposal_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM improvement_proposals WHERE proposal_id = ? AND owner_id = ?")
       .get(proposalId, ownerId) as Record<string, unknown> | undefined;
     return row ? toProposal(row) : null;
   }
 
   getProposalByDedupeKey(ownerId: string, dedupeKey: string): ImprovementProposalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM improvement_proposals WHERE owner_id = ? AND dedupe_key = ?')
+      .prepare("SELECT * FROM improvement_proposals WHERE owner_id = ? AND dedupe_key = ?")
       .get(ownerId, dedupeKey) as Record<string, unknown> | undefined;
     return row ? toProposal(row) : null;
   }
 
   listProposals(ownerId: string, limit = 100): ImprovementProposalRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM improvement_proposals WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare(
+        "SELECT * FROM improvement_proposals WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
+      )
       .all(ownerId, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
     return rows.map(toProposal);
   }
@@ -210,11 +213,13 @@ export class SqliteImprovementStore implements ImprovementStore {
   updateProposalStatus(
     proposalId: string,
     ownerId: string,
-    status: ImprovementProposalRecord['status'],
+    status: ImprovementProposalRecord["status"],
     updatedAt: string,
   ): ImprovementProposalRecord | null {
     this.db
-      .prepare('UPDATE improvement_proposals SET status = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?')
+      .prepare(
+        "UPDATE improvement_proposals SET status = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?",
+      )
       .run(status, updatedAt, proposalId, ownerId);
     return this.getProposal(proposalId, ownerId);
   }
@@ -247,14 +252,14 @@ export class SqliteImprovementStore implements ImprovementStore {
 
   latestExperiment(proposalId: string): ExperimentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM experiments WHERE proposal_id = ? ORDER BY created_at DESC LIMIT 1')
+      .prepare("SELECT * FROM experiments WHERE proposal_id = ? ORDER BY created_at DESC LIMIT 1")
       .get(proposalId) as Record<string, unknown> | undefined;
     return row ? toExperiment(row) : null;
   }
 
   listExperiments(proposalId: string): ExperimentRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM experiments WHERE proposal_id = ? ORDER BY created_at DESC')
+      .prepare("SELECT * FROM experiments WHERE proposal_id = ? ORDER BY created_at DESC")
       .all(proposalId) as Record<string, unknown>[];
     return rows.map(toExperiment);
   }
@@ -293,9 +298,7 @@ export class SqliteImprovementStore implements ImprovementStore {
     return rows.map(toReview);
   }
 
-  createStandingPolicy(
-    policy: ImprovementStandingPolicyRecord,
-  ): ImprovementStandingPolicyRecord {
+  createStandingPolicy(policy: ImprovementStandingPolicyRecord): ImprovementStandingPolicyRecord {
     this.db
       .prepare(
         `INSERT INTO improvement_standing_policies (
@@ -323,9 +326,7 @@ export class SqliteImprovementStore implements ImprovementStore {
 
   getStandingPolicy(policyId: string, ownerId: string): ImprovementStandingPolicyRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM improvement_standing_policies WHERE policy_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM improvement_standing_policies WHERE policy_id = ? AND owner_id = ?")
       .get(policyId, ownerId) as Record<string, unknown> | undefined;
     return row ? toStandingPolicy(row) : null;
   }
@@ -356,9 +357,7 @@ export class SqliteImprovementStore implements ImprovementStore {
       )
       .run(
         patch.enabled === undefined ? (existing.enabled ? 1 : 0) : patch.enabled ? 1 : 0,
-        patch.applicationsUsed === undefined
-          ? existing.applications_used
-          : patch.applicationsUsed,
+        patch.applicationsUsed === undefined ? existing.applications_used : patch.applicationsUsed,
         updatedAt,
         policyId,
         ownerId,
@@ -408,12 +407,12 @@ export class SqliteImprovementStore implements ImprovementStore {
   updateApplicationStatus(
     applicationId: string,
     ownerId: string,
-    status: ChangeApplicationRecord['status'],
+    status: ChangeApplicationRecord["status"],
   ): ChangeApplicationRecord | null {
     const existing = this.getApplication(applicationId, ownerId);
     if (!existing) return null;
     this.db
-      .prepare('UPDATE change_applications SET status = ? WHERE application_id = ?')
+      .prepare("UPDATE change_applications SET status = ? WHERE application_id = ?")
       .run(status, applicationId);
     return this.getApplication(applicationId, ownerId);
   }
@@ -421,12 +420,12 @@ export class SqliteImprovementStore implements ImprovementStore {
   updateApplicationMonitor(
     applicationId: string,
     ownerId: string,
-    monitorStatus: ChangeApplicationRecord['monitor_status'],
+    monitorStatus: ChangeApplicationRecord["monitor_status"],
   ): ChangeApplicationRecord | null {
     const existing = this.getApplication(applicationId, ownerId);
     if (!existing) return null;
     this.db
-      .prepare('UPDATE change_applications SET monitor_status = ? WHERE application_id = ?')
+      .prepare("UPDATE change_applications SET monitor_status = ? WHERE application_id = ?")
       .run(monitorStatus, applicationId);
     return this.getApplication(applicationId, ownerId);
   }
@@ -434,9 +433,15 @@ export class SqliteImprovementStore implements ImprovementStore {
   createRollback(rollback: RollbackRecord): RollbackRecord {
     this.db
       .prepare(
-        'INSERT INTO rollbacks (rollback_id, application_id, reason, actor_id, created_at) VALUES (?, ?, ?, ?, ?)',
+        "INSERT INTO rollbacks (rollback_id, application_id, reason, actor_id, created_at) VALUES (?, ?, ?, ?, ?)",
       )
-      .run(rollback.rollback_id, rollback.application_id, rollback.reason, rollback.actor_id, rollback.created_at);
+      .run(
+        rollback.rollback_id,
+        rollback.application_id,
+        rollback.reason,
+        rollback.actor_id,
+        rollback.created_at,
+      );
     return rollback;
   }
 

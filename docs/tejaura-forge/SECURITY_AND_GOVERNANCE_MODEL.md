@@ -29,12 +29,12 @@ governance action.
 
 ## 2. Authority model
 
-| Level | Capability | Human owner | Agent | Required gate |
-|---|---|---|---|---|
-| **L1** | Research, analysis, read-only inspection, evidence gathering | Yes | Yes | Policy allow; no approval |
-| **L2** | Drafting, planning, sandbox execution, local inference | Yes | Yes | Policy allow + sandbox |
-| **L3** | Approved internal change/controlled external operation | Yes | Yes, with owner approval | Single-use owner approval + policy |
-| **L4** | Sensitive external/production action | Yes only | **Never** | Authenticated owner + explicit confirmation/approval |
+| Level  | Capability                                                   | Human owner | Agent                    | Required gate                                        |
+| ------ | ------------------------------------------------------------ | ----------- | ------------------------ | ---------------------------------------------------- |
+| **L1** | Research, analysis, read-only inspection, evidence gathering | Yes         | Yes                      | Policy allow; no approval                            |
+| **L2** | Drafting, planning, sandbox execution, local inference       | Yes         | Yes                      | Policy allow + sandbox                               |
+| **L3** | Approved internal change/controlled external operation       | Yes         | Yes, with owner approval | Single-use owner approval + policy                   |
+| **L4** | Sensitive external/production action                         | Yes only    | **Never**                | Authenticated owner + explicit confirmation/approval |
 
 ### L3/L4 examples
 
@@ -325,17 +325,17 @@ Behaviour:
 
 ## 8. Security gates by phase
 
-| Phase | Gate |
-|---|---|
-| 0 | Baseline tests, dependency audit path, no secret leakage |
-| 1 | Owner auth/CSRF/session, stop path design, budget authority |
-| 2 | Mission schema validation, no execution before owner confirmation |
-| 3 | Tool gateway deny-by-default, egress proxy, sandbox regression |
-| 4 | Evidence/memory scope isolation, secret scan, retention |
-| 5 | Independent reviewer separation, reproducible benchmark evidence |
-| 6 | Evolution lab cannot change governance; tournament audit |
-| 7 | Product isolation, release approval, rollback |
-| 8 | Business spend controls, incident response, audit anchoring |
+| Phase | Gate                                                              |
+| ----- | ----------------------------------------------------------------- |
+| 0     | Baseline tests, dependency audit path, no secret leakage          |
+| 1     | Owner auth/CSRF/session, stop path design, budget authority       |
+| 2     | Mission schema validation, no execution before owner confirmation |
+| 3     | Tool gateway deny-by-default, egress proxy, sandbox regression    |
+| 4     | Evidence/memory scope isolation, secret scan, retention           |
+| 5     | Independent reviewer separation, reproducible benchmark evidence  |
+| 6     | Evolution lab cannot change governance; tournament audit          |
+| 7     | Product isolation, release approval, rollback                     |
+| 8     | Business spend controls, incident response, audit anchoring       |
 
 No phase may weaken a previous gate. A phase is not “done” because UI exists; it is done
 when its security gate and tests pass.
@@ -357,17 +357,17 @@ when its security gate and tests pass.
 
 ## 10. Residual risks
 
-| Risk | Status | Mitigation path |
-|---|---|---|
-| Host root can alter local audit | Accepted for now | remote WORM/hash chain |
-| Docker socket is root-equivalent | Accepted for dev | rootless/microVM |
-| Image tag is mutable | **NOT IMPLEMENTED** | digest pin |
-| No npm lockfile / SCA | **BLOCKED** | choose npm/Bun lockfile, CI audit |
-| No workspace disk quota | **NOT IMPLEMENTED** | quota + cleanup |
-| No at-rest encryption for project context | **NOT IMPLEMENTED** | field encryption or retention |
-| Single-owner model | Accepted | multi-owner scoping before sharing |
-| GPU inference unverified | **BLOCKED** | hardware acceptance test |
-| Model output can still be wrong | Inherent | evidence + independent review |
+| Risk                                      | Status              | Mitigation path                    |
+| ----------------------------------------- | ------------------- | ---------------------------------- |
+| Host root can alter local audit           | Accepted for now    | remote WORM/hash chain             |
+| Docker socket is root-equivalent          | Accepted for dev    | rootless/microVM                   |
+| Image tag is mutable                      | **NOT IMPLEMENTED** | digest pin                         |
+| No npm lockfile / SCA                     | **BLOCKED**         | choose npm/Bun lockfile, CI audit  |
+| No workspace disk quota                   | **NOT IMPLEMENTED** | quota + cleanup                    |
+| No at-rest encryption for project context | **NOT IMPLEMENTED** | field encryption or retention      |
+| Single-owner model                        | Accepted            | multi-owner scoping before sharing |
+| GPU inference unverified                  | **BLOCKED**         | hardware acceptance test           |
+| Model output can still be wrong           | Inherent            | evidence + independent review      |
 
 ---
 

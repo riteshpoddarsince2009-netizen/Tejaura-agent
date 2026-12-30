@@ -1,12 +1,9 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import { redactSensitiveData } from '../../core/privacy/index.ts';
-import {
-  fenceUntrustedContent,
-  scanUntrustedContent,
-} from '../../core/security/index.ts';
+import { redactSensitiveData } from "../../core/privacy/index.ts";
+import { fenceUntrustedContent, scanUntrustedContent } from "../../core/security/index.ts";
 
 const DEFAULT_MAX_FILES = 2_000;
 const DEFAULT_MAX_FILE_BYTES = 512 * 1024;
@@ -18,41 +15,120 @@ const MAX_SYMBOLS = 40;
 const MAX_IMPORTS = 40;
 
 const ALLOWED_EXTENSIONS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json', '.css', '.html',
-  '.md', '.py', '.sh', '.yaml', '.yml', '.sql', '.toml', '.xml', '.svg',
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".json",
+  ".css",
+  ".html",
+  ".md",
+  ".py",
+  ".sh",
+  ".yaml",
+  ".yml",
+  ".sql",
+  ".toml",
+  ".xml",
+  ".svg",
 ]);
 
 const IGNORED_DIRS = new Set([
-  '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.nuxt',
-  '.venv', 'venv', '__pycache__', '.cache', 'artifacts', 'test-results',
-  'playwright-report', '.agent_tmp', '.turbo', 'tmp', 'logs',
+  ".git",
+  "node_modules",
+  "dist",
+  "build",
+  "coverage",
+  ".next",
+  ".nuxt",
+  ".venv",
+  "venv",
+  "__pycache__",
+  ".cache",
+  "artifacts",
+  "test-results",
+  "playwright-report",
+  ".agent_tmp",
+  ".turbo",
+  "tmp",
+  "logs",
 ]);
 
 const BLOCKED_FILE_NAMES = new Set([
-  '.env', '.npmrc', '.pypirc', '.netrc', '.git-credentials', 'id_rsa',
-  'id_ed25519', 'credentials', 'secrets',
+  ".env",
+  ".npmrc",
+  ".pypirc",
+  ".netrc",
+  ".git-credentials",
+  "id_rsa",
+  "id_ed25519",
+  "credentials",
+  "secrets",
 ]);
 
 const BLOCKED_EXTENSIONS = new Set([
-  '.pem', '.key', '.p12', '.pfx', '.keystore', '.jks', '.sqlite', '.db',
+  ".pem",
+  ".key",
+  ".p12",
+  ".pfx",
+  ".keystore",
+  ".jks",
+  ".sqlite",
+  ".db",
 ]);
 
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
-  [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
-  [/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, '[redacted-token]'],
-  [/\bsk-[A-Za-z0-9_-]{16,}\b/g, '[redacted-key]'],
-  [/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-key]'],
-  [/\bAIza[0-9A-Za-z_-]{35}\b/g, '[redacted-key]'],
-  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[redacted-jwt]'],
-  [/https?:\/\/[^\s/@]+:[^\s/@]+@/gi, 'https://[redacted]@'],
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[redacted-private-key]'],
-  [/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret)\b\s*[:=]\s*['"][^'"]+['"]/gi, '$1=[redacted]'],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]"],
+  [/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, "[redacted-token]"],
+  [/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[redacted-key]"],
+  [/\bAKIA[0-9A-Z]{16}\b/g, "[redacted-key]"],
+  [/\bAIza[0-9A-Za-z_-]{35}\b/g, "[redacted-key]"],
+  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "[redacted-jwt]"],
+  [/https?:\/\/[^\s/@]+:[^\s/@]+@/gi, "https://[redacted]@"],
+  [
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    "[redacted-private-key]",
+  ],
+  [
+    /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret)\b\s*[:=]\s*['"][^'"]+['"]/gi,
+    "$1=[redacted]",
+  ],
 ];
 
 const STOPWORDS = new Set([
-  'the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'with',
-  'from', 'by', 'is', 'are', 'be', 'this', 'that', 'it', 'as', 'at', 'we',
-  'you', 'i', 'can', 'should', 'would', 'could', 'please', 'make', 'add',
+  "the",
+  "a",
+  "an",
+  "and",
+  "or",
+  "to",
+  "of",
+  "in",
+  "on",
+  "for",
+  "with",
+  "from",
+  "by",
+  "is",
+  "are",
+  "be",
+  "this",
+  "that",
+  "it",
+  "as",
+  "at",
+  "we",
+  "you",
+  "i",
+  "can",
+  "should",
+  "would",
+  "could",
+  "please",
+  "make",
+  "add",
 ]);
 
 export interface RepositoryIndexedFile {
@@ -117,21 +193,40 @@ export interface RepositoryContextOptions extends RepositoryIndexOptions {
 
 function languageFor(extension: string): string {
   switch (extension) {
-    case '.ts': return 'typescript';
-    case '.tsx': return 'tsx';
-    case '.js': case '.mjs': case '.cjs': return 'javascript';
-    case '.jsx': return 'jsx';
-    case '.json': return 'json';
-    case '.css': return 'css';
-    case '.html': return 'html';
-    case '.md': return 'markdown';
-    case '.py': return 'python';
-    case '.sh': return 'shell';
-    case '.yaml': case '.yml': return 'yaml';
-    case '.sql': return 'sql';
-    case '.toml': return 'toml';
-    case '.xml': case '.svg': return 'xml';
-    default: return 'text';
+    case ".ts":
+      return "typescript";
+    case ".tsx":
+      return "tsx";
+    case ".js":
+    case ".mjs":
+    case ".cjs":
+      return "javascript";
+    case ".jsx":
+      return "jsx";
+    case ".json":
+      return "json";
+    case ".css":
+      return "css";
+    case ".html":
+      return "html";
+    case ".md":
+      return "markdown";
+    case ".py":
+      return "python";
+    case ".sh":
+      return "shell";
+    case ".yaml":
+    case ".yml":
+      return "yaml";
+    case ".sql":
+      return "sql";
+    case ".toml":
+      return "toml";
+    case ".xml":
+    case ".svg":
+      return "xml";
+    default:
+      return "text";
   }
 }
 
@@ -146,7 +241,7 @@ function redactCodeSecrets(value: string): string {
 function isBlockedFile(name: string): boolean {
   const lower = name.toLowerCase();
   if (BLOCKED_FILE_NAMES.has(lower)) return true;
-  if (lower.startsWith('.env')) return true;
+  if (lower.startsWith(".env")) return true;
   if (/^(secrets?|credentials?)(\.[a-z0-9]+)?$/.test(lower)) return true;
   return BLOCKED_EXTENSIONS.has(path.extname(lower));
 }
@@ -160,9 +255,19 @@ function collectUnique(target: string[], pattern: RegExp, content: string, limit
 
 export function extractSymbols(content: string): string[] {
   const symbols: string[] = [];
-  collectUnique(symbols, /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum|const|let|var)\s+([A-Za-z_$][\w$]*)/g, content, MAX_SYMBOLS);
+  collectUnique(
+    symbols,
+    /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum|const|let|var)\s+([A-Za-z_$][\w$]*)/g,
+    content,
+    MAX_SYMBOLS,
+  );
   collectUnique(symbols, /\b(?:function|class)\s+([A-Za-z_$][\w$]*)/g, content, MAX_SYMBOLS);
-  collectUnique(symbols, /^\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=/gm, content, MAX_SYMBOLS);
+  collectUnique(
+    symbols,
+    /^\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=/gm,
+    content,
+    MAX_SYMBOLS,
+  );
   collectUnique(symbols, /^\s*def\s+([A-Za-z_]\w*)/gm, content, MAX_SYMBOLS);
   collectUnique(symbols, /^\s*class\s+([A-Za-z_]\w*)/gm, content, MAX_SYMBOLS);
   return symbols;
@@ -179,7 +284,12 @@ export function extractImports(content: string): string[] {
 
 export function extractExports(content: string): string[] {
   const exports: string[] = [];
-  collectUnique(exports, /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum|const|let|var)\s+([A-Za-z_$][\w$]*)/g, content, MAX_SYMBOLS);
+  collectUnique(
+    exports,
+    /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum|const|let|var)\s+([A-Za-z_$][\w$]*)/g,
+    content,
+    MAX_SYMBOLS,
+  );
   collectUnique(exports, /\bexport\s*\{([^}]+)\}/g, content, MAX_SYMBOLS);
   return exports;
 }
@@ -191,7 +301,7 @@ export function buildRepositoryIndex(
   const started = Date.now();
   const resolvedRoot = path.resolve(root);
   const stat = fs.statSync(resolvedRoot);
-  if (!stat.isDirectory()) throw new Error('REPOSITORY_ROOT_NOT_DIRECTORY');
+  if (!stat.isDirectory()) throw new Error("REPOSITORY_ROOT_NOT_DIRECTORY");
   const maxFiles = Math.max(1, options.maxFiles ?? DEFAULT_MAX_FILES);
   const maxFileBytes = Math.max(1, options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES);
   const maxTotalBytes = Math.max(1, options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES);
@@ -201,7 +311,9 @@ export function buildRepositoryIndex(
 
   const walk = (dir: string): void => {
     if (files.length >= maxFiles || bytes >= maxTotalBytes) return;
-    const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    const entries = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (files.length >= maxFiles || bytes >= maxTotalBytes) return;
       const abs = path.join(dir, entry.name);
@@ -210,7 +322,7 @@ export function buildRepositoryIndex(
         continue;
       }
       if (entry.isDirectory()) {
-        if (IGNORED_DIRS.has(entry.name) || entry.name.startsWith('.git')) {
+        if (IGNORED_DIRS.has(entry.name) || entry.name.startsWith(".git")) {
           skipped += 1;
           continue;
         }
@@ -240,13 +352,13 @@ export function buildRepositoryIndex(
         skipped += 1;
         continue;
       }
-      const content = buffer.toString('utf8');
+      const content = buffer.toString("utf8");
       bytes += size;
       files.push({
-        path: path.relative(resolvedRoot, abs).split(path.sep).join('/'),
+        path: path.relative(resolvedRoot, abs).split(path.sep).join("/"),
         size,
-        lines: content.split('\n').length,
-        sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+        lines: content.split("\n").length,
+        sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
         language: languageFor(extension),
         symbols: extractSymbols(content),
         imports: extractImports(content),
@@ -261,9 +373,7 @@ export function buildRepositoryIndex(
 }
 
 function tokenize(value: string): string[] {
-  const expanded = value
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[_\-/.]/g, ' ');
+  const expanded = value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_\-/.]/g, " ");
   const tokens = expanded
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -271,14 +381,18 @@ function tokenize(value: string): string[] {
   return [...new Set(tokens)].slice(0, 16);
 }
 
-function scoreFile(file: RepositoryIndexedFile, terms: string[], phrase: string): { score: number; reasons: string[] } {
+function scoreFile(
+  file: RepositoryIndexedFile,
+  terms: string[],
+  phrase: string,
+): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   let score = 0;
   const pathLower = file.path.toLowerCase();
   const baseLower = path.basename(file.path).toLowerCase();
-  const symbolText = file.symbols.join(' ').toLowerCase();
-  const exportText = file.exports.join(' ').toLowerCase();
-  const importText = file.imports.join(' ').toLowerCase();
+  const symbolText = file.symbols.join(" ").toLowerCase();
+  const exportText = file.exports.join(" ").toLowerCase();
+  const importText = file.imports.join(" ").toLowerCase();
   const contentLower = file.content.toLowerCase();
 
   for (const term of terms) {
@@ -309,24 +423,28 @@ function scoreFile(file: RepositoryIndexedFile, terms: string[], phrase: string)
   }
   if (phrase.length >= 4 && contentLower.includes(phrase)) {
     score += 10;
-    reasons.push('exact_phrase');
+    reasons.push("exact_phrase");
   }
   return { score, reasons: [...new Set(reasons)].slice(0, 6) };
 }
 
 function resolveImport(fromPath: string, specifier: string): string | null {
-  if (!specifier.startsWith('.')) return null;
+  if (!specifier.startsWith(".")) return null;
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromPath), specifier));
   const candidates = [base];
-  for (const extension of ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json']) {
+  for (const extension of [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"]) {
     candidates.push(`${base}${extension}`);
     candidates.push(`${base}/index${extension}`);
   }
   return candidates.find((candidate) => candidate.length > 0) ?? null;
 }
 
-function excerptFor(file: RepositoryIndexedFile, terms: string[], maxChars: number): { excerpt: string; start: number; end: number; truncated: boolean } {
-  const lines = file.content.split('\n');
+function excerptFor(
+  file: RepositoryIndexedFile,
+  terms: string[],
+  maxChars: number,
+): { excerpt: string; start: number; end: number; truncated: boolean } {
+  const lines = file.content.split("\n");
   const lowerLines = lines.map((line) => line.toLowerCase());
   let match = -1;
   for (const term of terms) {
@@ -336,7 +454,7 @@ function excerptFor(file: RepositoryIndexedFile, terms: string[], maxChars: numb
   const center = match >= 0 ? match : 0;
   const start = Math.max(0, center - 20);
   const end = Math.min(lines.length, center + 21);
-  const raw = lines.slice(start, end).join('\n');
+  const raw = lines.slice(start, end).join("\n");
   const redacted = redactSensitiveData(redactCodeSecrets(raw));
   if (redacted.length <= maxChars) {
     return { excerpt: redacted, start: start + 1, end, truncated: end < lines.length || start > 0 };
@@ -370,7 +488,7 @@ export function buildRepositoryContext(
   options: RepositoryContextOptions = {},
 ): RepositoryContextBundle {
   const trimmed = objective.trim();
-  if (trimmed.length < 3) throw new Error('REPOSITORY_CONTEXT_OBJECTIVE_TOO_SHORT');
+  if (trimmed.length < 3) throw new Error("REPOSITORY_CONTEXT_OBJECTIVE_TOO_SHORT");
   const index = buildRepositoryIndex(root, options);
   const terms = tokenize(trimmed);
   const maxFiles = Math.max(1, options.maxContextFiles ?? DEFAULT_MAX_CONTEXT_FILES);
@@ -394,7 +512,7 @@ export function buildRepositoryContext(
         selected.push({
           file: byPath.get(target)!,
           score: Math.max(1, Math.floor(entry.score / 3)),
-          reasons: ['dependency:import'],
+          reasons: ["dependency:import"],
         });
         if (selected.length >= maxFiles) return;
       }
@@ -408,7 +526,11 @@ export function buildRepositoryContext(
       truncated = true;
       break;
     }
-    const excerpt = excerptFor(entry.file, terms, Math.min(MAX_EXCERPT_CHARS, maxChars - totalChars));
+    const excerpt = excerptFor(
+      entry.file,
+      terms,
+      Math.min(MAX_EXCERPT_CHARS, maxChars - totalChars),
+    );
     if (excerpt.excerpt.length === 0) continue;
     const scan = scanUntrustedContent(excerpt.excerpt);
     const fenced = fenceUntrustedContent(excerpt.excerpt, {
@@ -436,7 +558,8 @@ export function buildRepositoryContext(
       untrusted: true,
       injection_flags: scan.matches,
     });
-    if (scan.suspicious) warnings.push(`INJECTION_FLAG:${entry.file.path}:${scan.matches.join(',')}`);
+    if (scan.suspicious)
+      warnings.push(`INJECTION_FLAG:${entry.file.path}:${scan.matches.join(",")}`);
   }
 
   return {

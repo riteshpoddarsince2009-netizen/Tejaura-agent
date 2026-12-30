@@ -8,7 +8,7 @@ import {
   type AssuranceResponsibility,
   type AssuranceScope,
   type AssuranceTargetEnvironment,
-} from './assurance-types.ts';
+} from "./assurance-types.ts";
 
 export interface ProductionGateInput {
   release: AssuranceReleaseRecord;
@@ -20,16 +20,16 @@ export function requiredResponsibilities(
   target: AssuranceTargetEnvironment,
   scope: AssuranceScope,
 ): AssuranceResponsibility[] {
-  const required = new Set<AssuranceResponsibility>(['quality', 'production']);
-  if (scope.has_frontend) required.add('frontend');
-  if (scope.has_backend) required.add('backend');
-  if (scope.handles_payments) required.add('payments');
-  if (target === 'production') {
-    required.add('architecture');
-    required.add('security');
-    required.add('reliability');
+  const required = new Set<AssuranceResponsibility>(["quality", "production"]);
+  if (scope.has_frontend) required.add("frontend");
+  if (scope.has_backend) required.add("backend");
+  if (scope.handles_payments) required.add("payments");
+  if (target === "production") {
+    required.add("architecture");
+    required.add("security");
+    required.add("reliability");
   } else if (scope.public_facing || scope.handles_personal_data) {
-    required.add('security');
+    required.add("security");
   }
   return [...required].sort();
 }
@@ -44,20 +44,20 @@ function blocker(
 
 function validTestResult(record: AssuranceEvidenceRecord): string | null {
   const result = record.test_result;
-  if (!result) return 'Executed test or review evidence is required.';
-  if (result.executed !== true) return 'The evidence was not executed.';
-  if (!result.command.trim()) return 'The executed command or review procedure is required.';
-  if (!result.environment.trim()) return 'The execution environment is required.';
+  if (!result) return "Executed test or review evidence is required.";
+  if (result.executed !== true) return "The evidence was not executed.";
+  if (!result.command.trim()) return "The executed command or review procedure is required.";
+  if (!result.environment.trim()) return "The execution environment is required.";
   if (result.exit_code !== 0) return `The command exited with ${result.exit_code}.`;
-  if (result.failed !== 0) return 'The evidence reports failed checks.';
-  if (result.passed <= 0) return 'The evidence reports zero passed checks.';
-  if (result.skipped < 0 || result.duration_ms < 0) return 'The test counts are invalid.';
+  if (result.failed !== 0) return "The evidence reports failed checks.";
+  if (result.passed <= 0) return "The evidence reports zero passed checks.";
+  if (result.skipped < 0 || result.duration_ms < 0) return "The test counts are invalid.";
   return null;
 }
 
 function missingChecks(record: AssuranceEvidenceRecord, scope: AssuranceScope): string[] {
   const required = (REQUIRED_CHECKS[record.responsibility] ?? []).filter((check) => {
-    if (check === 'accessibility_passed') return scope.has_frontend;
+    if (check === "accessibility_passed") return scope.has_frontend;
     return true;
   });
   return required.filter((check) => record.checks[check] !== true);
@@ -82,14 +82,22 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
   const satisfied: AssuranceResponsibility[] = [];
   const missing: AssuranceResponsibility[] = [];
 
-  if (release.target_environment === 'production' && !release.artifact_hash) {
+  if (release.target_environment === "production" && !release.artifact_hash) {
     blockers.push(
-      blocker('ARTIFACT_HASH_REQUIRED', null, 'A production release needs an immutable artifact hash.'),
+      blocker(
+        "ARTIFACT_HASH_REQUIRED",
+        null,
+        "A production release needs an immutable artifact hash.",
+      ),
     );
   }
   if (release.acceptance_criteria.length === 0) {
     blockers.push(
-      blocker('ACCEPTANCE_CRITERIA_REQUIRED', null, 'At least one acceptance criterion is required.'),
+      blocker(
+        "ACCEPTANCE_CRITERIA_REQUIRED",
+        null,
+        "At least one acceptance criterion is required.",
+      ),
     );
   }
 
@@ -100,7 +108,7 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
       missing.push(responsibility);
       blockers.push(
         blocker(
-          'MISSING_EVIDENCE',
+          "MISSING_EVIDENCE",
           responsibility,
           `${responsibility} evidence is required for this release.`,
         ),
@@ -108,32 +116,32 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
       continue;
     }
 
-    const failed = records.find((record) => record.status === 'tested_failed');
+    const failed = records.find((record) => record.status === "tested_failed");
     if (failed) {
       blockers.push(
         blocker(
-          'EVIDENCE_FAILED',
+          "EVIDENCE_FAILED",
           responsibility,
           `${responsibility} evidence failed: ${failed.title}.`,
         ),
       );
       continue;
     }
-    const blocked = records.find((record) => record.status === 'blocked');
+    const blocked = records.find((record) => record.status === "blocked");
     if (blocked) {
       blockers.push(
         blocker(
-          'EVIDENCE_BLOCKED',
+          "EVIDENCE_BLOCKED",
           responsibility,
           `${responsibility} evidence is blocked: ${blocked.title}.`,
         ),
       );
       continue;
     }
-    if (latest.status !== 'tested_passed') {
+    if (latest.status !== "tested_passed") {
       blockers.push(
         blocker(
-          'EVIDENCE_NOT_EXECUTED',
+          "EVIDENCE_NOT_EXECUTED",
           responsibility,
           `${responsibility} needs tested_passed evidence; latest is ${latest.status}.`,
         ),
@@ -143,7 +151,7 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
 
     const testIssue = validTestResult(latest);
     if (testIssue) {
-      blockers.push(blocker('EXECUTION_EVIDENCE_REQUIRED', responsibility, testIssue));
+      blockers.push(blocker("EXECUTION_EVIDENCE_REQUIRED", responsibility, testIssue));
       continue;
     }
 
@@ -151,9 +159,9 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
     if (absent.length > 0) {
       blockers.push(
         blocker(
-          'CHECK_FAILED',
+          "CHECK_FAILED",
           responsibility,
-          `${responsibility} is missing required checks: ${absent.join(', ')}.`,
+          `${responsibility} is missing required checks: ${absent.join(", ")}.`,
         ),
       );
       continue;
@@ -163,7 +171,7 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
       if (!latest.reviewed_by) {
         blockers.push(
           blocker(
-            'INDEPENDENT_REVIEW_REQUIRED',
+            "INDEPENDENT_REVIEW_REQUIRED",
             responsibility,
             `${responsibility} evidence needs an independent reviewer.`,
           ),
@@ -173,7 +181,7 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
       if (latest.reviewed_by === latest.produced_by) {
         blockers.push(
           blocker(
-            'SELF_REVIEW_FORBIDDEN',
+            "SELF_REVIEW_FORBIDDEN",
             responsibility,
             `${responsibility} cannot be reviewed by its producer.`,
           ),
@@ -187,12 +195,12 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
     satisfied.push(responsibility);
   }
 
-  const decision: AssuranceGateDecision['decision'] =
+  const decision: AssuranceGateDecision["decision"] =
     blockers.length > 0
-      ? 'blocked'
-      : release.target_environment === 'production'
-        ? 'awaiting_owner'
-        : 'ready';
+      ? "blocked"
+      : release.target_environment === "production"
+        ? "awaiting_owner"
+        : "ready";
 
   return {
     decision,
@@ -206,5 +214,5 @@ export function evaluateProductionGate(input: ProductionGateInput): AssuranceGat
 }
 
 export function isGateApprovable(decision: AssuranceGateDecision | null): boolean {
-  return decision?.decision === 'ready' || decision?.decision === 'awaiting_owner';
+  return decision?.decision === "ready" || decision?.decision === "awaiting_owner";
 }

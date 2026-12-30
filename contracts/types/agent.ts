@@ -1,10 +1,10 @@
-export type AgentStatus = 'active' | 'paused' | 'disabled' | 'retired';
+export type AgentStatus = "active" | "paused" | "disabled" | "retired";
 
 /**
  * Agents may only hold autonomy levels L0 through L3.
  * L4 (owner_exclusive) is permanently reserved for the human owner.
  */
-export type AgentPermittedAutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3';
+export type AgentPermittedAutonomyLevel = "L0" | "L1" | "L2" | "L3";
 
 export interface Agent {
   id: string;

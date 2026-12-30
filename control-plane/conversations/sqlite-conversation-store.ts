@@ -1,7 +1,7 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ApiIdempotencyRecord,
   ConversationGenerationJobRecord,
@@ -14,8 +14,8 @@ import type {
   MessageActionRefRecord,
   MessageCitationRecord,
   MessageStreamEventRecord,
-} from '../db/store-types.ts';
-import type { ConversationStore } from './conversation-store.ts';
+} from "../db/store-types.ts";
+import type { ConversationStore } from "./conversation-store.ts";
 
 interface RawConversationRow {
   conversation_id: string;
@@ -36,7 +36,7 @@ interface RawMessageRow {
   message_id: string;
   conversation_id: string;
   owner_id: string;
-  role: ConversationMessageRecord['role'];
+  role: ConversationMessageRecord["role"];
   content: string;
   status: ConversationMessageStatus;
   model_id: string | null;
@@ -56,7 +56,7 @@ interface RawJobRow {
   message_id: string;
   conversation_id: string;
   owner_id: string;
-  status: ConversationGenerationJobRecord['status'];
+  status: ConversationGenerationJobRecord["status"];
   model_id: string | null;
   runtime_type: string | null;
   error_code: string | null;
@@ -118,8 +118,7 @@ function hydrateMessage(row: RawMessageRow): ConversationMessageRecord {
     fallback_used: row.fallback_used === 1,
     error_code: row.error_code,
     error_message: row.error_message,
-    error_retryable:
-      row.error_retryable === null ? null : row.error_retryable === 1,
+    error_retryable: row.error_retryable === null ? null : row.error_retryable === 1,
     client_message_id: row.client_message_id,
     version: row.version,
     created_at: row.created_at,
@@ -138,8 +137,7 @@ function hydrateJob(row: RawJobRow): ConversationGenerationJobRecord {
     runtime_type: row.runtime_type,
     error_code: row.error_code,
     error_message: row.error_message,
-    error_retryable:
-      row.error_retryable === null ? null : row.error_retryable === 1,
+    error_retryable: row.error_retryable === null ? null : row.error_retryable === 1,
     cancel_requested: row.cancel_requested === 1,
     started_at: row.started_at,
     finished_at: row.finished_at,
@@ -159,20 +157,18 @@ function hydrateStreamEvent(row: RawStreamEventRow): MessageStreamEventRecord {
 }
 
 function encodeCursor(updatedAt: string, conversationId: string): string {
-  return Buffer.from(
-    JSON.stringify({ u: updatedAt, id: conversationId }),
-    'utf8',
-  ).toString('base64url');
+  return Buffer.from(JSON.stringify({ u: updatedAt, id: conversationId }), "utf8").toString(
+    "base64url",
+  );
 }
 
-function decodeCursor(
-  cursor: string,
-): { updatedAt: string; conversationId: string } | null {
+function decodeCursor(cursor: string): { updatedAt: string; conversationId: string } | null {
   try {
-    const parsed = JSON.parse(
-      Buffer.from(cursor, 'base64url').toString('utf8'),
-    ) as { u?: unknown; id?: unknown };
-    if (typeof parsed.u !== 'string' || typeof parsed.id !== 'string') {
+    const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as {
+      u?: unknown;
+      id?: unknown;
+    };
+    if (typeof parsed.u !== "string" || typeof parsed.id !== "string") {
       return null;
     }
     return { updatedAt: parsed.u, conversationId: parsed.id };
@@ -182,9 +178,9 @@ function decodeCursor(
 }
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Conversation database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Conversation database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -194,10 +190,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the conversation database in a web-served directory.');
+    throw new Error("Refusing to place the conversation database in a web-served directory.");
   }
   return resolved;
 }
@@ -208,10 +204,10 @@ export class SqliteConversationStore implements ConversationStore {
   constructor(options: { dbPath: string }) {
     const safePath = assertSafeDbPath(options.dbPath);
     this.db = new DatabaseSync(safePath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -243,10 +239,7 @@ export class SqliteConversationStore implements ConversationStore {
     return this.getConversation(record.conversation_id, record.owner_id)!;
   }
 
-  getConversation(
-    conversationId: string,
-    ownerId: string,
-  ): ConversationRecord | null {
+  getConversation(conversationId: string, ownerId: string): ConversationRecord | null {
     const row = this.db
       .prepare(
         `SELECT c.*,
@@ -267,12 +260,12 @@ export class SqliteConversationStore implements ConversationStore {
     cursor?: string;
   }): { items: ConversationRecord[]; nextCursor: string | null; hasMore: boolean } {
     const limit = Math.min(Math.max(params.limit ?? 30, 1), 100);
-    const clauses = ['c.owner_id = ?', 'c.deleted_at IS NULL'];
+    const clauses = ["c.owner_id = ?", "c.deleted_at IS NULL"];
     const values: (string | number)[] = [params.ownerId];
 
     clauses.push(params.archived === true ? "c.status = 'archived'" : "c.status = 'active'");
     if (params.projectId) {
-      clauses.push('c.project_id = ?');
+      clauses.push("c.project_id = ?");
       values.push(params.projectId);
     }
     if (params.query && params.query.trim().length >= 2) {
@@ -288,9 +281,7 @@ export class SqliteConversationStore implements ConversationStore {
     if (params.cursor) {
       const cursor = decodeCursor(params.cursor);
       if (!cursor) return { items: [], nextCursor: null, hasMore: false };
-      clauses.push(
-        '(c.updated_at < ? OR (c.updated_at = ? AND c.conversation_id < ?))',
-      );
+      clauses.push("(c.updated_at < ? OR (c.updated_at = ? AND c.conversation_id < ?))");
       values.push(cursor.updatedAt, cursor.updatedAt, cursor.conversationId);
     }
 
@@ -299,7 +290,7 @@ export class SqliteConversationStore implements ConversationStore {
         `SELECT c.*,
           (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.conversation_id) AS message_count
          FROM conversations c
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY c.updated_at DESC, c.conversation_id DESC
          LIMIT ?`,
       )
@@ -310,10 +301,7 @@ export class SqliteConversationStore implements ConversationStore {
     const last = page[page.length - 1];
     return {
       items: page.map(hydrateConversation),
-      nextCursor:
-        hasMore && last
-          ? encodeCursor(last.updated_at, last.conversation_id)
-          : null,
+      nextCursor: hasMore && last ? encodeCursor(last.updated_at, last.conversation_id) : null,
       hasMore,
     };
   }
@@ -331,22 +319,19 @@ export class SqliteConversationStore implements ConversationStore {
     updatedAt: string;
   }):
     | { ok: true; conversation: ConversationRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number } {
-    this.db.exec('BEGIN IMMEDIATE');
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number } {
+    this.db.exec("BEGIN IMMEDIATE");
     try {
-      const existing = this.getConversation(
-        params.conversationId,
-        params.ownerId,
-      );
+      const existing = this.getConversation(params.conversationId, params.ownerId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
-        return { ok: false, code: 'NOT_FOUND' };
+        this.db.exec("ROLLBACK");
+        return { ok: false, code: "NOT_FOUND" };
       }
       if (existing.version !== params.expectedVersion) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return {
           ok: false,
-          code: 'VERSION_CONFLICT',
+          code: "VERSION_CONFLICT",
           currentVersion: existing.version,
         };
       }
@@ -360,26 +345,19 @@ export class SqliteConversationStore implements ConversationStore {
         .run(
           params.updates.title ?? existing.title,
           params.updates.status ?? existing.status,
-          params.updates.project_id !== undefined
-            ? params.updates.project_id
-            : existing.project_id,
-          params.updates.agent_id !== undefined
-            ? params.updates.agent_id
-            : existing.agent_id,
+          params.updates.project_id !== undefined ? params.updates.project_id : existing.project_id,
+          params.updates.agent_id !== undefined ? params.updates.agent_id : existing.agent_id,
           params.updatedAt,
           params.conversationId,
           params.ownerId,
         );
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return {
         ok: true,
-        conversation: this.getConversation(
-          params.conversationId,
-          params.ownerId,
-        )!,
+        conversation: this.getConversation(params.conversationId, params.ownerId)!,
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -391,22 +369,19 @@ export class SqliteConversationStore implements ConversationStore {
     deletedAt: string;
   }):
     | { ok: true; conversation: ConversationRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number } {
-    this.db.exec('BEGIN IMMEDIATE');
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number } {
+    this.db.exec("BEGIN IMMEDIATE");
     try {
-      const existing = this.getConversation(
-        params.conversationId,
-        params.ownerId,
-      );
+      const existing = this.getConversation(params.conversationId, params.ownerId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
-        return { ok: false, code: 'NOT_FOUND' };
+        this.db.exec("ROLLBACK");
+        return { ok: false, code: "NOT_FOUND" };
       }
       if (existing.version !== params.expectedVersion) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return {
           ok: false,
-          code: 'VERSION_CONFLICT',
+          code: "VERSION_CONFLICT",
           currentVersion: existing.version,
         };
       }
@@ -416,25 +391,20 @@ export class SqliteConversationStore implements ConversationStore {
            SET deleted_at = ?, status = 'archived', version = version + 1, updated_at = ?
            WHERE conversation_id = ? AND owner_id = ?`,
         )
-        .run(
-          params.deletedAt,
-          params.deletedAt,
-          params.conversationId,
-          params.ownerId,
-        );
-      this.db.exec('COMMIT');
+        .run(params.deletedAt, params.deletedAt, params.conversationId, params.ownerId);
+      this.db.exec("COMMIT");
       return {
         ok: true,
         conversation: {
           ...existing,
           deleted_at: params.deletedAt,
-          status: 'archived',
+          status: "archived",
           version: existing.version + 1,
           updated_at: params.deletedAt,
         },
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -457,10 +427,8 @@ export class SqliteConversationStore implements ConversationStore {
           `SELECT * FROM messages
            WHERE conversation_id = ? AND client_message_id = ? AND role = 'user'`,
         )
-        .get(
-          input.userMessage.conversation_id,
-          input.userMessage.client_message_id,
-        ) as unknown as RawMessageRow | undefined;
+        .get(input.userMessage.conversation_id, input.userMessage.client_message_id) as unknown as
+        RawMessageRow | undefined;
       if (!userRow) return null;
       const assistantRow = this.db
         .prepare(
@@ -468,22 +436,16 @@ export class SqliteConversationStore implements ConversationStore {
            WHERE conversation_id = ? AND role = 'assistant' AND created_at >= ?
            ORDER BY created_at ASC, message_id ASC LIMIT 1`,
         )
-        .get(
-          input.userMessage.conversation_id,
-          userRow.created_at,
-        ) as unknown as RawMessageRow | undefined;
+        .get(input.userMessage.conversation_id, userRow.created_at) as unknown as
+        RawMessageRow | undefined;
       const jobRow = assistantRow
         ? (this.db
-            .prepare(
-              'SELECT * FROM conversation_generation_jobs WHERE message_id = ?',
-            )
+            .prepare("SELECT * FROM conversation_generation_jobs WHERE message_id = ?")
             .get(assistantRow.message_id) as unknown as RawJobRow | undefined)
         : undefined;
       return {
         userMessage: hydrateMessage(userRow),
-        assistantMessage: assistantRow
-          ? hydrateMessage(assistantRow)
-          : input.assistantMessage,
+        assistantMessage: assistantRow ? hydrateMessage(assistantRow) : input.assistantMessage,
         job: jobRow ? hydrateJob(jobRow) : input.job,
         duplicate: true,
       };
@@ -492,14 +454,14 @@ export class SqliteConversationStore implements ConversationStore {
     const existing = duplicate();
     if (existing) return existing;
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const conversation = this.getConversation(
         input.userMessage.conversation_id,
         input.userMessage.owner_id,
       );
       if (!conversation) {
-        throw new Error('Conversation not found or not owned by this owner.');
+        throw new Error("Conversation not found or not owned by this owner.");
       }
 
       const insertMessage = this.db.prepare(
@@ -522,11 +484,7 @@ export class SqliteConversationStore implements ConversationStore {
           message.fallback_used ? 1 : 0,
           message.error_code,
           message.error_message,
-          message.error_retryable === null
-            ? null
-            : message.error_retryable
-              ? 1
-              : 0,
+          message.error_retryable === null ? null : message.error_retryable ? 1 : 0,
           message.client_message_id,
           message.version,
           message.created_at,
@@ -552,11 +510,7 @@ export class SqliteConversationStore implements ConversationStore {
           input.job.runtime_type,
           input.job.error_code,
           input.job.error_message,
-          input.job.error_retryable === null
-            ? null
-            : input.job.error_retryable
-              ? 1
-              : 0,
+          input.job.error_retryable === null ? null : input.job.error_retryable ? 1 : 0,
           input.job.cancel_requested ? 1 : 0,
           input.job.started_at,
           input.job.finished_at,
@@ -591,7 +545,7 @@ export class SqliteConversationStore implements ConversationStore {
           input.userMessage.owner_id,
         );
 
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return {
         userMessage: input.userMessage,
         assistantMessage: input.assistantMessage,
@@ -599,19 +553,16 @@ export class SqliteConversationStore implements ConversationStore {
         duplicate: false,
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       const raced = duplicate();
       if (raced) return raced;
       throw err;
     }
   }
 
-  getConversationMessage(
-    messageId: string,
-    ownerId: string,
-  ): ConversationMessageRecord | null {
+  getConversationMessage(messageId: string, ownerId: string): ConversationMessageRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM messages WHERE message_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM messages WHERE message_id = ? AND owner_id = ?")
       .get(messageId, ownerId) as unknown as RawMessageRow | undefined;
     return row ? hydrateMessage(row) : null;
   }
@@ -623,27 +574,18 @@ export class SqliteConversationStore implements ConversationStore {
     afterMessageId?: string;
   }): ConversationMessageRecord[] {
     const limit = Math.min(Math.max(params.limit ?? 50, 1), 100);
-    const values: (string | number)[] = [
-      params.conversationId,
-      params.ownerId,
-    ];
-    let cursorClause = '';
+    const values: (string | number)[] = [params.conversationId, params.ownerId];
+    let cursorClause = "";
     if (params.afterMessageId) {
       const cursorRow = this.db
         .prepare(
-          'SELECT created_at, message_id FROM messages WHERE message_id = ? AND owner_id = ?',
+          "SELECT created_at, message_id FROM messages WHERE message_id = ? AND owner_id = ?",
         )
         .get(params.afterMessageId, params.ownerId) as
-        | { created_at: string; message_id: string }
-        | undefined;
+        { created_at: string; message_id: string } | undefined;
       if (cursorRow) {
-        cursorClause =
-          'AND (created_at > ? OR (created_at = ? AND message_id > ?))';
-        values.push(
-          cursorRow.created_at,
-          cursorRow.created_at,
-          cursorRow.message_id,
-        );
+        cursorClause = "AND (created_at > ? OR (created_at = ? AND message_id > ?))";
+        values.push(cursorRow.created_at, cursorRow.created_at, cursorRow.message_id);
       }
     }
     const rows = this.db
@@ -703,13 +645,7 @@ export class SqliteConversationStore implements ConversationStore {
           action_ref_id, message_id, kind, ref_id, created_at
         ) VALUES (?, ?, ?, ?, ?)`,
       )
-      .run(
-        record.action_ref_id,
-        record.message_id,
-        record.kind,
-        record.ref_id,
-        record.created_at,
-      );
+      .run(record.action_ref_id, record.message_id, record.kind, record.ref_id, record.created_at);
     return this.listMessageActionRefs(record.message_id).find(
       (action) => action.action_ref_id === record.action_ref_id,
     )!;
@@ -745,20 +681,14 @@ export class SqliteConversationStore implements ConversationStore {
     expectedStatuses?: ConversationMessageStatus[];
     updatedAt: string;
   }): ConversationMessageRecord | null {
-    const existing = this.getConversationMessage(
-      params.messageId,
-      params.ownerId,
-    );
+    const existing = this.getConversationMessage(params.messageId, params.ownerId);
     if (!existing) return null;
-    if (
-      params.expectedStatuses &&
-      !params.expectedStatuses.includes(existing.status)
-    ) {
+    if (params.expectedStatuses && !params.expectedStatuses.includes(existing.status)) {
       return null;
     }
     const expectedClause = params.expectedStatuses?.length
-      ? ` AND status IN (${params.expectedStatuses.map(() => '?').join(', ')})`
-      : '';
+      ? ` AND status IN (${params.expectedStatuses.map(() => "?").join(", ")})`
+      : "";
     const result = this.db
       .prepare(
         `UPDATE messages
@@ -771,13 +701,9 @@ export class SqliteConversationStore implements ConversationStore {
         params.status ?? existing.status,
         params.content ?? existing.content,
         params.modelId !== undefined ? params.modelId : existing.model_id,
-        params.runtimeType !== undefined
-          ? params.runtimeType
-          : existing.runtime_type,
+        params.runtimeType !== undefined ? params.runtimeType : existing.runtime_type,
         params.errorCode !== undefined ? params.errorCode : existing.error_code,
-        params.errorMessage !== undefined
-          ? params.errorMessage
-          : existing.error_message,
+        params.errorMessage !== undefined ? params.errorMessage : existing.error_message,
         params.errorRetryable !== undefined
           ? params.errorRetryable === null
             ? null
@@ -803,9 +729,7 @@ export class SqliteConversationStore implements ConversationStore {
     ownerId: string,
   ): ConversationGenerationJobRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM conversation_generation_jobs WHERE message_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM conversation_generation_jobs WHERE message_id = ? AND owner_id = ?")
       .get(messageId, ownerId) as unknown as RawJobRow | undefined;
     return row ? hydrateJob(row) : null;
   }
@@ -813,7 +737,7 @@ export class SqliteConversationStore implements ConversationStore {
   updateGenerationJob(params: {
     messageId: string;
     ownerId: string;
-    status?: ConversationGenerationJobRecord['status'];
+    status?: ConversationGenerationJobRecord["status"];
     modelId?: string | null;
     runtimeType?: string | null;
     errorCode?: string | null;
@@ -822,23 +746,17 @@ export class SqliteConversationStore implements ConversationStore {
     cancelRequested?: boolean;
     startedAt?: string | null;
     finishedAt?: string | null;
-    expectedStatuses?: ConversationGenerationJobRecord['status'][];
+    expectedStatuses?: ConversationGenerationJobRecord["status"][];
     updatedAt: string;
   }): ConversationGenerationJobRecord | null {
-    const existing = this.getGenerationJobByMessageId(
-      params.messageId,
-      params.ownerId,
-    );
+    const existing = this.getGenerationJobByMessageId(params.messageId, params.ownerId);
     if (!existing) return null;
-    if (
-      params.expectedStatuses &&
-      !params.expectedStatuses.includes(existing.status)
-    ) {
+    if (params.expectedStatuses && !params.expectedStatuses.includes(existing.status)) {
       return null;
     }
     const expectedClause = params.expectedStatuses?.length
-      ? ` AND status IN (${params.expectedStatuses.map(() => '?').join(', ')})`
-      : '';
+      ? ` AND status IN (${params.expectedStatuses.map(() => "?").join(", ")})`
+      : "";
     const result = this.db
       .prepare(
         `UPDATE conversation_generation_jobs
@@ -850,13 +768,9 @@ export class SqliteConversationStore implements ConversationStore {
       .run(
         params.status ?? existing.status,
         params.modelId !== undefined ? params.modelId : existing.model_id,
-        params.runtimeType !== undefined
-          ? params.runtimeType
-          : existing.runtime_type,
+        params.runtimeType !== undefined ? params.runtimeType : existing.runtime_type,
         params.errorCode !== undefined ? params.errorCode : existing.error_code,
-        params.errorMessage !== undefined
-          ? params.errorMessage
-          : existing.error_message,
+        params.errorMessage !== undefined ? params.errorMessage : existing.error_message,
         params.errorRetryable !== undefined
           ? params.errorRetryable === null
             ? null
@@ -876,9 +790,7 @@ export class SqliteConversationStore implements ConversationStore {
             ? 1
             : 0,
         params.startedAt !== undefined ? params.startedAt : existing.started_at,
-        params.finishedAt !== undefined
-          ? params.finishedAt
-          : existing.finished_at,
+        params.finishedAt !== undefined ? params.finishedAt : existing.finished_at,
         params.updatedAt,
         params.messageId,
         params.ownerId,
@@ -899,22 +811,14 @@ export class SqliteConversationStore implements ConversationStore {
         `INSERT INTO message_stream_events (message_id, event_type, data_json, created_at)
          VALUES (?, ?, ?, ?)`,
       )
-      .run(
-        event.message_id,
-        event.event_type,
-        JSON.stringify(event.data),
-        event.created_at,
-      );
+      .run(event.message_id, event.event_type, JSON.stringify(event.data), event.created_at);
     const row = this.db
-      .prepare('SELECT * FROM message_stream_events WHERE event_id = ?')
+      .prepare("SELECT * FROM message_stream_events WHERE event_id = ?")
       .get(Number(info.lastInsertRowid)) as unknown as RawStreamEventRow;
     return hydrateStreamEvent(row);
   }
 
-  listMessageStreamEvents(
-    messageId: string,
-    afterEventId?: number,
-  ): MessageStreamEventRecord[] {
+  listMessageStreamEvents(messageId: string, afterEventId?: number): MessageStreamEventRecord[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM message_stream_events
@@ -934,7 +838,7 @@ export class SqliteConversationStore implements ConversationStore {
       .all() as unknown as RawJobRow[];
     if (rows.length === 0) return 0;
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       for (const row of rows) {
         const jobUpdate = this.db
@@ -965,27 +869,24 @@ export class SqliteConversationStore implements ConversationStore {
             row.message_id,
             JSON.stringify({
               message_id: row.message_id,
-              code: 'GENERATION_INTERRUPTED',
-              message: 'Generation was interrupted by a process restart.',
+              code: "GENERATION_INTERRUPTED",
+              message: "Generation was interrupted by a process restart.",
               retryable: true,
             }),
             nowIso,
           );
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return rows.length;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
-  getApiIdempotencyRecord(
-    keyHash: string,
-    nowIso?: string,
-  ): ApiIdempotencyRecord | null {
+  getApiIdempotencyRecord(keyHash: string, nowIso?: string): ApiIdempotencyRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM api_idempotency_keys WHERE key_hash = ?')
+      .prepare("SELECT * FROM api_idempotency_keys WHERE key_hash = ?")
       .get(keyHash) as unknown as RawIdempotencyRow | undefined;
     if (!row) return null;
     if (nowIso && row.expires_at <= nowIso) return null;
@@ -1021,13 +922,13 @@ export class SqliteConversationStore implements ConversationStore {
   }
 
   reserveApiIdempotencyRecord(
-    record: Omit<ApiIdempotencyRecord, 'response_status' | 'response_json'>,
+    record: Omit<ApiIdempotencyRecord, "response_status" | "response_json">,
     nowIso: string,
   ): boolean {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
-        .prepare('DELETE FROM api_idempotency_keys WHERE key_hash = ? AND expires_at <= ?')
+        .prepare("DELETE FROM api_idempotency_keys WHERE key_hash = ? AND expires_at <= ?")
         .run(record.key_hash, nowIso);
       const result = this.db
         .prepare(
@@ -1045,10 +946,10 @@ export class SqliteConversationStore implements ConversationStore {
           record.created_at,
           record.expires_at,
         );
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return Number(result.changes) === 1;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1070,14 +971,14 @@ export class SqliteConversationStore implements ConversationStore {
 
   deleteApiIdempotencyRecord(keyHash: string): boolean {
     const result = this.db
-      .prepare('DELETE FROM api_idempotency_keys WHERE key_hash = ?')
+      .prepare("DELETE FROM api_idempotency_keys WHERE key_hash = ?")
       .run(keyHash);
     return Number(result.changes) === 1;
   }
 
   deleteExpiredApiIdempotencyRecords(nowIso: string): number {
     const info = this.db
-      .prepare('DELETE FROM api_idempotency_keys WHERE expires_at <= ?')
+      .prepare("DELETE FROM api_idempotency_keys WHERE expires_at <= ?")
       .run(nowIso);
     return Number(info.changes);
   }

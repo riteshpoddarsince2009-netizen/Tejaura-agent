@@ -4,7 +4,7 @@ export {
   authorizeRbac,
   principalToPolicyActor,
   principalToTrustedReviewerContext,
-} from './rbac-engine.ts';
+} from "./rbac-engine.ts";
 
 export type {
   RbacBridgeContext,
@@ -12,4 +12,4 @@ export type {
   RbacDecision,
   RbacPermission,
   RbacPrincipal,
-} from './rbac-types.ts';
+} from "./rbac-types.ts";

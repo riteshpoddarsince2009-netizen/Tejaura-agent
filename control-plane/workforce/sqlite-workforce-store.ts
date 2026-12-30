@@ -1,7 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type { WorkforceRoleDefinition } from '../../agents/role-catalogue.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { WorkforceRoleDefinition } from "../../agents/role-catalogue.ts";
 import type {
   WorkforceAssignmentFilters,
   WorkforceAssignmentRecord,
@@ -11,10 +11,10 @@ import type {
   WorkforceReviewFilters,
   WorkforceReviewRecord,
   WorkforceStore,
-} from './workforce-types.ts';
+} from "./workforce-types.ts";
 
 function json<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string') return fallback;
+  if (typeof value !== "string") return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -25,7 +25,7 @@ function json<T>(value: unknown, fallback: T): T {
 function rowToDepartment(row: Record<string, unknown>): WorkforceDepartmentRecord {
   return {
     owner_id: String(row.owner_id),
-    department_id: row.department_id as WorkforceDepartmentRecord['department_id'],
+    department_id: row.department_id as WorkforceDepartmentRecord["department_id"],
     name: String(row.name),
     director_role_id: String(row.director_role_id),
     mission: String(row.mission),
@@ -40,17 +40,17 @@ function rowToRole(row: Record<string, unknown>): WorkforceRoleDefinition {
   return {
     role_id: String(row.role_id),
     title: String(row.title),
-    department_id: row.department_id as WorkforceRoleDefinition['department_id'],
+    department_id: row.department_id as WorkforceRoleDefinition["department_id"],
     description: String(row.description),
     capabilities: json<string[]>(row.capabilities_json, []),
     limitations: json<string[]>(row.limitations_json, []),
     default_tool_ids: json<string[]>(row.default_tool_ids_json, []),
     permission_ceiling: json<string[]>(row.permission_ceiling_json, []),
-    default_model_policy: row.default_model_policy as WorkforceRoleDefinition['default_model_policy'],
+    default_model_policy:
+      row.default_model_policy as WorkforceRoleDefinition["default_model_policy"],
     permitted_autonomy_level:
-      row.permitted_autonomy_level as WorkforceRoleDefinition['permitted_autonomy_level'],
-    reports_to_role_id:
-      row.reports_to_role_id === null ? null : String(row.reports_to_role_id),
+      row.permitted_autonomy_level as WorkforceRoleDefinition["permitted_autonomy_level"],
+    reports_to_role_id: row.reports_to_role_id === null ? null : String(row.reports_to_role_id),
     requires_model: Number(row.requires_model) === 1,
   };
 }
@@ -60,15 +60,14 @@ function rowToEmployee(row: Record<string, unknown>): WorkforceEmployeeRecord {
     employee_id: String(row.employee_id),
     owner_id: String(row.owner_id),
     role_id: String(row.role_id),
-    department_id: row.department_id as WorkforceEmployeeRecord['department_id'],
-    manager_employee_id:
-      row.manager_employee_id === null ? null : String(row.manager_employee_id),
+    department_id: row.department_id as WorkforceEmployeeRecord["department_id"],
+    manager_employee_id: row.manager_employee_id === null ? null : String(row.manager_employee_id),
     display_name: String(row.display_name),
-    status: row.status as WorkforceEmployeeRecord['status'],
-    model_policy: row.model_policy as WorkforceEmployeeRecord['model_policy'],
+    status: row.status as WorkforceEmployeeRecord["status"],
+    model_policy: row.model_policy as WorkforceEmployeeRecord["model_policy"],
     tool_allowlist: json<string[]>(row.tool_allowlist_json, []),
     permission_scopes: json<string[]>(row.permission_scopes_json, []),
-    autonomy_level: row.autonomy_level as WorkforceEmployeeRecord['autonomy_level'],
+    autonomy_level: row.autonomy_level as WorkforceEmployeeRecord["autonomy_level"],
     workload_units: Number(row.workload_units),
     activated_at: row.activated_at === null ? null : String(row.activated_at),
     idle_at: row.idle_at === null ? null : String(row.idle_at),
@@ -83,12 +82,12 @@ function rowToAssignment(row: Record<string, unknown>): WorkforceAssignmentRecor
     assignment_id: String(row.assignment_id),
     owner_id: String(row.owner_id),
     employee_id: String(row.employee_id),
-    department_id: row.department_id as WorkforceAssignmentRecord['department_id'],
+    department_id: row.department_id as WorkforceAssignmentRecord["department_id"],
     project_id: row.project_id === null ? null : String(row.project_id),
     task_id: row.task_id === null ? null : String(row.task_id),
     title: String(row.title),
     description: String(row.description),
-    status: row.status as WorkforceAssignmentRecord['status'],
+    status: row.status as WorkforceAssignmentRecord["status"],
     priority: Number(row.priority),
     workload_units: Number(row.workload_units),
     evidence_refs: json<string[]>(row.evidence_refs_json, []),
@@ -112,7 +111,7 @@ function rowToReview(row: Record<string, unknown>): WorkforceReviewRecord {
     rework_count: Number(row.rework_count),
     cost_usd: Number(row.cost_usd),
     evidence_quality: Number(row.evidence_quality),
-    verdict: row.verdict as WorkforceReviewRecord['verdict'],
+    verdict: row.verdict as WorkforceReviewRecord["verdict"],
     summary: String(row.summary),
     created_at: String(row.created_at),
   };
@@ -122,8 +121,8 @@ export class SqliteWorkforceStore implements WorkforceStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Workforce store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Workforce store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -163,7 +162,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
 
   getDepartment(ownerId: string, departmentId: string): WorkforceDepartmentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM workforce_departments WHERE owner_id = ? AND department_id = ?')
+      .prepare("SELECT * FROM workforce_departments WHERE owner_id = ? AND department_id = ?")
       .get(ownerId, departmentId) as unknown as Record<string, unknown> | undefined;
     return row ? rowToDepartment(row) : null;
   }
@@ -171,7 +170,9 @@ export class SqliteWorkforceStore implements WorkforceStore {
   listDepartments(ownerId: string): WorkforceDepartmentRecord[] {
     return (
       this.db
-        .prepare('SELECT * FROM workforce_departments WHERE owner_id = ? ORDER BY department_id ASC')
+        .prepare(
+          "SELECT * FROM workforce_departments WHERE owner_id = ? ORDER BY department_id ASC",
+        )
         .all(ownerId) as unknown as Record<string, unknown>[]
     ).map(rowToDepartment);
   }
@@ -219,7 +220,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
 
   getRole(roleId: string): WorkforceRoleDefinition | null {
     const row = this.db
-      .prepare('SELECT * FROM workforce_roles WHERE role_id = ?')
+      .prepare("SELECT * FROM workforce_roles WHERE role_id = ?")
       .get(roleId) as unknown as Record<string, unknown> | undefined;
     return row ? rowToRole(row) : null;
   }
@@ -227,10 +228,10 @@ export class SqliteWorkforceStore implements WorkforceStore {
   listRoles(departmentId?: string): WorkforceRoleDefinition[] {
     const rows = departmentId
       ? (this.db
-          .prepare('SELECT * FROM workforce_roles WHERE department_id = ? ORDER BY role_id ASC')
+          .prepare("SELECT * FROM workforce_roles WHERE department_id = ? ORDER BY role_id ASC")
           .all(departmentId) as unknown as Record<string, unknown>[])
       : (this.db
-          .prepare('SELECT * FROM workforce_roles ORDER BY department_id ASC, role_id ASC')
+          .prepare("SELECT * FROM workforce_roles ORDER BY department_id ASC, role_id ASC")
           .all() as unknown as Record<string, unknown>[]);
     return rows.map(rowToRole);
   }
@@ -268,7 +269,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
 
   getEmployee(ownerId: string, employeeId: string): WorkforceEmployeeRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM workforce_employees WHERE owner_id = ? AND employee_id = ?')
+      .prepare("SELECT * FROM workforce_employees WHERE owner_id = ? AND employee_id = ?")
       .get(ownerId, employeeId) as unknown as Record<string, unknown> | undefined;
     return row ? rowToEmployee(row) : null;
   }
@@ -284,24 +285,27 @@ export class SqliteWorkforceStore implements WorkforceStore {
     return row ? rowToEmployee(row) : null;
   }
 
-  listEmployees(ownerId: string, filters: WorkforceEmployeeFilters = {}): WorkforceEmployeeRecord[] {
-    const clauses = ['owner_id = ?'];
+  listEmployees(
+    ownerId: string,
+    filters: WorkforceEmployeeFilters = {},
+  ): WorkforceEmployeeRecord[] {
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (filters.department_id) {
-      clauses.push('department_id = ?');
+      clauses.push("department_id = ?");
       values.push(filters.department_id);
     }
     if (filters.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(filters.status);
     }
     if (filters.role_id) {
-      clauses.push('role_id = ?');
+      clauses.push("role_id = ?");
       values.push(filters.role_id);
     }
     const rows = this.db
       .prepare(
-        `SELECT * FROM workforce_employees WHERE ${clauses.join(' AND ')}
+        `SELECT * FROM workforce_employees WHERE ${clauses.join(" AND ")}
          ORDER BY department_id ASC, created_at ASC`,
       )
       .all(...values) as unknown as Record<string, unknown>[];
@@ -311,7 +315,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
   updateEmployee(
     ownerId: string,
     employeeId: string,
-    patch: Parameters<WorkforceStore['updateEmployee']>[2],
+    patch: Parameters<WorkforceStore["updateEmployee"]>[2],
     updatedAt: string,
   ): WorkforceEmployeeRecord | null {
     const existing = this.getEmployee(ownerId, employeeId);
@@ -374,7 +378,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
 
   getAssignment(ownerId: string, assignmentId: string): WorkforceAssignmentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM workforce_assignments WHERE owner_id = ? AND assignment_id = ?')
+      .prepare("SELECT * FROM workforce_assignments WHERE owner_id = ? AND assignment_id = ?")
       .get(ownerId, assignmentId) as unknown as Record<string, unknown> | undefined;
     return row ? rowToAssignment(row) : null;
   }
@@ -383,22 +387,22 @@ export class SqliteWorkforceStore implements WorkforceStore {
     ownerId: string,
     filters: WorkforceAssignmentFilters = {},
   ): WorkforceAssignmentRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (filters.employee_id) {
-      clauses.push('employee_id = ?');
+      clauses.push("employee_id = ?");
       values.push(filters.employee_id);
     }
     if (filters.department_id) {
-      clauses.push('department_id = ?');
+      clauses.push("department_id = ?");
       values.push(filters.department_id);
     }
     if (filters.project_id) {
-      clauses.push('project_id = ?');
+      clauses.push("project_id = ?");
       values.push(filters.project_id);
     }
     if (filters.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(filters.status);
     }
     const limit = Math.max(1, Math.min(200, filters.limit ?? 50));
@@ -406,7 +410,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
     return (
       this.db
         .prepare(
-          `SELECT * FROM workforce_assignments WHERE ${clauses.join(' AND ')}
+          `SELECT * FROM workforce_assignments WHERE ${clauses.join(" AND ")}
            ORDER BY created_at DESC LIMIT ?`,
         )
         .all(...values) as unknown as Record<string, unknown>[]
@@ -416,7 +420,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
   updateAssignment(
     ownerId: string,
     assignmentId: string,
-    patch: Parameters<WorkforceStore['updateAssignment']>[2],
+    patch: Parameters<WorkforceStore["updateAssignment"]>[2],
     updatedAt: string,
   ): WorkforceAssignmentRecord | null {
     const existing = this.getAssignment(ownerId, assignmentId);
@@ -473,24 +477,24 @@ export class SqliteWorkforceStore implements WorkforceStore {
 
   getReview(ownerId: string, reviewId: string): WorkforceReviewRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM workforce_reviews WHERE owner_id = ? AND review_id = ?')
+      .prepare("SELECT * FROM workforce_reviews WHERE owner_id = ? AND review_id = ?")
       .get(ownerId, reviewId) as unknown as Record<string, unknown> | undefined;
     return row ? rowToReview(row) : null;
   }
 
   listReviews(ownerId: string, filters: WorkforceReviewFilters = {}): WorkforceReviewRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (filters.employee_id) {
-      clauses.push('employee_id = ?');
+      clauses.push("employee_id = ?");
       values.push(filters.employee_id);
     }
     if (filters.reviewer_employee_id) {
-      clauses.push('reviewer_employee_id = ?');
+      clauses.push("reviewer_employee_id = ?");
       values.push(filters.reviewer_employee_id);
     }
     if (filters.assignment_id) {
-      clauses.push('assignment_id = ?');
+      clauses.push("assignment_id = ?");
       values.push(filters.assignment_id);
     }
     const limit = Math.max(1, Math.min(200, filters.limit ?? 50));
@@ -498,7 +502,7 @@ export class SqliteWorkforceStore implements WorkforceStore {
     return (
       this.db
         .prepare(
-          `SELECT * FROM workforce_reviews WHERE ${clauses.join(' AND ')}
+          `SELECT * FROM workforce_reviews WHERE ${clauses.join(" AND ")}
            ORDER BY created_at DESC LIMIT ?`,
         )
         .all(...values) as unknown as Record<string, unknown>[]

@@ -6,9 +6,7 @@
   "summary": "The nine department chiefs and the CEO now resolve to real DelegationEngine agents and an owner can dispatch a routing plan into a persisted delegation project. Departmental specialists, local model execution, autonomous dispatch processing, and the dispatch UI remain incomplete.",
   "migration_head": 51,
   "migration_name": "051_organisation_dispatch",
-  "tables": [
-    "organisation_dispatches"
-  ],
+  "tables": ["organisation_dispatches"],
   "chief_bridge": {
     "chief_intelligence_officer": {
       "execution_agent_id": "research",

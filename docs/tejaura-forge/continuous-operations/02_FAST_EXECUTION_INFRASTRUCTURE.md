@@ -7,19 +7,19 @@ the full durable, cross-process execution substrate described here.
 
 ## 1. Existing foundation to reuse
 
-| Need | Existing asset | Decision |
-|---|---|---|
-| Durable task record | `tasks` in `control-plane/db/migrations.ts` | Extend; do not create a parallel task table |
-| Lifecycle events | `task_events` | Reuse for lifecycle; add high-volume progress logs separately |
-| Lease and recovery | `execution_attempts` | Reuse and extend with heartbeat/worker metadata |
-| Priority queue | `idx_tasks_queue` and `acquireNextTaskLease()` | Extend with queue classes and aging |
-| Retries/backoff | `TaskOrchestrator.runWorkerTick()` | Extend with error classification and dead-letter |
-| Schedules | `schedules` and `tickSchedules()` | Extend recurrence and missed-run policy |
-| Delegation graph | `delegation_tasks`, `task_dependencies` proposal | Reuse for dependency-aware execution |
-| Agent jobs | `agent_execution_jobs`, `agent_execution_logs` | Reuse for agent-specific attempts |
-| Model routing | `ModelRouter`, `ModelLifecycleManager` | Extend requirements; add cross-process leases |
-| Alerts | `execution_alerts` | Reuse and link to incidents |
-| Policy/approval/audit | `core/policy`, `core/approvals`, `core/audit` | Reuse; no bypass |
+| Need                  | Existing asset                                   | Decision                                                      |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| Durable task record   | `tasks` in `control-plane/db/migrations.ts`      | Extend; do not create a parallel task table                   |
+| Lifecycle events      | `task_events`                                    | Reuse for lifecycle; add high-volume progress logs separately |
+| Lease and recovery    | `execution_attempts`                             | Reuse and extend with heartbeat/worker metadata               |
+| Priority queue        | `idx_tasks_queue` and `acquireNextTaskLease()`   | Extend with queue classes and aging                           |
+| Retries/backoff       | `TaskOrchestrator.runWorkerTick()`               | Extend with error classification and dead-letter              |
+| Schedules             | `schedules` and `tickSchedules()`                | Extend recurrence and missed-run policy                       |
+| Delegation graph      | `delegation_tasks`, `task_dependencies` proposal | Reuse for dependency-aware execution                          |
+| Agent jobs            | `agent_execution_jobs`, `agent_execution_logs`   | Reuse for agent-specific attempts                             |
+| Model routing         | `ModelRouter`, `ModelLifecycleManager`           | Extend requirements; add cross-process leases                 |
+| Alerts                | `execution_alerts`                               | Reuse and link to incidents                                   |
+| Policy/approval/audit | `core/policy`, `core/approvals`, `core/audit`    | Reuse; no bypass                                              |
 
 **Do not create:** a second task status vocabulary, a second approval service, a second audit
 log, a second model registry, or a second secret store.
@@ -61,12 +61,12 @@ returns.
 
 ### 3.1 Queue classes
 
-| Class | Use | Default share |
-|---|---|---|
-| `interactive` | Owner is waiting | Reserved capacity; highest claim weight |
-| `background` | Scheduled and event-driven work | Main capacity |
-| `maintenance` | Cleanup, reports, low-risk upkeep | Lowest weight; aging prevents starvation |
-| `experiment` | Self-improvement evaluations | Isolated pool; cannot starve product work |
+| Class         | Use                               | Default share                             |
+| ------------- | --------------------------------- | ----------------------------------------- |
+| `interactive` | Owner is waiting                  | Reserved capacity; highest claim weight   |
+| `background`  | Scheduled and event-driven work   | Main capacity                             |
+| `maintenance` | Cleanup, reports, low-risk upkeep | Lowest weight; aging prevents starvation  |
+| `experiment`  | Self-improvement evaluations      | Isolated pool; cannot starve product work |
 
 Queue class is a scheduling hint, not a permission. Policy and approval still apply.
 
@@ -231,15 +231,15 @@ success.
 
 ### 7.1 Error classes
 
-| Class | Retry? | Example |
-|---|---|---|
-| Transient infrastructure | Yes, with jitter | Worker restart, temporary DB lock |
-| Model/runtime transient | Yes, bounded | Model timeout, runtime unavailable |
-| Connector transient | Yes, bounded | 429/503 from an approved endpoint |
-| Validation or policy | No | Missing scope, unknown action |
-| Approval | No until owner decides | Pending or rejected approval |
-| Non-idempotent external effect | No automatic retry | Payment, publish, deploy |
-| Ambiguous external state | No automatic retry | Timeout after a side effect may have occurred |
+| Class                          | Retry?                 | Example                                       |
+| ------------------------------ | ---------------------- | --------------------------------------------- |
+| Transient infrastructure       | Yes, with jitter       | Worker restart, temporary DB lock             |
+| Model/runtime transient        | Yes, bounded           | Model timeout, runtime unavailable            |
+| Connector transient            | Yes, bounded           | 429/503 from an approved endpoint             |
+| Validation or policy           | No                     | Missing scope, unknown action                 |
+| Approval                       | No until owner decides | Pending or rejected approval                  |
+| Non-idempotent external effect | No automatic retry     | Payment, publish, deploy                      |
+| Ambiguous external state       | No automatic retry     | Timeout after a side effect may have occurred |
 
 ### 7.2 Retry policy
 

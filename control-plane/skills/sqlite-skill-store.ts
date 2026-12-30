@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   SkillAssignmentRecord,
   SkillBenchmarkRecord,
@@ -9,17 +9,17 @@ import type {
   SkillRunRecord,
   SkillStore,
   SkillVersionRecord,
-} from './skill-types.ts';
+} from "./skill-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Skill store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Skill store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string' || value.length === 0) return fallback;
+  if (typeof value !== "string" || value.length === 0) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -33,26 +33,23 @@ function toSkill(row: Record<string, unknown>): SkillRecord {
     owner_id: String(row.owner_id),
     name: String(row.name),
     description: String(row.description),
-    status: row.status as SkillRecord['status'],
-    category: (row.category as SkillRecord['category']) ?? 'general',
+    status: row.status as SkillRecord["status"],
+    category: (row.category as SkillRecord["category"]) ?? "general",
     supported_tasks: parseJson<string[]>(row.supported_tasks_json, []),
-    output_schema: parseJson<Record<string, unknown>>(row.output_schema_json, { type: 'object' }),
+    output_schema: parseJson<Record<string, unknown>>(row.output_schema_json, { type: "object" }),
     required_tools: parseJson<string[]>(row.required_tools_json, []),
     required_models: parseJson<string[]>(row.required_models_json, []),
     required_permissions: parseJson<string[]>(row.required_permissions_json, []),
     compatible_agents: parseJson<string[]>(row.compatible_agents_json, []),
     compatible_departments: parseJson<string[]>(row.compatible_departments_json, []),
-    min_autonomy: (row.min_autonomy as SkillRecord['min_autonomy']) ?? 'L1',
-    author: String(row.author ?? 'owner'),
-    source: String(row.source ?? 'owner'),
+    min_autonomy: (row.min_autonomy as SkillRecord["min_autonomy"]) ?? "L1",
+    author: String(row.author ?? "owner"),
+    source: String(row.source ?? "owner"),
     provenance: parseJson<Record<string, unknown>>(row.provenance_json, {}),
-    validation_status:
-      (row.validation_status as SkillRecord['validation_status']) ?? 'unvalidated',
-    benchmark_status:
-      (row.benchmark_status as SkillRecord['benchmark_status']) ?? 'not_run',
-    risk_level: (row.risk_level as SkillRecord['risk_level']) ?? 'low',
-    lifecycle_state:
-      (row.lifecycle_state as SkillRecord['lifecycle_state']) ?? 'draft',
+    validation_status: (row.validation_status as SkillRecord["validation_status"]) ?? "unvalidated",
+    benchmark_status: (row.benchmark_status as SkillRecord["benchmark_status"]) ?? "not_run",
+    risk_level: (row.risk_level as SkillRecord["risk_level"]) ?? "low",
+    lifecycle_state: (row.lifecycle_state as SkillRecord["lifecycle_state"]) ?? "draft",
     quarantine_reason: row.quarantine_reason ? String(row.quarantine_reason) : null,
     approved_by: row.approved_by ? String(row.approved_by) : null,
     approved_at: row.approved_at ? String(row.approved_at) : null,
@@ -72,24 +69,20 @@ function toVersion(row: Record<string, unknown>): SkillVersionRecord {
     version: Number(row.version),
     input_schema: parseJson<Record<string, unknown>>(row.input_schema_json, {}),
     output_schema: parseJson<Record<string, unknown>>(row.output_schema_json, {
-      type: 'object',
+      type: "object",
     }),
-    steps: parseJson<SkillVersionRecord['steps']>(row.steps_json, []),
-    assertions: parseJson<SkillVersionRecord['assertions']>(row.assertions_json, []),
-    compatibility: parseJson<SkillVersionRecord['compatibility']>(
-      row.compatibility_json,
-      {},
-    ),
+    steps: parseJson<SkillVersionRecord["steps"]>(row.steps_json, []),
+    assertions: parseJson<SkillVersionRecord["assertions"]>(row.assertions_json, []),
+    compatibility: parseJson<SkillVersionRecord["compatibility"]>(row.compatibility_json, {}),
     change_record: row.change_record ? String(row.change_record) : null,
     replay_input: row.replay_input_json
       ? parseJson<Record<string, unknown>>(row.replay_input_json, {})
       : null,
     source_run_id: row.source_run_id ? String(row.source_run_id) : null,
-    replay_status: row.replay_status as SkillVersionRecord['replay_status'],
+    replay_status: row.replay_status as SkillVersionRecord["replay_status"],
     validation_status:
-      (row.validation_status as SkillVersionRecord['validation_status']) ?? 'unvalidated',
-    benchmark_status:
-      (row.benchmark_status as SkillVersionRecord['benchmark_status']) ?? 'not_run',
+      (row.validation_status as SkillVersionRecord["validation_status"]) ?? "unvalidated",
+    benchmark_status: (row.benchmark_status as SkillVersionRecord["benchmark_status"]) ?? "not_run",
     created_at: String(row.created_at),
   };
 }
@@ -103,7 +96,7 @@ function toRun(row: Record<string, unknown>): SkillRunRecord {
     actor_id: String(row.actor_id),
     project_id: row.project_id ? String(row.project_id) : null,
     mission_id: row.mission_id ? String(row.mission_id) : null,
-    status: row.status as SkillRunRecord['status'],
+    status: row.status as SkillRunRecord["status"],
     detail: String(row.detail),
     error_code: row.error_code ? String(row.error_code) : null,
     duration_ms: Number(row.duration_ms ?? 0),
@@ -121,7 +114,7 @@ function toAssignment(row: Record<string, unknown>): SkillAssignmentRecord {
     owner_id: String(row.owner_id),
     agent_id: String(row.agent_id),
     department_id: row.department_id ? String(row.department_id) : null,
-    status: row.status as SkillAssignmentRecord['status'],
+    status: row.status as SkillAssignmentRecord["status"],
     requested_by: String(row.requested_by),
     approved_by: row.approved_by ? String(row.approved_by) : null,
     reason: row.reason ? String(row.reason) : null,
@@ -148,14 +141,10 @@ function toChange(row: Record<string, unknown>): SkillChangeRecord {
     change_id: String(row.change_id),
     skill_id: String(row.skill_id),
     from_version:
-      row.from_version === null || row.from_version === undefined
-        ? null
-        : Number(row.from_version),
+      row.from_version === null || row.from_version === undefined ? null : Number(row.from_version),
     to_version:
-      row.to_version === null || row.to_version === undefined
-        ? null
-        : Number(row.to_version),
-    change_type: row.change_type as SkillChangeRecord['change_type'],
+      row.to_version === null || row.to_version === undefined ? null : Number(row.to_version),
+    change_type: row.change_type as SkillChangeRecord["change_type"],
     change_record: String(row.change_record),
     compatibility: parseJson<Record<string, unknown>>(row.compatibility_json, {}),
     created_by: String(row.created_by),
@@ -164,36 +153,36 @@ function toChange(row: Record<string, unknown>): SkillChangeRecord {
 }
 
 const SKILL_COLUMNS: Record<string, { column: string; json?: boolean }> = {
-  name: { column: 'name' },
-  description: { column: 'description' },
-  status: { column: 'status' },
-  category: { column: 'category' },
-  supported_tasks: { column: 'supported_tasks_json', json: true },
-  output_schema: { column: 'output_schema_json', json: true },
-  required_tools: { column: 'required_tools_json', json: true },
-  required_models: { column: 'required_models_json', json: true },
-  required_permissions: { column: 'required_permissions_json', json: true },
-  compatible_agents: { column: 'compatible_agents_json', json: true },
-  compatible_departments: { column: 'compatible_departments_json', json: true },
-  min_autonomy: { column: 'min_autonomy' },
-  author: { column: 'author' },
-  source: { column: 'source' },
-  provenance: { column: 'provenance_json', json: true },
-  validation_status: { column: 'validation_status' },
-  benchmark_status: { column: 'benchmark_status' },
-  risk_level: { column: 'risk_level' },
-  lifecycle_state: { column: 'lifecycle_state' },
-  quarantine_reason: { column: 'quarantine_reason' },
-  approved_by: { column: 'approved_by' },
-  approved_at: { column: 'approved_at' },
-  active_version: { column: 'active_version' },
+  name: { column: "name" },
+  description: { column: "description" },
+  status: { column: "status" },
+  category: { column: "category" },
+  supported_tasks: { column: "supported_tasks_json", json: true },
+  output_schema: { column: "output_schema_json", json: true },
+  required_tools: { column: "required_tools_json", json: true },
+  required_models: { column: "required_models_json", json: true },
+  required_permissions: { column: "required_permissions_json", json: true },
+  compatible_agents: { column: "compatible_agents_json", json: true },
+  compatible_departments: { column: "compatible_departments_json", json: true },
+  min_autonomy: { column: "min_autonomy" },
+  author: { column: "author" },
+  source: { column: "source" },
+  provenance: { column: "provenance_json", json: true },
+  validation_status: { column: "validation_status" },
+  benchmark_status: { column: "benchmark_status" },
+  risk_level: { column: "risk_level" },
+  lifecycle_state: { column: "lifecycle_state" },
+  quarantine_reason: { column: "quarantine_reason" },
+  approved_by: { column: "approved_by" },
+  approved_at: { column: "approved_at" },
+  active_version: { column: "active_version" },
 };
 
 const VERSION_COLUMNS: Record<string, string> = {
-  replay_status: 'replay_status',
-  validation_status: 'validation_status',
-  benchmark_status: 'benchmark_status',
-  change_record: 'change_record',
+  replay_status: "replay_status",
+  validation_status: "validation_status",
+  benchmark_status: "benchmark_status",
+  change_record: "change_record",
 };
 
 export class SqliteSkillStore implements SkillStore {
@@ -254,21 +243,21 @@ export class SqliteSkillStore implements SkillStore {
 
   getSkill(skillId: string, ownerId: string): SkillRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skills WHERE skill_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM skills WHERE skill_id = ? AND owner_id = ?")
       .get(skillId, ownerId) as Record<string, unknown> | undefined;
     return row ? toSkill(row) : null;
   }
 
   findSkillByName(ownerId: string, name: string): SkillRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skills WHERE owner_id = ? AND name = ?')
+      .prepare("SELECT * FROM skills WHERE owner_id = ? AND name = ?")
       .get(ownerId, name) as Record<string, unknown> | undefined;
     return row ? toSkill(row) : null;
   }
 
   listSkills(ownerId: string): SkillRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM skills WHERE owner_id = ? ORDER BY name ASC')
+      .prepare("SELECT * FROM skills WHERE owner_id = ? ORDER BY name ASC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toSkill);
   }
@@ -276,25 +265,23 @@ export class SqliteSkillStore implements SkillStore {
   updateSkill(
     skillId: string,
     ownerId: string,
-    patch: Partial<Omit<SkillRecord, 'skill_id' | 'owner_id' | 'created_at'>>,
+    patch: Partial<Omit<SkillRecord, "skill_id" | "owner_id" | "created_at">>,
     updatedAt: string,
   ): SkillRecord | null {
     const assignments: string[] = [];
     const values: Array<string | number | null> = [];
     for (const [key, value] of Object.entries(patch)) {
-      if (key === 'updated_at' || value === undefined) continue;
+      if (key === "updated_at" || value === undefined) continue;
       const mapping = SKILL_COLUMNS[key];
       if (!mapping) continue;
       assignments.push(`${mapping.column} = ?`);
       values.push(mapping.json ? JSON.stringify(value) : (value as string | number | null));
     }
     if (assignments.length > 0) {
-      assignments.push('updated_at = ?');
+      assignments.push("updated_at = ?");
       values.push(updatedAt, skillId, ownerId);
       this.db
-        .prepare(
-          `UPDATE skills SET ${assignments.join(', ')} WHERE skill_id = ? AND owner_id = ?`,
-        )
+        .prepare(`UPDATE skills SET ${assignments.join(", ")} WHERE skill_id = ? AND owner_id = ?`)
         .run(...values);
     }
     return this.getSkill(skillId, ownerId);
@@ -303,7 +290,7 @@ export class SqliteSkillStore implements SkillStore {
   updateSkillStatus(
     skillId: string,
     ownerId: string,
-    status: SkillRecord['status'],
+    status: SkillRecord["status"],
     updatedAt: string,
   ): SkillRecord | null {
     return this.updateSkill(skillId, ownerId, { status }, updatedAt);
@@ -341,18 +328,15 @@ export class SqliteSkillStore implements SkillStore {
 
   getVersion(skillId: string, version: number): SkillVersionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skill_versions WHERE skill_id = ? AND version = ?')
+      .prepare("SELECT * FROM skill_versions WHERE skill_id = ? AND version = ?")
       .get(skillId, version) as Record<string, unknown> | undefined;
     return row ? toVersion(row) : null;
   }
 
-  findVersionBySourceRun(
-    skillId: string,
-    sourceRunId: string,
-  ): SkillVersionRecord | null {
+  findVersionBySourceRun(skillId: string, sourceRunId: string): SkillVersionRecord | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM skill_versions WHERE skill_id = ? AND source_run_id = ? ORDER BY version DESC LIMIT 1',
+        "SELECT * FROM skill_versions WHERE skill_id = ? AND source_run_id = ? ORDER BY version DESC LIMIT 1",
       )
       .get(skillId, sourceRunId) as Record<string, unknown> | undefined;
     return row ? toVersion(row) : null;
@@ -369,7 +353,7 @@ export class SqliteSkillStore implements SkillStore {
 
   listVersions(skillId: string): SkillVersionRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM skill_versions WHERE skill_id = ? ORDER BY version DESC')
+      .prepare("SELECT * FROM skill_versions WHERE skill_id = ? ORDER BY version DESC")
       .all(skillId) as Record<string, unknown>[];
     return rows.map(toVersion);
   }
@@ -379,12 +363,12 @@ export class SqliteSkillStore implements SkillStore {
     patch: Partial<
       Pick<
         SkillVersionRecord,
-        'replay_status' | 'validation_status' | 'benchmark_status' | 'change_record'
+        "replay_status" | "validation_status" | "benchmark_status" | "change_record"
       >
     >,
   ): SkillVersionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skill_versions WHERE version_id = ?')
+      .prepare("SELECT * FROM skill_versions WHERE version_id = ?")
       .get(versionId) as Record<string, unknown> | undefined;
     if (!row) return null;
     const assignments: string[] = [];
@@ -399,7 +383,7 @@ export class SqliteSkillStore implements SkillStore {
     if (assignments.length > 0) {
       values.push(versionId);
       this.db
-        .prepare(`UPDATE skill_versions SET ${assignments.join(', ')} WHERE version_id = ?`)
+        .prepare(`UPDATE skill_versions SET ${assignments.join(", ")} WHERE version_id = ?`)
         .run(...values);
     }
     return this.getVersion(String(row.skill_id), Number(row.version));
@@ -407,7 +391,7 @@ export class SqliteSkillStore implements SkillStore {
 
   updateVersionStatus(
     versionId: string,
-    status: SkillVersionRecord['replay_status'],
+    status: SkillVersionRecord["replay_status"],
   ): SkillVersionRecord | null {
     return this.updateVersion(versionId, { replay_status: status });
   }
@@ -443,7 +427,7 @@ export class SqliteSkillStore implements SkillStore {
 
   listRuns(skillId: string, limit = 50): SkillRunRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM skill_runs WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM skill_runs WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(skillId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
     return rows.map(toRun);
   }
@@ -474,38 +458,40 @@ export class SqliteSkillStore implements SkillStore {
 
   getAssignment(assignmentId: string, ownerId: string): SkillAssignmentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skill_assignments WHERE assignment_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM skill_assignments WHERE assignment_id = ? AND owner_id = ?")
       .get(assignmentId, ownerId) as Record<string, unknown> | undefined;
     return row ? toAssignment(row) : null;
   }
 
   findAssignment(skillId: string, agentId: string): SkillAssignmentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM skill_assignments WHERE skill_id = ? AND agent_id = ?')
+      .prepare("SELECT * FROM skill_assignments WHERE skill_id = ? AND agent_id = ?")
       .get(skillId, agentId) as Record<string, unknown> | undefined;
     return row ? toAssignment(row) : null;
   }
 
   listAssignments(
     ownerId: string,
-    filter: { skillId?: string; agentId?: string; status?: SkillAssignmentRecord['status'] } = {},
+    filter: { skillId?: string; agentId?: string; status?: SkillAssignmentRecord["status"] } = {},
   ): SkillAssignmentRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number | null> = [ownerId];
     if (filter.skillId) {
-      clauses.push('skill_id = ?');
+      clauses.push("skill_id = ?");
       values.push(filter.skillId);
     }
     if (filter.agentId) {
-      clauses.push('agent_id = ?');
+      clauses.push("agent_id = ?");
       values.push(filter.agentId);
     }
     if (filter.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(filter.status);
     }
     const rows = this.db
-      .prepare(`SELECT * FROM skill_assignments WHERE ${clauses.join(' AND ')} ORDER BY updated_at DESC`)
+      .prepare(
+        `SELECT * FROM skill_assignments WHERE ${clauses.join(" AND ")} ORDER BY updated_at DESC`,
+      )
       .all(...values) as Record<string, unknown>[];
     return rows.map(toAssignment);
   }
@@ -513,23 +499,23 @@ export class SqliteSkillStore implements SkillStore {
   updateAssignment(
     assignmentId: string,
     ownerId: string,
-    patch: Partial<Pick<SkillAssignmentRecord, 'status' | 'approved_by' | 'reason'>>,
+    patch: Partial<Pick<SkillAssignmentRecord, "status" | "approved_by" | "reason">>,
     updatedAt: string,
   ): SkillAssignmentRecord | null {
     const assignments: string[] = [];
     const values: Array<string | number | null> = [];
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined) continue;
-      if (!['status', 'approved_by', 'reason'].includes(key)) continue;
+      if (!["status", "approved_by", "reason"].includes(key)) continue;
       assignments.push(`${key} = ?`);
       values.push(value as string | number | null);
     }
     if (assignments.length > 0) {
-      assignments.push('updated_at = ?');
+      assignments.push("updated_at = ?");
       values.push(updatedAt, assignmentId, ownerId);
       this.db
         .prepare(
-          `UPDATE skill_assignments SET ${assignments.join(', ')} WHERE assignment_id = ? AND owner_id = ?`,
+          `UPDATE skill_assignments SET ${assignments.join(", ")} WHERE assignment_id = ? AND owner_id = ?`,
         )
         .run(...values);
     }
@@ -557,21 +543,17 @@ export class SqliteSkillStore implements SkillStore {
     return result;
   }
 
-  listBenchmarks(
-    skillId: string,
-    version?: number,
-    limit = 100,
-  ): SkillBenchmarkRecord[] {
+  listBenchmarks(skillId: string, version?: number, limit = 100): SkillBenchmarkRecord[] {
     const rows = (
       version === undefined
         ? this.db
             .prepare(
-              'SELECT * FROM skill_benchmark_results WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?',
+              "SELECT * FROM skill_benchmark_results WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?",
             )
             .all(skillId, Math.min(Math.max(limit, 1), 500))
         : this.db
             .prepare(
-              'SELECT * FROM skill_benchmark_results WHERE skill_id = ? AND version = ? ORDER BY created_at DESC LIMIT ?',
+              "SELECT * FROM skill_benchmark_results WHERE skill_id = ? AND version = ? ORDER BY created_at DESC LIMIT ?",
             )
             .all(skillId, version, Math.min(Math.max(limit, 1), 500))
     ) as Record<string, unknown>[];
@@ -603,7 +585,7 @@ export class SqliteSkillStore implements SkillStore {
   listChanges(skillId: string, limit = 50): SkillChangeRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM skill_change_records WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM skill_change_records WHERE skill_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(skillId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
     return rows.map(toChange);

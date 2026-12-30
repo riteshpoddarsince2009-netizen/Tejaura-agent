@@ -12,12 +12,12 @@ phases. Neither was started.
 The Mission 0 execution was real, but the original `REAL PASS` label was too
 broad. The corrected result is:
 
-| Layer | Status | Meaning |
-|---|---|---|
-| Mission execution | `REAL PASS` | Real local model, real compiler, real orchestrator, real delegation, real file write and read-back. |
+| Layer               | Status              | Meaning                                                                                                      |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Mission execution   | `REAL PASS`         | Real local model, real compiler, real orchestrator, real delegation, real file write and read-back.          |
 | Research capability | `REAL PARTIAL PASS` | The model synthesized fictional candidates from the synthetic instruction. No external source was collected. |
-| Overall Mission 0 | `REAL PARTIAL PASS` | Execution passed, but a required capability remains partial. |
-| Sandbox | `REAL SANDBOX PASS` | Real `isolated_container_v1` run with network disabled and non-root isolation. |
+| Overall Mission 0   | `REAL PARTIAL PASS` | Execution passed, but a required capability remains partial.                                                 |
+| Sandbox             | `REAL SANDBOX PASS` | Real `isolated_container_v1` run with network disabled and non-root isolation.                               |
 
 The overall status is now derived from the capability map, not only from the
 mission lifecycle. The mission record carries both `status` and
@@ -26,15 +26,15 @@ mission_execution_with_partial_capabilities`.
 
 ## 2. Evidence used
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | exit 0 |
-| Full suite | `sg docker -c 'npm test'` | 551 tests, 551 passed, 0 skipped, 0 failed, 106 suites |
-| Production build | `npm run build` | exit 0; existing >500 kB chunk warning |
-| Backup/restore | `npm run test:backup` | drill passed |
-| Data-class guard | `npx tsx --test core/tests/data-class.test.ts` | 5/5 passed |
-| Mission 0 | `TEJAURA_LIVE_OUTPUT_DIR=/workspace/tejaura-live-mission-run5 npx tsx scripts/live-mission.ts` | `status: REAL PARTIAL PASS`; `execution_status: REAL PASS`; QA `pass_with_findings` |
-| Sandbox | `sg docker -c 'TEJAURA_LIVE_OUTPUT_DIR=/workspace/tejaura-live-sandbox-run5 npx tsx scripts/live-sandbox-check.ts'` | `REAL SANDBOX PASS`; `network.blocked: true`; exit 0 |
+| Check            | Command                                                                                                             | Result                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Typecheck        | `npx tsc --noEmit`                                                                                                  | exit 0                                                                              |
+| Full suite       | `sg docker -c 'npm test'`                                                                                           | 551 tests, 551 passed, 0 skipped, 0 failed, 106 suites                              |
+| Production build | `npm run build`                                                                                                     | exit 0; existing >500 kB chunk warning                                              |
+| Backup/restore   | `npm run test:backup`                                                                                               | drill passed                                                                        |
+| Data-class guard | `npx tsx --test core/tests/data-class.test.ts`                                                                      | 5/5 passed                                                                          |
+| Mission 0        | `TEJAURA_LIVE_OUTPUT_DIR=/workspace/tejaura-live-mission-run5 npx tsx scripts/live-mission.ts`                      | `status: REAL PARTIAL PASS`; `execution_status: REAL PASS`; QA `pass_with_findings` |
+| Sandbox          | `sg docker -c 'TEJAURA_LIVE_OUTPUT_DIR=/workspace/tejaura-live-sandbox-run5 npx tsx scripts/live-sandbox-check.ts'` | `REAL SANDBOX PASS`; `network.blocked: true`; exit 0                                |
 
 Mission 0 deliverable:
 

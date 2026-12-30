@@ -1,22 +1,22 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { BusinessService } from '../business/business-service.ts';
-import type { MetricService } from '../operations/metric-service.ts';
-import type { PublishingService } from '../publishing/publishing-service.ts';
-import type { ResearchService } from '../research/research-service.ts';
-import type { SupportService } from '../support/support-service.ts';
-import type { ToolExecutor } from '../tools/tool-types.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { BusinessService } from "../business/business-service.ts";
+import type { MetricService } from "../operations/metric-service.ts";
+import type { PublishingService } from "../publishing/publishing-service.ts";
+import type { ResearchService } from "../research/research-service.ts";
+import type { SupportService } from "../support/support-service.ts";
+import type { ToolExecutor } from "../tools/tool-types.ts";
 
 export interface DomainPackExecutorServices {
-  publishing: Pick<PublishingService, 'listContent' | 'createDraft' | 'publish'>;
-  support: Pick<SupportService, 'listThreads' | 'draftReply'>;
-  research: Pick<ResearchService, 'listSources' | 'listEvidence' | 'research'>;
-  metrics: Pick<MetricService, 'summary'>;
-  business: Pick<BusinessService, 'getApprovedBrief'>;
+  publishing: Pick<PublishingService, "listContent" | "createDraft" | "publish">;
+  support: Pick<SupportService, "listThreads" | "draftReply">;
+  research: Pick<ResearchService, "listSources" | "listEvidence" | "research">;
+  metrics: Pick<MetricService, "summary">;
+  business: Pick<BusinessService, "getApprovedBrief">;
 }
 
 type ServiceActor = {
   id: string;
-  type: 'owner' | 'agent' | 'system' | 'adapter';
+  type: "owner" | "agent" | "system" | "adapter";
 };
 
 function serviceActor(actor: PolicyActor): ServiceActor {
@@ -32,27 +32,25 @@ function fail(code: string, message: string): never {
   throw error;
 }
 
-function unwrap<T>(
-  result: { ok: true; data: T } | { ok: false; code: string; error: string },
-): T {
+function unwrap<T>(result: { ok: true; data: T } | { ok: false; code: string; error: string }): T {
   if (!result.ok) fail(result.code, result.error);
   return result.data;
 }
 
 function optionalText(value: unknown): string | null {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
 export function createDomainPackExecutors(
   services: DomainPackExecutorServices,
 ): Record<string, ToolExecutor> {
   return {
-    'content.read': {
+    "content.read": {
       async execute(_args, context) {
         return { content: services.publishing.listContent(context.request.owner_id) };
       },
     },
-    'content.draft': {
+    "content.draft": {
       async execute(args, context) {
         const data = unwrap(
           services.publishing.createDraft(
@@ -62,8 +60,8 @@ export function createDomainPackExecutors(
               correlation_id: context.request.correlation_id,
             },
             {
-              title: String(args.title ?? ''),
-              body: String(args.body ?? ''),
+              title: String(args.title ?? ""),
+              body: String(args.body ?? ""),
               channel_id: optionalText(args.channel_id),
               product_id: optionalText(args.product_id),
               content_class: optionalText(args.content_class) ?? undefined,
@@ -74,7 +72,7 @@ export function createDomainPackExecutors(
         return { content: data.content, deduplicated: data.deduplicated };
       },
     },
-    'content.publish': {
+    "content.publish": {
       async execute(args, context) {
         const data = unwrap(
           await services.publishing.publish(
@@ -83,24 +81,24 @@ export function createDomainPackExecutors(
               owner_id: context.request.owner_id,
               correlation_id: context.request.correlation_id,
             },
-            String(args.content_id ?? ''),
+            String(args.content_id ?? ""),
             { approval_id: context.request.approval_id ?? null },
           ),
         );
         return { content: data.content, external_post_id: data.external_post_id };
       },
     },
-    'analytics.read': {
+    "analytics.read": {
       async execute(_args, context) {
         return { metrics: services.metrics.summary(context.request.owner_id) };
       },
     },
-    'strategy.read': {
+    "strategy.read": {
       async execute(_args, context) {
         return { brief: services.business.getApprovedBrief(context.request.owner_id) };
       },
     },
-    'research.read': {
+    "research.read": {
       async execute(args, context) {
         const limit = Number(args.limit ?? 50);
         return {
@@ -115,7 +113,7 @@ export function createDomainPackExecutors(
         };
       },
     },
-    'research.fetch': {
+    "research.fetch": {
       async execute(args, context) {
         const data = unwrap(
           await services.research.research(
@@ -125,7 +123,7 @@ export function createDomainPackExecutors(
               correlation_id: context.request.correlation_id,
             },
             {
-              url: String(args.url ?? ''),
+              url: String(args.url ?? ""),
               claim: optionalText(args.claim) ?? undefined,
               project_id: optionalText(args.project_id),
             },
@@ -134,7 +132,7 @@ export function createDomainPackExecutors(
         return { source: data.source, evidence: data.evidence };
       },
     },
-    'support.read': {
+    "support.read": {
       async execute(args, context) {
         const status = optionalText(args.status);
         return {
@@ -145,7 +143,7 @@ export function createDomainPackExecutors(
         };
       },
     },
-    'support.draft': {
+    "support.draft": {
       async execute(args, context) {
         const data = unwrap(
           services.support.draftReply(
@@ -154,7 +152,7 @@ export function createDomainPackExecutors(
               owner_id: context.request.owner_id,
               correlation_id: context.request.correlation_id,
             },
-            String(args.thread_id ?? ''),
+            String(args.thread_id ?? ""),
           ),
         );
         return { draft: data.draft };

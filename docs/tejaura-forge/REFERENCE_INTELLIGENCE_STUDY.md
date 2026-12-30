@@ -45,11 +45,11 @@ This report treats the code as the source of truth.
 
 ## B. Reference inventory and provenance
 
-| Reference | Revision / date | Size | Test surface | How inspected |
-|---|---|---|---|---|
-| **Ultron** | Source ZIP, no Git metadata | 101 files; 42,794 Python LOC | **0 test files** | Full source read of core execution, memory, actions, model client |
-| **OpenJarvis** | `4fec6b53db50bcc7b11b2d8183dc635ab1a226a8`; 2026-12-20 | 2,253 tracked files; 337,162 Python LOC; Rust/Tauri desktop components | 675 Python test files | Architecture docs + core source read; selected loop-guard tests executed |
-| **Venom** | `71c8a62d847d4c69d2097504aa857e5e45038999`; 2026-12-20 | 2,708 tracked files; 454,916 Python LOC; Next.js frontends | 564 Python test files + 171 frontend test files | Architecture/security docs + core source read; full suite not executed |
+| Reference      | Revision / date                                        | Size                                                                   | Test surface                                    | How inspected                                                            |
+| -------------- | ------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| **Ultron**     | Source ZIP, no Git metadata                            | 101 files; 42,794 Python LOC                                           | **0 test files**                                | Full source read of core execution, memory, actions, model client        |
+| **OpenJarvis** | `4fec6b53db50bcc7b11b2d8183dc635ab1a226a8`; 2026-12-20 | 2,253 tracked files; 337,162 Python LOC; Rust/Tauri desktop components | 675 Python test files                           | Architecture docs + core source read; selected loop-guard tests executed |
+| **Venom**      | `71c8a62d847d4c69d2097504aa857e5e45038999`; 2026-12-20 | 2,708 tracked files; 454,916 Python LOC; Next.js frontends             | 564 Python test files + 171 frontend test files | Architecture/security docs + core source read; full suite not executed   |
 
 Local reference roots:
 
@@ -163,16 +163,16 @@ is stricter and should remain so.
 
 ### C.7 What Ultron contributes
 
-| Idea | Verdict | Why |
-|---|---|---|
-| File-based action discovery + validation + hot-load | **Adapt selectively** | Good for a future skill library, but TEJAURA already has a tool registry and role catalogue. |
-| Separate storage budget from prompt budget | **Adapt** | Directly applicable to context/memory selection. |
-| Prompt index of unselected memory | **Adapt** | Useful when context is truncated. |
-| SQLite knowledge graph + multi-hop traversal | **Study later** | TEJAURA already has semantic context; graph edges may help project memory. |
-| Self-evolving code with regex-only safety | **Reject** | Violates TEJAURA's sandbox and approval model. |
-| "Swarm" as parallel web calls | **Reject as architecture** | TEJAURA's delegation DAG is stronger. |
-| Plaintext API key config | **Reject** | Violates zero-secret-in-source and vault rules. |
-| No tests | **Reject** | TEJAURA requires executed evidence. |
+| Idea                                                | Verdict                    | Why                                                                                          |
+| --------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
+| File-based action discovery + validation + hot-load | **Adapt selectively**      | Good for a future skill library, but TEJAURA already has a tool registry and role catalogue. |
+| Separate storage budget from prompt budget          | **Adapt**                  | Directly applicable to context/memory selection.                                             |
+| Prompt index of unselected memory                   | **Adapt**                  | Useful when context is truncated.                                                            |
+| SQLite knowledge graph + multi-hop traversal        | **Study later**            | TEJAURA already has semantic context; graph edges may help project memory.                   |
+| Self-evolving code with regex-only safety           | **Reject**                 | Violates TEJAURA's sandbox and approval model.                                               |
+| "Swarm" as parallel web calls                       | **Reject as architecture** | TEJAURA's delegation DAG is stronger.                                                        |
+| Plaintext API key config                            | **Reject**                 | Violates zero-secret-in-source and vault rules.                                              |
+| No tests                                            | **Reject**                 | TEJAURA requires executed evidence.                                                          |
 
 ---
 
@@ -327,18 +327,18 @@ a non-root user. **Keep TEJAURA's sandbox; do not replace it with OpenJarvis's.*
 
 ### D.11 What OpenJarvis contributes
 
-| Idea | Verdict | Why |
-|---|---|---|
-| Fail-closed tool governance hook | **Already present in TEJAURA** | `ToolGateway` policy gate is equivalent. |
-| Deterministic loop guard with warn-then-block | **Adapt now** | Fills a real gap in `ReactAgentLoop`. |
-| Untrusted external output fencing | **Adapt now** | Fills a real gap in research/delegation prompts. |
-| Per-fact trust tiers and quarantine | **Adapt later** | Requires a context schema/migration decision. |
-| Declarative skills with capability declarations | **Defer** | Useful when a reusable skill library exists. |
-| Persistent operative state + scheduler | **Already covered** | TEJAURA missions/schedules/watchdog are stronger for its scope. |
-| Bounded research with citation renumbering | **Adapt later** | Useful for research deliverables and evidence packets. |
-| Trace-driven routing | **Extend existing tie-breaker** | Do not add a second router. |
-| Default-allow capability policy | **Reject** | TEJAURA is default-deny and must stay so. |
-| Sandbox without user/capability hardening | **Reject** | TEJAURA's sandbox is stricter. |
+| Idea                                            | Verdict                         | Why                                                             |
+| ----------------------------------------------- | ------------------------------- | --------------------------------------------------------------- |
+| Fail-closed tool governance hook                | **Already present in TEJAURA**  | `ToolGateway` policy gate is equivalent.                        |
+| Deterministic loop guard with warn-then-block   | **Adapt now**                   | Fills a real gap in `ReactAgentLoop`.                           |
+| Untrusted external output fencing               | **Adapt now**                   | Fills a real gap in research/delegation prompts.                |
+| Per-fact trust tiers and quarantine             | **Adapt later**                 | Requires a context schema/migration decision.                   |
+| Declarative skills with capability declarations | **Defer**                       | Useful when a reusable skill library exists.                    |
+| Persistent operative state + scheduler          | **Already covered**             | TEJAURA missions/schedules/watchdog are stronger for its scope. |
+| Bounded research with citation renumbering      | **Adapt later**                 | Useful for research deliverables and evidence packets.          |
+| Trace-driven routing                            | **Extend existing tie-breaker** | Do not add a second router.                                     |
+| Default-allow capability policy                 | **Reject**                      | TEJAURA is default-deny and must stay so.                       |
+| Sandbox without user/capability hardening       | **Reject**                      | TEJAURA's sandbox is stricter.                                  |
 
 ---
 
@@ -486,32 +486,32 @@ its assurance reports.
 
 ### E.10 What Venom contributes
 
-| Idea | Verdict | Why |
-|---|---|---|
-| Sensitive-data hard block before cloud routing | **Already stronger in TEJAURA** | TEJAURA blocks paid/external AI entirely. |
-| Complexity-based local model selection | **Study later** | Could improve local model choice without paid APIs. |
-| Explicit role-transition graph + Guardian gate | **Adapt later** | Useful hardening for delegation/QA transitions. |
-| Structured lessons with TTL/dedupe | **Adapt later** | TEJAURA has lessons; schema/TTL discipline is worth borrowing. |
-| Plan/apply/rollback control plane | **Defer** | TEJAURA's improvement service already covers the current need. |
-| In-memory audit stream | **Reject** | Volatile and capped; TEJAURA's JSONL is stronger. |
-| PolicyGate disabled by default | **Reject** | A control that defaults off is not a control. |
-| Paid cloud routing | **Reject** | Conflicts with TEJAURA's no-paid-AI constraint. |
+| Idea                                           | Verdict                         | Why                                                            |
+| ---------------------------------------------- | ------------------------------- | -------------------------------------------------------------- |
+| Sensitive-data hard block before cloud routing | **Already stronger in TEJAURA** | TEJAURA blocks paid/external AI entirely.                      |
+| Complexity-based local model selection         | **Study later**                 | Could improve local model choice without paid APIs.            |
+| Explicit role-transition graph + Guardian gate | **Adapt later**                 | Useful hardening for delegation/QA transitions.                |
+| Structured lessons with TTL/dedupe             | **Adapt later**                 | TEJAURA has lessons; schema/TTL discipline is worth borrowing. |
+| Plan/apply/rollback control plane              | **Defer**                       | TEJAURA's improvement service already covers the current need. |
+| In-memory audit stream                         | **Reject**                      | Volatile and capped; TEJAURA's JSONL is stronger.              |
+| PolicyGate disabled by default                 | **Reject**                      | A control that defaults off is not a control.                  |
+| Paid cloud routing                             | **Reject**                      | Conflicts with TEJAURA's no-paid-AI constraint.                |
 
 ---
 
 ## F. Cross-reference comparison
 
-| Concern | Ultron | OpenJarvis | Venom | TEJAURA today | Best move |
-|---|---|---|---|---|---|
-| Tool discovery | File scan + validation + hot-load | Registry + decorators | Skill/MCP managers | Role catalogue + tool selector + DB tools | Keep TEJAURA; borrow validation style if skill library grows |
-| Tool authorization | Alias map, no policy gate | Capability + taint + confirmation + injection scan | AutonomyGate + policy gate (default off) | L0–L4 policy + approval + audit | Keep TEJAURA; add untrusted-output fencing |
-| Agent loop | Gemini Live dispatcher | Orchestrator/ReAct + loop guard + compression | MAF + Ollama loop + bounded repair | ReactAgentLoop + max steps + error limit | Add deterministic loop guard |
-| Memory | JSON + prompt index + SQLite graph | Fact store + trust tiers + hybrid retrieval | Lessons + vectors + graph | Scoped context + local hash embeddings + TTL | Add trust/index later |
-| Model routing | Multi-provider incl. paid | Engine discovery + learned router | LOCAL/HYBRID/CLOUD + cost guard | Local-only router + performance tie-breaker | Keep local-only; extend outcome feedback later |
-| Persistence | JSON files | SQLite traces/operatives | SQLite/JSON stores | SQLite missions/delegations/traces | Keep TEJAURA |
-| Sandbox | OS-level actions, no sandbox | Docker network-none + mounts | Host execution + permissions | Docker hardened sandbox | Keep TEJAURA; it is stronger |
-| Audit | None | SQLite traces + security audit | In-memory streams | Append-only JSONL + redaction | Keep TEJAURA; consider hash chain later |
-| Tests | None | 675 test files | 564 Python + 171 frontend | 530 Node tests, 519 pass, 11 skip, 0 fail | Keep TEJAURA's executed evidence |
+| Concern            | Ultron                             | OpenJarvis                                         | Venom                                    | TEJAURA today                                | Best move                                                    |
+| ------------------ | ---------------------------------- | -------------------------------------------------- | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| Tool discovery     | File scan + validation + hot-load  | Registry + decorators                              | Skill/MCP managers                       | Role catalogue + tool selector + DB tools    | Keep TEJAURA; borrow validation style if skill library grows |
+| Tool authorization | Alias map, no policy gate          | Capability + taint + confirmation + injection scan | AutonomyGate + policy gate (default off) | L0–L4 policy + approval + audit              | Keep TEJAURA; add untrusted-output fencing                   |
+| Agent loop         | Gemini Live dispatcher             | Orchestrator/ReAct + loop guard + compression      | MAF + Ollama loop + bounded repair       | ReactAgentLoop + max steps + error limit     | Add deterministic loop guard                                 |
+| Memory             | JSON + prompt index + SQLite graph | Fact store + trust tiers + hybrid retrieval        | Lessons + vectors + graph                | Scoped context + local hash embeddings + TTL | Add trust/index later                                        |
+| Model routing      | Multi-provider incl. paid          | Engine discovery + learned router                  | LOCAL/HYBRID/CLOUD + cost guard          | Local-only router + performance tie-breaker  | Keep local-only; extend outcome feedback later               |
+| Persistence        | JSON files                         | SQLite traces/operatives                           | SQLite/JSON stores                       | SQLite missions/delegations/traces           | Keep TEJAURA                                                 |
+| Sandbox            | OS-level actions, no sandbox       | Docker network-none + mounts                       | Host execution + permissions             | Docker hardened sandbox                      | Keep TEJAURA; it is stronger                                 |
+| Audit              | None                               | SQLite traces + security audit                     | In-memory streams                        | Append-only JSONL + redaction                | Keep TEJAURA; consider hash chain later                      |
+| Tests              | None                               | 675 test files                                     | 564 Python + 171 frontend                | 530 Node tests, 519 pass, 11 skip, 0 fail    | Keep TEJAURA's executed evidence                             |
 
 ---
 
@@ -619,16 +619,16 @@ reference-derived change.
 Scoring: **value** = security/reliability impact; **risk** = chance of breaking
 existing behavior; **effort** = implementation + tests.
 
-| Rank | Improvement | Reference | TEJAURA target | Value | Risk | Effort | Decision |
-|---|---|---|---|---|---|---|---|
-| 1 | Deterministic agent loop guard | OpenJarvis | `control-plane/agent-loop/` | High | Low | Small | **Implement first** |
-| 2 | Untrusted external content fencing | OpenJarvis | `core/security/` + `agents/delegation-engine.ts` | High | Low–Medium | Small–Medium | **Implement first** |
-| 3 | Prompt-budgeted context index | Ultron | `control-plane/context/` + mission snapshot | Medium | Medium | Medium | **Approve for Stage B** |
-| 4 | Outcome-based routing feedback | OpenJarvis | `intelligence/router/` + evolution performance store | Medium | Medium–High | Medium | **Approve for Stage B** |
-| 5 | Explicit delegation/QA transition graph | Venom | `agents/delegation-engine.ts` + mission runtime | Medium | Medium | Medium | **Stage C** |
-| 6 | Structured lessons with TTL/dedupe | Venom | `control-plane/context/` lesson scope | Medium | Low | Small | **Stage C** |
-| 7 | Declarative skill manifests | OpenJarvis | `control-plane/skills/` | Medium | Medium | Large | **Only when skill library grows** |
-| 8 | Hash-chained audit log | None (independent) | `core/audit/` | High | Medium | Medium | **Separate security decision** |
+| Rank | Improvement                             | Reference          | TEJAURA target                                       | Value  | Risk        | Effort       | Decision                          |
+| ---- | --------------------------------------- | ------------------ | ---------------------------------------------------- | ------ | ----------- | ------------ | --------------------------------- |
+| 1    | Deterministic agent loop guard          | OpenJarvis         | `control-plane/agent-loop/`                          | High   | Low         | Small        | **Implement first**               |
+| 2    | Untrusted external content fencing      | OpenJarvis         | `core/security/` + `agents/delegation-engine.ts`     | High   | Low–Medium  | Small–Medium | **Implement first**               |
+| 3    | Prompt-budgeted context index           | Ultron             | `control-plane/context/` + mission snapshot          | Medium | Medium      | Medium       | **Approve for Stage B**           |
+| 4    | Outcome-based routing feedback          | OpenJarvis         | `intelligence/router/` + evolution performance store | Medium | Medium–High | Medium       | **Approve for Stage B**           |
+| 5    | Explicit delegation/QA transition graph | Venom              | `agents/delegation-engine.ts` + mission runtime      | Medium | Medium      | Medium       | **Stage C**                       |
+| 6    | Structured lessons with TTL/dedupe      | Venom              | `control-plane/context/` lesson scope                | Medium | Low         | Small        | **Stage C**                       |
+| 7    | Declarative skill manifests             | OpenJarvis         | `control-plane/skills/`                              | Medium | Medium      | Large        | **Only when skill library grows** |
+| 8    | Hash-chained audit log                  | None (independent) | `core/audit/`                                        | High   | Medium      | Medium       | **Separate security decision**    |
 
 ### Why this order
 
@@ -701,17 +701,17 @@ Acceptance tests:
 These are not "maybe later." They conflict with TEJAURA's constitution or
 security model.
 
-| Pattern | Source | Why rejected |
-|---|---|---|
-| Model-generated code hot-loaded with regex-only safety | Ultron | No sandbox, no capability declaration, no owner approval, no evidence gate. |
-| Paid third-party AI provider fallback | Ultron, Venom | Violates TEJAURA's no-paid-AI constraint. |
-| Plaintext API keys in a config file | Ultron | Violates zero-secret-in-source and vault rules. |
-| "Swarm" that is only parallel web calls | Ultron | Misleading architecture; TEJAURA's delegation DAG is stronger. |
-| Default-allow capability policy | OpenJarvis | TEJAURA is default-deny. |
-| Policy gate disabled by default | Venom | A control that defaults off is not a control. |
-| In-memory audit trail as the primary audit | Venom | Volatile and capped; TEJAURA's JSONL is durable. |
-| Sandbox without non-root/read-only/cap-drop | OpenJarvis | TEJAURA's sandbox is stricter. |
-| "Complete" claim without executed evidence | All three, in different ways | TEJAURA's assurance gate and QA step already forbid this. |
+| Pattern                                                | Source                       | Why rejected                                                                |
+| ------------------------------------------------------ | ---------------------------- | --------------------------------------------------------------------------- |
+| Model-generated code hot-loaded with regex-only safety | Ultron                       | No sandbox, no capability declaration, no owner approval, no evidence gate. |
+| Paid third-party AI provider fallback                  | Ultron, Venom                | Violates TEJAURA's no-paid-AI constraint.                                   |
+| Plaintext API keys in a config file                    | Ultron                       | Violates zero-secret-in-source and vault rules.                             |
+| "Swarm" that is only parallel web calls                | Ultron                       | Misleading architecture; TEJAURA's delegation DAG is stronger.              |
+| Default-allow capability policy                        | OpenJarvis                   | TEJAURA is default-deny.                                                    |
+| Policy gate disabled by default                        | Venom                        | A control that defaults off is not a control.                               |
+| In-memory audit trail as the primary audit             | Venom                        | Volatile and capped; TEJAURA's JSONL is durable.                            |
+| Sandbox without non-root/read-only/cap-drop            | OpenJarvis                   | TEJAURA's sandbox is stricter.                                              |
+| "Complete" claim without executed evidence             | All three, in different ways | TEJAURA's assurance gate and QA step already forbid this.                   |
 
 ---
 
@@ -775,19 +775,19 @@ Implementation record: `docs/tejaura-forge/PHASE_24_REFERENCE_HARDENING.md`.
 
 ## N. Evidence log
 
-| Check | Command | Actual result |
-|---|---|---|
-| TEJAURA baseline tests (pre-Stage A) | `npm test` | 530 tests; 519 passed; 11 skipped; 0 failed |
-| TEJAURA tests (post-Stage A, Docker running) | `sg docker -c 'npm test'` | 551 tests; 551 passed; 0 skipped; 0 failed |
-| TEJAURA typecheck | `npx tsc --noEmit` | exit 0 |
-| TEJAURA build | `npm run build` | exit 0 |
-| TEJAURA runtime smoke | `PORT=3101 ... npx tsx server.ts`; `curl /api/health` | `{"ok":true,"status":"ok",...}` |
-| Mission 0 live validation | `node --import tsx scripts/live-mission.ts` | `REAL PARTIAL PASS` overall; `execution_status: REAL PASS`; 4/4 steps; real `qwen2.5:1.5b`; synthetic-only research; file SHA-256 `4ecee27d...` |
-| Mission 0 sandbox | `node --import tsx scripts/live-sandbox-check.ts` | `REAL SANDBOX PASS`; `isolated_container_v1` |
-| OpenJarvis selected tests | `PYTHONPATH=src python3 -m pytest -q --noconftest tests/agents/test_loop_guard.py tests/agents/test_loop_guard_warn.py` | 1 failed, 20 passed, 3 skipped |
-| Ultron test inventory | `find . -type f \( -iname 'test_*.py' -o -iname '*_test.py' \)` | 0 files |
-| OpenJarvis inventory | `git rev-parse HEAD`; `git ls-files` | `4fec6b53...`; 2,253 files; 675 Python test files |
-| Venom inventory | `git rev-parse HEAD`; `git ls-files` | `71c8a62d...`; 2,708 files; 564 Python + 171 frontend test files |
+| Check                                        | Command                                                                                                                 | Actual result                                                                                                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| TEJAURA baseline tests (pre-Stage A)         | `npm test`                                                                                                              | 530 tests; 519 passed; 11 skipped; 0 failed                                                                                                     |
+| TEJAURA tests (post-Stage A, Docker running) | `sg docker -c 'npm test'`                                                                                               | 551 tests; 551 passed; 0 skipped; 0 failed                                                                                                      |
+| TEJAURA typecheck                            | `npx tsc --noEmit`                                                                                                      | exit 0                                                                                                                                          |
+| TEJAURA build                                | `npm run build`                                                                                                         | exit 0                                                                                                                                          |
+| TEJAURA runtime smoke                        | `PORT=3101 ... npx tsx server.ts`; `curl /api/health`                                                                   | `{"ok":true,"status":"ok",...}`                                                                                                                 |
+| Mission 0 live validation                    | `node --import tsx scripts/live-mission.ts`                                                                             | `REAL PARTIAL PASS` overall; `execution_status: REAL PASS`; 4/4 steps; real `qwen2.5:1.5b`; synthetic-only research; file SHA-256 `4ecee27d...` |
+| Mission 0 sandbox                            | `node --import tsx scripts/live-sandbox-check.ts`                                                                       | `REAL SANDBOX PASS`; `isolated_container_v1`                                                                                                    |
+| OpenJarvis selected tests                    | `PYTHONPATH=src python3 -m pytest -q --noconftest tests/agents/test_loop_guard.py tests/agents/test_loop_guard_warn.py` | 1 failed, 20 passed, 3 skipped                                                                                                                  |
+| Ultron test inventory                        | `find . -type f \( -iname 'test_*.py' -o -iname '*_test.py' \)`                                                         | 0 files                                                                                                                                         |
+| OpenJarvis inventory                         | `git rev-parse HEAD`; `git ls-files`                                                                                    | `4fec6b53...`; 2,253 files; 675 Python test files                                                                                               |
+| Venom inventory                              | `git rev-parse HEAD`; `git ls-files`                                                                                    | `71c8a62d...`; 2,708 files; 564 Python + 171 frontend test files                                                                                |
 
 ### Confidence
 

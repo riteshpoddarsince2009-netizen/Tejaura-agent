@@ -21,11 +21,7 @@
     },
     "context": {
       "status": 200,
-      "files": [
-        "test.js",
-        "index.html",
-        "README.md"
-      ],
+      "files": ["test.js", "index.html", "README.md"],
       "total_chars": 999,
       "fenced": true,
       "warnings": 0
@@ -33,10 +29,7 @@
     "patch": {
       "status": 200,
       "transaction_id": "wbpatch_19984095-012d-4469-9041-adc48d485c63",
-      "files": [
-        "patch-a.js",
-        "patch-b.js"
-      ]
+      "files": ["patch-a.js", "patch-b.js"]
     },
     "secretWrite": {
       "status": 400,

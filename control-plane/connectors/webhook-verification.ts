@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import { constantTimeEqualStrings } from '../../core/security/index.ts';
+import { constantTimeEqualStrings } from "../../core/security/index.ts";
 
 export function verifyTelegramWebhookSecret(
   header: string | null | undefined,
@@ -31,8 +31,12 @@ export function verifyDiscordSignature(input: {
     return crypto.verify(
       null,
       Buffer.from(`${input.timestamp}${input.raw_body}`),
-      crypto.createPublicKey({ key: Buffer.from(input.public_key, 'hex'), format: 'der', type: 'spki' }),
-      Buffer.from(input.signature, 'hex'),
+      crypto.createPublicKey({
+        key: Buffer.from(input.public_key, "hex"),
+        format: "der",
+        type: "spki",
+      }),
+      Buffer.from(input.signature, "hex"),
     );
   } catch {
     return false;
@@ -56,7 +60,7 @@ export function parseTelegramUpdate(body: string): {
       edited_message?: { chat?: { id?: number | string }; text?: string };
     };
     const message = parsed.message ?? parsed.edited_message;
-    if (!message?.chat?.id || typeof message.text !== 'string') return null;
+    if (!message?.chat?.id || typeof message.text !== "string") return null;
     return {
       external_chat_id: String(message.chat.id),
       text: message.text,
@@ -77,10 +81,10 @@ export function parseDiscordInteraction(body: string): {
       id?: string;
       channel_id?: string;
       data?: { name?: string; options?: Array<{ name?: string; value?: unknown }> };
-  };
+    };
     if (!parsed.channel_id) return null;
-    const textOption = parsed.data?.options?.find((option) => option.name === 'text');
-    const text = typeof textOption?.value === 'string' ? textOption.value : '';
+    const textOption = parsed.data?.options?.find((option) => option.name === "text");
+    const text = typeof textOption?.value === "string" ? textOption.value : "";
     if (!text) return null;
     return { external_chat_id: parsed.channel_id, text, interaction_id: parsed.id ?? null };
   } catch {
@@ -94,7 +98,7 @@ export function parseVoiceTranscript(body: string): {
 } | null {
   try {
     const parsed = JSON.parse(body) as { call_id?: string; transcript?: string };
-    if (!parsed.call_id || typeof parsed.transcript !== 'string') return null;
+    if (!parsed.call_id || typeof parsed.transcript !== "string") return null;
     return { external_chat_id: parsed.call_id, text: parsed.transcript };
   } catch {
     return null;

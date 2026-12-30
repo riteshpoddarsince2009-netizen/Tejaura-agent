@@ -1,9 +1,9 @@
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import {
   ORGANISATION_AGENTS,
   ORGANISATION_AGENT_ALIASES,
   ORGANISATION_DEPARTMENTS,
-} from '../../agents/organisation-catalogue.ts';
+} from "../../agents/organisation-catalogue.ts";
 import {
   ORGANISATION_AGENT_STATUSES,
   ORGANISATION_DEPARTMENT_IDS,
@@ -15,8 +15,8 @@ import {
   type OrganisationOrgView,
   type OrganisationOutcome,
   type OrganisationValidation,
-} from '../../agents/organisation-types.ts';
-import type { SqliteOrganisationStore } from './sqlite-organisation-store.ts';
+} from "../../agents/organisation-types.ts";
+import type { SqliteOrganisationStore } from "./sqlite-organisation-store.ts";
 
 const EXPECTED_DEPARTMENT_COUNTS: Record<string, number> = {
   intelligence_strategy: 7,
@@ -55,9 +55,7 @@ export class OrganisationService {
    * supports the service construction order where the organisation registry
    * is created before its execution service. Missing/throwing resolvers fail closed.
    */
-  setExecutionReadinessResolver(
-    resolver: ((agentId: string) => boolean) | null,
-  ): void {
+  setExecutionReadinessResolver(resolver: ((agentId: string) => boolean) | null): void {
     this.executionReadinessResolver = resolver;
   }
 
@@ -70,8 +68,8 @@ export class OrganisationService {
       }
     }
     return (
-      ['available', 'running', 'executing'].includes(agent.status) &&
-      agent.runtime_binding !== 'unimplemented'
+      ["available", "running", "executing"].includes(agent.status) &&
+      agent.runtime_binding !== "unimplemented"
     );
   }
 
@@ -92,7 +90,7 @@ export class OrganisationService {
       this.store.seedAlias({
         alias_id: aliasId,
         agent_id: agentId,
-        source: 'legacy_role_catalogue',
+        source: "legacy_role_catalogue",
         created_at: now,
       });
     }
@@ -142,17 +140,14 @@ export class OrganisationService {
         return {
           ...department,
           chief:
-            departmentAgents.find(
-              (agent) => agent.agent_id === department.chief_agent_id,
-            ) ?? null,
+            departmentAgents.find((agent) => agent.agent_id === department.chief_agent_id) ?? null,
           agents: departmentAgents,
           agent_count: departmentAgents.length,
           active_count: departmentAgents.filter((agent) =>
-            ['available', 'running', 'executing'].includes(agent.status),
+            ["available", "running", "executing"].includes(agent.status),
           ).length,
-          execution_ready_count: departmentAgents.filter((agent) =>
-            this.isExecutionReady(agent),
-          ).length,
+          execution_ready_count: departmentAgents.filter((agent) => this.isExecutionReady(agent))
+            .length,
         };
       }),
       agents,
@@ -187,14 +182,14 @@ export class OrganisationService {
 
     const ceo = agents.find((agent) => agent.is_ceo);
     if (!ceo) {
-      errors.push('The separate CEO record is missing.');
+      errors.push("The separate CEO record is missing.");
     } else {
-      if (ceo.agent_id !== 'ceo') errors.push('The CEO record must use agent_id "ceo".');
-      if (ceo.department_id !== 'office_of_the_ceo') {
-        errors.push('The CEO must belong to office_of_the_ceo, not a departmental slot.');
+      if (ceo.agent_id !== "ceo") errors.push('The CEO record must use agent_id "ceo".');
+      if (ceo.department_id !== "office_of_the_ceo") {
+        errors.push("The CEO must belong to office_of_the_ceo, not a departmental slot.");
       }
-      if (ceo.reports_to_agent_id !== 'owner') {
-        errors.push('The CEO must report to the owner.');
+      if (ceo.reports_to_agent_id !== "owner") {
+        errors.push("The CEO must report to the owner.");
       }
     }
 
@@ -210,7 +205,7 @@ export class OrganisationService {
         errors.push(`Duplicate agent_id "${agent.agent_id}".`);
       }
       agentIds.add(agent.agent_id);
-      if (String(agent.max_autonomy) === 'L4') {
+      if (String(agent.max_autonomy) === "L4") {
         errors.push(`Agent "${agent.agent_id}" has forbidden L4 autonomy.`);
       }
       if (!ORGANISATION_AGENT_STATUSES.includes(agent.status)) {
@@ -222,7 +217,7 @@ export class OrganisationService {
         }
         counts.set(agent.department_id, (counts.get(agent.department_id) ?? 0) + 1);
       }
-      if (agent.reports_to_agent_id && agent.reports_to_agent_id !== 'owner') {
+      if (agent.reports_to_agent_id && agent.reports_to_agent_id !== "owner") {
         if (!agents.some((candidate) => candidate.agent_id === agent.reports_to_agent_id)) {
           errors.push(
             `Agent "${agent.agent_id}" reports to unknown agent "${agent.reports_to_agent_id}".`,
@@ -253,9 +248,11 @@ export class OrganisationService {
         continue;
       }
       if (chief.department_id !== department.department_id) {
-        errors.push(`Department "${department.department_id}" chief is assigned to another department.`);
+        errors.push(
+          `Department "${department.department_id}" chief is assigned to another department.`,
+        );
       }
-      if (chief.reports_to_agent_id !== 'ceo') {
+      if (chief.reports_to_agent_id !== "ceo") {
         errors.push(`Department "${department.department_id}" chief must report to the CEO.`);
       }
     }
@@ -268,17 +265,17 @@ export class OrganisationService {
     agentId: string,
     status: OrganisationAgentStatus,
   ): OrganisationOutcome<{ agent: OrganisationAgentRecord }> {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'ORGANISATION_OWNER_ONLY',
-        error: 'Only the authenticated owner may change an agent lifecycle status.',
+        code: "ORGANISATION_OWNER_ONLY",
+        error: "Only the authenticated owner may change an agent lifecycle status.",
       };
     }
     if (!ORGANISATION_AGENT_STATUSES.includes(status)) {
       return {
         ok: false,
-        code: 'ORGANISATION_STATUS_INVALID',
+        code: "ORGANISATION_STATUS_INVALID",
         error: `Unknown agent status "${status}".`,
       };
     }
@@ -286,18 +283,18 @@ export class OrganisationService {
     if (!existing) {
       return {
         ok: false,
-        code: 'ORGANISATION_AGENT_NOT_FOUND',
+        code: "ORGANISATION_AGENT_NOT_FOUND",
         error: `Agent "${agentId}" was not found.`,
       };
     }
     const audit = this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: ctx.actor.id,
-      event_type: 'organisation.agent.status.updated',
-      resource_type: 'agent',
+      event_type: "organisation.agent.status.updated",
+      resource_type: "agent",
       resource_id: agentId,
-      action: 'governance:write',
-      outcome: 'success',
+      action: "governance:write",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         previous_status: existing.status,
@@ -308,19 +305,15 @@ export class OrganisationService {
     if (!audit.ok) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Agent status change aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Agent status change aborted because audit logging failed.",
       };
     }
-    const updated = this.store.updateAgentStatus(
-      agentId,
-      status,
-      this.clock().toISOString(),
-    );
+    const updated = this.store.updateAgentStatus(agentId, status, this.clock().toISOString());
     if (!updated) {
       return {
         ok: false,
-        code: 'ORGANISATION_AGENT_NOT_FOUND',
+        code: "ORGANISATION_AGENT_NOT_FOUND",
         error: `Agent "${agentId}" was not found.`,
       };
     }

@@ -1,7 +1,7 @@
-export { checkHardwareFit, HardwareManager } from './hardware-abstraction.ts';
+export { checkHardwareFit, HardwareManager } from "./hardware-abstraction.ts";
 export type {
   ComputeNode,
   ComputeNodeLocation,
   HardwareFitReasonCode,
   HardwareFitResult,
-} from './hardware-types.ts';
+} from "./hardware-types.ts";

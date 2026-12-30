@@ -501,16 +501,16 @@ tax, and compliance obligations require owner/legal review.
 
 ## 12. Resource assumptions
 
-| Resource | Assumption |
-|---|---|
-| Owner device | Android phone browser; no laptop required for control |
-| Control plane | Small VPS/home server, Node 22+, SQLite, HTTPS |
-| Inference | Owner GPU/NVMe node or temporary approved compute; not phone |
-| Sandbox | Docker host; later rootless/microVM |
-| CI | GitHub Actions free tier or self-hosted |
-| Storage | Local disk first; Cloudflare R2 free tier optional |
-| Budget | ₹0 baseline; paid infrastructure only with explicit owner funding |
-| Models | Open-weight, ModelScope-first; no paid API |
+| Resource      | Assumption                                                        |
+| ------------- | ----------------------------------------------------------------- |
+| Owner device  | Android phone browser; no laptop required for control             |
+| Control plane | Small VPS/home server, Node 22+, SQLite, HTTPS                    |
+| Inference     | Owner GPU/NVMe node or temporary approved compute; not phone      |
+| Sandbox       | Docker host; later rootless/microVM                               |
+| CI            | GitHub Actions free tier or self-hosted                           |
+| Storage       | Local disk first; Cloudflare R2 free tier optional                |
+| Budget        | ₹0 baseline; paid infrastructure only with explicit owner funding |
+| Models        | Open-weight, ModelScope-first; no paid API                        |
 
 ---
 

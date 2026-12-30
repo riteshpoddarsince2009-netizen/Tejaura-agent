@@ -9,14 +9,14 @@
 AI Connections and the Model Registry are **shared intelligence infrastructure**. Product
 Operations consumes them. It does not duplicate them.
 
-| Capability | Owner | Product Operations use |
-|---|---|---|
-| Provider connection records | AI Connections | Read health, provider label, endpoint metadata |
-| Credential references | Secret Vault / AI Connections | Reference name only; never a value |
-| Model registry | `intelligence/model-registry` | Read model id, provenance, capabilities, context, health |
-| Routing preview | AI Connections | Read proposed task-class assignment; no live routing |
-| Model worker health | `model_worker_heartbeats` | Dependency signal for products that use local models |
-| Connection validation | AI Connections | Dependency signal and incident input |
+| Capability                  | Owner                         | Product Operations use                                   |
+| --------------------------- | ----------------------------- | -------------------------------------------------------- |
+| Provider connection records | AI Connections                | Read health, provider label, endpoint metadata           |
+| Credential references       | Secret Vault / AI Connections | Reference name only; never a value                       |
+| Model registry              | `intelligence/model-registry` | Read model id, provenance, capabilities, context, health |
+| Routing preview             | AI Connections                | Read proposed task-class assignment; no live routing     |
+| Model worker health         | `model_worker_heartbeats`     | Dependency signal for products that use local models     |
+| Connection validation       | AI Connections                | Dependency signal and incident input                     |
 
 A product team cannot read a provider secret or change a connection. A connection change is
 an owner-gated, audited action.
@@ -75,11 +75,11 @@ previous assignment. There is no silent paid fallback.
 
 AI ATLAS uses a reasoning model for synthesis and a local model for private evidence work.
 
-| Task class | Proposed assignment | Evidence |
-|---|---|---|
-| Synthesis | Gemini 2.5 Pro | Connection healthy; context 1,048,576; parameter count unknown |
-| Private evidence classification | Local Qwen coder | Local endpoint healthy; model loaded |
-| Embeddings | Text Embedding 004 | Connection healthy |
+| Task class                      | Proposed assignment | Evidence                                                       |
+| ------------------------------- | ------------------- | -------------------------------------------------------------- |
+| Synthesis                       | Gemini 2.5 Pro      | Connection healthy; context 1,048,576; parameter count unknown |
+| Private evidence classification | Local Qwen coder    | Local endpoint healthy; model loaded                           |
+| Embeddings                      | Text Embedding 004  | Connection healthy                                             |
 
 If Gemini is degraded, AI Connections marks the connection degraded, AI ATLAS operations
 shows “degraded dependency,” local-only work may continue, the synthesis task is blocked

@@ -1,7 +1,7 @@
-import path from 'node:path';
+import path from "node:path";
 
-import { SqliteBenchmarkStore } from '../control-plane/benchmark/sqlite-benchmark-store.ts';
-import { runMission0Benchmark } from '../control-plane/benchmark/mission0-benchmark-runner.ts';
+import { SqliteBenchmarkStore } from "../control-plane/benchmark/sqlite-benchmark-store.ts";
+import { runMission0Benchmark } from "../control-plane/benchmark/mission0-benchmark-runner.ts";
 
 function positiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -9,11 +9,9 @@ function positiveInt(value: string | undefined, fallback: number): number {
 }
 
 async function main(): Promise<void> {
-  const artifactsDir = path.resolve(
-    process.env.TEJAURA_BENCH_ARTIFACTS ?? 'artifacts/benchmarks',
-  );
+  const artifactsDir = path.resolve(process.env.TEJAURA_BENCH_ARTIFACTS ?? "artifacts/benchmarks");
   const benchmarkDbPath = path.resolve(
-    process.env.TEJAURA_BENCH_DB ?? path.join(artifactsDir, 'benchmark.db'),
+    process.env.TEJAURA_BENCH_DB ?? path.join(artifactsDir, "benchmark.db"),
   );
   const result = await runMission0Benchmark({
     artifactsDir,
@@ -33,7 +31,7 @@ async function main(): Promise<void> {
   }
 
   const output = {
-    status: 'BENCHMARK COMPLETE',
+    status: "BENCHMARK COMPLETE",
     run_id: result.run.run_id,
     stored: {
       run_found: storedRun !== null,
@@ -69,7 +67,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.stack ?? error.message : String(error);
-  process.stderr.write(`${JSON.stringify({ status: 'BENCHMARK FAILED', error: message }, null, 2)}\n`);
+  const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  process.stderr.write(
+    `${JSON.stringify({ status: "BENCHMARK FAILED", error: message }, null, 2)}\n`,
+  );
   process.exitCode = 1;
 });

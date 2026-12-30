@@ -1,4 +1,4 @@
-import type { FileSection } from './file-types.ts';
+import type { FileSection } from "./file-types.ts";
 
 export interface ChunkInput {
   chunk_index: number;
@@ -15,7 +15,10 @@ export function chunkSections(
   options: { chunkChars?: number; overlapChars?: number; maxChunks?: number } = {},
 ): ChunkInput[] {
   const chunkChars = Math.max(options.chunkChars ?? DEFAULT_CHUNK_CHARS, 400);
-  const overlap = Math.min(Math.max(options.overlapChars ?? DEFAULT_OVERLAP_CHARS, 0), chunkChars - 100);
+  const overlap = Math.min(
+    Math.max(options.overlapChars ?? DEFAULT_OVERLAP_CHARS, 0),
+    chunkChars - 100,
+  );
   const maxChunks = options.maxChunks ?? MAX_CHUNKS;
   const chunks: ChunkInput[] = [];
   for (const section of sections) {
@@ -26,9 +29,9 @@ export function chunkSections(
       let end = Math.min(start + chunkChars, text.length);
       if (end < text.length) {
         const boundary = Math.max(
-          text.lastIndexOf('\n\n', end),
-          text.lastIndexOf('. ', end),
-          text.lastIndexOf('\n', end),
+          text.lastIndexOf("\n\n", end),
+          text.lastIndexOf(". ", end),
+          text.lastIndexOf("\n", end),
         );
         if (boundary > start + Math.floor(chunkChars * 0.55)) end = boundary + 1;
       }

@@ -1,21 +1,14 @@
-import type { Agent, Tool } from '../contracts/types/index.ts';
-import type { AgentExecutionEngine } from '../execution/index.ts';
-import { getDepartmentAgentDefinition } from './agent-definitions.ts';
-import { toContractAgent } from './agent-types.ts';
-import { getAgentTools } from './department-tools.ts';
-import type {
-  DelegationSandboxExecutor,
-  DelegationTaskRecord,
-} from './delegation-types.ts';
+import type { Agent, Tool } from "../contracts/types/index.ts";
+import type { AgentExecutionEngine } from "../execution/index.ts";
+import { getDepartmentAgentDefinition } from "./agent-definitions.ts";
+import { toContractAgent } from "./agent-types.ts";
+import { getAgentTools } from "./department-tools.ts";
+import type { DelegationSandboxExecutor, DelegationTaskRecord } from "./delegation-types.ts";
 
-const SANDBOX_TOOL_IDS = new Set([
-  'repo_inspector',
-  'sandbox_file_writer',
-  'sandbox_test_runner',
-]);
+const SANDBOX_TOOL_IDS = new Set(["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export interface AgentSandboxExecutorOptions {
@@ -35,7 +28,7 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
     this.executionEngine = options.executionEngine;
     this.providerId = options.providerId;
     this.allowSimulatedProvider = options.allowSimulatedProvider === true;
-    this.correlationId = options.correlationId ?? 'corr_stage46_sandbox';
+    this.correlationId = options.correlationId ?? "corr_stage46_sandbox";
   }
 
   private buildAgentAndTools(task: DelegationTaskRecord): {
@@ -71,47 +64,40 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
       return {
         ok: false,
         error: {
-          code: 'SANDBOX_PROVIDER_NOT_REGISTERED',
+          code: "SANDBOX_PROVIDER_NOT_REGISTERED",
           message: `Sandbox provider "${this.providerId}" is not registered.`,
           retryable: false,
         },
       };
     }
-    if (adapter.isolationLevel === 'mock_in_process' && !this.allowSimulatedProvider) {
+    if (adapter.isolationLevel === "mock_in_process" && !this.allowSimulatedProvider) {
       return {
         ok: false,
         error: {
-          code: 'ISOLATED_SANDBOX_REQUIRED',
+          code: "ISOLATED_SANDBOX_REQUIRED",
           message:
-            'Engineering execution requires an OS-isolated container provider. The mock provider is disabled for this executor.',
+            "Engineering execution requires an OS-isolated container provider. The mock provider is disabled for this executor.",
           retryable: false,
         },
       };
     }
-    if (
-      adapter.isolationLevel !== 'mock_in_process' &&
-      !adapter.supportsOsIsolation
-    ) {
+    if (adapter.isolationLevel !== "mock_in_process" && !adapter.supportsOsIsolation) {
       return {
         ok: false,
         error: {
-          code: 'OS_ISOLATION_REQUIRED',
+          code: "OS_ISOLATION_REQUIRED",
           message:
-            'The selected sandbox provider claims container isolation but does not support OS isolation.',
+            "The selected sandbox provider claims container isolation but does not support OS isolation.",
           retryable: false,
         },
       };
     }
 
     const { agent, tools } = this.buildAgentAndTools(params.task);
-    const files = Array.isArray(params.input.files)
-      ? params.input.files
-      : [];
+    const files = Array.isArray(params.input.files) ? params.input.files : [];
     const testCommand =
-      typeof params.input.test_command === 'string'
-        ? params.input.test_command
-        : 'node --test';
-    const requestedAction = 'agent:test';
+      typeof params.input.test_command === "string" ? params.input.test_command : "node --test";
+    const requestedAction = "agent:test";
 
     const submit = this.executionEngine.submitExecution(
       {
@@ -122,24 +108,22 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
         tools,
         requested_action: requestedAction,
         resource_id: params.task.resource_id,
-        environment: 'sandbox',
-        declared_scopes: ['fs:read:workspace', 'fs:write:sandbox', 'exec:run:sandbox'],
+        environment: "sandbox",
+        declared_scopes: ["fs:read:workspace", "fs:write:sandbox", "exec:run:sandbox"],
         requested_paths: [],
-        requested_network_mode: 'none',
-        requested_browser_mode: 'disabled',
+        requested_network_mode: "none",
+        requested_browser_mode: "disabled",
         sandbox_provider: this.providerId,
         idempotency_key: `${params.task.task_id}:engineering:${params.task.retry_count}`,
         idempotent_action: true,
         max_retries: 0,
         timeout_ms: params.task.timeout_ms,
         input: {
-          sandbox_operation: 'run_tests',
+          sandbox_operation: "run_tests",
           files,
           test_command: testCommand,
           code_workspace:
-            typeof params.input.code_workspace === 'string'
-              ? params.input.code_workspace
-              : '',
+            typeof params.input.code_workspace === "string" ? params.input.code_workspace : "",
           repository_context: isRecord(params.input.repository_context)
             ? {
                 version: params.input.repository_context.version ?? null,
@@ -147,9 +131,9 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
                   ? params.input.repository_context.evidence
                   : null,
                 prompt_text:
-                  typeof params.input.repository_context.prompt_text === 'string'
+                  typeof params.input.repository_context.prompt_text === "string"
                     ? params.input.repository_context.prompt_text
-                    : '',
+                    : "",
               }
             : null,
         },
@@ -157,7 +141,7 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
       {
         initiator: {
           id: agent.id,
-          type: 'agent',
+          type: "agent",
           trusted_autonomy_level: agent.permitted_autonomy_level,
           trusted_authenticated: true,
           trusted_agent_record: agent,
@@ -187,34 +171,34 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
       return {
         ok: false,
         error: {
-          code: 'SANDBOX_JOB_NOT_FOUND',
-          message: 'Sandbox execution job was not found after submission.',
+          code: "SANDBOX_JOB_NOT_FOUND",
+          message: "Sandbox execution job was not found after submission.",
           retryable: true,
         },
       };
     }
-    if (outcome.job.status !== 'completed') {
+    if (outcome.job.status !== "completed") {
       return {
         ok: false,
         error: {
-          code: outcome.job.error?.code ?? 'SANDBOX_JOB_FAILED',
-          message: outcome.job.error?.message ?? 'Sandbox execution did not complete.',
+          code: outcome.job.error?.code ?? "SANDBOX_JOB_FAILED",
+          message: outcome.job.error?.message ?? "Sandbox execution did not complete.",
           retryable: outcome.job.error?.retryable ?? true,
         },
       };
     }
 
     const result = outcome.job.result ?? {};
-    const simulated = result.simulated === true || adapter.isolationLevel === 'mock_in_process';
+    const simulated = result.simulated === true || adapter.isolationLevel === "mock_in_process";
     const rawTestEvidence = isRecord(result.test_evidence) ? result.test_evidence : null;
     if (!simulated) {
       if (rawTestEvidence?.executed !== true) {
         return {
           ok: false,
           error: {
-            code: 'SANDBOX_TEST_EVIDENCE_MISSING',
+            code: "SANDBOX_TEST_EVIDENCE_MISSING",
             message:
-              'The isolated sandbox did not return executed test evidence. Engineering completion is rejected.',
+              "The isolated sandbox did not return executed test evidence. Engineering completion is rejected.",
             retryable: true,
           },
         };
@@ -223,25 +207,27 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
       const testFailed =
         rawTestEvidence.test_failed === true ||
         rawTestEvidence.timed_out === true ||
-        typeof exitCode !== 'number' ||
+        typeof exitCode !== "number" ||
         exitCode !== 0;
       if (testFailed) {
         const outputExcerpt =
-          typeof rawTestEvidence?.output === 'string'
-            ? rawTestEvidence.output.slice(-1500)
-            : '';
+          typeof rawTestEvidence?.output === "string" ? rawTestEvidence.output.slice(-1500) : "";
         return {
           ok: false,
           error: {
-            code: 'SANDBOX_TEST_FAILED',
-            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).${outputExcerpt ? `
-${outputExcerpt}` : ''}`,
+            code: "SANDBOX_TEST_FAILED",
+            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? "unknown")}).${
+              outputExcerpt
+                ? `
+${outputExcerpt}`
+                : ""
+            }`,
             retryable: true,
           },
         };
       }
     }
-    const testOutput = typeof rawTestEvidence?.output === 'string' ? rawTestEvidence.output : '';
+    const testOutput = typeof rawTestEvidence?.output === "string" ? rawTestEvidence.output : "";
     const noTestsRan =
       rawTestEvidence?.executed === true &&
       (/# tests 0\b/.test(testOutput) ||
@@ -251,8 +237,8 @@ ${outputExcerpt}` : ''}`,
       return {
         ok: false,
         error: {
-          code: 'SANDBOX_NO_TESTS_RAN',
-          message: 'The allowlisted test command completed without running any tests.',
+          code: "SANDBOX_NO_TESTS_RAN",
+          message: "The allowlisted test command completed without running any tests.",
           retryable: true,
         },
       };
@@ -264,8 +250,7 @@ ${outputExcerpt}` : ''}`,
       command: testCommand,
       ...(simulated
         ? {
-            reason:
-              'Mock sandbox does not execute tests. QA must reject this as unverified.',
+            reason: "Mock sandbox does not execute tests. QA must reject this as unverified.",
           }
         : {}),
     };
@@ -299,16 +284,13 @@ ${outputExcerpt}` : ''}`,
       getCapabilities?: () => Promise<Record<string, unknown>>;
     };
     const runtimeCapabilities =
-      typeof probe.getCapabilities === 'function'
-        ? await probe.getCapabilities()
-        : null;
+      typeof probe.getCapabilities === "function" ? await probe.getCapabilities() : null;
     return {
       selected_provider: this.providerId,
       selected_isolation_level: selected?.isolationLevel ?? null,
       os_isolated: selected?.supportsOsIsolation ?? false,
       available:
-        selected?.isolationLevel === 'mock_in_process' ||
-        runtimeCapabilities?.available === true,
+        selected?.isolationLevel === "mock_in_process" || runtimeCapabilities?.available === true,
       isolation_disclaimer: selected?.isolationDisclaimer ?? null,
       allow_simulated_provider: this.allowSimulatedProvider,
       runtime_capabilities: runtimeCapabilities,

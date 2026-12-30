@@ -3,9 +3,7 @@
   "description": "Summarise campaign results with evidence refs.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "campaign_id"
-    ],
+    "required": ["campaign_id"],
     "properties": {
       "campaign_id": {
         "type": "string"

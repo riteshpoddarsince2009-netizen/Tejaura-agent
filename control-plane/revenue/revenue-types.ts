@@ -1,16 +1,16 @@
-export const REVENUE_PROVIDERS = ['payoneer', 'stripe', 'manual'] as const;
+export const REVENUE_PROVIDERS = ["payoneer", "stripe", "manual"] as const;
 export type RevenueProvider = (typeof REVENUE_PROVIDERS)[number];
 
 export const REVENUE_EVENT_TYPES = [
-  'payment_received',
-  'payout',
-  'refund',
-  'fee',
-  'subscription_payment',
+  "payment_received",
+  "payout",
+  "refund",
+  "fee",
+  "subscription_payment",
 ] as const;
 export type RevenueEventType = (typeof REVENUE_EVENT_TYPES)[number];
 
-export const REVENUE_STATUSES = ['received', 'pending', 'failed', 'refunded'] as const;
+export const REVENUE_STATUSES = ["received", "pending", "failed", "refunded"] as const;
 export type RevenueStatus = (typeof REVENUE_STATUSES)[number];
 
 export interface RevenueEventRecord {
@@ -67,7 +67,7 @@ export interface RevenueSummary {
 }
 
 export interface RevenueContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }

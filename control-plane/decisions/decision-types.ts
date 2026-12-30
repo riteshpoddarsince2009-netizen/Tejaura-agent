@@ -1,7 +1,7 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export type DecisionReversibility = 'reversible' | 'costly' | 'irreversible';
-export type DecisionStatus = 'proposed' | 'decided' | 'superseded';
+export type DecisionReversibility = "reversible" | "costly" | "irreversible";
+export type DecisionStatus = "proposed" | "decided" | "superseded";
 
 export interface DecisionOptionInput {
   option_id?: string;
@@ -99,9 +99,7 @@ export interface DecisionContext {
   correlation_id: string;
 }
 
-export type DecisionOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type DecisionOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface DecisionDecideInput {
   option_id: string;

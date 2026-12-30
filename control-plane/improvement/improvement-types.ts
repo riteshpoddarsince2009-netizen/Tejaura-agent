@@ -1,38 +1,33 @@
-export type ImprovementRiskLevel = 'low' | 'medium' | 'high';
+export type ImprovementRiskLevel = "low" | "medium" | "high";
 
 export const IMPROVEMENT_CHANGE_CLASSES = [
-  'prompt',
-  'skill',
-  'cadence',
-  'config',
-  'workflow',
-  'code',
-  'production',
-  'publishing',
-  'money',
-  'credentials',
-  'governance',
+  "prompt",
+  "skill",
+  "cadence",
+  "config",
+  "workflow",
+  "code",
+  "production",
+  "publishing",
+  "money",
+  "credentials",
+  "governance",
 ] as const;
 
 export type ImprovementChangeClass = (typeof IMPROVEMENT_CHANGE_CLASSES)[number];
 
-export const STANDING_POLICY_CHANGE_CLASSES = [
-  'prompt',
-  'skill',
-  'cadence',
-  'config',
-] as const;
+export const STANDING_POLICY_CHANGE_CLASSES = ["prompt", "skill", "cadence", "config"] as const;
 
 export const SENSITIVE_CHANGE_CLASSES: ReadonlySet<ImprovementChangeClass> = new Set([
-  'production',
-  'publishing',
-  'money',
-  'credentials',
-  'governance',
+  "production",
+  "publishing",
+  "money",
+  "credentials",
+  "governance",
 ]);
 
-export type ImprovementReviewType = 'qa' | 'security' | 'owner';
-export type ImprovementReviewDecision = 'approve' | 'reject' | 'request_changes';
+export type ImprovementReviewType = "qa" | "security" | "owner";
+export type ImprovementReviewDecision = "approve" | "reject" | "request_changes";
 
 export interface ImprovementProposalRecord {
   proposal_id: string;
@@ -43,7 +38,7 @@ export interface ImprovementProposalRecord {
   proposed_change: string;
   risk_level: ImprovementRiskLevel;
   change_class: ImprovementChangeClass;
-  status: 'proposed' | 'experimenting' | 'approved' | 'rejected' | 'applied' | 'rolled_back';
+  status: "proposed" | "experimenting" | "approved" | "rejected" | "applied" | "rolled_back";
   created_by: string;
   dedupe_key: string | null;
   likely_cause: string;
@@ -71,7 +66,7 @@ export interface ExperimentRecord {
   guardrail_regression: boolean;
   business_kpi_regression?: boolean;
   cases?: ImprovementExperimentCaseRecord[];
-  result: 'pending' | 'passed' | 'failed';
+  result: "pending" | "passed" | "failed";
   detail: string;
   created_at: string;
 }
@@ -94,7 +89,7 @@ export interface ImprovementStandingPolicyRecord {
   owner_id: string;
   name: string;
   change_classes: ImprovementChangeClass[];
-  max_risk: 'low';
+  max_risk: "low";
   max_applications: number;
   applications_used: number;
   enabled: boolean;
@@ -112,7 +107,7 @@ export interface ImprovementMonitorCheckRecord {
   baseline_value: number | null;
   observed_value: number | null;
   sample_size: number;
-  status: 'pending' | 'passed' | 'regressed' | 'inconclusive';
+  status: "pending" | "passed" | "regressed" | "inconclusive";
   detail: string;
   checked_at: string;
 }
@@ -128,9 +123,9 @@ export interface ChangeApplicationRecord {
   rollback_artifact: Record<string, unknown>;
   monitor_window_hours: number;
   auto_rollback_on_regression: boolean;
-  monitor_status: 'pending' | 'monitoring' | 'verified' | 'regressed';
+  monitor_status: "pending" | "monitoring" | "verified" | "regressed";
   applied_at: string;
-  status: 'applied' | 'rolled_back';
+  status: "applied" | "rolled_back";
 }
 
 export interface RollbackRecord {
@@ -142,18 +137,18 @@ export interface RollbackRecord {
 }
 
 export type ImprovementFailureSignalKind =
-  | 'failed_mission'
-  | 'repeated_retries'
-  | 'rejected_approval'
-  | 'sla_breach'
-  | 'underperforming_content';
+  | "failed_mission"
+  | "repeated_retries"
+  | "rejected_approval"
+  | "sla_breach"
+  | "underperforming_content";
 
 export interface ImprovementFailureSignal {
   signal_id: string;
   kind: ImprovementFailureSignalKind;
   title: string;
   detail: string;
-  severity: 'low' | 'medium' | 'high';
+  severity: "low" | "medium" | "high";
   evidence: Array<Record<string, unknown>>;
   occurred_at: string;
 }
@@ -171,7 +166,7 @@ export interface ImprovementStore {
   updateProposalStatus(
     proposalId: string,
     ownerId: string,
-    status: ImprovementProposalRecord['status'],
+    status: ImprovementProposalRecord["status"],
     updatedAt: string,
   ): ImprovementProposalRecord | null;
   createExperiment(experiment: ExperimentRecord): ExperimentRecord;
@@ -193,12 +188,12 @@ export interface ImprovementStore {
   updateApplicationStatus(
     applicationId: string,
     ownerId: string,
-    status: ChangeApplicationRecord['status'],
+    status: ChangeApplicationRecord["status"],
   ): ChangeApplicationRecord | null;
   updateApplicationMonitor(
     applicationId: string,
     ownerId: string,
-    monitorStatus: ChangeApplicationRecord['monitor_status'],
+    monitorStatus: ChangeApplicationRecord["monitor_status"],
   ): ChangeApplicationRecord | null;
   createRollback(rollback: RollbackRecord): RollbackRecord;
   createMonitorCheck(check: ImprovementMonitorCheckRecord): ImprovementMonitorCheckRecord;

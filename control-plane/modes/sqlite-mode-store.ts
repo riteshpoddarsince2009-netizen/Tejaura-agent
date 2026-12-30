@@ -1,18 +1,14 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  OperatingModeId,
-  OperatingModeState,
-  OperatingModeStore,
-} from './mode-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { OperatingModeId, OperatingModeState, OperatingModeStore } from "./mode-types.ts";
 
 export class SqliteOperatingModeStore implements OperatingModeStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Operating mode store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Operating mode store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -23,9 +19,8 @@ export class SqliteOperatingModeStore implements OperatingModeStore {
   }
 
   get(ownerId: string): OperatingModeState | null {
-    const row = this.db
-      .prepare('SELECT * FROM operating_modes WHERE owner_id = ?')
-      .get(ownerId) as Record<string, unknown> | undefined;
+    const row = this.db.prepare("SELECT * FROM operating_modes WHERE owner_id = ?").get(ownerId) as
+      Record<string, unknown> | undefined;
     if (!row) return null;
     return {
       owner_id: String(row.owner_id),

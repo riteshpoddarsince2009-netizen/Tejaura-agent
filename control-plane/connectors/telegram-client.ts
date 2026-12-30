@@ -9,17 +9,15 @@ export interface TelegramSendInput {
   timeout_ms?: number;
 }
 
-export type TelegramSendResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type TelegramSendResult = { ok: true } | { ok: false; error: string };
 
 export async function sendTelegramMessage(input: TelegramSendInput): Promise<TelegramSendResult> {
   const token = input.bot_token.trim();
   const chatId = input.chat_id.trim();
   const text = input.text.trim().slice(0, MAX_MESSAGE_LENGTH);
-  if (!token) return { ok: false, error: 'TELEGRAM_BOT_NOT_CONFIGURED' };
-  if (!chatId) return { ok: false, error: 'Telegram chat id is required.' };
-  if (!text) return { ok: false, error: 'Telegram text is required.' };
+  if (!token) return { ok: false, error: "TELEGRAM_BOT_NOT_CONFIGURED" };
+  if (!chatId) return { ok: false, error: "Telegram chat id is required." };
+  if (!text) return { ok: false, error: "Telegram text is required." };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), input.timeout_ms ?? DEFAULT_TIMEOUT_MS);
@@ -28,10 +26,10 @@ export async function sendTelegramMessage(input: TelegramSendInput): Promise<Tel
     const response = await (input.fetchImpl ?? fetch)(
       `https://api.telegram.org/bot${token}/sendMessage`,
       {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ chat_id: chatId, text }),
-        redirect: 'error',
+        redirect: "error",
         signal: controller.signal,
       },
     );
@@ -42,7 +40,7 @@ export async function sendTelegramMessage(input: TelegramSendInput): Promise<Tel
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Telegram sendMessage failed.',
+      error: err instanceof Error ? err.message : "Telegram sendMessage failed.",
     };
   } finally {
     clearTimeout(timer);

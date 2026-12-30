@@ -1,15 +1,15 @@
-import type { Express, Request, RequestHandler, Response } from 'express';
+import type { Express, Request, RequestHandler, Response } from "express";
 
-import type { AuthenticatedSessionContext } from '../../core/auth/index.ts';
-import type { authorizeRbac } from '../../core/rbac/index.ts';
+import type { AuthenticatedSessionContext } from "../../core/auth/index.ts";
+import type { authorizeRbac } from "../../core/rbac/index.ts";
 import type {
   AssuranceContext,
   AssuranceEvidenceInput,
   AssuranceReleaseInput,
   AssuranceService,
-} from '../assurance/index.ts';
+} from "../assurance/index.ts";
 
-type Permission = Parameters<typeof authorizeRbac>[0]['permission'];
+type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
 interface AuthedRequest extends Request {
   tejauraSession?: AuthenticatedSessionContext;
@@ -23,8 +23,7 @@ export interface AssuranceRouteDependencies {
 }
 
 type Outcome =
-  | { ok: true; data: unknown }
-  | { ok: false; code: string; error: string; http_status?: number };
+  { ok: true; data: unknown } | { ok: false; code: string; error: string; http_status?: number };
 
 function context(req: AuthedRequest): AssuranceContext {
   return {
@@ -35,16 +34,16 @@ function context(req: AuthedRequest): AssuranceContext {
 }
 
 function statusForCode(code: string, fallback = 400): number {
-  if (code.endsWith('_NOT_FOUND')) return 404;
-  if (code === 'ASSURANCE_OWNER_ONLY') return 403;
+  if (code.endsWith("_NOT_FOUND")) return 404;
+  if (code === "ASSURANCE_OWNER_ONLY") return 403;
   if (
     [
-      'RELEASE_FINALIZED',
-      'GATE_BLOCKED',
-      'ARTIFACT_HASH_MISMATCH',
-      'RELEASE_PROJECT_MISMATCH',
-      'PRODUCTION_RELEASE_REQUIRED',
-      'ASSURANCE_GATE_NOT_APPROVED',
+      "RELEASE_FINALIZED",
+      "GATE_BLOCKED",
+      "ARTIFACT_HASH_MISMATCH",
+      "RELEASE_PROJECT_MISMATCH",
+      "PRODUCTION_RELEASE_REQUIRED",
+      "ASSURANCE_GATE_NOT_APPROVED",
     ].includes(code)
   ) {
     return 409;
@@ -65,15 +64,15 @@ function sendOutcome(res: Response, outcome: Outcome, successStatus = 200): void
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void {
   const { app, requireOwnerAuth, assurance } = deps;
 
   app.get(
-    ['/api/v1/assurance/releases', '/api/assurance/releases'],
-    requireOwnerAuth('governance:read'),
+    ["/api/v1/assurance/releases", "/api/assurance/releases"],
+    requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       const limit = Number(req.query.limit);
       sendOutcome(res, assurance.listReleases(context(req), Number.isFinite(limit) ? limit : 50));
@@ -81,19 +80,19 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
   );
 
   app.get(
-    ['/api/v1/assurance/releases/:id', '/api/assurance/releases/:id'],
-    requireOwnerAuth('governance:read'),
+    ["/api/v1/assurance/releases/:id", "/api/assurance/releases/:id"],
+    requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       sendOutcome(res, assurance.getRelease(context(req), req.params.id));
     },
   );
 
   app.post(
-    ['/api/v1/assurance/releases', '/api/assurance/releases'],
-    requireOwnerAuth('governance:write'),
+    ["/api/v1/assurance/releases", "/api/assurance/releases"],
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
-        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON object required.' });
+        res.status(400).json({ ok: false, code: "INVALID_BODY", error: "JSON object required." });
         return;
       }
       sendOutcome(
@@ -105,11 +104,11 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
   );
 
   app.post(
-    ['/api/v1/assurance/releases/:id/evidence', '/api/assurance/releases/:id/evidence'],
-    requireOwnerAuth('governance:write'),
+    ["/api/v1/assurance/releases/:id/evidence", "/api/assurance/releases/:id/evidence"],
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
-        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'JSON object required.' });
+        res.status(400).json({ ok: false, code: "INVALID_BODY", error: "JSON object required." });
         return;
       }
       sendOutcome(
@@ -125,31 +124,31 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
   );
 
   app.post(
-    ['/api/v1/assurance/releases/:id/evaluate', '/api/assurance/releases/:id/evaluate'],
-    requireOwnerAuth('governance:write'),
+    ["/api/v1/assurance/releases/:id/evaluate", "/api/assurance/releases/:id/evaluate"],
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       sendOutcome(res, assurance.evaluate(context(req), req.params.id));
     },
   );
 
   app.post(
-    ['/api/v1/assurance/releases/:id/approve', '/api/assurance/releases/:id/approve'],
-    requireOwnerAuth('governance:write'),
+    ["/api/v1/assurance/releases/:id/approve", "/api/assurance/releases/:id/approve"],
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const body = isPlainObject(req.body) ? req.body : {};
       sendOutcome(
         res,
         assurance.approve(context(req), req.params.id, {
-          artifact_hash: typeof body.artifact_hash === 'string' ? body.artifact_hash : undefined,
-          reason: typeof body.reason === 'string' ? body.reason : undefined,
+          artifact_hash: typeof body.artifact_hash === "string" ? body.artifact_hash : undefined,
+          reason: typeof body.reason === "string" ? body.reason : undefined,
         }),
       );
     },
   );
 
   app.post(
-    ['/api/v1/assurance/releases/:id/reject', '/api/assurance/releases/:id/reject'],
-    requireOwnerAuth('governance:write'),
+    ["/api/v1/assurance/releases/:id/reject", "/api/assurance/releases/:id/reject"],
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const body = isPlainObject(req.body) ? req.body : {};
       sendOutcome(
@@ -157,7 +156,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
         assurance.reject(
           context(req),
           req.params.id,
-          typeof body.reason === 'string' ? body.reason : '',
+          typeof body.reason === "string" ? body.reason : "",
         ),
       );
     },

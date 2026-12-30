@@ -1,19 +1,19 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   SecurityEngagementRecord,
   SecurityFindingRecord,
   SecurityScanRecord,
   SecurityScopeManifest,
   SecurityScopeStore,
-} from './security-scope-types.ts';
+} from "./security-scope-types.ts";
 
 function toEngagement(row: Record<string, unknown>): SecurityEngagementRecord {
   return {
     engagement_id: String(row.engagement_id),
     owner_id: String(row.owner_id),
-    status: row.status as SecurityEngagementRecord['status'],
+    status: row.status as SecurityEngagementRecord["status"],
     manifest: JSON.parse(String(row.manifest_json)) as SecurityScopeManifest,
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -26,7 +26,7 @@ function toScan(row: Record<string, unknown>): SecurityScanRecord {
     scan_id: String(row.scan_id),
     engagement_id: String(row.engagement_id),
     owner_id: String(row.owner_id),
-    status: row.status as SecurityScanRecord['status'],
+    status: row.status as SecurityScanRecord["status"],
     detail: String(row.detail),
     findings_count: Number(row.findings_count),
     created_at: String(row.created_at),
@@ -41,8 +41,8 @@ function toFinding(row: Record<string, unknown>): SecurityFindingRecord {
     owner_id: String(row.owner_id),
     target: String(row.target),
     path: String(row.path),
-    capability: row.capability as SecurityFindingRecord['capability'],
-    severity: row.severity as SecurityFindingRecord['severity'],
+    capability: row.capability as SecurityFindingRecord["capability"],
+    severity: row.severity as SecurityFindingRecord["severity"],
     title: String(row.title),
     detail: String(row.detail),
     reproduction: JSON.parse(String(row.reproduction_json)) as string[],
@@ -54,8 +54,8 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Security scope store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Security scope store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -86,7 +86,7 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
 
   getEngagement(engagementId: string, ownerId: string): SecurityEngagementRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM security_engagements WHERE engagement_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM security_engagements WHERE engagement_id = ? AND owner_id = ?")
       .get(engagementId, ownerId) as Record<string, unknown> | undefined;
     return row ? toEngagement(row) : null;
   }
@@ -95,7 +95,7 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
     const bounded = Math.max(1, Math.min(200, Math.round(limit)));
     const rows = this.db
       .prepare(
-        'SELECT * FROM security_engagements WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM security_engagements WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, bounded) as Record<string, unknown>[];
     return rows.map(toEngagement);
@@ -104,12 +104,12 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
   updateEngagementStatus(input: {
     engagementId: string;
     ownerId: string;
-    status: SecurityEngagementRecord['status'];
+    status: SecurityEngagementRecord["status"];
     updatedAt: string;
   }): SecurityEngagementRecord | null {
     this.db
       .prepare(
-        'UPDATE security_engagements SET status = ?, updated_at = ? WHERE engagement_id = ? AND owner_id = ?',
+        "UPDATE security_engagements SET status = ?, updated_at = ? WHERE engagement_id = ? AND owner_id = ?",
       )
       .run(input.status, input.updatedAt, input.engagementId, input.ownerId);
     return this.getEngagement(input.engagementId, input.ownerId);
@@ -134,13 +134,9 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
     return record;
   }
 
-  updateScanFindingsCount(input: {
-    scanId: string;
-    ownerId: string;
-    findingsCount: number;
-  }): void {
+  updateScanFindingsCount(input: { scanId: string; ownerId: string; findingsCount: number }): void {
     this.db
-      .prepare('UPDATE security_scans SET findings_count = ? WHERE scan_id = ? AND owner_id = ?')
+      .prepare("UPDATE security_scans SET findings_count = ? WHERE scan_id = ? AND owner_id = ?")
       .run(input.findingsCount, input.scanId, input.ownerId);
   }
 
@@ -172,7 +168,7 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
   listFindings(engagementId: string, ownerId: string): SecurityFindingRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM security_findings WHERE engagement_id = ? AND owner_id = ? ORDER BY created_at ASC',
+        "SELECT * FROM security_findings WHERE engagement_id = ? AND owner_id = ? ORDER BY created_at ASC",
       )
       .all(engagementId, ownerId) as Record<string, unknown>[];
     return rows.map(toFinding);
@@ -181,7 +177,7 @@ export class SqliteSecurityScopeStore implements SecurityScopeStore {
   listScans(engagementId: string, ownerId: string): SecurityScanRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM security_scans WHERE engagement_id = ? AND owner_id = ? ORDER BY created_at ASC',
+        "SELECT * FROM security_scans WHERE engagement_id = ? AND owner_id = ? ORDER BY created_at ASC",
       )
       .all(engagementId, ownerId) as Record<string, unknown>[];
     return rows.map(toScan);

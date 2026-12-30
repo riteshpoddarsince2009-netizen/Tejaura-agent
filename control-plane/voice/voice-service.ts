@@ -1,5 +1,5 @@
 const DEFAULT_TIMEOUT_MS = 30_000;
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 export interface VoiceServiceOptions {
   baseUrl: string;
@@ -22,16 +22,16 @@ export function validateVoiceWorkerUrl(value: string): string {
   try {
     url = new URL(value);
   } catch {
-    throw new Error('Voice worker URL is invalid.');
+    throw new Error("Voice worker URL is invalid.");
   }
   if (url.username || url.password) {
-    throw new Error('Voice worker URL must not contain credentials.');
+    throw new Error("Voice worker URL must not contain credentials.");
   }
   const local = LOCAL_HOSTS.has(url.hostname.toLowerCase());
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new Error('Voice worker URL must use HTTPS unless it is localhost.');
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
+    throw new Error("Voice worker URL must use HTTPS unless it is localhost.");
   }
-  return url.toString().replace(/\/$/, '');
+  return url.toString().replace(/\/$/, "");
 }
 
 export class VoiceService {
@@ -48,14 +48,14 @@ export class VoiceService {
   }
 
   async health(): Promise<VoiceHealth> {
-    if (!this.token) return { ok: false, error: 'VOICE_WORKER_NOT_CONFIGURED' };
+    if (!this.token) return { ok: false, error: "VOICE_WORKER_NOT_CONFIGURED" };
     try {
-      const result = await this.request('/internal/health', 'GET');
+      const result = await this.request("/internal/health", "GET");
       return { ...result, ok: true };
     } catch (err) {
       return {
         ok: false,
-        error: err instanceof Error ? err.message : 'Voice worker is unavailable.',
+        error: err instanceof Error ? err.message : "Voice worker is unavailable.",
       };
     }
   }
@@ -64,18 +64,18 @@ export class VoiceService {
     audio_base64: string;
     mime_type: string;
   }): Promise<Record<string, unknown>> {
-    if (!this.token) throw new Error('VOICE_WORKER_NOT_CONFIGURED');
-    return this.request('/internal/stt', 'POST', input);
+    if (!this.token) throw new Error("VOICE_WORKER_NOT_CONFIGURED");
+    return this.request("/internal/stt", "POST", input);
   }
 
   async speak(text: string): Promise<Record<string, unknown>> {
-    if (!this.token) throw new Error('VOICE_WORKER_NOT_CONFIGURED');
-    return this.request('/internal/tts', 'POST', { text });
+    if (!this.token) throw new Error("VOICE_WORKER_NOT_CONFIGURED");
+    return this.request("/internal/tts", "POST", { text });
   }
 
   private async request(
     path: string,
-    method: 'GET' | 'POST',
+    method: "GET" | "POST",
     body?: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const controller = new AbortController();
@@ -85,18 +85,20 @@ export class VoiceService {
       const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
         headers: {
-          'X-TEJAURA-Worker-Token': this.token,
-          ...(body ? { 'content-type': 'application/json' } : {}),
+          "X-TEJAURA-Worker-Token": this.token,
+          ...(body ? { "content-type": "application/json" } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
-        redirect: 'error',
+        redirect: "error",
         signal: controller.signal,
       });
       const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       if (!response.ok || payload.ok === false) {
-        const code = typeof payload.code === 'string' ? payload.code : 'VOICE_WORKER_FAILED';
+        const code = typeof payload.code === "string" ? payload.code : "VOICE_WORKER_FAILED";
         const message =
-          typeof payload.error === 'string' ? payload.error : `Voice worker returned HTTP ${response.status}.`;
+          typeof payload.error === "string"
+            ? payload.error
+            : `Voice worker returned HTTP ${response.status}.`;
         throw new Error(`${code}: ${message}`);
       }
       return payload;

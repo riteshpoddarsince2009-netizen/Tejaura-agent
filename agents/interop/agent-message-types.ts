@@ -1,38 +1,38 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export const AGENT_MESSAGE_CONTRACT_VERSION = '1.0' as const;
+export const AGENT_MESSAGE_CONTRACT_VERSION = "1.0" as const;
 
 export const AGENT_MESSAGE_TYPES = [
-  'task_request',
-  'delegation',
-  'progress_update',
-  'result',
-  'error',
-  'cancellation',
-  'approval_request',
-  'review_request',
-  'review_feedback',
-  'handoff',
+  "task_request",
+  "delegation",
+  "progress_update",
+  "result",
+  "error",
+  "cancellation",
+  "approval_request",
+  "review_request",
+  "review_feedback",
+  "handoff",
 ] as const;
 export type AgentMessageType = (typeof AGENT_MESSAGE_TYPES)[number];
 
-export const AGENT_MESSAGE_PRIORITIES = ['low', 'normal', 'high', 'critical'] as const;
+export const AGENT_MESSAGE_PRIORITIES = ["low", "normal", "high", "critical"] as const;
 export type AgentMessagePriority = (typeof AGENT_MESSAGE_PRIORITIES)[number];
 
 export const AGENT_MESSAGE_DELIVERY_STATUSES = [
-  'queued',
-  'processing',
-  'delivered',
-  'completed',
-  'blocked',
-  'failed',
-  'expired',
-  'cancelled',
-  'rejected',
+  "queued",
+  "processing",
+  "delivered",
+  "completed",
+  "blocked",
+  "failed",
+  "expired",
+  "cancelled",
+  "rejected",
 ] as const;
 export type AgentMessageDeliveryStatus = (typeof AGENT_MESSAGE_DELIVERY_STATUSES)[number];
 
-export const AGENT_MESSAGE_ACK_STATUSES = ['pending', 'acknowledged', 'rejected'] as const;
+export const AGENT_MESSAGE_ACK_STATUSES = ["pending", "acknowledged", "rejected"] as const;
 export type AgentMessageAckStatus = (typeof AGENT_MESSAGE_ACK_STATUSES)[number];
 
 export interface AgentMessageRecord {
@@ -124,7 +124,7 @@ export interface AgentMessageFilter {
 export interface AgentMessageStore {
   createMessage(
     message: AgentMessageRecord,
-    event: Omit<AgentMessageEventRecord, 'event_id'>,
+    event: Omit<AgentMessageEventRecord, "event_id">,
   ): { created: boolean; message: AgentMessageRecord };
   getMessage(ownerId: string, messageId: string): AgentMessageRecord | null;
   findByIdempotencyKey(ownerId: string, key: string): AgentMessageRecord | null;
@@ -135,23 +135,19 @@ export interface AgentMessageStore {
   ): AgentMessageRecord | null;
   listMessages(ownerId: string, filter?: AgentMessageFilter): AgentMessageRecord[];
   listEvents(messageId: string): AgentMessageEventRecord[];
-  claimDueMessages(
-    nowIso: string,
-    limit: number,
-    ownerId?: string,
-  ): AgentMessageRecord[];
+  claimDueMessages(nowIso: string, limit: number, ownerId?: string): AgentMessageRecord[];
   updateMessage(
     messageId: string,
     patch: AgentMessagePatch,
-    event: Omit<AgentMessageEventRecord, 'event_id'>,
+    event: Omit<AgentMessageEventRecord, "event_id">,
   ): AgentMessageRecord | null;
   expireMessages(nowIso: string, ownerId?: string): AgentMessageRecord[];
   recoverProcessing(olderThanIso: string, nowIso: string): AgentMessageRecord[];
-  countMessages(
+  countMessages(ownerId: string, filter: Omit<AgentMessageFilter, "limit">): number;
+  stats(
     ownerId: string,
-    filter: Omit<AgentMessageFilter, 'limit'>,
-  ): number;
-  stats(ownerId: string, projectId?: string | null): {
+    projectId?: string | null,
+  ): {
     total: number;
     by_delivery_status: Record<string, number>;
     by_message_type: Record<string, number>;
@@ -178,7 +174,7 @@ export interface SendAgentMessageInput {
   timeout_ms?: number;
   max_attempts?: number;
   idempotency_key?: string | null;
-  origin?: 'internal' | 'external';
+  origin?: "internal" | "external";
 }
 
 export interface AgentMessageContext {
@@ -188,7 +184,7 @@ export interface AgentMessageContext {
 }
 
 export interface AgentMessageExecutionResult {
-  status: 'completed' | 'failed' | 'blocked' | 'needs_approval';
+  status: "completed" | "failed" | "blocked" | "needs_approval";
   result?: Record<string, unknown>;
   error?: { code: string; message: string; retryable?: boolean };
   task_id?: string;

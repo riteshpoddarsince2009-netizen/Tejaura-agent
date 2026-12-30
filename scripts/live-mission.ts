@@ -1,46 +1,42 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import systemConfig from '../core/configuration/system.json' with { type: 'json' };
-import type { PolicyActor } from '../core/policy/index.ts';
-import { createControlPlaneApp } from '../control-plane/server/index.ts';
+import systemConfig from "../core/configuration/system.json" with { type: "json" };
+import type { PolicyActor } from "../core/policy/index.ts";
+import { createControlPlaneApp } from "../control-plane/server/index.ts";
 import {
   classifyMissionExecution,
   classifyResearchEvidence,
   isRealLocalModelProvenance,
   isVerifiedDeliverable,
-} from './live-mission-status.ts';
+} from "./live-mission-status.ts";
 
-const endpoint = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
-const modelName = process.env.TEJAURA_LIVE_MODEL ?? 'qwen2.5:7b';
-const outputDir = path.resolve(
-  process.env.TEJAURA_LIVE_OUTPUT_DIR ?? 'artifacts/live-mission',
-);
-const stateDir = path.resolve(
-  process.env.TEJAURA_LIVE_STATE_DIR ?? path.join(outputDir, 'state'),
-);
+const endpoint = process.env.TEJAURA_OLLAMA_URL ?? "http://127.0.0.1:11434";
+const modelName = process.env.TEJAURA_LIVE_MODEL ?? "qwen2.5:7b";
+const outputDir = path.resolve(process.env.TEJAURA_LIVE_OUTPUT_DIR ?? "artifacts/live-mission");
+const stateDir = path.resolve(process.env.TEJAURA_LIVE_STATE_DIR ?? path.join(outputDir, "state"));
 const evidencePath = path.resolve(
-  process.env.TEJAURA_LIVE_EVIDENCE ?? path.join(outputDir, 'evidence.json'),
+  process.env.TEJAURA_LIVE_EVIDENCE ?? path.join(outputDir, "evidence.json"),
 );
 process.env.TEJAURA_LIVE_OUTPUT_DIR = outputDir;
-process.env.TEJAURA_LIVE_TEST = '1';
+process.env.TEJAURA_LIVE_TEST = "1";
 
 const owner: PolicyActor = {
-  id: 'owner_primary',
-  type: 'owner',
-  trusted_autonomy_level: 'L4',
+  id: "owner_primary",
+  type: "owner",
+  trusted_autonomy_level: "L4",
   trusted_authenticated: true,
 };
 
 const instruction = [
-  'Research three fictional product ideas using available verified information sources.',
-  'Compare their feasibility using explicit criteria.',
-  'Then create a structured project plan for the strongest candidate and save the result as a real local file.',
-  'Use synthetic test data only.',
-  'Do not call external research APIs or invent citations.',
-  'Save the file inside the designated output directory.',
-].join(' ');
+  "Research three fictional product ideas using available verified information sources.",
+  "Compare their feasibility using explicit criteria.",
+  "Then create a structured project plan for the strongest candidate and save the result as a real local file.",
+  "Use synthetic test data only.",
+  "Do not call external research APIs or invent citations.",
+  "Save the file inside the designated output directory.",
+].join(" ");
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,20 +53,20 @@ async function main(): Promise<void> {
 
   const bundle = createControlPlaneApp({
     stateDir,
-    environment: 'development',
-    masterKeyMaterial: 'synthetic-live-mission-key-material-32',
+    environment: "development",
+    masterKeyMaterial: "synthetic-live-mission-key-material-32",
     systemConfig,
     trustedEndpoints: [
       {
-        endpoint_id: 'ollama_live_mission',
-        runtime_type: 'ollama',
+        endpoint_id: "ollama_live_mission",
+        runtime_type: "ollama",
         base_url: endpoint,
-        node_id: 'local_host',
+        node_id: "local_host",
         enabled: true,
       },
     ],
     liveTest: true,
-    sandboxProvider: 'isolated_container_v1',
+    sandboxProvider: "isolated_container_v1",
     allowSimulatedSandbox: false,
     missionRuntimeIntervalMs: 1_000,
     maxConcurrentMissions: 1,
@@ -79,7 +75,7 @@ async function main(): Promise<void> {
 
   const result: Record<string, unknown> = {
     started_at: new Date().toISOString(),
-    mode: 'LIVE_TEST',
+    mode: "LIVE_TEST",
     execution_guard: {
       live_test: bundle.liveTest,
       simulated_sandbox_allowed: bundle.allowSimulatedSandbox,
@@ -94,10 +90,10 @@ async function main(): Promise<void> {
   };
 
   try {
-    if (!bundle.modelWorker || bundle.modelWorker.runtime_type !== 'ollama') {
-      result.status = 'BLOCKED';
-      result.block_reason = 'ENVIRONMENT';
-      result.error = 'The app did not expose a real Ollama model worker.';
+    if (!bundle.modelWorker || bundle.modelWorker.runtime_type !== "ollama") {
+      result.status = "BLOCKED";
+      result.block_reason = "ENVIRONMENT";
+      result.error = "The app did not expose a real Ollama model worker.";
       return;
     }
     const health = await bundle.modelWorker.health(10_000);
@@ -107,32 +103,32 @@ async function main(): Promise<void> {
       const response = await fetch(`${endpoint}/api/version`);
       if (response.ok) {
         const body = (await response.json()) as { version?: unknown };
-        ollamaVersion = typeof body.version === 'string' ? body.version : null;
+        ollamaVersion = typeof body.version === "string" ? body.version : null;
       }
     } catch {
       ollamaVersion = null;
     }
     result.ollama = { version: ollamaVersion, health, capabilities };
     if (!health.healthy || !health.models.includes(modelName)) {
-      result.status = 'BLOCKED';
-      result.block_reason = 'ENVIRONMENT';
+      result.status = "BLOCKED";
+      result.block_reason = "ENVIRONMENT";
       result.error = `Ollama model "${modelName}" is not healthy or not loaded.`;
       return;
     }
 
     const nowIso = new Date().toISOString();
     const project = bundle.store.saveManagedProject({
-      project_id: 'proj_live_mission',
-      name: 'Live Mission Experiment',
-      slug: 'live-mission-experiment',
-      project_type: 'automation',
-      description: 'Synthetic end-to-end mission for real local execution evidence.',
+      project_id: "proj_live_mission",
+      name: "Live Mission Experiment",
+      slug: "live-mission-experiment",
+      project_type: "automation",
+      description: "Synthetic end-to-end mission for real local execution evidence.",
       domain_url: null,
       workspace_path: outputDir,
-      environment: 'local',
-      deployment_status: 'draft',
-      health_status: 'unknown',
-      assigned_agent_ids: ['ceo_strategy', 'research', 'analytics', 'engineering', 'qa_reviewer'],
+      environment: "local",
+      deployment_status: "draft",
+      health_status: "unknown",
+      assigned_agent_ids: ["ceo_strategy", "research", "analytics", "engineering", "qa_reviewer"],
       recent_changes: [],
       recent_errors: [],
       pending_approval_id: null,
@@ -147,16 +143,16 @@ async function main(): Promise<void> {
       {
         instruction,
         project_id: project.project_id,
-        environment: 'local',
-        autonomy_level: 'L2',
+        environment: "local",
+        autonomy_level: "L2",
         live_test: true,
         idempotency_key: `live-mission-${Date.now()}`,
       },
-      { actor: owner, correlation_id: 'corr_live_mission_compile' },
+      { actor: owner, correlation_id: "corr_live_mission_compile" },
     );
     if (!compiled.ok) {
-      result.status = 'REAL FAIL';
-      result.phase = 'compile';
+      result.status = "REAL FAIL";
+      result.phase = "compile";
       result.error = { code: compiled.code, message: compiled.error };
       return;
     }
@@ -177,12 +173,12 @@ async function main(): Promise<void> {
 
     const started = bundle.ceoOrchestrator.startMission(compiled.mission.mission_id, {
       actor: owner,
-      correlation_id: 'corr_live_mission_start',
+      correlation_id: "corr_live_mission_start",
       expected_version: compiled.mission.version,
     });
     if (!started.ok) {
-      result.status = 'REAL FAIL';
-      result.phase = 'start';
+      result.status = "REAL FAIL";
+      result.phase = "start";
       result.error = { code: started.code, message: started.error };
       return;
     }
@@ -198,7 +194,7 @@ async function main(): Promise<void> {
       result.last_tick = tick;
       const mission = bundle.missionStore.getMission(compiled.mission.mission_id, owner.id);
       if (!mission) break;
-      if (['completed', 'failed', 'cancelled'].includes(mission.status)) break;
+      if (["completed", "failed", "cancelled"].includes(mission.status)) break;
       await sleep(500);
     }
 
@@ -208,19 +204,18 @@ async function main(): Promise<void> {
       ? bundle.delegationEngine.listTasks({ projectId: mission.delegation_project_id, limit: 200 })
       : [];
     const events = bundle.missionStore.listMissionEvents(compiled.mission.mission_id, 0, 500);
-    const filePath = path.join(outputDir, 'project-plan.json');
+    const filePath = path.join(outputDir, "project-plan.json");
     const fileExists = fs.existsSync(filePath);
-    const fileText = fileExists ? fs.readFileSync(filePath, 'utf8') : null;
-    const fileHash = fileText
-      ? crypto.createHash('sha256').update(fileText).digest('hex')
-      : null;
+    const fileText = fileExists ? fs.readFileSync(filePath, "utf8") : null;
+    const fileHash = fileText ? crypto.createHash("sha256").update(fileText).digest("hex") : null;
     let fileJson: Record<string, unknown> | null = null;
     if (fileText) {
       try {
         const parsed = JSON.parse(fileText);
-        fileJson = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-          ? (parsed as Record<string, unknown>)
-          : null;
+        fileJson =
+          parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : null;
       } catch {
         fileJson = null;
       }
@@ -243,12 +238,11 @@ async function main(): Promise<void> {
       status: step.status,
       delegation_task_id: step.delegation_task_id,
       error: step.error,
-      summary:
-        step.result && typeof step.result.summary === 'string' ? step.result.summary : null,
+      summary: step.result && typeof step.result.summary === "string" ? step.result.summary : null,
       model_assisted: step.result?.model_assisted === true,
       provenance:
-        step.result && typeof step.result.metadata === 'object' && step.result.metadata
-          ? (step.result.metadata as Record<string, unknown>).provenance ?? null
+        step.result && typeof step.result.metadata === "object" && step.result.metadata
+          ? ((step.result.metadata as Record<string, unknown>).provenance ?? null)
           : null,
       started_at: step.started_at,
       finished_at: step.finished_at,
@@ -263,10 +257,10 @@ async function main(): Promise<void> {
       finished_at: task.finished_at,
       model_assisted: task.output?.model_assisted === true,
       provenance:
-        task.output && typeof task.output.metadata === 'object' && task.output.metadata
-          ? (task.output.metadata as Record<string, unknown>).provenance ?? null
+        task.output && typeof task.output.metadata === "object" && task.output.metadata
+          ? ((task.output.metadata as Record<string, unknown>).provenance ?? null)
           : null,
-      summary: task.output && typeof task.output.summary === 'string' ? task.output.summary : null,
+      summary: task.output && typeof task.output.summary === "string" ? task.output.summary : null,
     }));
     result.events = events.map((event) => ({
       event_type: event.event_type,
@@ -277,15 +271,15 @@ async function main(): Promise<void> {
     result.file = {
       path: filePath,
       exists: fileExists,
-      bytes: fileText ? Buffer.byteLength(fileText, 'utf8') : 0,
+      bytes: fileText ? Buffer.byteLength(fileText, "utf8") : 0,
       sha256: fileHash,
       read_back_verified:
         fileText !== null &&
         tasks.some(
           (task) =>
-            task.agent_id === 'engineering' &&
+            task.agent_id === "engineering" &&
             task.output &&
-            typeof task.output.metadata === 'object' &&
+            typeof task.output.metadata === "object" &&
             task.output.metadata !== null &&
             (task.output.metadata as Record<string, unknown>).read_back_verified === true,
         ),
@@ -293,50 +287,44 @@ async function main(): Promise<void> {
       preview: jsonPreview(fileText),
     };
 
-    const research = steps.find((step) => step.key === 'research');
-    const analytics = steps.find((step) => step.key === 'analytics');
-    const deliverable = steps.find((step) => step.key === 'deliverable');
-    const qa = steps.find((step) => step.key === 'qa');
+    const research = steps.find((step) => step.key === "research");
+    const analytics = steps.find((step) => step.key === "analytics");
+    const deliverable = steps.find((step) => step.key === "deliverable");
+    const qa = steps.find((step) => step.key === "qa");
     const researchMetadata =
-      research?.result?.metadata && typeof research.result.metadata === 'object'
+      research?.result?.metadata && typeof research.result.metadata === "object"
         ? (research.result.metadata as Record<string, unknown>)
         : null;
     const analyticsMetadata =
-      analytics?.result?.metadata && typeof analytics.result.metadata === 'object'
+      analytics?.result?.metadata && typeof analytics.result.metadata === "object"
         ? (analytics.result.metadata as Record<string, unknown>)
         : null;
     const deliverableMetadata =
-      deliverable?.result?.metadata && typeof deliverable.result.metadata === 'object'
+      deliverable?.result?.metadata && typeof deliverable.result.metadata === "object"
         ? (deliverable.result.metadata as Record<string, unknown>)
         : null;
     const researchProvenance = researchMetadata?.provenance ?? null;
     const analyticsProvenance = analyticsMetadata?.provenance ?? null;
     const deliverableProvenance =
-      deliverableMetadata?.provenance &&
-      typeof deliverableMetadata.provenance === 'object'
+      deliverableMetadata?.provenance && typeof deliverableMetadata.provenance === "object"
         ? (deliverableMetadata.provenance as Record<string, unknown>)
         : null;
-    const stepStatuses = Object.fromEntries(
-      steps.map((step) => [step.key, step.status]),
-    );
+    const stepStatuses = Object.fromEntries(steps.map((step) => [step.key, step.status]));
     const qaResult =
-      qa?.result && typeof qa.result === 'object'
-        ? (qa.result as Record<string, unknown>)
-        : null;
-    const qaVerdict =
-      qaResult && typeof qaResult.verdict === 'string' ? qaResult.verdict : null;
+      qa?.result && typeof qa.result === "object" ? (qa.result as Record<string, unknown>) : null;
+    const qaVerdict = qaResult && typeof qaResult.verdict === "string" ? qaResult.verdict : null;
     const researchBrief = (() => {
       const researchOutput = research?.result;
       const deliverables = Array.isArray(researchOutput?.deliverables)
         ? researchOutput.deliverables
         : [];
       const briefDeliverable = deliverables.find(
-        (item) => item && typeof item === 'object' && typeof item.content === 'string',
+        (item) => item && typeof item === "object" && typeof item.content === "string",
       );
       if (!briefDeliverable) return null;
       try {
         const parsed = JSON.parse(String(briefDeliverable.content));
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
           ? (parsed as Record<string, unknown>)
           : null;
       } catch {
@@ -344,15 +332,14 @@ async function main(): Promise<void> {
       }
     })();
     const researchEvidenceMode =
-      researchBrief && typeof researchBrief.evidence_mode === 'string'
+      researchBrief && typeof researchBrief.evidence_mode === "string"
         ? researchBrief.evidence_mode
         : null;
-    const externalCollectionExecuted =
-      researchBrief?.external_collection_executed === true;
+    const externalCollectionExecuted = researchBrief?.external_collection_executed === true;
     const deliverableEvidence = {
       path: filePath,
       exists: fileExists,
-      bytes: fileText ? Buffer.byteLength(fileText, 'utf8') : 0,
+      bytes: fileText ? Buffer.byteLength(fileText, "utf8") : 0,
       sha256: fileHash,
       read_back_verified:
         deliverableMetadata?.read_back_verified === true &&
@@ -369,63 +356,54 @@ async function main(): Promise<void> {
       qa_verdict: qaVerdict,
     });
     result.execution_status = executionStatus;
-    result.status_scope = 'mission_execution';
+    result.status_scope = "mission_execution";
     result.step_statuses = stepStatuses;
     const capabilityStatus = {
       research: {
-        status: classifyResearchEvidence(
-          researchEvidenceMode,
-          externalCollectionExecuted,
-        ),
+        status: classifyResearchEvidence(researchEvidenceMode, externalCollectionExecuted),
         evidence_mode: researchEvidenceMode,
         external_collection_executed: externalCollectionExecuted,
-        external_collection_status: 'not_attempted',
+        external_collection_status: "not_attempted",
         reason:
-          researchEvidenceMode === 'model_synthesis_of_supplied_synthetic_instruction'
-            ? 'Real local model synthesized fictional candidates from the synthetic owner instruction; no external source was collected.'
-            : 'Research used supplied or model-synthesized evidence; no external collection was executed.',
+          researchEvidenceMode === "model_synthesis_of_supplied_synthetic_instruction"
+            ? "Real local model synthesized fictional candidates from the synthetic owner instruction; no external source was collected."
+            : "Research used supplied or model-synthesized evidence; no external collection was executed.",
       },
       analytics: {
-        status: isRealLocalModelProvenance(analyticsProvenance)
-          ? 'REAL PASS'
-          : 'REAL PARTIAL PASS',
+        status: isRealLocalModelProvenance(analyticsProvenance) ? "REAL PASS" : "REAL PARTIAL PASS",
         evidence_mode: researchEvidenceMode,
         reason:
-          'Real local model compared candidates; inputs were synthetic or supplied, not external market data.',
+          "Real local model compared candidates; inputs were synthetic or supplied, not external market data.",
       },
       deliverable: {
-        status: isVerifiedDeliverable(deliverableEvidence)
-          ? 'REAL PASS'
-          : 'REAL PARTIAL PASS',
+        status: isVerifiedDeliverable(deliverableEvidence) ? "REAL PASS" : "REAL PARTIAL PASS",
         reason: isVerifiedDeliverable(deliverableEvidence)
-          ? 'File exists, parses, and its SHA-256 and read-back metadata match the writer provenance.'
-          : 'File write or read-back evidence is incomplete or inconsistent.',
+          ? "File exists, parses, and its SHA-256 and read-back metadata match the writer provenance."
+          : "File write or read-back evidence is incomplete or inconsistent.",
       },
       qa: {
-        status: 'REAL PASS',
-        review_scope: 'deterministic_technical_validation',
-        content_quality_review: 'NOT TESTED',
-        factual_verification: 'NOT TESTED',
-        independent_human_review: 'NOT TESTED',
+        status: "REAL PASS",
+        review_scope: "deterministic_technical_validation",
+        content_quality_review: "NOT TESTED",
+        factual_verification: "NOT TESTED",
+        independent_human_review: "NOT TESTED",
         reason:
-          'QA is deterministic host logic. It checks provenance and evidence, not content quality or factual truth.',
+          "QA is deterministic host logic. It checks provenance and evidence, not content quality or factual truth.",
       },
       sandbox: {
-        status: 'NOT TESTED',
+        status: "NOT TESTED",
         reason:
-          'This mission writes a document. The Docker sandbox is verified separately by scripts/live-sandbox-check.ts.',
+          "This mission writes a document. The Docker sandbox is verified separately by scripts/live-sandbox-check.ts.",
       },
     };
     result.capability_status = capabilityStatus;
     const partialCapability = Object.entries(capabilityStatus).some(
-      ([key, value]) => key !== 'sandbox' && value.status !== 'REAL PASS',
+      ([key, value]) => key !== "sandbox" && value.status !== "REAL PASS",
     );
     result.status =
-      executionStatus === 'REAL PASS' && partialCapability
-        ? 'REAL PARTIAL PASS'
-        : executionStatus;
+      executionStatus === "REAL PASS" && partialCapability ? "REAL PARTIAL PASS" : executionStatus;
     if (partialCapability) {
-      result.status_scope = 'mission_execution_with_partial_capabilities';
+      result.status_scope = "mission_execution_with_partial_capabilities";
     }
     result.qa = qaResult
       ? {
@@ -441,7 +419,7 @@ async function main(): Promise<void> {
   } finally {
     const text = `${JSON.stringify(result, null, 2)}\n`;
     fs.mkdirSync(path.dirname(evidencePath), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(evidencePath, text, { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(evidencePath, text, { encoding: "utf8", mode: 0o600 });
     console.log(text);
     bundle.close();
   }
@@ -449,6 +427,6 @@ async function main(): Promise<void> {
 
 main().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(JSON.stringify({ status: 'REAL FAIL', error: message }, null, 2));
+  console.error(JSON.stringify({ status: "REAL FAIL", error: message }, null, 2));
   process.exitCode = 1;
 });

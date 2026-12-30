@@ -4,7 +4,7 @@ import type {
   OwnerRuleVersion,
   OwnerRulesState,
   PersonalizationObservation,
-} from './personalization-types.ts';
+} from "./personalization-types.ts";
 
 export interface PersonalizationStore {
   close(): void;

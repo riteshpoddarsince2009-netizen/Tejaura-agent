@@ -1,10 +1,10 @@
-import { evaluatePolicyWithAudit } from '../../core/policy/index.ts';
-import type { HardwareManager } from '../hardware/index.ts';
+import { evaluatePolicyWithAudit } from "../../core/policy/index.ts";
+import type { HardwareManager } from "../hardware/index.ts";
 import type {
   LocalModelEntry,
   LocalModelRegistry,
-} from '../model-registry/local-model-registry.ts';
-import type { RuntimeManager } from '../runtime/index.ts';
+} from "../model-registry/local-model-registry.ts";
+import type { RuntimeManager } from "../runtime/index.ts";
 import type {
   AvailabilityCheckResult,
   CircuitBreakerState,
@@ -17,7 +17,7 @@ import type {
   ModelHealthStats,
   SlotAcquisitionResult,
   TaskPriority,
-} from './lifecycle-types.ts';
+} from "./lifecycle-types.ts";
 
 interface QueuedWaiter {
   id: number;
@@ -101,10 +101,7 @@ export class ModelLifecycleManager {
 
   hasCapacity(modelId: string): boolean {
     const modelActive = this.activeByModel.get(modelId) ?? 0;
-    return (
-      this.activeGlobal < this.maxConcurrentGlobal &&
-      modelActive < this.maxConcurrentPerModel
-    );
+    return this.activeGlobal < this.maxConcurrentGlobal && modelActive < this.maxConcurrentPerModel;
   }
 
   async checkAvailability(
@@ -116,8 +113,8 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
-        code: 'MODEL_NOT_FOUND',
+        status: "unavailable",
+        code: "MODEL_NOT_FOUND",
         reason: `Model "${modelId}" is not registered in LocalModelRegistry.`,
       };
     }
@@ -126,31 +123,31 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
-        code: 'MODEL_DISABLED',
+        status: "unavailable",
+        code: "MODEL_DISABLED",
         reason: `Model "${modelId}" is disabled by the owner.`,
       };
     }
 
-    if (model.compatibility_status !== 'verified') {
+    if (model.compatibility_status !== "verified") {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
+        status: "unavailable",
         code:
-          model.compatibility_status === 'unsupported'
-            ? 'MODEL_COMPATIBILITY_UNSUPPORTED'
-            : 'MODEL_COMPATIBILITY_UNTESTED',
+          model.compatibility_status === "unsupported"
+            ? "MODEL_COMPATIBILITY_UNSUPPORTED"
+            : "MODEL_COMPATIBILITY_UNTESTED",
         reason: `Model "${modelId}" has compatibility_status "${model.compatibility_status}" and cannot be used for inference.`,
       };
     }
 
-    if (model.modality !== 'text') {
+    if (model.modality !== "text") {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
-        code: 'UNSUPPORTED_AIRLLM_MODALITY',
+        status: "unavailable",
+        code: "UNSUPPORTED_AIRLLM_MODALITY",
         reason: `Model "${modelId}" modality "${model.modality}" is disabled until a verified execution path exists.`,
       };
     }
@@ -160,9 +157,9 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'error',
-        code: 'CIRCUIT_OPEN',
-        reason: `Circuit breaker is open for "${modelId}" after ${breaker.consecutive_failures} consecutive failures (${breaker.last_error ?? 'runtime failure'}).`,
+        status: "error",
+        code: "CIRCUIT_OPEN",
+        reason: `Circuit breaker is open for "${modelId}" after ${breaker.consecutive_failures} consecutive failures (${breaker.last_error ?? "runtime failure"}).`,
         circuit_open: true,
       };
     }
@@ -172,22 +169,19 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
+        status: "unavailable",
         code: hwCheck.fit.code,
         reason: hwCheck.fit.reason,
         hardware_fit: hwCheck.fit,
       };
     }
 
-    if (
-      model.availability !== 'available' &&
-      options?.probeRuntime !== true
-    ) {
+    if (model.availability !== "available" && options?.probeRuntime !== true) {
       return {
         available: false,
         model_id: modelId,
         status: model.availability,
-        code: 'MODEL_NOT_AVAILABLE',
+        code: "MODEL_NOT_AVAILABLE",
         reason: `Model "${modelId}" status is "${model.availability}".`,
         hardware_fit: hwCheck.fit,
       };
@@ -200,12 +194,12 @@ export class ModelLifecycleManager {
         options.timeoutMs,
       );
       if (!health.healthy) {
-        this.registry.updateAvailability(modelId, 'offline');
+        this.registry.updateAvailability(modelId, "offline");
         return {
           available: false,
           model_id: modelId,
-          status: 'offline',
-          code: 'RUNTIME_UNHEALTHY',
+          status: "offline",
+          code: "RUNTIME_UNHEALTHY",
           reason: health.error ?? `Runtime for "${modelId}" is unhealthy.`,
           hardware_fit: hwCheck.fit,
           runtime_healthy: false,
@@ -219,18 +213,17 @@ export class ModelLifecycleManager {
       );
       const discovered = discovery.ok
         ? discovery.models.some(
-            (m) =>
-              m.model_name === model.model_name || m.model_name === model.model_id,
+            (m) => m.model_name === model.model_name || m.model_name === model.model_id,
           )
         : undefined;
 
       if (discovery.ok && discovered === false) {
-        this.registry.updateAvailability(modelId, 'unavailable');
+        this.registry.updateAvailability(modelId, "unavailable");
         return {
           available: false,
           model_id: modelId,
-          status: 'unavailable',
-          code: 'MODEL_NOT_ON_RUNTIME',
+          status: "unavailable",
+          code: "MODEL_NOT_ON_RUNTIME",
           reason: `Runtime "${model.runtime_type}" is healthy, but model "${model.model_name}" was not reported in discovery.`,
           hardware_fit: hwCheck.fit,
           runtime_healthy: true,
@@ -238,12 +231,12 @@ export class ModelLifecycleManager {
         };
       }
 
-      this.registry.updateAvailability(modelId, 'available');
+      this.registry.updateAvailability(modelId, "available");
       return {
         available: true,
         model_id: modelId,
-        status: 'available',
-        code: 'MODEL_AVAILABLE',
+        status: "available",
+        code: "MODEL_AVAILABLE",
         reason: `Model "${modelId}" passed hardware and runtime availability checks.`,
         hardware_fit: hwCheck.fit,
         runtime_healthy: true,
@@ -254,8 +247,8 @@ export class ModelLifecycleManager {
     return {
       available: true,
       model_id: modelId,
-      status: 'available',
-      code: 'MODEL_AVAILABLE',
+      status: "available",
+      code: "MODEL_AVAILABLE",
       reason: `Model "${modelId}" is enabled, healthy, and fits hardware.`,
       hardware_fit: hwCheck.fit,
     };
@@ -268,8 +261,8 @@ export class ModelLifecycleManager {
   ): Promise<LifecycleOperationResult> {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'model:load',
-      resource: { id: `model:${modelId}`, type: 'model' },
+      action: "model:load",
+      resource: { id: `model:${modelId}`, type: "model" },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
       approval: governance.approval,
@@ -294,7 +287,7 @@ export class ModelLifecycleManager {
       return {
         ok: false,
         model_id: modelId,
-        code: !model ? 'MODEL_NOT_FOUND' : 'MODEL_DISABLED',
+        code: !model ? "MODEL_NOT_FOUND" : "MODEL_DISABLED",
         message: !model
           ? `Model "${modelId}" is not registered.`
           : `Model "${modelId}" is disabled.`,
@@ -302,24 +295,24 @@ export class ModelLifecycleManager {
       };
     }
 
-    if (model.compatibility_status !== 'verified') {
+    if (model.compatibility_status !== "verified") {
       return {
         ok: false,
         model_id: modelId,
         code:
-          model.compatibility_status === 'unsupported'
-            ? 'MODEL_COMPATIBILITY_UNSUPPORTED'
-            : 'MODEL_COMPATIBILITY_UNTESTED',
+          model.compatibility_status === "unsupported"
+            ? "MODEL_COMPATIBILITY_UNSUPPORTED"
+            : "MODEL_COMPATIBILITY_UNTESTED",
         message: `Refusing to load "${modelId}": compatibility_status is "${model.compatibility_status}".`,
         policy,
       };
     }
 
-    if (model.modality !== 'text') {
+    if (model.modality !== "text") {
       return {
         ok: false,
         model_id: modelId,
-        code: 'UNSUPPORTED_AIRLLM_MODALITY',
+        code: "UNSUPPORTED_AIRLLM_MODALITY",
         message: `Refusing to load "${modelId}": modality "${model.modality}" is unsupported.`,
         policy,
       };
@@ -342,7 +335,7 @@ export class ModelLifecycleManager {
         ok: false,
         supported: false,
         model_id: modelId,
-        code: 'NO_RUNTIME_ENDPOINT_CONFIGURED',
+        code: "NO_RUNTIME_ENDPOINT_CONFIGURED",
         message: `Model "${modelId}" has no controlled_runtime_endpoint configured for remote/local HTTP load.`,
         policy,
         hardware_fit: hwCheck.fit,
@@ -350,11 +343,9 @@ export class ModelLifecycleManager {
     }
 
     const compression =
-      model.quantization === '4bit' || model.quantization === '8bit'
-        ? model.quantization
-        : null;
+      model.quantization === "4bit" || model.quantization === "8bit" ? model.quantization : null;
 
-    this.registry.updateAvailability(modelId, 'loading');
+    this.registry.updateAvailability(modelId, "loading");
     const result = await this.runtime.loadModel(
       model.runtime_type,
       model.controlled_runtime_endpoint,
@@ -379,22 +370,19 @@ export class ModelLifecycleManager {
         ok: false,
         supported: false,
         model_id: modelId,
-        code: result.code ?? 'UNSUPPORTED_RUNTIME_OPERATION',
+        code: result.code ?? "UNSUPPORTED_RUNTIME_OPERATION",
         message: result.message,
         policy,
         hardware_fit: hwCheck.fit,
       };
     }
 
-    this.registry.updateAvailability(
-      modelId,
-      result.ok ? 'available' : 'error',
-    );
+    this.registry.updateAvailability(modelId, result.ok ? "available" : "error");
     return {
       ok: result.ok,
       supported: true,
       model_id: modelId,
-      code: result.code ?? (result.ok ? 'MODEL_LOADED' : 'LOAD_FAILED'),
+      code: result.code ?? (result.ok ? "MODEL_LOADED" : "LOAD_FAILED"),
       message: result.message,
       policy,
       hardware_fit: hwCheck.fit,
@@ -408,8 +396,8 @@ export class ModelLifecycleManager {
   ): Promise<LifecycleOperationResult> {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'model:unload',
-      resource: { id: `model:${modelId}`, type: 'model' },
+      action: "model:unload",
+      resource: { id: `model:${modelId}`, type: "model" },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
       approval: governance.approval,
@@ -434,7 +422,7 @@ export class ModelLifecycleManager {
       return {
         ok: false,
         model_id: modelId,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         message: `Model "${modelId}" is not registered.`,
         policy,
       };
@@ -445,7 +433,7 @@ export class ModelLifecycleManager {
         ok: false,
         supported: false,
         model_id: modelId,
-        code: 'NO_RUNTIME_ENDPOINT_CONFIGURED',
+        code: "NO_RUNTIME_ENDPOINT_CONFIGURED",
         message: `Model "${modelId}" has no controlled_runtime_endpoint configured.`,
         policy,
       };
@@ -463,20 +451,20 @@ export class ModelLifecycleManager {
         ok: false,
         supported: false,
         model_id: modelId,
-        code: result.code ?? 'UNSUPPORTED_RUNTIME_OPERATION',
+        code: result.code ?? "UNSUPPORTED_RUNTIME_OPERATION",
         message: result.message,
         policy,
       };
     }
 
     if (result.ok) {
-      this.registry.updateAvailability(modelId, 'unavailable');
+      this.registry.updateAvailability(modelId, "unavailable");
     }
     return {
       ok: result.ok,
       supported: true,
       model_id: modelId,
-      code: result.code ?? (result.ok ? 'MODEL_UNLOADED' : 'UNLOAD_FAILED'),
+      code: result.code ?? (result.ok ? "MODEL_UNLOADED" : "UNLOAD_FAILED"),
       message: result.message,
       policy,
     };
@@ -492,8 +480,8 @@ export class ModelLifecycleManager {
   ): LifecycleOperationResult {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'model:download',
-      resource: { id: `model:${model.model_id}`, type: 'model' },
+      action: "model:download",
+      resource: { id: `model:${model.model_id}`, type: "model" },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
       approval: governance.approval,
@@ -528,7 +516,7 @@ export class ModelLifecycleManager {
     return {
       ok: true,
       model_id: model.model_id,
-      code: 'DOWNLOAD_AUTHORIZED_MANUAL_EXECUTION_REQUIRED',
+      code: "DOWNLOAD_AUTHORIZED_MANUAL_EXECUTION_REQUIRED",
       message: `Owner-approved download gate passed for "${model.model_id}"; automatic background download is disabled by policy.`,
       policy,
       hardware_fit: hwCheck.fit,
@@ -562,8 +550,7 @@ export class ModelLifecycleManager {
     }
 
     this.queue.sort((a, b) => {
-      const weightDiff =
-        PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
+      const weightDiff = PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
       if (weightDiff !== 0) {
         return weightDiff;
       }
@@ -582,7 +569,7 @@ export class ModelLifecycleManager {
         waiter.resolve({
           acquired: true,
           queued: true,
-          code: 'SLOT_ACQUIRED_FROM_QUEUE',
+          code: "SLOT_ACQUIRED_FROM_QUEUE",
           reason: `Execution slot granted from queue for "${waiter.model_id}".`,
           release,
         });
@@ -604,8 +591,8 @@ export class ModelLifecycleManager {
       return {
         acquired: false,
         queued: false,
-        code: 'QUEUE_CANCELLED',
-        reason: 'Execution slot request aborted before queuing.',
+        code: "QUEUE_CANCELLED",
+        reason: "Execution slot request aborted before queuing.",
       };
     }
 
@@ -614,7 +601,7 @@ export class ModelLifecycleManager {
       return {
         acquired: true,
         queued: false,
-        code: 'SLOT_ACQUIRED',
+        code: "SLOT_ACQUIRED",
         reason: `Immediate execution slot acquired for "${modelId}".`,
         release,
       };
@@ -624,7 +611,7 @@ export class ModelLifecycleManager {
       return {
         acquired: false,
         queued: false,
-        code: 'CONCURRENCY_LIMIT_REACHED',
+        code: "CONCURRENCY_LIMIT_REACHED",
         reason: `Model "${modelId}" or global runtime is at concurrency capacity and queueing is disabled.`,
       };
     }
@@ -633,14 +620,13 @@ export class ModelLifecycleManager {
       return {
         acquired: false,
         queued: false,
-        code: 'QUEUE_FULL',
+        code: "QUEUE_FULL",
         reason: `Lifecycle queue is full (${this.queue.length}/${this.maxQueueSize}).`,
       };
     }
 
-    const priority = options?.priority ?? 'normal';
-    const queueTimeoutMs =
-      options?.queueTimeoutMs ?? this.defaultQueueTimeoutMs;
+    const priority = options?.priority ?? "normal";
+    const queueTimeoutMs = options?.queueTimeoutMs ?? this.defaultQueueTimeoutMs;
 
     return new Promise<SlotAcquisitionResult>((resolve) => {
       const id = this.nextWaiterId++;
@@ -661,7 +647,7 @@ export class ModelLifecycleManager {
         resolve({
           acquired: false,
           queued: true,
-          code: 'QUEUE_CANCELLED',
+          code: "QUEUE_CANCELLED",
           reason: `Queued request for "${modelId}" was cancelled.`,
         });
       };
@@ -674,7 +660,7 @@ export class ModelLifecycleManager {
         resolve({
           acquired: false,
           queued: true,
-          code: 'QUEUE_TIMEOUT',
+          code: "QUEUE_TIMEOUT",
           reason: `Timed out waiting in queue for "${modelId}" after ${queueTimeoutMs}ms.`,
         });
       }, queueTimeoutMs);
@@ -682,12 +668,12 @@ export class ModelLifecycleManager {
       const cleanup = () => {
         clearTimeout(timer);
         if (options?.signal) {
-          options.signal.removeEventListener('abort', onAbort);
+          options.signal.removeEventListener("abort", onAbort);
         }
       };
 
       if (options?.signal) {
-        options.signal.addEventListener('abort', onAbort, { once: true });
+        options.signal.addEventListener("abort", onAbort, { once: true });
       }
 
       this.queue.push({
@@ -732,7 +718,7 @@ export class ModelLifecycleManager {
       circuit_open: false,
     });
     if (this.registry.getModel(modelId)) {
-      this.registry.updateAvailability(modelId, 'available');
+      this.registry.updateAvailability(modelId, "available");
     }
   }
 
@@ -746,7 +732,7 @@ export class ModelLifecycleManager {
     const consecutiveFailures = prev.consecutive_failures + 1;
     const circuitOpen = consecutiveFailures >= this.failureThreshold;
     const openedAt = circuitOpen
-      ? prev.opened_at ?? options.at ?? new Date().toISOString()
+      ? (prev.opened_at ?? options.at ?? new Date().toISOString())
       : undefined;
     const next: CircuitBreakerState = {
       model_id: modelId,
@@ -760,23 +746,21 @@ export class ModelLifecycleManager {
     const attempts = previousHealth.attempts + 1;
     const latency = options.latencyMs ?? 0;
     const totalLatency = previousHealth.total_latency_ms + Math.max(0, latency);
-    const kind = options.kind ?? 'error';
+    const kind = options.kind ?? "error";
     this.health.set(modelId, {
       ...previousHealth,
       attempts,
       failures: previousHealth.failures + 1,
-      timeouts: previousHealth.timeouts + (kind === 'timeout' ? 1 : 0),
-      errors: previousHealth.errors + (kind === 'error' || kind === 'unavailable' ? 1 : 0),
-      cancellations: previousHealth.cancellations + (kind === 'cancelled' ? 1 : 0),
+      timeouts: previousHealth.timeouts + (kind === "timeout" ? 1 : 0),
+      errors: previousHealth.errors + (kind === "error" || kind === "unavailable" ? 1 : 0),
+      cancellations: previousHealth.cancellations + (kind === "cancelled" ? 1 : 0),
       total_latency_ms: totalLatency,
       average_latency_ms: totalLatency / attempts,
       last_latency_ms: latency,
       success_rate: previousHealth.successes / attempts,
-      timeout_rate:
-        (previousHealth.timeouts + (kind === 'timeout' ? 1 : 0)) / attempts,
+      timeout_rate: (previousHealth.timeouts + (kind === "timeout" ? 1 : 0)) / attempts,
       error_rate:
-        (previousHealth.errors + (kind === 'error' || kind === 'unavailable' ? 1 : 0)) /
-        attempts,
+        (previousHealth.errors + (kind === "error" || kind === "unavailable" ? 1 : 0)) / attempts,
       total_tokens: previousHealth.total_tokens + Math.max(0, options.totalTokens ?? 0),
       consecutive_failures: consecutiveFailures,
       circuit_open: circuitOpen,
@@ -786,7 +770,7 @@ export class ModelLifecycleManager {
     });
 
     if (circuitOpen && this.registry.getModel(modelId)) {
-      this.registry.updateAvailability(modelId, 'error');
+      this.registry.updateAvailability(modelId, "error");
     }
     return { ...next };
   }
@@ -804,7 +788,11 @@ export class ModelLifecycleManager {
     const breaker = this.getBreakerState(modelId);
     const observed = this.health.get(modelId);
     if (observed) {
-      return { ...observed, circuit_open: breaker.circuit_open, opened_at: breaker.opened_at ?? null };
+      return {
+        ...observed,
+        circuit_open: breaker.circuit_open,
+        opened_at: breaker.opened_at ?? null,
+      };
     }
     return {
       model_id: modelId,
@@ -835,17 +823,14 @@ export class ModelLifecycleManager {
     return [...this.health.keys()].map((modelId) => this.getHealthStats(modelId));
   }
 
-  async recoverModel(
-    modelId: string,
-    timeoutMs?: number,
-  ): Promise<AvailabilityCheckResult> {
+  async recoverModel(modelId: string, timeoutMs?: number): Promise<AvailabilityCheckResult> {
     const model = this.registry.getModel(modelId);
     if (!model) {
       return {
         available: false,
         model_id: modelId,
-        status: 'unavailable',
-        code: 'MODEL_NOT_FOUND',
+        status: "unavailable",
+        code: "MODEL_NOT_FOUND",
         reason: `Cannot recover unknown model "${modelId}".`,
       };
     }
@@ -855,7 +840,7 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'error',
+        status: "error",
         code: hwCheck.fit.code,
         reason: hwCheck.fit.reason,
         hardware_fit: hwCheck.fit,
@@ -867,8 +852,8 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'error',
-        code: 'NO_RUNTIME_ENDPOINT_CONFIGURED',
+        status: "error",
+        code: "NO_RUNTIME_ENDPOINT_CONFIGURED",
         reason: `Model "${modelId}" has no controlled_runtime_endpoint to probe for recovery.`,
         hardware_fit: hwCheck.fit,
         circuit_open: true,
@@ -885,10 +870,9 @@ export class ModelLifecycleManager {
       return {
         available: false,
         model_id: modelId,
-        status: 'offline',
-        code: 'RECOVERY_HEALTH_CHECK_FAILED',
-        reason:
-          health.error ?? `Runtime health probe failed for "${modelId}".`,
+        status: "offline",
+        code: "RECOVERY_HEALTH_CHECK_FAILED",
+        reason: health.error ?? `Runtime health probe failed for "${modelId}".`,
         hardware_fit: hwCheck.fit,
         runtime_healthy: false,
         circuit_open: true,
@@ -899,8 +883,8 @@ export class ModelLifecycleManager {
     return {
       available: true,
       model_id: modelId,
-      status: 'available',
-      code: 'RUNTIME_RECOVERED',
+      status: "available",
+      code: "RUNTIME_RECOVERED",
       reason: `Model "${modelId}" recovered after successful runtime health check.`,
       hardware_fit: hwCheck.fit,
       runtime_healthy: true,

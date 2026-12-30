@@ -1,10 +1,7 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import {
-  inspectSensitiveData,
-  sensitiveDataError,
-} from '../../core/privacy/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { inspectSensitiveData, sensitiveDataError } from "../../core/privacy/index.ts";
 import type {
   BusinessBriefContent,
   BusinessBriefContext,
@@ -13,72 +10,72 @@ import type {
   BusinessBriefStore,
   BusinessProductRecord,
   BusinessServiceContext,
-} from './business-types.ts';
+} from "./business-types.ts";
 
 export const DEFAULT_BUSINESS_BRIEF: BusinessBriefContent = {
   positioning:
-    'TEJAURA is the parent brand and operating layer for the digital industry: an ' +
-    'owner-governed platform that plans, builds, publishes, supports, measures, and ' +
-    'improves digital businesses through AI agents.',
+    "TEJAURA is the parent brand and operating layer for the digital industry: an " +
+    "owner-governed platform that plans, builds, publishes, supports, measures, and " +
+    "improves digital businesses through AI agents.",
   offer:
-    'AI-drafted business operations: strategy, content, publishing, support, monitoring, ' +
-    'and reporting. The agent proposes the offer; the owner approves it before use.',
+    "AI-drafted business operations: strategy, content, publishing, support, monitoring, " +
+    "and reporting. The agent proposes the offer; the owner approves it before use.",
   pricing:
-    'Not set. The agent proposes ranges with reasoning; the owner sets the final price. ' +
-    'No discount, refund, or price change happens without owner approval.',
+    "Not set. The agent proposes ranges with reasoning; the owner sets the final price. " +
+    "No discount, refund, or price change happens without owner approval.",
   ideal_customer:
-    'Digital-first founders and small teams building online businesses. This is an AI ' +
-    'hypothesis and requires owner confirmation.',
+    "Digital-first founders and small teams building online businesses. This is an AI " +
+    "hypothesis and requires owner confirmation.",
   differentiators:
-    'Owner-governed autonomy, local or owner-hosted models only, a full audit trail, ' +
-    'approval gates for sensitive actions, and no paid AI API fallback.',
+    "Owner-governed autonomy, local or owner-hosted models only, a full audit trail, " +
+    "approval gates for sensitive actions, and no paid AI API fallback.",
   tone_rules:
-    'Premium, calm, and direct. Bilingual English and Hindi where the audience uses it. ' +
-    'No hype, no fake urgency, and no claim that the agent has done something it has not done.',
+    "Premium, calm, and direct. Bilingual English and Hindi where the audience uses it. " +
+    "No hype, no fake urgency, and no claim that the agent has done something it has not done.",
   banned_claims: [
-    'guaranteed income',
-    'guaranteed growth',
-    '100% automation without human approval',
-    'unverified performance numbers',
+    "guaranteed income",
+    "guaranteed growth",
+    "100% automation without human approval",
+    "unverified performance numbers",
   ],
-  channels: ['x', 'youtube', 'instagram'],
+  channels: ["x", "youtube", "instagram"],
   posting_cadence:
-    'Draft cadence: X 3-5 posts per week, YouTube 1 video per week, Instagram 3 posts per ' +
-    'week. Owner approval is required before each post until a standing quota is granted.',
+    "Draft cadence: X 3-5 posts per week, YouTube 1 video per week, Instagram 3 posts per " +
+    "week. Owner approval is required before each post until a standing quota is granted.",
   kpi_targets: [
-    'content shipped per week',
-    'qualified leads',
-    'approval turnaround time',
-    'cost per finished output',
-    'revenue',
+    "content shipped per week",
+    "qualified leads",
+    "approval turnaround time",
+    "cost per finished output",
+    "revenue",
   ],
   escalation_rules:
-    'Escalate refunds, legal claims, pricing changes, security incidents, and anything ' +
-    'outside approved policy to the owner.',
-  refund_policy: 'Not set. Every refund requires owner approval.',
-  shipping_policy: 'Not applicable until a physical product exists.',
+    "Escalate refunds, legal claims, pricing changes, security incidents, and anything " +
+    "outside approved policy to the owner.",
+  refund_policy: "Not set. Every refund requires owner approval.",
+  shipping_policy: "Not applicable until a physical product exists.",
   legal_policy:
-    'No legal claim without owner approval. No fabricated evidence or unverifiable numbers.',
+    "No legal claim without owner approval. No fabricated evidence or unverifiable numbers.",
 };
 
 const TEXT_FIELDS = [
-  'positioning',
-  'offer',
-  'pricing',
-  'ideal_customer',
-  'differentiators',
-  'tone_rules',
-  'posting_cadence',
-  'escalation_rules',
-  'refund_policy',
-  'shipping_policy',
-  'legal_policy',
+  "positioning",
+  "offer",
+  "pricing",
+  "ideal_customer",
+  "differentiators",
+  "tone_rules",
+  "posting_cadence",
+  "escalation_rules",
+  "refund_policy",
+  "shipping_policy",
+  "legal_policy",
 ] as const;
 
-const ARRAY_FIELDS = ['banned_claims', 'channels', 'kpi_targets'] as const;
+const ARRAY_FIELDS = ["banned_claims", "channels", "kpi_targets"] as const;
 
 function cleanText(value: unknown, maxLen = 4_000): string | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (trimmed.length > maxLen) return null;
   return trimmed;
@@ -89,7 +86,7 @@ function cleanList(value: unknown, maxItems = 20): string[] | null {
   if (value.length > maxItems) return null;
   const cleaned: string[] = [];
   for (const item of value) {
-    if (typeof item !== 'string') return null;
+    if (typeof item !== "string") return null;
     const trimmed = item.trim();
     if (trimmed.length === 0 || trimmed.length > 300) return null;
     cleaned.push(trimmed);
@@ -124,15 +121,15 @@ function formatBrief(brief: BusinessBriefRecord | null): string {
     `Ideal customer: ${content.ideal_customer}`,
     `Differentiators: ${content.differentiators}`,
     `Tone rules: ${content.tone_rules}`,
-    `Banned claims: ${content.banned_claims.join('; ')}`,
-    `Channels: ${content.channels.join(', ')}`,
+    `Banned claims: ${content.banned_claims.join("; ")}`,
+    `Channels: ${content.channels.join(", ")}`,
     `Posting cadence: ${content.posting_cadence}`,
-    `KPI targets: ${content.kpi_targets.join('; ')}`,
+    `KPI targets: ${content.kpi_targets.join("; ")}`,
     `Escalation rules: ${content.escalation_rules}`,
     `Refund policy: ${content.refund_policy}`,
     `Shipping policy: ${content.shipping_policy}`,
     `Legal policy: ${content.legal_policy}`,
-  ].join('\n');
+  ].join("\n");
 }
 
 export class BusinessService {
@@ -169,22 +166,20 @@ export class BusinessService {
   createDraft(
     input: BusinessBriefInput,
     ctx: BusinessServiceContext,
-  ):
-    | { ok: true; brief: BusinessBriefRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; brief: BusinessBriefRecord } | { ok: false; code: string; error: string } {
     const content = mergeContent(input.content ?? {});
     if (!content) {
       return {
         ok: false,
-        code: 'INVALID_BRIEF',
-        error: 'Business brief contains invalid text or list values.',
+        code: "INVALID_BRIEF",
+        error: "Business brief contains invalid text or list values.",
       };
     }
     const privacy = inspectSensitiveData(JSON.stringify(content));
     if (privacy.blocked) {
       return {
         ok: false,
-        code: 'SENSITIVE_DATA_BLOCKED',
+        code: "SENSITIVE_DATA_BLOCKED",
         error: sensitiveDataError(privacy.categories),
       };
     }
@@ -195,7 +190,7 @@ export class BusinessService {
       if (!products.some((product) => product.product_id === productId)) {
         return {
           ok: false,
-          code: 'PRODUCT_NOT_FOUND',
+          code: "PRODUCT_NOT_FOUND",
           error: `Business product "${productId}" was not found.`,
         };
       }
@@ -208,7 +203,7 @@ export class BusinessService {
       owner_id: ctx.owner_id,
       product_id: productId,
       version: (latest?.version ?? 0) + 1,
-      status: 'draft',
+      status: "draft",
       ...content,
       approved_at: null,
       approved_by: null,
@@ -216,7 +211,7 @@ export class BusinessService {
       updated_at: nowIso,
     };
     const created = this.store.createBrief(brief);
-    this.audit(ctx, 'business.brief.drafted', created, 'business:brief:draft');
+    this.audit(ctx, "business.brief.drafted", created, "business:brief:draft");
     return { ok: true, brief: created };
   }
 
@@ -226,11 +221,11 @@ export class BusinessService {
   ):
     | { ok: true; brief: BusinessBriefRecord }
     | { ok: false; code: string; error: string; http_status: number } {
-    if (ctx.actor.type !== 'owner') {
+    if (ctx.actor.type !== "owner") {
       return {
         ok: false,
-        code: 'OWNER_ONLY',
-        error: 'Only the owner can approve a business brief.',
+        code: "OWNER_ONLY",
+        error: "Only the owner can approve a business brief.",
         http_status: 403,
       };
     }
@@ -238,19 +233,19 @@ export class BusinessService {
     if (!brief) {
       return {
         ok: false,
-        code: 'BRIEF_NOT_FOUND',
-        error: 'Business brief was not found.',
+        code: "BRIEF_NOT_FOUND",
+        error: "Business brief was not found.",
         http_status: 404,
       };
     }
-    if (brief.status === 'approved') {
+    if (brief.status === "approved") {
       return { ok: true, brief };
     }
-    if (brief.status === 'archived') {
+    if (brief.status === "archived") {
       return {
         ok: false,
-        code: 'BRIEF_ARCHIVED',
-        error: 'An archived brief cannot be approved.',
+        code: "BRIEF_ARCHIVED",
+        error: "An archived brief cannot be approved.",
         http_status: 409,
       };
     }
@@ -260,7 +255,7 @@ export class BusinessService {
     const approved = this.store.updateBriefStatus(
       briefId,
       ctx.owner_id,
-      'approved',
+      "approved",
       ctx.actor.id,
       nowIso,
       nowIso,
@@ -268,12 +263,12 @@ export class BusinessService {
     if (!approved) {
       return {
         ok: false,
-        code: 'BRIEF_NOT_FOUND',
-        error: 'Business brief was not found.',
+        code: "BRIEF_NOT_FOUND",
+        error: "Business brief was not found.",
         http_status: 404,
       };
     }
-    this.audit(ctx, 'business.brief.approved', approved, 'business:brief:approve');
+    this.audit(ctx, "business.brief.approved", approved, "business:brief:approve");
     return { ok: true, brief: approved };
   }
 
@@ -284,12 +279,12 @@ export class BusinessService {
     const maxChars = Math.min(Math.max(options?.maxChars ?? 4_000, 500), 12_000);
     const approved = this.store.getApprovedBrief(ownerId, options?.productId);
     const brief = approved ?? this.store.getLatestBrief(ownerId, options?.productId);
-    const status = brief?.status ?? 'draft';
+    const status = brief?.status ?? "draft";
     const header =
-      status === 'approved'
+      status === "approved"
         ? `Approved business brief (version ${brief!.version}).`
         : `DRAFT business brief (version ${brief?.version ?? 0}). Not approved. ` +
-          'Use it for internal drafts only; do not publish or spend against it.';
+          "Use it for internal drafts only; do not publish or spend against it.";
     const body = formatBrief(brief);
     const full = `${header}\n${body}`;
     const truncated = full.length > maxChars;
@@ -299,7 +294,7 @@ export class BusinessService {
       version: brief?.version ?? 0,
       status,
       persisted: brief !== null,
-      unapproved: status !== 'approved',
+      unapproved: status !== "approved",
       truncated,
     };
   }
@@ -312,7 +307,7 @@ export class BusinessService {
     | { ok: true; brief_id: string | null; version: number }
     | {
         ok: false;
-        code: 'MISSING_APPROVED_BRIEF' | 'BANNED_CLAIM';
+        code: "MISSING_APPROVED_BRIEF" | "BANNED_CLAIM";
         error: string;
         violations: string[];
         brief_id: string | null;
@@ -322,8 +317,8 @@ export class BusinessService {
     if (!approved) {
       return {
         ok: false,
-        code: 'MISSING_APPROVED_BRIEF',
-        error: 'Public content requires an owner-approved business brief.',
+        code: "MISSING_APPROVED_BRIEF",
+        error: "Public content requires an owner-approved business brief.",
         violations: [],
         brief_id: null,
         version: 0,
@@ -337,8 +332,8 @@ export class BusinessService {
     if (violations.length > 0) {
       return {
         ok: false,
-        code: 'BANNED_CLAIM',
-        error: `Draft contains banned claims: ${violations.join('; ')}.`,
+        code: "BANNED_CLAIM",
+        error: `Draft contains banned claims: ${violations.join("; ")}.`,
         violations,
         brief_id: approved.brief_id,
         version: approved.version,
@@ -350,17 +345,23 @@ export class BusinessService {
   createProduct(
     input: { name: string; description?: string },
     ctx: BusinessServiceContext,
-  ):
-    | { ok: true; product: BusinessProductRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; product: BusinessProductRecord } | { ok: false; code: string; error: string } {
     const name = cleanText(input.name, 120);
-    const description = cleanText(input.description ?? '', 2_000);
+    const description = cleanText(input.description ?? "", 2_000);
     if (!name || name.length < 2 || description === null) {
-      return { ok: false, code: 'INVALID_PRODUCT', error: 'Product name or description is invalid.' };
+      return {
+        ok: false,
+        code: "INVALID_PRODUCT",
+        error: "Product name or description is invalid.",
+      };
     }
     const privacy = inspectSensitiveData(`${name}\n${description}`);
     if (privacy.blocked) {
-      return { ok: false, code: 'SENSITIVE_DATA_BLOCKED', error: sensitiveDataError(privacy.categories) };
+      return {
+        ok: false,
+        code: "SENSITIVE_DATA_BLOCKED",
+        error: sensitiveDataError(privacy.categories),
+      };
     }
     const nowIso = this.clock().toISOString();
     const product: BusinessProductRecord = {
@@ -368,13 +369,13 @@ export class BusinessService {
       owner_id: ctx.owner_id,
       name,
       description,
-      status: 'draft',
+      status: "draft",
       version: 1,
       created_at: nowIso,
       updated_at: nowIso,
     };
     const created = this.store.createProduct(product);
-    this.audit(ctx, 'business.product.created', created, 'business:product:create');
+    this.audit(ctx, "business.product.created", created, "business:product:create");
     return { ok: true, product: created };
   }
 
@@ -392,10 +393,10 @@ export class BusinessService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'business',
-      resource_id: resource.brief_id ?? resource.product_id ?? 'business',
+      resource_type: "business",
+      resource_id: resource.brief_id ?? resource.product_id ?? "business",
       action,
-      outcome: 'success',
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: { version: resource.version ?? 1 },
     });

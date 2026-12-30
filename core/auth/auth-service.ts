@@ -1,15 +1,15 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { AuditLogger } from '../audit/index.ts';
+import type { AuditLogger } from "../audit/index.ts";
 import {
   authorizeRbac,
   principalToPolicyActor,
   principalToTrustedReviewerContext,
-} from '../rbac/index.ts';
-import type { RbacPrincipal } from '../rbac/index.ts';
-import type { SecretsManager } from '../secrets/index.ts';
+} from "../rbac/index.ts";
+import type { RbacPrincipal } from "../rbac/index.ts";
+import type { SecretsManager } from "../secrets/index.ts";
 import {
   constantTimeEqualStrings,
   decryptAes256Gcm,
@@ -22,7 +22,7 @@ import {
   validatePasswordStrength,
   validateSecurityConfig,
   verifySecretArgon2id,
-} from '../security/index.ts';
+} from "../security/index.ts";
 import type {
   EncryptedEnvelope,
   IdentityStoreSnapshot,
@@ -30,7 +30,7 @@ import type {
   StoredOwnerAccount,
   StoredPasskeyCredential,
   StoredRecoveryCode,
-} from '../security/index.ts';
+} from "../security/index.ts";
 import type {
   ActiveSessionSummary,
   AuthFailureResult,
@@ -47,28 +47,21 @@ import type {
   PasskeyAssertionPayload,
   RecoverAccountInput,
   SessionTransportMode,
-} from './auth-types.ts';
+} from "./auth-types.ts";
 import {
   MfaModuleRegistry,
   PasskeyModuleRegistry,
   createEncryptedTotpFactor,
-} from './mfa-passkey.ts';
-import { LoginRateLimiter } from './rate-limiter.ts';
+} from "./mfa-passkey.ts";
+import { LoginRateLimiter } from "./rate-limiter.ts";
 import {
   SessionManager,
   buildClearSessionCookieHeader,
   parseSessionTokenFromCookieHeader,
   resolveSessionTransportMode,
-} from './session-manager.ts';
+} from "./session-manager.ts";
 
-const FORBIDDEN_PUBLIC_DIR_NAMES = new Set([
-  'public',
-  'dist',
-  'build',
-  'src',
-  'static',
-  'www',
-]);
+const FORBIDDEN_PUBLIC_DIR_NAMES = new Set(["public", "dist", "build", "src", "static", "www"]);
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -79,7 +72,7 @@ const DUMMY_ARGON2ID_HASH_PROMISE = crypto.randomBytes(16);
 
 export class InMemoryIdentityStoreBackend implements IdentityStoreBackend {
   private snapshot: IdentityStoreSnapshot = {
-    schemaVersion: '1.0.0',
+    schemaVersion: "1.0.0",
     owner: null,
     sessions: [],
     roleAssignments: {},
@@ -93,7 +86,7 @@ export class InMemoryIdentityStoreBackend implements IdentityStoreBackend {
     const check = validateIdentityStoreSnapshot(snapshot);
     if (!check.valid) {
       throw new Error(
-        `Refusing to save invalid identity store snapshot: ${check.errors.map((e) => e.message).join('; ')}`,
+        `Refusing to save invalid identity store snapshot: ${check.errors.map((e) => e.message).join("; ")}`,
       );
     }
     this.snapshot = JSON.parse(JSON.stringify(check.data)) as IdentityStoreSnapshot;
@@ -110,16 +103,16 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
     masterKeyMaterial: Buffer | string;
     fileName?: string;
   }) {
-    const fileName = options.fileName ?? 'identity.enc.json';
+    const fileName = options.fileName ?? "identity.enc.json";
     if (!options.stateDir || options.stateDir.trim().length === 0) {
-      throw new Error('Identity store stateDir must be non-empty.');
+      throw new Error("Identity store stateDir must be non-empty.");
     }
     if (
-      fileName.includes('\0') ||
-      fileName.includes('..') ||
+      fileName.includes("\0") ||
+      fileName.includes("..") ||
       path.basename(fileName) !== fileName
     ) {
-      throw new Error('Identity store file name must be a plain filename.');
+      throw new Error("Identity store file name must be a plain filename.");
     }
 
     const resolvedDir = path.resolve(options.stateDir);
@@ -129,25 +122,22 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
       .filter(Boolean);
     if (
       segments.some((s) => FORBIDDEN_PUBLIC_DIR_NAMES.has(s)) ||
-      fs.existsSync(path.join(resolvedDir, 'index.html'))
+      fs.existsSync(path.join(resolvedDir, "index.html"))
     ) {
       throw new Error(
-        'Refusing to persist identity store inside a public or web-served directory.',
+        "Refusing to persist identity store inside a public or web-served directory.",
       );
     }
 
     this.resolvedDir = resolvedDir;
     this.resolvedFilePath = path.resolve(resolvedDir, fileName);
-    this.encryptionKey = deriveAes256Key(
-      options.masterKeyMaterial,
-      'tejaura-identity-store-v1',
-    );
+    this.encryptionKey = deriveAes256Key(options.masterKeyMaterial, "tejaura-identity-store-v1");
   }
 
   load(): IdentityStoreSnapshot {
     if (!fs.existsSync(this.resolvedFilePath)) {
       return {
-        schemaVersion: '1.0.0',
+        schemaVersion: "1.0.0",
         owner: null,
         sessions: [],
         roleAssignments: {},
@@ -156,18 +146,14 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
 
     const stat = fs.lstatSync(this.resolvedFilePath);
     if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error('Identity store file must not be a symlink.');
+      throw new Error("Identity store file must not be a symlink.");
     }
 
-    const raw = fs.readFileSync(this.resolvedFilePath, 'utf8');
+    const raw = fs.readFileSync(this.resolvedFilePath, "utf8");
     const envelope = JSON.parse(raw) as EncryptedEnvelope;
     let decryptedJson: string;
     try {
-      decryptedJson = decryptAes256Gcm(
-        envelope,
-        this.encryptionKey,
-        'tejaura:identity-store:v1',
-      );
+      decryptedJson = decryptAes256Gcm(envelope, this.encryptionKey, "tejaura:identity-store:v1");
     } catch {
       throw new Error(
         `Identity store at ${this.resolvedFilePath} could not be decrypted with the current master key. Restore the matching key, or back up and remove the identity store to run owner setup again.`,
@@ -177,7 +163,7 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
     const check = validateIdentityStoreSnapshot(parsed);
     if (!check.valid) {
       throw new Error(
-        `Loaded identity snapshot failed schema validation: ${check.errors.map((e) => e.message).join('; ')}`,
+        `Loaded identity snapshot failed schema validation: ${check.errors.map((e) => e.message).join("; ")}`,
       );
     }
     return check.data;
@@ -187,7 +173,7 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
     const check = validateIdentityStoreSnapshot(snapshot);
     if (!check.valid) {
       throw new Error(
-        `Refusing to persist invalid identity store snapshot: ${check.errors.map((e) => e.message).join('; ')}`,
+        `Refusing to persist invalid identity store snapshot: ${check.errors.map((e) => e.message).join("; ")}`,
       );
     }
 
@@ -195,12 +181,12 @@ export class EncryptedFileIdentityStoreBackend implements IdentityStoreBackend {
     const envelope = encryptAes256Gcm(
       JSON.stringify(check.data),
       this.encryptionKey,
-      'tejaura:identity-store:v1',
-      'identity-v1',
+      "tejaura:identity-store:v1",
+      "identity-v1",
     );
     const tmpPath = `${this.resolvedFilePath}.tmp.${process.pid}`;
     fs.writeFileSync(tmpPath, JSON.stringify(envelope, null, 2), {
-      encoding: 'utf8',
+      encoding: "utf8",
       mode: 0o600,
     });
     fs.renameSync(tmpPath, this.resolvedFilePath);
@@ -240,15 +226,12 @@ export class TejauraAuthService {
     const configCheck = validateSecurityConfig(options.securityConfig);
     if (!configCheck.valid) {
       throw new Error(
-        `Invalid Stage 2B SecurityConfig: ${configCheck.errors.map((e) => e.message).join('; ')}`,
+        `Invalid Stage 2B SecurityConfig: ${configCheck.errors.map((e) => e.message).join("; ")}`,
       );
     }
 
     this.config = configCheck.data;
-    this.masterKey = deriveAes256Key(
-      options.masterKeyMaterial,
-      'tejaura-auth-master-v1',
-    );
+    this.masterKey = deriveAes256Key(options.masterKeyMaterial, "tejaura-auth-master-v1");
     this.store = options.store ?? new InMemoryIdentityStoreBackend();
     this.secretsManager = options.secretsManager;
     this.auditLogger = options.auditLogger;
@@ -274,20 +257,19 @@ export class TejauraAuthService {
 
   private async getDummyHash(): Promise<string> {
     if (!this.dummyHashCache) {
-      const dummySecret = DUMMY_ARGON2ID_HASH_PROMISE.toString('hex');
-      this.dummyHashCache = await hashSecretArgon2id(
-        dummySecret,
-        this.config.argon2id,
-      );
+      const dummySecret = DUMMY_ARGON2ID_HASH_PROMISE.toString("hex");
+      this.dummyHashCache = await hashSecretArgon2id(dummySecret, this.config.argon2id);
     }
     return this.dummyHashCache;
   }
 
-  private resolveTransport(request?: AuthRequestContext):
-    | { ok: true; protocol: 'https' | 'http-loopback-dev'; mode: SessionTransportMode }
+  private resolveTransport(
+    request?: AuthRequestContext,
+  ):
+    | { ok: true; protocol: "https" | "http-loopback-dev"; mode: SessionTransportMode }
     | { ok: false; failure: AuthFailureResult } {
     if (!request) {
-      return { ok: true, protocol: 'https', mode: 'https_direct' };
+      return { ok: true, protocol: "https", mode: "https_direct" };
     }
     const res = enforceHttpsTransport(request, this.config.transport);
     if (!res.allowed) {
@@ -324,10 +306,10 @@ export class TejauraAuthService {
   ): AuthenticatedSessionContext {
     const toPrincipal = (): RbacPrincipal => ({
       actor_id: owner.owner_id,
-      actor_type: 'owner',
-      role: 'owner',
+      actor_type: "owner",
+      role: "owner",
       authenticated: true,
-      auth_source: 'tejaura-owner-session',
+      auth_source: "tejaura-owner-session",
       session_id: sessionId,
     });
 
@@ -335,13 +317,12 @@ export class TejauraAuthService {
       session_id: sessionId,
       owner_id: owner.owner_id,
       username: owner.username,
-      role: 'owner',
+      role: "owner",
       expires_at: sessionExpiresAt,
       idle_expires_at: sessionIdleExpiresAt,
       toPrincipal,
       toPolicyActor: () => principalToPolicyActor(toPrincipal()),
-      toTrustedReviewerContext: () =>
-        principalToTrustedReviewerContext(toPrincipal()),
+      toTrustedReviewerContext: () => principalToTrustedReviewerContext(toPrincipal()),
     };
   }
 
@@ -353,12 +334,9 @@ export class TejauraAuthService {
     const hashedRecords: StoredRecoveryCode[] = [];
 
     for (let i = 0; i < this.config.recovery.codeCount; i += 1) {
-      const raw = crypto.randomBytes(10).toString('hex').toUpperCase();
+      const raw = crypto.randomBytes(10).toString("hex").toUpperCase();
       const formatted = `${raw.slice(0, 5)}-${raw.slice(5, 10)}-${raw.slice(10, 15)}-${raw.slice(15, 20)}`;
-      const codeHash = await hashSecretArgon2id(
-        formatted,
-        this.config.argon2id,
-      );
+      const codeHash = await hashSecretArgon2id(formatted, this.config.argon2id);
       plaintextCodes.push(formatted);
       hashedRecords.push({
         code_id: `rec_${crypto.randomUUID().slice(0, 8)}`,
@@ -371,12 +349,12 @@ export class TejauraAuthService {
   }
 
   private auditAuth(params: {
-    actor_type: 'owner' | 'system';
+    actor_type: "owner" | "system";
     actor_id: string;
-    event_type: Parameters<AuditLogger['logAuthEvent']>[0]['event_type'];
+    event_type: Parameters<AuditLogger["logAuthEvent"]>[0]["event_type"];
     resource_id: string;
     action: string;
-    outcome: 'success' | 'failure' | 'denied';
+    outcome: "success" | "failure" | "denied";
     correlation_id: string;
     metadata?: Record<string, unknown>;
   }): boolean {
@@ -395,56 +373,49 @@ export class TejauraAuthService {
     if (snapshot.owner !== null) {
       return {
         ok: false,
-        code: 'OWNER_ALREADY_INITIALIZED',
-        error: 'Initial owner account has already been set up.',
+        code: "OWNER_ALREADY_INITIALIZED",
+        error: "Initial owner account has already been set up.",
       };
     }
 
-    const ownerId = (input.owner_id ?? '').trim();
-    const username = (input.username ?? '').trim().toLowerCase();
-    const email = (input.email ?? '').trim().toLowerCase();
+    const ownerId = (input.owner_id ?? "").trim();
+    const username = (input.username ?? "").trim().toLowerCase();
+    const email = (input.email ?? "").trim().toLowerCase();
 
-    if (
-      !OWNER_ID_PATTERN.test(ownerId) ||
-      /^agent([_.:-]|$)/i.test(ownerId)
-    ) {
+    if (!OWNER_ID_PATTERN.test(ownerId) || /^agent([_.:-]|$)/i.test(ownerId)) {
       return {
         ok: false,
-        code: 'INVALID_OWNER_ID',
-        error: 'Owner ID must be a valid non-agent identifier.',
+        code: "INVALID_OWNER_ID",
+        error: "Owner ID must be a valid non-agent identifier.",
       };
     }
 
     if (!USERNAME_PATTERN.test(username)) {
       return {
         ok: false,
-        code: 'INVALID_USERNAME',
+        code: "INVALID_USERNAME",
         error:
-          'Username must be 3-32 lowercase alphanumeric, dot, underscore, or hyphen characters.',
+          "Username must be 3-32 lowercase alphanumeric, dot, underscore, or hyphen characters.",
       };
     }
 
     if (!EMAIL_PATTERN.test(email)) {
       return {
         ok: false,
-        code: 'INVALID_EMAIL',
-        error: 'A valid owner email address is required.',
+        code: "INVALID_EMAIL",
+        error: "A valid owner email address is required.",
       };
     }
 
-    const strength = validatePasswordStrength(
-      input.password,
-      this.config.passwordPolicy,
-    );
+    const strength = validatePasswordStrength(input.password, this.config.passwordPolicy);
     if (!strength.valid) {
       return { ok: false, code: strength.code, error: strength.error };
     }
 
     if (this.secretsManager) {
-      const distinctCheck =
-        this.secretsManager.assertPasswordDistinctFromWorkerToken(
-          input.password,
-        );
+      const distinctCheck = this.secretsManager.assertPasswordDistinctFromWorkerToken(
+        input.password,
+      );
       if (!distinctCheck.ok) {
         return {
           ok: false,
@@ -454,21 +425,18 @@ export class TejauraAuthService {
       }
     }
 
-    const passwordHash = await hashSecretArgon2id(
-      input.password,
-      this.config.argon2id,
-    );
+    const passwordHash = await hashSecretArgon2id(input.password, this.config.argon2id);
     const { plaintextCodes, hashedRecords } = await this.generateRecoveryCodes();
     const nowIso = this.clock().toISOString();
 
     const displayName =
-      typeof input.display_name === 'string' && input.display_name.trim().length > 0
+      typeof input.display_name === "string" && input.display_name.trim().length > 0
         ? input.display_name.trim().slice(0, 100)
         : username;
     const timezone =
-      typeof input.timezone === 'string' && input.timezone.trim().length > 0
+      typeof input.timezone === "string" && input.timezone.trim().length > 0
         ? input.timezone.trim().slice(0, 64)
-        : 'UTC';
+        : "UTC";
 
     const ownerRecord: StoredOwnerAccount = {
       owner_id: ownerId,
@@ -477,7 +445,7 @@ export class TejauraAuthService {
       display_name: displayName,
       timezone,
       password_hash: passwordHash,
-      role: 'owner',
+      role: "owner",
       created_at: nowIso,
       updated_at: nowIso,
       mfa_factors: [],
@@ -486,33 +454,33 @@ export class TejauraAuthService {
     };
 
     const nextSnapshot: IdentityStoreSnapshot = {
-      schemaVersion: '1.0.0',
+      schemaVersion: "1.0.0",
       owner: ownerRecord,
       sessions: [],
       roleAssignments: {
         ...snapshot.roleAssignments,
-        [ownerId]: 'owner',
+        [ownerId]: "owner",
       },
     };
 
     const auditOk =
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: ownerId,
-        event_type: 'auth.setup.completed',
+        event_type: "auth.setup.completed",
         resource_id: `owner:${ownerId}`,
-        action: 'auth:setup_owner',
-        outcome: 'success',
+        action: "auth:setup_owner",
+        outcome: "success",
         correlation_id: input.correlation_id,
         metadata: { username },
       }) &&
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: ownerId,
-        event_type: 'auth.recovery.generated',
+        event_type: "auth.recovery.generated",
         resource_id: `owner:${ownerId}`,
-        action: 'auth:generate_recovery_codes',
-        outcome: 'success',
+        action: "auth:generate_recovery_codes",
+        outcome: "success",
         correlation_id: input.correlation_id,
         metadata: { code_count: plaintextCodes.length },
       });
@@ -520,8 +488,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Owner setup aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Owner setup aborted because security audit logging failed.",
       };
     }
 
@@ -535,26 +503,24 @@ export class TejauraAuthService {
     };
   }
 
-  async login(
-    input: LoginInput,
-  ): Promise<LoginSuccessResult | AuthFailureResult> {
+  async login(input: LoginInput): Promise<LoginSuccessResult | AuthFailureResult> {
     const transportFailure = this.checkTransport(input.request);
     if (transportFailure) return transportFailure;
 
-    const identifier = (input.identifier ?? '').trim().toLowerCase();
+    const identifier = (input.identifier ?? "").trim().toLowerCase();
     const clientIp = input.request?.clientIp;
 
     const rateCheck = this.rateLimiter.check(identifier, clientIp);
     if (!rateCheck.allowed) {
       this.auditAuth({
-        actor_type: 'system',
-        actor_id: 'tejaura_auth',
-        event_type: 'auth.login.failed',
-        resource_id: 'owner:login',
-        action: 'auth:login',
-        outcome: 'denied',
+        actor_type: "system",
+        actor_id: "tejaura_auth",
+        event_type: "auth.login.failed",
+        resource_id: "owner:login",
+        action: "auth:login",
+        outcome: "denied",
         correlation_id: input.correlation_id,
-        metadata: { reason_code: 'RATE_LIMITED', client_ip: clientIp ?? null },
+        metadata: { reason_code: "RATE_LIMITED", client_ip: clientIp ?? null },
       });
       return {
         ok: false,
@@ -576,19 +542,19 @@ export class TejauraAuthService {
     if (!owner || !identifierMatches) {
       // Mitigate timing side-channel user enumeration with dummy Argon2id check.
       await verifySecretArgon2id(
-        input.password || 'invalid-placeholder',
+        input.password || "invalid-placeholder",
         await this.getDummyHash(),
       );
       const limitAfter = this.rateLimiter.recordFailure(identifier, clientIp);
       this.auditAuth({
-        actor_type: 'system',
-        actor_id: 'tejaura_auth',
-        event_type: 'auth.login.failed',
-        resource_id: 'owner:login',
-        action: 'auth:login',
-        outcome: 'failure',
+        actor_type: "system",
+        actor_id: "tejaura_auth",
+        event_type: "auth.login.failed",
+        resource_id: "owner:login",
+        action: "auth:login",
+        outcome: "failure",
         correlation_id: input.correlation_id,
-        metadata: { reason_code: 'INVALID_CREDENTIALS' },
+        metadata: { reason_code: "INVALID_CREDENTIALS" },
       });
       if (!limitAfter.allowed) {
         return {
@@ -600,26 +566,23 @@ export class TejauraAuthService {
       }
       return {
         ok: false,
-        code: 'INVALID_CREDENTIALS',
-        error: 'Invalid credentials.',
+        code: "INVALID_CREDENTIALS",
+        error: "Invalid credentials.",
       };
     }
 
-    const passwordValid = await verifySecretArgon2id(
-      input.password,
-      owner.password_hash,
-    );
+    const passwordValid = await verifySecretArgon2id(input.password, owner.password_hash);
     if (!passwordValid) {
       const limitAfter = this.rateLimiter.recordFailure(identifier, clientIp);
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: owner.owner_id,
-        event_type: 'auth.login.failed',
+        event_type: "auth.login.failed",
         resource_id: `owner:${owner.owner_id}`,
-        action: 'auth:login',
-        outcome: 'failure',
+        action: "auth:login",
+        outcome: "failure",
         correlation_id: input.correlation_id,
-        metadata: { reason_code: 'INVALID_CREDENTIALS' },
+        metadata: { reason_code: "INVALID_CREDENTIALS" },
       });
       if (!limitAfter.allowed) {
         return {
@@ -631,8 +594,8 @@ export class TejauraAuthService {
       }
       return {
         ok: false,
-        code: 'INVALID_CREDENTIALS',
-        error: 'Invalid credentials.',
+        code: "INVALID_CREDENTIALS",
+        error: "Invalid credentials.",
       };
     }
 
@@ -642,19 +605,19 @@ export class TejauraAuthService {
     if (activeMfaFactors.length > 0 && this.config.mfa.requireMfaWhenEnrolled) {
       if (!input.mfa_code || input.mfa_code.trim().length === 0) {
         this.auditAuth({
-          actor_type: 'owner',
+          actor_type: "owner",
           actor_id: owner.owner_id,
-          event_type: 'auth.mfa.failed',
+          event_type: "auth.mfa.failed",
           resource_id: `owner:${owner.owner_id}`,
-          action: 'auth:mfa_verify',
-          outcome: 'denied',
+          action: "auth:mfa_verify",
+          outcome: "denied",
           correlation_id: input.correlation_id,
-          metadata: { reason_code: 'MFA_CODE_REQUIRED' },
+          metadata: { reason_code: "MFA_CODE_REQUIRED" },
         });
         return {
           ok: false,
-          code: 'MFA_CODE_REQUIRED',
-          error: 'Multi-factor verification code is required.',
+          code: "MFA_CODE_REQUIRED",
+          error: "Multi-factor verification code is required.",
           mfa_required: true,
         };
       }
@@ -667,8 +630,8 @@ export class TejauraAuthService {
         this.rateLimiter.recordFailure(identifier, clientIp);
         return {
           ok: false,
-          code: 'MFA_FACTOR_NOT_FOUND',
-          error: 'Requested MFA factor was not found.',
+          code: "MFA_FACTOR_NOT_FOUND",
+          error: "Requested MFA factor was not found.",
           mfa_required: true,
         };
       }
@@ -677,7 +640,7 @@ export class TejauraAuthService {
       if (!module) {
         return {
           ok: false,
-          code: 'MFA_MODULE_UNAVAILABLE',
+          code: "MFA_MODULE_UNAVAILABLE",
           error: `MFA module "${factor.type}" is not registered.`,
         };
       }
@@ -692,12 +655,12 @@ export class TejauraAuthService {
       if (!mfaResult.valid) {
         const limitAfter = this.rateLimiter.recordFailure(identifier, clientIp);
         this.auditAuth({
-          actor_type: 'owner',
+          actor_type: "owner",
           actor_id: owner.owner_id,
-          event_type: 'auth.mfa.failed',
+          event_type: "auth.mfa.failed",
           resource_id: `owner:${owner.owner_id}`,
-          action: 'auth:mfa_verify',
-          outcome: 'failure',
+          action: "auth:mfa_verify",
+          outcome: "failure",
           correlation_id: input.correlation_id,
           metadata: { reason_code: mfaResult.code, factor_id: factor.factor_id },
         });
@@ -730,12 +693,12 @@ export class TejauraAuthService {
       }
 
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: owner.owner_id,
-        event_type: 'auth.mfa.verified',
+        event_type: "auth.mfa.verified",
         resource_id: `owner:${owner.owner_id}`,
-        action: 'auth:mfa_verify',
-        outcome: 'success',
+        action: "auth:mfa_verify",
+        outcome: "success",
         correlation_id: input.correlation_id,
         metadata: { factor_id: factor.factor_id, type: factor.type },
       });
@@ -744,11 +707,11 @@ export class TejauraAuthService {
     this.rateLimiter.reset(identifier, clientIp);
 
     const resolvedTransport = this.resolveTransport(input.request);
-    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : 'https_direct';
+    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : "https_direct";
 
     const { issued, updatedSessions } = this.sessionManager.createSession({
       actorId: owner.owner_id,
-      role: 'owner',
+      role: "owner",
       existingSessions: snapshot.sessions,
       transportMode,
       metadata: {
@@ -758,12 +721,12 @@ export class TejauraAuthService {
     });
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: owner.owner_id,
-      event_type: 'auth.login.succeeded',
+      event_type: "auth.login.succeeded",
       resource_id: `session:${issued.record.session_id}`,
-      action: 'auth:login',
-      outcome: 'success',
+      action: "auth:login",
+      outcome: "success",
       correlation_id: input.correlation_id,
       metadata: {
         session_id: issued.record.session_id,
@@ -773,8 +736,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Login aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Login aborted because security audit logging failed.",
       };
     }
 
@@ -807,8 +770,8 @@ export class TejauraAuthService {
     if (!this.config.mfa.allowPasskeyModule) {
       return {
         ok: false,
-        code: 'PASSKEY_MODULE_DISABLED',
-        error: 'Passkey authentication is disabled by security configuration.',
+        code: "PASSKEY_MODULE_DISABLED",
+        error: "Passkey authentication is disabled by security configuration.",
       };
     }
 
@@ -816,8 +779,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.passkeys.length === 0) {
       return {
         ok: false,
-        code: 'NO_PASSKEY_REGISTERED',
-        error: 'No passkeys are registered for the owner account.',
+        code: "NO_PASSKEY_REGISTERED",
+        error: "No passkeys are registered for the owner account.",
       };
     }
 
@@ -846,7 +809,7 @@ export class TejauraAuthService {
     if (transportFailure) return transportFailure;
 
     const clientIp = params.request?.clientIp;
-    const rateCheck = this.rateLimiter.check('passkey-owner', clientIp);
+    const rateCheck = this.rateLimiter.check("passkey-owner", clientIp);
     if (!rateCheck.allowed) {
       return {
         ok: false,
@@ -856,18 +819,16 @@ export class TejauraAuthService {
       };
     }
 
-    const challengeRecord = this.pendingPasskeyChallenges.get(
-      params.assertion.challenge,
-    );
+    const challengeRecord = this.pendingPasskeyChallenges.get(params.assertion.challenge);
     // Single-use challenge consumption
     this.pendingPasskeyChallenges.delete(params.assertion.challenge);
 
     if (!challengeRecord || challengeRecord.expiresAtMs <= this.clock().getTime()) {
-      this.rateLimiter.recordFailure('passkey-owner', clientIp);
+      this.rateLimiter.recordFailure("passkey-owner", clientIp);
       return {
         ok: false,
-        code: 'PASSKEY_CHALLENGE_INVALID_OR_EXPIRED',
-        error: 'Passkey challenge is missing, already consumed, or expired.',
+        code: "PASSKEY_CHALLENGE_INVALID_OR_EXPIRED",
+        error: "Passkey challenge is missing, already consumed, or expired.",
       };
     }
 
@@ -876,8 +837,8 @@ export class TejauraAuthService {
     if (!owner || owner.owner_id !== challengeRecord.ownerId) {
       return {
         ok: false,
-        code: 'OWNER_NOT_INITIALIZED',
-        error: 'Owner account is not initialized.',
+        code: "OWNER_NOT_INITIALIZED",
+        error: "Owner account is not initialized.",
       };
     }
 
@@ -885,21 +846,21 @@ export class TejauraAuthService {
       (p) => p.credential_id === params.assertion.credential_id,
     );
     if (!credential) {
-      this.rateLimiter.recordFailure('passkey-owner', clientIp);
+      this.rateLimiter.recordFailure("passkey-owner", clientIp);
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: owner.owner_id,
-        event_type: 'auth.passkey.failed',
+        event_type: "auth.passkey.failed",
         resource_id: `owner:${owner.owner_id}`,
-        action: 'auth:passkey_login',
-        outcome: 'failure',
+        action: "auth:passkey_login",
+        outcome: "failure",
         correlation_id: params.correlation_id,
-        metadata: { reason_code: 'UNKNOWN_CREDENTIAL_ID' },
+        metadata: { reason_code: "UNKNOWN_CREDENTIAL_ID" },
       });
       return {
         ok: false,
-        code: 'UNKNOWN_PASSKEY_CREDENTIAL',
-        error: 'Passkey credential is not registered.',
+        code: "UNKNOWN_PASSKEY_CREDENTIAL",
+        error: "Passkey credential is not registered.",
       };
     }
 
@@ -907,7 +868,7 @@ export class TejauraAuthService {
     if (!verifier) {
       return {
         ok: false,
-        code: 'PASSKEY_VERIFIER_UNAVAILABLE',
+        code: "PASSKEY_VERIFIER_UNAVAILABLE",
         error: `No passkey verifier registered for "${credential.algorithm}".`,
       };
     }
@@ -919,14 +880,14 @@ export class TejauraAuthService {
     });
 
     if (!verification.valid) {
-      this.rateLimiter.recordFailure('passkey-owner', clientIp);
+      this.rateLimiter.recordFailure("passkey-owner", clientIp);
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: owner.owner_id,
-        event_type: 'auth.passkey.failed',
+        event_type: "auth.passkey.failed",
         resource_id: `owner:${owner.owner_id}`,
-        action: 'auth:passkey_login',
-        outcome: 'failure',
+        action: "auth:passkey_login",
+        outcome: "failure",
         correlation_id: params.correlation_id,
         metadata: { reason_code: verification.code },
       });
@@ -937,7 +898,7 @@ export class TejauraAuthService {
       };
     }
 
-    this.rateLimiter.reset('passkey-owner', clientIp);
+    this.rateLimiter.reset("passkey-owner", clientIp);
     const nowIso = this.clock().toISOString();
     const updatedOwner: StoredOwnerAccount = {
       ...owner,
@@ -954,11 +915,11 @@ export class TejauraAuthService {
     };
 
     const resolvedTransport = this.resolveTransport(params.request);
-    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : 'https_direct';
+    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : "https_direct";
 
     const { issued, updatedSessions } = this.sessionManager.createSession({
       actorId: owner.owner_id,
-      role: 'owner',
+      role: "owner",
       existingSessions: snapshot.sessions,
       transportMode,
       metadata: {
@@ -968,12 +929,12 @@ export class TejauraAuthService {
     });
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: owner.owner_id,
-      event_type: 'auth.passkey.verified',
+      event_type: "auth.passkey.verified",
       resource_id: `session:${issued.record.session_id}`,
-      action: 'auth:passkey_login',
-      outcome: 'success',
+      action: "auth:passkey_login",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: {
         credential_id: credential.credential_id,
@@ -984,8 +945,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Passkey login aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Passkey login aborted because security audit logging failed.",
       };
     }
 
@@ -1011,14 +972,11 @@ export class TejauraAuthService {
   authenticateSessionFromCookieHeader(
     cookieHeader: string | undefined,
     request?: AuthRequestContext,
-  ):
-    | { ok: true; session: AuthenticatedSessionContext }
-    | AuthFailureResult {
+  ): { ok: true; session: AuthenticatedSessionContext } | AuthFailureResult {
     const resolvedTransport = this.resolveTransport(request);
     if (!resolvedTransport.ok) return resolvedTransport.failure;
 
-    const allowDevLoopbackFallback =
-      resolvedTransport.protocol === 'http-loopback-dev';
+    const allowDevLoopbackFallback = resolvedTransport.protocol === "http-loopback-dev";
 
     const rawToken = parseSessionTokenFromCookieHeader(
       cookieHeader,
@@ -1028,8 +986,8 @@ export class TejauraAuthService {
     if (!rawToken) {
       return {
         ok: false,
-        code: 'MISSING_SESSION_COOKIE',
-        error: 'Authenticated session cookie is required.',
+        code: "MISSING_SESSION_COOKIE",
+        error: "Authenticated session cookie is required.",
       };
     }
 
@@ -1037,8 +995,8 @@ export class TejauraAuthService {
     if (!snapshot.owner) {
       return {
         ok: false,
-        code: 'OWNER_NOT_INITIALIZED',
-        error: 'Owner account is not initialized.',
+        code: "OWNER_NOT_INITIALIZED",
+        error: "Owner account is not initialized.",
       };
     }
 
@@ -1057,8 +1015,8 @@ export class TejauraAuthService {
     if (verified.record.actor_id !== snapshot.owner.owner_id) {
       return {
         ok: false,
-        code: 'SESSION_OWNER_MISMATCH',
-        error: 'Session does not belong to the initialized owner.',
+        code: "SESSION_OWNER_MISMATCH",
+        error: "Session does not belong to the initialized owner.",
       };
     }
 
@@ -1084,22 +1042,19 @@ export class TejauraAuthService {
     request?: AuthRequestContext;
   }): { ok: true; clear_cookie_header: string; clear_cookie_headers: string[] } {
     const resolvedTransport = this.resolveTransport(params.request);
-    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : 'https_direct';
+    const transportMode = resolvedTransport.ok ? resolvedTransport.mode : "https_direct";
     const allowDevFallback =
-      resolvedTransport.ok && resolvedTransport.protocol === 'http-loopback-dev';
+      resolvedTransport.ok && resolvedTransport.protocol === "http-loopback-dev";
 
     const rawToken = parseSessionTokenFromCookieHeader(
       params.cookieHeader,
       this.config.session.cookieName,
       allowDevFallback || !params.request,
     );
-    const primaryClearHeader = buildClearSessionCookieHeader(
-      this.config.session,
-      transportMode,
-    );
+    const primaryClearHeader = buildClearSessionCookieHeader(this.config.session, transportMode);
     const clearHeaders = [primaryClearHeader];
     if (allowDevFallback) {
-      clearHeaders.push(buildClearSessionCookieHeader(this.config.session, 'https_direct'));
+      clearHeaders.push(buildClearSessionCookieHeader(this.config.session, "https_direct"));
     }
 
     if (!rawToken) {
@@ -1111,12 +1066,11 @@ export class TejauraAuthService {
     }
 
     const snapshot = this.store.load();
-    const { revokedSessionId, actorId, updatedSessions } =
-      this.sessionManager.revokeByToken(
-        rawToken,
-        snapshot.sessions,
-        'owner_logout',
-      );
+    const { revokedSessionId, actorId, updatedSessions } = this.sessionManager.revokeByToken(
+      rawToken,
+      snapshot.sessions,
+      "owner_logout",
+    );
 
     if (revokedSessionId && actorId) {
       this.store.save({
@@ -1124,12 +1078,12 @@ export class TejauraAuthService {
         sessions: updatedSessions,
       });
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: actorId,
-        event_type: 'auth.logout',
+        event_type: "auth.logout",
         resource_id: `session:${revokedSessionId}`,
-        action: 'auth:logout',
-        outcome: 'success',
+        action: "auth:logout",
+        outcome: "success",
         correlation_id: params.correlation_id,
         metadata: { session_id: revokedSessionId },
       });
@@ -1149,7 +1103,7 @@ export class TejauraAuthService {
   }): { ok: true } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: params.target_session_id,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1162,31 +1116,31 @@ export class TejauraAuthService {
     const { revoked, updatedSessions } = this.sessionManager.revokeBySessionId(
       params.target_session_id,
       snapshot.sessions,
-      'owner_revoked',
+      "owner_revoked",
     );
     if (!revoked) {
       return {
         ok: false,
-        code: 'SESSION_NOT_FOUND_OR_REVOKED',
-        error: 'Target active session was not found.',
+        code: "SESSION_NOT_FOUND_OR_REVOKED",
+        error: "Target active session was not found.",
       };
     }
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.principal.actor_id,
-      event_type: 'auth.session.revoked',
+      event_type: "auth.session.revoked",
       resource_id: `session:${params.target_session_id}`,
-      action: 'auth:revoke_session',
-      outcome: 'success',
+      action: "auth:revoke_session",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { target_session_id: params.target_session_id },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Session revocation aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Session revocation aborted because audit logging failed.",
       };
     }
 
@@ -1203,7 +1157,7 @@ export class TejauraAuthService {
   }): { ok: true; revoked_count: number; clear_cookie_header: string } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1213,28 +1167,27 @@ export class TejauraAuthService {
     }
 
     const snapshot = this.store.load();
-    const { revokedCount, updatedSessions } =
-      this.sessionManager.revokeAllForActor(
-        params.principal.actor_id,
-        snapshot.sessions,
-        'owner_revoked_all',
-      );
+    const { revokedCount, updatedSessions } = this.sessionManager.revokeAllForActor(
+      params.principal.actor_id,
+      snapshot.sessions,
+      "owner_revoked_all",
+    );
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.principal.actor_id,
-      event_type: 'auth.session.revoked',
+      event_type: "auth.session.revoked",
       resource_id: `owner:${params.principal.actor_id}`,
-      action: 'auth:revoke_all_sessions',
-      outcome: 'success',
+      action: "auth:revoke_all_sessions",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { revoked_count: revokedCount },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Bulk session revocation aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Bulk session revocation aborted because audit logging failed.",
       };
     }
 
@@ -1263,7 +1216,7 @@ export class TejauraAuthService {
     const transportFailure = this.checkTransport(input.request);
     if (transportFailure) return transportFailure;
 
-    const identifier = (input.identifier ?? '').trim().toLowerCase();
+    const identifier = (input.identifier ?? "").trim().toLowerCase();
     const clientIp = input.request?.clientIp;
     const rateKey = `recovery:${identifier}`;
     const rateCheck = this.rateLimiter.check(rateKey, clientIp);
@@ -1285,35 +1238,31 @@ export class TejauraAuthService {
     ) {
       this.rateLimiter.recordFailure(rateKey, clientIp);
       this.auditAuth({
-        actor_type: 'system',
-        actor_id: 'tejaura_auth',
-        event_type: 'auth.recovery.failed',
-        resource_id: 'owner:recovery',
-        action: 'auth:recover_account',
-        outcome: 'failure',
+        actor_type: "system",
+        actor_id: "tejaura_auth",
+        event_type: "auth.recovery.failed",
+        resource_id: "owner:recovery",
+        action: "auth:recover_account",
+        outcome: "failure",
         correlation_id: input.correlation_id,
-        metadata: { reason_code: 'RECOVERY_VERIFICATION_FAILED' },
+        metadata: { reason_code: "RECOVERY_VERIFICATION_FAILED" },
       });
       return {
         ok: false,
-        code: 'RECOVERY_VERIFICATION_FAILED',
-        error: 'Account recovery verification failed.',
+        code: "RECOVERY_VERIFICATION_FAILED",
+        error: "Account recovery verification failed.",
       };
     }
 
-    const strength = validatePasswordStrength(
-      input.new_password,
-      this.config.passwordPolicy,
-    );
+    const strength = validatePasswordStrength(input.new_password, this.config.passwordPolicy);
     if (!strength.valid) {
       return { ok: false, code: strength.code, error: strength.error };
     }
 
     if (this.secretsManager) {
-      const distinctCheck =
-        this.secretsManager.assertPasswordDistinctFromWorkerToken(
-          input.new_password,
-        );
+      const distinctCheck = this.secretsManager.assertPasswordDistinctFromWorkerToken(
+        input.new_password,
+      );
       if (!distinctCheck.ok) {
         return {
           ok: false,
@@ -1323,7 +1272,7 @@ export class TejauraAuthService {
       }
     }
 
-    const normalizedCode = (input.recovery_code ?? '').trim().toUpperCase();
+    const normalizedCode = (input.recovery_code ?? "").trim().toUpperCase();
     let matchedCodeId: string | null = null;
     for (const rec of owner.recovery_codes) {
       if (rec.used_at !== null) continue;
@@ -1336,14 +1285,14 @@ export class TejauraAuthService {
     if (!matchedCodeId) {
       const limitAfter = this.rateLimiter.recordFailure(rateKey, clientIp);
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: owner.owner_id,
-        event_type: 'auth.recovery.failed',
+        event_type: "auth.recovery.failed",
         resource_id: `owner:${owner.owner_id}`,
-        action: 'auth:recover_account',
-        outcome: 'failure',
+        action: "auth:recover_account",
+        outcome: "failure",
         correlation_id: input.correlation_id,
-        metadata: { reason_code: 'RECOVERY_CODE_INVALID' },
+        metadata: { reason_code: "RECOVERY_CODE_INVALID" },
       });
       if (!limitAfter.allowed) {
         return {
@@ -1355,28 +1304,24 @@ export class TejauraAuthService {
       }
       return {
         ok: false,
-        code: 'RECOVERY_VERIFICATION_FAILED',
-        error: 'Account recovery verification failed.',
+        code: "RECOVERY_VERIFICATION_FAILED",
+        error: "Account recovery verification failed.",
       };
     }
 
     this.rateLimiter.reset(rateKey, clientIp);
     const nowIso = this.clock().toISOString();
-    const newPasswordHash = await hashSecretArgon2id(
-      input.new_password,
-      this.config.argon2id,
-    );
+    const newPasswordHash = await hashSecretArgon2id(input.new_password, this.config.argon2id);
 
     const updatedCodes = owner.recovery_codes.map((rec) =>
       rec.code_id === matchedCodeId ? { ...rec, used_at: nowIso } : rec,
     );
 
-    const { revokedCount, updatedSessions } =
-      this.sessionManager.revokeAllForActor(
-        owner.owner_id,
-        snapshot.sessions,
-        'account_recovery_reset',
-      );
+    const { revokedCount, updatedSessions } = this.sessionManager.revokeAllForActor(
+      owner.owner_id,
+      snapshot.sessions,
+      "account_recovery_reset",
+    );
 
     const updatedOwner: StoredOwnerAccount = {
       ...owner,
@@ -1386,12 +1331,12 @@ export class TejauraAuthService {
     };
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: owner.owner_id,
-      event_type: 'auth.recovery.succeeded',
+      event_type: "auth.recovery.succeeded",
       resource_id: `owner:${owner.owner_id}`,
-      action: 'auth:recover_account',
-      outcome: 'success',
+      action: "auth:recover_account",
+      outcome: "success",
       correlation_id: input.correlation_id,
       metadata: {
         used_code_id: matchedCodeId,
@@ -1401,8 +1346,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Recovery aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Recovery aborted because security audit logging failed.",
       };
     }
 
@@ -1427,7 +1372,7 @@ export class TejauraAuthService {
   }): MfaEnrollmentResult | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1439,8 +1384,8 @@ export class TejauraAuthService {
     if (!this.config.mfa.allowTotpModule) {
       return {
         ok: false,
-        code: 'TOTP_MODULE_DISABLED',
-        error: 'TOTP MFA module is disabled by security configuration.',
+        code: "TOTP_MODULE_DISABLED",
+        error: "TOTP MFA module is disabled by security configuration.",
       };
     }
 
@@ -1448,8 +1393,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -1457,7 +1402,7 @@ export class TejauraAuthService {
     const now = this.clock();
     const { factor, secretBase32, otpauthUri } = createEncryptedTotpFactor({
       factorId,
-      label: params.label.trim() || 'Owner Authenticator',
+      label: params.label.trim() || "Owner Authenticator",
       ownerUsername: snapshot.owner.username,
       masterKey: this.masterKey,
       now,
@@ -1470,20 +1415,20 @@ export class TejauraAuthService {
     };
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.mfa.enrolled',
+      event_type: "auth.mfa.enrolled",
       resource_id: `owner:${snapshot.owner.owner_id}`,
-      action: 'auth:enroll_mfa',
-      outcome: 'success',
+      action: "auth:enroll_mfa",
+      outcome: "success",
       correlation_id: params.correlation_id,
-      metadata: { factor_id: factorId, type: 'totp' },
+      metadata: { factor_id: factorId, type: "totp" },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'MFA enrollment aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "MFA enrollment aborted because security audit logging failed.",
       };
     }
 
@@ -1495,7 +1440,7 @@ export class TejauraAuthService {
     return {
       ok: true,
       factor_id: factorId,
-      type: 'totp',
+      type: "totp",
       otpauth_uri: otpauthUri,
       provisioning_secret: secretBase32,
     };
@@ -1505,14 +1450,14 @@ export class TejauraAuthService {
     principal: RbacPrincipal;
     credential_id: string;
     label: string;
-    algorithm: StoredPasskeyCredential['algorithm'];
+    algorithm: StoredPasskeyCredential["algorithm"];
     public_key_pem: string;
     transports?: string[];
     correlation_id: string;
   }): { ok: true; credential_id: string } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1524,8 +1469,8 @@ export class TejauraAuthService {
     if (!this.config.mfa.allowPasskeyModule) {
       return {
         ok: false,
-        code: 'PASSKEY_MODULE_DISABLED',
-        error: 'Passkey module is disabled by security configuration.',
+        code: "PASSKEY_MODULE_DISABLED",
+        error: "Passkey module is disabled by security configuration.",
       };
     }
 
@@ -1533,33 +1478,29 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
-    if (
-      snapshot.owner.passkeys.some(
-        (p) => p.credential_id === params.credential_id,
-      )
-    ) {
+    if (snapshot.owner.passkeys.some((p) => p.credential_id === params.credential_id)) {
       return {
         ok: false,
-        code: 'PASSKEY_ALREADY_REGISTERED',
-        error: 'Passkey credential ID is already registered.',
+        code: "PASSKEY_ALREADY_REGISTERED",
+        error: "Passkey credential ID is already registered.",
       };
     }
 
     const nowIso = this.clock().toISOString();
     const passkey: StoredPasskeyCredential = {
       credential_id: params.credential_id,
-      label: params.label.trim() || 'Owner Passkey',
+      label: params.label.trim() || "Owner Passkey",
       algorithm: params.algorithm,
       public_key_pem: params.public_key_pem,
       sign_count: 0,
       registered_at: nowIso,
       last_used_at: null,
-      transports: params.transports ?? ['internal'],
+      transports: params.transports ?? ["internal"],
     };
 
     const updatedOwner: StoredOwnerAccount = {
@@ -1569,12 +1510,12 @@ export class TejauraAuthService {
     };
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.passkey.registered',
+      event_type: "auth.passkey.registered",
       resource_id: `owner:${snapshot.owner.owner_id}`,
-      action: 'auth:register_passkey',
-      outcome: 'success',
+      action: "auth:register_passkey",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: {
         credential_id: passkey.credential_id,
@@ -1584,8 +1525,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Passkey registration aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Passkey registration aborted because security audit logging failed.",
       };
     }
 
@@ -1605,7 +1546,7 @@ export class TejauraAuthService {
   }): { ok: true; profile: OwnerProfileSummary } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1618,8 +1559,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -1631,15 +1572,14 @@ export class TejauraAuthService {
         username: owner.username,
         email: owner.email,
         display_name: owner.display_name ?? owner.username,
-        timezone: owner.timezone ?? 'UTC',
-        role: 'owner',
+        timezone: owner.timezone ?? "UTC",
+        role: "owner",
         created_at: owner.created_at,
         updated_at: owner.updated_at,
         mfa_enabled_count: owner.mfa_factors.filter((f) => f.enabled).length,
         passkeys_count: owner.passkeys.length,
         recovery_codes_total: owner.recovery_codes.length,
-        recovery_codes_remaining: owner.recovery_codes.filter((c) => c.used_at === null)
-          .length,
+        recovery_codes_remaining: owner.recovery_codes.filter((c) => c.used_at === null).length,
       },
     };
   }
@@ -1653,7 +1593,7 @@ export class TejauraAuthService {
   }): { ok: true; profile: OwnerProfileSummary } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1666,19 +1606,18 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
     const owner = snapshot.owner;
-    const nextEmail =
-      params.email !== undefined ? params.email.trim().toLowerCase() : owner.email;
+    const nextEmail = params.email !== undefined ? params.email.trim().toLowerCase() : owner.email;
     if (!EMAIL_PATTERN.test(nextEmail)) {
       return {
         ok: false,
-        code: 'INVALID_EMAIL',
-        error: 'A valid owner email address is required.',
+        code: "INVALID_EMAIL",
+        error: "A valid owner email address is required.",
       };
     }
 
@@ -1689,20 +1628,20 @@ export class TejauraAuthService {
     if (nextDisplayName.length === 0) {
       return {
         ok: false,
-        code: 'INVALID_DISPLAY_NAME',
-        error: 'Display name must be between 1 and 100 characters.',
+        code: "INVALID_DISPLAY_NAME",
+        error: "Display name must be between 1 and 100 characters.",
       };
     }
 
     const nextTimezone =
       params.timezone !== undefined
         ? params.timezone.trim().slice(0, 64)
-        : (owner.timezone ?? 'UTC');
+        : (owner.timezone ?? "UTC");
     if (nextTimezone.length === 0) {
       return {
         ok: false,
-        code: 'INVALID_TIMEZONE',
-        error: 'Timezone must be a valid non-empty string.',
+        code: "INVALID_TIMEZONE",
+        error: "Timezone must be a valid non-empty string.",
       };
     }
 
@@ -1716,12 +1655,12 @@ export class TejauraAuthService {
     };
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: owner.owner_id,
-      event_type: 'auth.profile.updated',
+      event_type: "auth.profile.updated",
       resource_id: `owner:${owner.owner_id}`,
-      action: 'auth:update_profile',
-      outcome: 'success',
+      action: "auth:update_profile",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: {
         email_changed: nextEmail !== owner.email,
@@ -1731,8 +1670,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Profile update aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Profile update aborted because security audit logging failed.",
       };
     }
 
@@ -1756,7 +1695,7 @@ export class TejauraAuthService {
   }): Promise<{ ok: true; revoked_other_sessions: number } | AuthFailureResult> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1769,8 +1708,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -1780,35 +1719,31 @@ export class TejauraAuthService {
     );
     if (!currentOk) {
       this.auditAuth({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: snapshot.owner.owner_id,
-        event_type: 'auth.password.changed',
+        event_type: "auth.password.changed",
         resource_id: `owner:${snapshot.owner.owner_id}`,
-        action: 'auth:change_password',
-        outcome: 'failure',
+        action: "auth:change_password",
+        outcome: "failure",
         correlation_id: params.correlation_id,
-        metadata: { reason_code: 'INVALID_CURRENT_PASSWORD' },
+        metadata: { reason_code: "INVALID_CURRENT_PASSWORD" },
       });
       return {
         ok: false,
-        code: 'INVALID_CURRENT_PASSWORD',
-        error: 'Current password is incorrect.',
+        code: "INVALID_CURRENT_PASSWORD",
+        error: "Current password is incorrect.",
       };
     }
 
-    const strength = validatePasswordStrength(
-      params.new_password,
-      this.config.passwordPolicy,
-    );
+    const strength = validatePasswordStrength(params.new_password, this.config.passwordPolicy);
     if (!strength.valid) {
       return { ok: false, code: strength.code, error: strength.error };
     }
 
     if (this.secretsManager) {
-      const distinctCheck =
-        this.secretsManager.assertPasswordDistinctFromWorkerToken(
-          params.new_password,
-        );
+      const distinctCheck = this.secretsManager.assertPasswordDistinctFromWorkerToken(
+        params.new_password,
+      );
       if (!distinctCheck.ok) {
         return {
           ok: false,
@@ -1818,10 +1753,7 @@ export class TejauraAuthService {
       }
     }
 
-    const newHash = await hashSecretArgon2id(
-      params.new_password,
-      this.config.argon2id,
-    );
+    const newHash = await hashSecretArgon2id(params.new_password, this.config.argon2id);
     const nowIso = this.clock().toISOString();
 
     const revokeOthers = params.keep_session_id
@@ -1829,7 +1761,7 @@ export class TejauraAuthService {
           snapshot.owner.owner_id,
           params.keep_session_id,
           snapshot.sessions,
-          'password_changed',
+          "password_changed",
         )
       : { revokedCount: 0, updatedSessions: snapshot.sessions };
 
@@ -1840,20 +1772,20 @@ export class TejauraAuthService {
     };
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.password.changed',
+      event_type: "auth.password.changed",
       resource_id: `owner:${snapshot.owner.owner_id}`,
-      action: 'auth:change_password',
-      outcome: 'success',
+      action: "auth:change_password",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { revoked_other_sessions: revokeOthers.revokedCount },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Password change aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Password change aborted because security audit logging failed.",
       };
     }
 
@@ -1874,7 +1806,7 @@ export class TejauraAuthService {
   }): { ok: true; sessions: ActiveSessionSummary[] } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1890,8 +1822,7 @@ export class TejauraAuthService {
     for (const s of snapshot.sessions) {
       if (s.actor_id !== params.principal.actor_id) continue;
       const isExpired =
-        new Date(s.expires_at).getTime() <= nowMs ||
-        new Date(s.idle_expires_at).getTime() <= nowMs;
+        new Date(s.expires_at).getTime() <= nowMs || new Date(s.idle_expires_at).getTime() <= nowMs;
       if (!params.include_revoked && (s.revoked_at !== null || isExpired)) {
         continue;
       }
@@ -1912,10 +1843,7 @@ export class TejauraAuthService {
       });
     }
 
-    items.sort(
-      (a, b) =>
-        new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime(),
-    );
+    items.sort((a, b) => new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime());
     return { ok: true, sessions: items };
   }
 
@@ -1926,7 +1854,7 @@ export class TejauraAuthService {
   }): { ok: true; revoked_count: number } | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -1936,21 +1864,20 @@ export class TejauraAuthService {
     }
 
     const snapshot = this.store.load();
-    const { revokedCount, updatedSessions } =
-      this.sessionManager.revokeOtherSessionsForActor(
-        params.principal.actor_id,
-        params.keep_session_id,
-        snapshot.sessions,
-        'owner_revoked_other_sessions',
-      );
+    const { revokedCount, updatedSessions } = this.sessionManager.revokeOtherSessionsForActor(
+      params.principal.actor_id,
+      params.keep_session_id,
+      snapshot.sessions,
+      "owner_revoked_other_sessions",
+    );
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.principal.actor_id,
-      event_type: 'auth.session.revoked_others',
+      event_type: "auth.session.revoked_others",
       resource_id: `owner:${params.principal.actor_id}`,
-      action: 'auth:revoke_other_sessions',
-      outcome: 'success',
+      action: "auth:revoke_other_sessions",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: {
         keep_session_id: params.keep_session_id,
@@ -1960,8 +1887,8 @@ export class TejauraAuthService {
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Session revocation aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Session revocation aborted because security audit logging failed.",
       };
     }
 
@@ -1973,10 +1900,7 @@ export class TejauraAuthService {
     return { ok: true, revoked_count: revokedCount };
   }
 
-  listMfaFactors(params: {
-    principal: RbacPrincipal;
-    correlation_id: string;
-  }):
+  listMfaFactors(params: { principal: RbacPrincipal; correlation_id: string }):
     | {
         ok: true;
         factors: MfaFactorSummary[];
@@ -1991,7 +1915,7 @@ export class TejauraAuthService {
     | AuthFailureResult {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -2004,8 +1928,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -2038,7 +1962,7 @@ export class TejauraAuthService {
   }): Promise<{ ok: true; factor: MfaFactorSummary } | AuthFailureResult> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `mfa:${params.factor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -2051,8 +1975,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -2063,19 +1987,17 @@ export class TejauraAuthService {
     if (!pwValid) {
       return {
         ok: false,
-        code: 'INVALID_CURRENT_PASSWORD',
-        error: 'Current owner password verification is required to change MFA status.',
+        code: "INVALID_CURRENT_PASSWORD",
+        error: "Current owner password verification is required to change MFA status.",
       };
     }
 
-    const target = snapshot.owner.mfa_factors.find(
-      (f) => f.factor_id === params.factor_id,
-    );
+    const target = snapshot.owner.mfa_factors.find((f) => f.factor_id === params.factor_id);
     if (!target) {
       return {
         ok: false,
-        code: 'MFA_FACTOR_NOT_FOUND',
-        error: 'Target MFA factor was not found.',
+        code: "MFA_FACTOR_NOT_FOUND",
+        error: "Target MFA factor was not found.",
       };
     }
 
@@ -2085,20 +2007,20 @@ export class TejauraAuthService {
     );
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.mfa.toggled',
+      event_type: "auth.mfa.toggled",
       resource_id: `mfa:${params.factor_id}`,
-      action: 'auth:toggle_mfa',
-      outcome: 'success',
+      action: "auth:toggle_mfa",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { factor_id: params.factor_id, enabled: params.enabled },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'MFA update aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "MFA update aborted because security audit logging failed.",
       };
     }
 
@@ -2133,7 +2055,7 @@ export class TejauraAuthService {
   }): Promise<{ ok: true; factor_id: string } | AuthFailureResult> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `mfa:${params.factor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -2146,8 +2068,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -2158,38 +2080,36 @@ export class TejauraAuthService {
     if (!pwValid) {
       return {
         ok: false,
-        code: 'INVALID_CURRENT_PASSWORD',
-        error: 'Current owner password verification is required to remove an MFA factor.',
+        code: "INVALID_CURRENT_PASSWORD",
+        error: "Current owner password verification is required to remove an MFA factor.",
       };
     }
 
-    const exists = snapshot.owner.mfa_factors.some(
-      (f) => f.factor_id === params.factor_id,
-    );
+    const exists = snapshot.owner.mfa_factors.some((f) => f.factor_id === params.factor_id);
     if (!exists) {
       return {
         ok: false,
-        code: 'MFA_FACTOR_NOT_FOUND',
-        error: 'Target MFA factor was not found.',
+        code: "MFA_FACTOR_NOT_FOUND",
+        error: "Target MFA factor was not found.",
       };
     }
 
     const nowIso = this.clock().toISOString();
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.mfa.removed',
+      event_type: "auth.mfa.removed",
       resource_id: `mfa:${params.factor_id}`,
-      action: 'auth:remove_mfa',
-      outcome: 'success',
+      action: "auth:remove_mfa",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { factor_id: params.factor_id },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'MFA removal aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "MFA removal aborted because security audit logging failed.",
       };
     }
 
@@ -2198,9 +2118,7 @@ export class TejauraAuthService {
       owner: {
         ...snapshot.owner,
         updated_at: nowIso,
-        mfa_factors: snapshot.owner.mfa_factors.filter(
-          (f) => f.factor_id !== params.factor_id,
-        ),
+        mfa_factors: snapshot.owner.mfa_factors.filter((f) => f.factor_id !== params.factor_id),
       },
     });
 
@@ -2214,7 +2132,7 @@ export class TejauraAuthService {
   }): Promise<{ ok: true; recovery_codes: string[] } | AuthFailureResult> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'auth:admin',
+      permission: "auth:admin",
       resource_id: `owner:${params.principal.actor_id}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -2227,8 +2145,8 @@ export class TejauraAuthService {
     if (!snapshot.owner || snapshot.owner.owner_id !== params.principal.actor_id) {
       return {
         ok: false,
-        code: 'OWNER_NOT_FOUND',
-        error: 'Authenticated owner account was not found.',
+        code: "OWNER_NOT_FOUND",
+        error: "Authenticated owner account was not found.",
       };
     }
 
@@ -2239,8 +2157,8 @@ export class TejauraAuthService {
     if (!pwValid) {
       return {
         ok: false,
-        code: 'INVALID_CURRENT_PASSWORD',
-        error: 'Current owner password verification is required to regenerate recovery codes.',
+        code: "INVALID_CURRENT_PASSWORD",
+        error: "Current owner password verification is required to regenerate recovery codes.",
       };
     }
 
@@ -2248,20 +2166,20 @@ export class TejauraAuthService {
     const nowIso = this.clock().toISOString();
 
     const auditOk = this.auditAuth({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: snapshot.owner.owner_id,
-      event_type: 'auth.recovery.generated',
+      event_type: "auth.recovery.generated",
       resource_id: `owner:${snapshot.owner.owner_id}`,
-      action: 'auth:regenerate_recovery_codes',
-      outcome: 'success',
+      action: "auth:regenerate_recovery_codes",
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { code_count: plaintextCodes.length },
     });
     if (!auditOk) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Recovery code regeneration aborted because security audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Recovery code regeneration aborted because security audit logging failed.",
       };
     }
 

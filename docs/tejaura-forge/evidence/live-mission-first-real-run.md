@@ -10,20 +10,20 @@ This document records the first run that used a real local model, real execution
 
 ## Environment
 
-| Item | Value |
-| --- | --- |
-| OS | Debian GNU/Linux 13 (trixie) |
-| Kernel | Linux 6.8.0-1055-gke x86_64 |
-| CPU | AMD EPYC 9B14, 4 vCPU, x86_64 |
-| RAM | 15 GiB total, 11 GiB available at check time |
-| Disk | 25 GiB volume, 23 GiB free |
-| Node.js | v24.22.2 |
-| Python | 3.13.15 |
-| Ollama | 0.40.25 |
-| Installed model | `qwen2.5:1.5b` (986 MB) |
-| Model execution | 100% CPU, 4096 context, llama.cpp runner |
-| Docker | 29.10.0, daemon started for the sandbox check |
-| Sandbox image | `node:22-alpine` |
+| Item            | Value                                         |
+| --------------- | --------------------------------------------- |
+| OS              | Debian GNU/Linux 13 (trixie)                  |
+| Kernel          | Linux 6.8.0-1055-gke x86_64                   |
+| CPU             | AMD EPYC 9B14, 4 vCPU, x86_64                 |
+| RAM             | 15 GiB total, 11 GiB available at check time  |
+| Disk            | 25 GiB volume, 23 GiB free                    |
+| Node.js         | v24.22.2                                      |
+| Python          | 3.13.15                                       |
+| Ollama          | 0.40.25                                       |
+| Installed model | `qwen2.5:1.5b` (986 MB)                       |
+| Model execution | 100% CPU, 4096 context, llama.cpp runner      |
+| Docker          | 29.10.0, daemon started for the sandbox check |
+| Sandbox image   | `node:22-alpine`                              |
 
 ## Live mission command
 
@@ -38,24 +38,24 @@ Result: `status: "REAL PASS"`.
 
 ## Mission lifecycle result
 
-| Step | Agent | Status | Real execution evidence |
-| --- | --- | --- | --- |
-| Research | `research` | succeeded | `real_local_model`, `qwen2.5:1.5b`, 11,670 ms |
-| Analytics | `analytics` | succeeded | `real_local_model`, `qwen2.5:1.5b`, 26,138 ms |
+| Step        | Agent         | Status    | Real execution evidence                                              |
+| ----------- | ------------- | --------- | -------------------------------------------------------------------- |
+| Research    | `research`    | succeeded | `real_local_model`, `qwen2.5:1.5b`, 11,670 ms                        |
+| Analytics   | `analytics`   | succeeded | `real_local_model`, `qwen2.5:1.5b`, 26,138 ms                        |
 | Deliverable | `engineering` | succeeded | `real_local_tool`, `bounded_file_writer`, SHA-256 read-back verified |
-| QA | `qa_reviewer` | succeeded | Deterministic host review, verdict `pass` |
+| QA          | `qa_reviewer` | succeeded | Deterministic host review, verdict `pass`                            |
 
 The CEO/orchestrator completed the mission at `2026-12-20T09:26:22.300Z` with `qa_verdict: "pass"` and `4/4` steps succeeded.
 
 ## Deliverable
 
-| Item | Value |
-| --- | --- |
-| Path | `/workspace/tejaura-live-mission/project-plan.json` |
-| Size | 10,970 bytes |
-| SHA-256 | `3fb5c4fb4e648f050e734315162a02410973d606f59ecbd5e69c2626e44b9d58` |
-| Read-back verified | yes |
-| Parsed as JSON | yes |
+| Item               | Value                                                              |
+| ------------------ | ------------------------------------------------------------------ |
+| Path               | `/workspace/tejaura-live-mission/project-plan.json`                |
+| Size               | 10,970 bytes                                                       |
+| SHA-256            | `3fb5c4fb4e648f050e734315162a02410973d606f59ecbd5e69c2626e44b9d58` |
+| Read-back verified | yes                                                                |
+| Parsed as JSON     | yes                                                                |
 
 The file contains the research brief, the analytics comparison, the project plan, limitations, and provenance for research, analysis, deliverable, and plan generation.
 
@@ -70,19 +70,19 @@ node --import tsx scripts/live-sandbox-check.ts
 
 Result: `status: "REAL SANDBOX PASS"`.
 
-| Item | Value |
-| --- | --- |
-| Provider | `isolated_container_v1` |
-| Isolation | `isolated_container`, `os_isolated: true` |
-| Image | `node:22-alpine` |
-| Network | `none` (`kernel_network_none`) |
-| User | non-root UID 10001 |
-| Root filesystem | read-only |
-| Capabilities | dropped |
-| `no-new-privileges` | enabled |
-| Limits | 256 MB memory, 0.5 CPU, 64 PIDs |
-| Test | `node --test` on `test.mjs` |
-| Result | exit code 0, 1 pass, 0 fail, `simulated: false` |
+| Item                | Value                                           |
+| ------------------- | ----------------------------------------------- |
+| Provider            | `isolated_container_v1`                         |
+| Isolation           | `isolated_container`, `os_isolated: true`       |
+| Image               | `node:22-alpine`                                |
+| Network             | `none` (`kernel_network_none`)                  |
+| User                | non-root UID 10001                              |
+| Root filesystem     | read-only                                       |
+| Capabilities        | dropped                                         |
+| `no-new-privileges` | enabled                                         |
+| Limits              | 256 MB memory, 0.5 CPU, 64 PIDs                 |
+| Test                | `node --test` on `test.mjs`                     |
+| Result              | exit code 0, 1 pass, 0 fail, `simulated: false` |
 
 This proves the real container sandbox path works. It is a small arithmetic test, not the repository's full test suite.
 

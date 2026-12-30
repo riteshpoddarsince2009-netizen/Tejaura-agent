@@ -1,17 +1,9 @@
-export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 
 export type ApprovalSubjectType =
-  | 'task'
-  | 'project'
-  | 'delegation_task'
-  | 'worker'
-  | 'conversation';
+  "task" | "project" | "delegation_task" | "worker" | "conversation";
 
-export type ExecutionEnvironment =
-  | 'sandbox'
-  | 'local'
-  | 'staging'
-  | 'production';
+export type ExecutionEnvironment = "sandbox" | "local" | "staging" | "production";
 
 export interface ApprovalScope {
   resources: string[];

@@ -1,60 +1,55 @@
-import type { PolicyActor } from '../core/policy/index.ts';
-import type { WorkforceModelPolicy } from './role-catalogue.ts';
+import type { PolicyActor } from "../core/policy/index.ts";
+import type { WorkforceModelPolicy } from "./role-catalogue.ts";
 
 export const ORGANISATION_DEPARTMENT_IDS = [
-  'intelligence_strategy',
-  'engineering_development',
-  'design_experience',
-  'product_innovation',
-  'marketing_growth',
-  'business_operations',
-  'finance_administration',
-  'security_governance',
-  'customer_intelligence_support',
+  "intelligence_strategy",
+  "engineering_development",
+  "design_experience",
+  "product_innovation",
+  "marketing_growth",
+  "business_operations",
+  "finance_administration",
+  "security_governance",
+  "customer_intelligence_support",
 ] as const;
 
 export type OrganisationDepartmentId = (typeof ORGANISATION_DEPARTMENT_IDS)[number];
-export type OrganisationAgentDepartmentId =
-  | OrganisationDepartmentId
-  | 'office_of_the_ceo';
+export type OrganisationAgentDepartmentId = OrganisationDepartmentId | "office_of_the_ceo";
 
 export const ORGANISATION_RUNTIME_BINDINGS = [
-  'mission_handler',
-  'agent_loop',
-  'security_division',
-  'workforce_only',
-  'unimplemented',
+  "mission_handler",
+  "agent_loop",
+  "security_division",
+  "workforce_only",
+  "unimplemented",
 ] as const;
 
-export type OrganisationRuntimeBinding =
-  (typeof ORGANISATION_RUNTIME_BINDINGS)[number];
+export type OrganisationRuntimeBinding = (typeof ORGANISATION_RUNTIME_BINDINGS)[number];
 
 export const ORGANISATION_MEMORY_ACCESS_LEVELS = [
-  'none',
-  'task',
-  'project',
-  'department',
-  'company',
-  'owner',
+  "none",
+  "task",
+  "project",
+  "department",
+  "company",
+  "owner",
 ] as const;
 
-export type OrganisationMemoryAccessLevel =
-  (typeof ORGANISATION_MEMORY_ACCESS_LEVELS)[number];
+export type OrganisationMemoryAccessLevel = (typeof ORGANISATION_MEMORY_ACCESS_LEVELS)[number];
 
 export const ORGANISATION_AGENT_STATUSES = [
-  'registered',
-  'configured',
-  'available',
-  'running',
-  'executing',
-  'finished',
-  'failed',
-  'blocked',
-  'retired',
+  "registered",
+  "configured",
+  "available",
+  "running",
+  "executing",
+  "finished",
+  "failed",
+  "blocked",
+  "retired",
 ] as const;
 
-export type OrganisationAgentStatus =
-  (typeof ORGANISATION_AGENT_STATUSES)[number];
+export type OrganisationAgentStatus = (typeof ORGANISATION_AGENT_STATUSES)[number];
 
 export interface OrganisationDepartmentDefinition {
   department_id: OrganisationDepartmentId;
@@ -80,7 +75,7 @@ export interface OrganisationAgentDefinition {
   requires_model: boolean;
   tool_ids: string[];
   permission_ceiling: string[];
-  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  max_autonomy: "L0" | "L1" | "L2" | "L3";
   memory_access: OrganisationMemoryAccessLevel;
   reports_to_agent_id: string | null;
   runtime_binding: OrganisationRuntimeBinding;
@@ -94,13 +89,12 @@ export interface OrganisationAgentDefinition {
 }
 
 export interface OrganisationCatalogue {
-  schema_version: '1.0.0';
+  schema_version: "1.0.0";
   departments: OrganisationDepartmentDefinition[];
   agents: OrganisationAgentDefinition[];
 }
 
-export interface OrganisationDepartmentRecord
-  extends OrganisationDepartmentDefinition {
+export interface OrganisationDepartmentRecord extends OrganisationDepartmentDefinition {
   created_at: string;
   updated_at: string;
 }
@@ -125,8 +119,7 @@ export interface OrganisationContext {
 }
 
 export type OrganisationOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface OrganisationAgentFilters {
   department_id?: OrganisationAgentDepartmentId;
@@ -182,11 +175,7 @@ export interface OrganisationRouteInput {
 }
 
 export type OrganisationModelAssistanceStatus =
-  | 'not_requested'
-  | 'not_configured'
-  | 'unavailable'
-  | 'invalid_output'
-  | 'executed';
+  "not_requested" | "not_configured" | "unavailable" | "invalid_output" | "executed";
 
 export interface OrganisationCeoModelAssistance {
   status: OrganisationModelAssistanceStatus;
@@ -200,8 +189,7 @@ export interface OrganisationCeoModelAssistance {
   error_code: string | null;
 }
 
-
-export type OrganisationComplexity = 'low' | 'moderate' | 'high';
+export type OrganisationComplexity = "low" | "moderate" | "high";
 
 export interface OrganisationCeoDepartmentRationale {
   department_id: OrganisationDepartmentId;
@@ -223,7 +211,7 @@ export interface OrganisationContextReference {
 }
 
 export interface OrganisationContextSnapshot {
-  status: 'available' | 'unavailable' | 'not_configured';
+  status: "available" | "unavailable" | "not_configured";
   memory_access: OrganisationMemoryAccessLevel;
   entries: OrganisationContextReference[];
   total_chars: number;
@@ -262,8 +250,8 @@ export interface OrganisationClarificationQuestion {
   answered_by: string | null;
 }
 
-export type OrganisationClarificationStatus = 'not_required' | 'required' | 'answered';
-export type OrganisationPlanApprovalStatus = 'pending' | 'approved';
+export type OrganisationClarificationStatus = "not_required" | "required" | "answered";
+export type OrganisationPlanApprovalStatus = "pending" | "approved";
 
 export interface OrganisationRouteAssignment {
   assignment_id: string;
@@ -274,7 +262,7 @@ export interface OrganisationRouteAssignment {
   workspace_files?: OrganisationWorkspaceFile[];
   test_command?: string;
   objective: string;
-  status: 'planned' | 'blocked';
+  status: "planned" | "blocked";
   execution_ready: boolean;
   blockers: string[];
   depends_on: string[];
@@ -293,7 +281,7 @@ export interface OrganisationRoutePlanRecord {
   mission_id: string | null;
   objective: string;
   mission_type: string;
-  status: 'planned' | 'blocked';
+  status: "planned" | "blocked";
   execution_ready: boolean;
   assignments: OrganisationRouteAssignment[];
   blockers: string[];
@@ -321,25 +309,16 @@ export interface OrganisationDispatchAssignment {
   department_id: OrganisationDepartmentId;
   canonical_chief_agent_id: string;
   canonical_executor_agent_id?: string;
-  executor_kind?: 'chief' | 'specialist';
+  executor_kind?: "chief" | "specialist";
   execution_agent_id: string;
   action: string;
   delegation_key: string;
 }
 
-export type OrganisationDispatchStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'blocked';
+export type OrganisationDispatchStatus = "queued" | "running" | "completed" | "failed" | "blocked";
 
 export type OrganisationRecoveryRecommendation =
-  | 'none'
-  | 'retry'
-  | 'reassign'
-  | 'pause'
-  | 'escalate';
+  "none" | "retry" | "reassign" | "pause" | "escalate";
 
 export interface OrganisationDispatchRecovery {
   recommendation: OrganisationRecoveryRecommendation;
@@ -353,8 +332,8 @@ export interface OrganisationDispatchRecovery {
 
 export interface OrganisationRecoveryActionRecord {
   action_id: string;
-  action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
-  status: 'requested' | 'completed' | 'rejected';
+  action: "retry" | "reassign" | "escalate" | "pause" | "cancel";
+  status: "requested" | "completed" | "rejected";
   reason: string;
   actor_id: string;
   task_ids: string[];
@@ -398,7 +377,7 @@ export interface OrganisationDispatchHealthCounts {
 
 export interface OrganisationHealthSnapshot {
   generated_at: string;
-  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  status: "healthy" | "degraded" | "unhealthy" | "unknown";
   chiefs: {
     total: number;
     ready: number;
@@ -414,18 +393,16 @@ export interface OrganisationHealthSnapshot {
   blockers: string[];
 }
 
-
 export const ORGANISATION_ROLE_CLASSIFICATIONS = [
-  'VERIFIED_OPERATIONAL',
-  'PARTIALLY_OPERATIONAL',
-  'IMPLEMENTED_BUT_NOT_VERIFIED',
-  'REGISTERED_ONLY',
-  'NOT_IMPLEMENTED',
-  'BLOCKED',
+  "VERIFIED_OPERATIONAL",
+  "PARTIALLY_OPERATIONAL",
+  "IMPLEMENTED_BUT_NOT_VERIFIED",
+  "REGISTERED_ONLY",
+  "NOT_IMPLEMENTED",
+  "BLOCKED",
 ] as const;
 
-export type OrganisationRoleClassification =
-  (typeof ORGANISATION_ROLE_CLASSIFICATIONS)[number];
+export type OrganisationRoleClassification = (typeof ORGANISATION_ROLE_CLASSIFICATIONS)[number];
 
 export interface OrganisationRoleExecutionEvidence {
   dispatch_id: string;
@@ -451,7 +428,7 @@ export interface OrganisationRoleInventory {
   model_blockers: string[];
   tool_ids: string[];
   permission_ceiling: string[];
-  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  max_autonomy: "L0" | "L1" | "L2" | "L3";
   memory_access: OrganisationMemoryAccessLevel;
   reports_to_agent_id: string | null;
   runtime_binding: OrganisationRuntimeBinding;
@@ -462,16 +439,16 @@ export interface OrganisationRoleInventory {
   output_schema: string;
   acceptance_requirements: string[];
   readiness: OrganisationExecutionReadiness;
-  adapter_specificity: 'direct' | 'domain_shared' | 'shared' | 'missing';
+  adapter_specificity: "direct" | "domain_shared" | "shared" | "missing";
   classification: OrganisationRoleClassification;
   classification_reason: string;
   current_status: OrganisationAgentStatus;
   active_dispatch_ids: string[];
   completed_dispatches: number;
   failed_dispatches: number;
-  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
+  review_status: "not_run" | "pending" | "accepted" | "rejected" | "failed";
   execution_evidence: OrganisationRoleExecutionEvidence[];
-  adapter_health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  adapter_health: "healthy" | "degraded" | "offline" | "unknown";
   adapter_busy: boolean;
 }
 
@@ -487,8 +464,8 @@ export interface OrganisationDepartmentWorkforceInventory {
   active_assignment_count: number;
   completed_dispatches: number;
   failed_dispatches: number;
-  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  review_status: "not_run" | "pending" | "accepted" | "rejected" | "failed";
+  health: "healthy" | "degraded" | "offline" | "unknown";
   blockers: string[];
   roles: OrganisationRoleInventory[];
 }

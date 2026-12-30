@@ -1,20 +1,20 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
-import type { ProjectStore } from './project-store.ts';
+import { applyStage3Migrations } from "../db/index.ts";
+import type { ProjectStore } from "./project-store.ts";
 import type {
   ProjectActivityRecord,
   ProjectDecisionRecord,
   ProjectEvidenceRecord,
   ProjectRecord,
   ProjectStatus,
-} from './project-types.ts';
+} from "./project-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Project database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Project database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -24,10 +24,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the project database in a web-served directory.');
+    throw new Error("Refusing to place the project database in a web-served directory.");
   }
   return resolved;
 }
@@ -40,7 +40,7 @@ function rowToProject(row: Record<string, unknown>): ProjectRecord {
     slug: String(row.slug),
     project_type: String(row.project_type),
     description: String(row.description),
-    environment: row.environment as ProjectRecord['environment'],
+    environment: row.environment as ProjectRecord["environment"],
     status: row.status as ProjectStatus,
     managed_project_id: (row.managed_project_id as string | null) ?? null,
     delegation_project_id: (row.delegation_project_id as string | null) ?? null,
@@ -60,8 +60,8 @@ function rowToEvidence(row: Record<string, unknown>): ProjectEvidenceRecord {
     owner_id: String(row.owner_id),
     label: String(row.label),
     detail: String(row.detail),
-    state: row.state as ProjectEvidenceRecord['state'],
-    source_kind: row.source_kind as ProjectEvidenceRecord['source_kind'],
+    state: row.state as ProjectEvidenceRecord["state"],
+    source_kind: row.source_kind as ProjectEvidenceRecord["source_kind"],
     source_id: (row.source_id as string | null) ?? null,
     version: Number(row.version),
     superseded_by: (row.superseded_by as string | null) ?? null,
@@ -92,7 +92,7 @@ function rowToActivity(row: Record<string, unknown>): ProjectActivityRecord {
     activity_id: String(row.activity_id),
     project_id: String(row.project_id),
     owner_id: String(row.owner_id),
-    kind: row.kind as ProjectActivityRecord['kind'],
+    kind: row.kind as ProjectActivityRecord["kind"],
     title: String(row.title),
     detail: String(row.detail),
     actor_id: String(row.actor_id),
@@ -108,10 +108,10 @@ export class SqliteProjectStore implements ProjectStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(assertSafeDbPath(options.dbPath));
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -152,7 +152,7 @@ export class SqliteProjectStore implements ProjectStore {
   getProject(projectId: string, ownerId: string): ProjectRecord | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM projects WHERE project_id = ? AND owner_id = ? AND deleted_at IS NULL',
+        "SELECT * FROM projects WHERE project_id = ? AND owner_id = ? AND deleted_at IS NULL",
       )
       .get(projectId, ownerId) as Record<string, unknown> | undefined;
     return row ? rowToProject(row) : null;
@@ -160,29 +160,21 @@ export class SqliteProjectStore implements ProjectStore {
 
   getProjectBySlug(ownerId: string, slug: string): ProjectRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM projects WHERE owner_id = ? AND slug = ? AND deleted_at IS NULL',
-      )
+      .prepare("SELECT * FROM projects WHERE owner_id = ? AND slug = ? AND deleted_at IS NULL")
       .get(ownerId, slug) as Record<string, unknown> | undefined;
     return row ? rowToProject(row) : null;
   }
 
-  getProjectByManagedId(
-    ownerId: string,
-    managedProjectId: string,
-  ): ProjectRecord | null {
+  getProjectByManagedId(ownerId: string, managedProjectId: string): ProjectRecord | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM projects WHERE owner_id = ? AND managed_project_id = ? AND deleted_at IS NULL',
+        "SELECT * FROM projects WHERE owner_id = ? AND managed_project_id = ? AND deleted_at IS NULL",
       )
       .get(ownerId, managedProjectId) as Record<string, unknown> | undefined;
     return row ? rowToProject(row) : null;
   }
 
-  getProjectByDelegationId(
-    ownerId: string,
-    delegationProjectId: string,
-  ): ProjectRecord | null {
+  getProjectByDelegationId(ownerId: string, delegationProjectId: string): ProjectRecord | null {
     const row = this.db
       .prepare(
         `SELECT p.* FROM projects p
@@ -193,7 +185,7 @@ export class SqliteProjectStore implements ProjectStore {
     if (row) return rowToProject(row);
     const legacy = this.db
       .prepare(
-        'SELECT * FROM projects WHERE owner_id = ? AND delegation_project_id = ? AND deleted_at IS NULL',
+        "SELECT * FROM projects WHERE owner_id = ? AND delegation_project_id = ? AND deleted_at IS NULL",
       )
       .get(ownerId, delegationProjectId) as Record<string, unknown> | undefined;
     return legacy ? rowToProject(legacy) : null;
@@ -204,20 +196,17 @@ export class SqliteProjectStore implements ProjectStore {
     ownerId: string;
     delegationProjectId: string;
     linkedAt: string;
-  }): { ok: true } | { ok: false; code: 'LINK_CONFLICT' } {
+  }): { ok: true } | { ok: false; code: "LINK_CONFLICT" } {
     return this.runInTransaction(() => {
       const existing = this.db
         .prepare(
-          'SELECT project_id, owner_id FROM project_delegation_links WHERE delegation_project_id = ?',
+          "SELECT project_id, owner_id FROM project_delegation_links WHERE delegation_project_id = ?",
         )
-        .get(params.delegationProjectId) as
-        | { project_id: string; owner_id: string }
-        | undefined;
+        .get(params.delegationProjectId) as { project_id: string; owner_id: string } | undefined;
       if (existing) {
-        return existing.project_id === params.projectId &&
-          existing.owner_id === params.ownerId
+        return existing.project_id === params.projectId && existing.owner_id === params.ownerId
           ? ({ ok: true } as const)
-          : ({ ok: false, code: 'LINK_CONFLICT' } as const);
+          : ({ ok: false, code: "LINK_CONFLICT" } as const);
       }
       this.db
         .prepare(
@@ -225,23 +214,13 @@ export class SqliteProjectStore implements ProjectStore {
             (delegation_project_id, project_id, owner_id, linked_at)
            VALUES (?, ?, ?, ?)`,
         )
-        .run(
-          params.delegationProjectId,
-          params.projectId,
-          params.ownerId,
-          params.linkedAt,
-        );
+        .run(params.delegationProjectId, params.projectId, params.ownerId, params.linkedAt);
       this.db
         .prepare(
           `UPDATE projects SET delegation_project_id = ?, version = version + 1,
              updated_at = ? WHERE project_id = ? AND owner_id = ?`,
         )
-        .run(
-          params.delegationProjectId,
-          params.linkedAt,
-          params.projectId,
-          params.ownerId,
-        );
+        .run(params.delegationProjectId, params.linkedAt, params.projectId, params.ownerId);
       return { ok: true } as const;
     });
   }
@@ -266,21 +245,21 @@ export class SqliteProjectStore implements ProjectStore {
     cursor?: string;
   }): { items: ProjectRecord[]; nextCursor: string | null; hasMore: boolean } {
     const limit = Math.max(1, Math.min(100, Math.floor(params.limit ?? 30)));
-    const offset = Math.max(0, Number.parseInt(params.cursor ?? '0', 10) || 0);
-    const conditions = ['owner_id = ?', 'deleted_at IS NULL'];
+    const offset = Math.max(0, Number.parseInt(params.cursor ?? "0", 10) || 0);
+    const conditions = ["owner_id = ?", "deleted_at IS NULL"];
     const values: (string | number | null)[] = [params.ownerId];
     if (params.status) {
-      conditions.push('status = ?');
+      conditions.push("status = ?");
       values.push(params.status);
     }
     if (params.query) {
-      conditions.push('(name LIKE ? OR slug LIKE ? OR description LIKE ?)');
+      conditions.push("(name LIKE ? OR slug LIKE ? OR description LIKE ?)");
       const like = `%${params.query}%`;
       values.push(like, like, like);
     }
     const rows = this.db
       .prepare(
-        `SELECT * FROM projects WHERE ${conditions.join(' AND ')}
+        `SELECT * FROM projects WHERE ${conditions.join(" AND ")}
          ORDER BY updated_at DESC, project_id DESC LIMIT ? OFFSET ?`,
       )
       .all(...values, limit + 1, offset) as unknown as Record<string, unknown>[];
@@ -301,7 +280,7 @@ export class SqliteProjectStore implements ProjectStore {
       name?: string;
       description?: string;
       status?: ProjectStatus;
-      environment?: ProjectRecord['environment'];
+      environment?: ProjectRecord["environment"];
       workspace_path?: string | null;
       managed_project_id?: string | null;
       delegation_project_id?: string | null;
@@ -309,13 +288,13 @@ export class SqliteProjectStore implements ProjectStore {
     updatedAt: string;
   }):
     | { ok: true; project: ProjectRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number } {
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number } {
     const current = this.getProject(params.projectId, params.ownerId);
-    if (!current) return { ok: false, code: 'NOT_FOUND' };
+    if (!current) return { ok: false, code: "NOT_FOUND" };
     if (current.version !== params.expectedVersion) {
       return {
         ok: false,
-        code: 'VERSION_CONFLICT',
+        code: "VERSION_CONFLICT",
         currentVersion: current.version,
       };
     }
@@ -323,47 +302,47 @@ export class SqliteProjectStore implements ProjectStore {
     const values: (string | number | null)[] = [];
     const u = params.updates;
     if (u.name !== undefined) {
-      assignments.push('name = ?');
+      assignments.push("name = ?");
       values.push(u.name);
     }
     if (u.description !== undefined) {
-      assignments.push('description = ?');
+      assignments.push("description = ?");
       values.push(u.description);
     }
     if (u.status !== undefined) {
-      assignments.push('status = ?');
+      assignments.push("status = ?");
       values.push(u.status);
     }
     if (u.environment !== undefined) {
-      assignments.push('environment = ?');
+      assignments.push("environment = ?");
       values.push(u.environment);
     }
     if (u.workspace_path !== undefined) {
-      assignments.push('workspace_path = ?');
+      assignments.push("workspace_path = ?");
       values.push(u.workspace_path);
     }
     if (u.managed_project_id !== undefined) {
-      assignments.push('managed_project_id = ?');
+      assignments.push("managed_project_id = ?");
       values.push(u.managed_project_id);
     }
     if (u.delegation_project_id !== undefined) {
-      assignments.push('delegation_project_id = ?');
+      assignments.push("delegation_project_id = ?");
       values.push(u.delegation_project_id);
     }
-    assignments.push('version = version + 1', 'updated_at = ?');
+    assignments.push("version = version + 1", "updated_at = ?");
     values.push(params.updatedAt);
     const result = this.db
       .prepare(
-        `UPDATE projects SET ${assignments.join(', ')}
+        `UPDATE projects SET ${assignments.join(", ")}
          WHERE project_id = ? AND owner_id = ? AND version = ? AND deleted_at IS NULL`,
       )
       .run(...values, params.projectId, params.ownerId, params.expectedVersion);
     if (Number(result.changes) !== 1) {
       const latest = this.getProject(params.projectId, params.ownerId);
-      if (!latest) return { ok: false, code: 'NOT_FOUND' };
+      if (!latest) return { ok: false, code: "NOT_FOUND" };
       return {
         ok: false,
-        code: 'VERSION_CONFLICT',
+        code: "VERSION_CONFLICT",
         currentVersion: latest.version,
       };
     }
@@ -376,7 +355,7 @@ export class SqliteProjectStore implements ProjectStore {
   createEvidence(record: ProjectEvidenceRecord): ProjectEvidenceRecord {
     return this.runInTransaction(() => {
       if (record.superseded_by) {
-        throw new Error('New evidence cannot already be superseded.');
+        throw new Error("New evidence cannot already be superseded.");
       }
       this.db
         .prepare(
@@ -400,7 +379,7 @@ export class SqliteProjectStore implements ProjectStore {
           record.updated_at,
         );
       const stored = this.getEvidence(record.evidence_id, record.owner_id);
-      if (!stored) throw new Error('Evidence write failed.');
+      if (!stored) throw new Error("Evidence write failed.");
       return stored;
     });
   }
@@ -429,9 +408,7 @@ export class SqliteProjectStore implements ProjectStore {
 
   getEvidence(evidenceId: string, ownerId: string): ProjectEvidenceRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM project_evidence WHERE evidence_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM project_evidence WHERE evidence_id = ? AND owner_id = ?")
       .get(evidenceId, ownerId) as Record<string, unknown> | undefined;
     return row ? rowToEvidence(row) : null;
   }
@@ -520,11 +497,7 @@ export class SqliteProjectStore implements ProjectStore {
     return record;
   }
 
-  listActivity(
-    projectId: string,
-    ownerId: string,
-    limit = 100,
-  ): ProjectActivityRecord[] {
+  listActivity(projectId: string, ownerId: string, limit = 100): ProjectActivityRecord[] {
     const bounded = Math.max(1, Math.min(500, Math.floor(limit)));
     const rows = this.db
       .prepare(
@@ -538,16 +511,16 @@ export class SqliteProjectStore implements ProjectStore {
 
   runInTransaction<T>(fn: () => T): T {
     const outer = this.transactionDepth === 0;
-    if (outer) this.db.exec('BEGIN IMMEDIATE');
+    if (outer) this.db.exec("BEGIN IMMEDIATE");
     this.transactionDepth += 1;
     try {
       const result = fn();
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('COMMIT');
+      if (outer) this.db.exec("COMMIT");
       return result;
     } catch (err) {
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('ROLLBACK');
+      if (outer) this.db.exec("ROLLBACK");
       throw err;
     }
   }

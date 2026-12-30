@@ -33,18 +33,18 @@ operates approved businesses, and improves its own methods under owner authority
 
 ## 2. Architectural principles
 
-| Principle | Consequence |
-|---|---|
-| **Owner sovereignty** | Only the authenticated owner can authorise L4 actions, budgets, releases, governance changes, and emergency stop. |
-| **Governance before intelligence** | Every model, tool, task, and artifact passes through policy, approval, and audit boundaries. |
-| **Evidence before assertion** | Claims carry source, timestamp, verification state, and confidence; model output is untrusted input. |
-| **Least authority** | Agents receive capability passports and scoped tool grants, not ambient credentials or host access. |
-| **Fail closed** | Unknown action, missing evidence, invalid config, unavailable isolation, or audit failure denies execution. |
-| **Reversible by default** | Prefer sandboxed, draft, staging, and simulated actions; production changes require explicit gates. |
-| **Modular monolith first** | One control plane, isolated workers, clear module boundaries; extract services only for isolation/scale/lifecycle. |
-| **Measured, not theatrical** | Benchmarks, tests, costs, and failure rates are recorded; unexecuted claims are labelled. |
-| **Degraded mode is explicit** | When a model/worker is offline, queue or narrow scope; never silently substitute a paid or less-safe path. |
-| **No self-authority** | No agent may modify its permissions, governance rules, approval policy, or emergency-stop behavior. |
+| Principle                          | Consequence                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Owner sovereignty**              | Only the authenticated owner can authorise L4 actions, budgets, releases, governance changes, and emergency stop.  |
+| **Governance before intelligence** | Every model, tool, task, and artifact passes through policy, approval, and audit boundaries.                       |
+| **Evidence before assertion**      | Claims carry source, timestamp, verification state, and confidence; model output is untrusted input.               |
+| **Least authority**                | Agents receive capability passports and scoped tool grants, not ambient credentials or host access.                |
+| **Fail closed**                    | Unknown action, missing evidence, invalid config, unavailable isolation, or audit failure denies execution.        |
+| **Reversible by default**          | Prefer sandboxed, draft, staging, and simulated actions; production changes require explicit gates.                |
+| **Modular monolith first**         | One control plane, isolated workers, clear module boundaries; extract services only for isolation/scale/lifecycle. |
+| **Measured, not theatrical**       | Benchmarks, tests, costs, and failure rates are recorded; unexecuted claims are labelled.                          |
+| **Degraded mode is explicit**      | When a model/worker is offline, queue or narrow scope; never silently substitute a paid or less-safe path.         |
+| **No self-authority**              | No agent may modify its permissions, governance rules, approval policy, or emergency-stop behavior.                |
 
 ---
 
@@ -192,7 +192,7 @@ Reviewers receive evidence, not developer assertions. They cannot approve their 
 ### 4.6 Continuous Improvement and Evolution Engine
 
 Runs controlled experiments, architecture tournaments, benchmark suites, failure
-post-mortems, and improvement proposals. It may change *code and methods* through normal
+post-mortems, and improvement proposals. It may change _code and methods_ through normal
 review; it may not change governance, permissions, or the emergency-stop path.
 
 ### 4.7 Business Intelligence
@@ -208,7 +208,6 @@ Memory is versioned, validated, deduplicated, expirable, correctable, and scoped
 product/project. Retrieval is evidence-aware and permission-aware.
 
 ---
-
 
 ### 4.9 Engineering and Architecture Evolution Lab
 
@@ -367,24 +366,23 @@ Actor + Action + Resource + Environment + Scope + Approval + Budget
 ```
 
 The governance kernel is intentionally small and deterministic. It is the only component
-allowed to answer “may this actor do this?”. Models, planners, and agents may *propose*
+allowed to answer “may this actor do this?”. Models, planners, and agents may _propose_
 actions; they never authorize them.
 
 ### Authority levels
 
-| Level | Meaning | Examples | Default actor |
-|---|---|---|---|
-| **L1** | Research, analysis, read-only inspection, evidence gathering | market research, code reading, source review, security/QA analysis | Agent |
-| **L2** | Drafting, planning, sandbox execution, reversible local work | design draft, test plan, write sandbox files, run allowlisted tests, local model inference | Agent |
-| **L3** | Approved internal change or controlled operation | staging deploy, approved external API call, worker registration | Agent + owner approval |
-| **L4** | Sensitive external/production action | production deploy, public publish, payment, credential access, permission grant, governance change, data deletion | Owner only |
+| Level  | Meaning                                                      | Examples                                                                                                          | Default actor          |
+| ------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **L1** | Research, analysis, read-only inspection, evidence gathering | market research, code reading, source review, security/QA analysis                                                | Agent                  |
+| **L2** | Drafting, planning, sandbox execution, reversible local work | design draft, test plan, write sandbox files, run allowlisted tests, local model inference                        | Agent                  |
+| **L3** | Approved internal change or controlled operation             | staging deploy, approved external API call, worker registration                                                   | Agent + owner approval |
+| **L4** | Sensitive external/production action                         | production deploy, public publish, payment, credential access, permission grant, governance change, data deletion | Owner only             |
 
 The exact action-to-level mapping is in
 [AGENT_CAPABILITY_AND_PERMISSION_MODEL.md](AGENT_CAPABILITY_AND_PERMISSION_MODEL.md) and
 [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md).
 
 ---
-
 
 ### 5.1 Owner-to-system interaction flow
 
@@ -410,17 +408,17 @@ sequenceDiagram
   O->>API: emergency stop (any time)
 ```
 
-| Owner control | Interface | Enforcement |
-|---|---|---|
-| Mission submission | Mission draft API/UI | Mission cannot execute before owner approval |
-| Strategic direction | Mission portfolio/priority fields | Owner-set; agent cannot override |
-| Permission policies | Policy/RBAC admin | L4 owner-only; versioned and audited |
-| Budget limits | Budget policy/reservation | Deny at limit; no hidden spend |
-| Sensitive approvals | Approval Inbox | Owner-only, single-use, reason required |
-| Production releases | Release approval | Exact artifact hash; L4 |
-| Emergency stop | Independent stop endpoint | Durable; no agent access |
-| Activity history | Audit/activity timeline | Append-only; owner-readable |
-| System configuration | Config admin | Validated, versioned, owner-approved |
+| Owner control        | Interface                         | Enforcement                                  |
+| -------------------- | --------------------------------- | -------------------------------------------- |
+| Mission submission   | Mission draft API/UI              | Mission cannot execute before owner approval |
+| Strategic direction  | Mission portfolio/priority fields | Owner-set; agent cannot override             |
+| Permission policies  | Policy/RBAC admin                 | L4 owner-only; versioned and audited         |
+| Budget limits        | Budget policy/reservation         | Deny at limit; no hidden spend               |
+| Sensitive approvals  | Approval Inbox                    | Owner-only, single-use, reason required      |
+| Production releases  | Release approval                  | Exact artifact hash; L4                      |
+| Emergency stop       | Independent stop endpoint         | Durable; no agent access                     |
+| Activity history     | Audit/activity timeline           | Append-only; owner-readable                  |
+| System configuration | Config admin                      | Validated, versioned, owner-approved         |
 
 ## 6. Mission-to-product lifecycle
 
@@ -463,19 +461,19 @@ requirements, budget/resource limits, and verification strategy. See
 
 ## 7. Failure philosophy
 
-| Failure | Behaviour |
-|---|---|
-| Model offline | Route to configured alternative; if none, queue with explicit `unavailable`/`queued` state. Never call a paid API. |
-| Worker unhealthy | Mark heartbeat, create alert, stop routing new work to it; existing work times out or is retried. |
-| Sandbox unavailable | Engineering fails closed; no in-process fallback in production. |
-| Tool denied | Return structured denial; no silent fallback to a broader tool. |
-| Approval missing/expired | Block task; preserve state; notify owner. |
-| Evidence missing | Task cannot be marked verified; QA returns `fail` or `insufficient_evidence`. |
-| Audit failure | Authorization/execution denied where policy requires audit. |
-| Database failure | Control plane enters read-only/degraded mode; no task creation. |
-| Budget exceeded | Stop new spend/actions; owner must raise budget. |
-| Repeated failure | Watchdog opens incident; bounded retries stop; owner decides. |
-| Emergency stop | Independent flag closes tool gateway and scheduler; in-flight work is cancelled or allowed to finish only if explicitly safe. |
+| Failure                  | Behaviour                                                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Model offline            | Route to configured alternative; if none, queue with explicit `unavailable`/`queued` state. Never call a paid API.            |
+| Worker unhealthy         | Mark heartbeat, create alert, stop routing new work to it; existing work times out or is retried.                             |
+| Sandbox unavailable      | Engineering fails closed; no in-process fallback in production.                                                               |
+| Tool denied              | Return structured denial; no silent fallback to a broader tool.                                                               |
+| Approval missing/expired | Block task; preserve state; notify owner.                                                                                     |
+| Evidence missing         | Task cannot be marked verified; QA returns `fail` or `insufficient_evidence`.                                                 |
+| Audit failure            | Authorization/execution denied where policy requires audit.                                                                   |
+| Database failure         | Control plane enters read-only/degraded mode; no task creation.                                                               |
+| Budget exceeded          | Stop new spend/actions; owner must raise budget.                                                                              |
+| Repeated failure         | Watchdog opens incident; bounded retries stop; owner decides.                                                                 |
+| Emergency stop           | Independent flag closes tool gateway and scheduler; in-flight work is cancelled or allowed to finish only if explicitly safe. |
 
 ---
 

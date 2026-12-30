@@ -25,26 +25,26 @@ metadata, browser boundary, audit, and failure handling for AI Connections.
 
 ## 2. Threat model
 
-| Threat | Example | Control |
-|---|---|---|
-| Secret exfiltration through UI | A reveal button or raw key in a JSON response | No reveal route; response DTOs omit value; browser tests scan DOM/network |
-| Secret in logs | Provider error includes the key | Redact known values and key-like patterns; truncate; never log request bodies |
-| Secret in audit | Metadata includes `api_key` | Audit allowlist: key name, scope, action, outcome only |
-| Secret in prompts | Agent asks for the key | Agents blocked from `secrets:*`; context uses `vault:KEY` references |
-| Vault file theft | Host user reads `secrets.vault.json` | AES-256-GCM; master key outside vault; `0600`; no web-served directory |
-| Master key theft | Key in source or repo | Env var or `0600` dev key; production requires env var; no commit |
-| SSRF | Custom endpoint points to cloud metadata | HTTPS-only remote; DNS/IP checks; block link-local, metadata, loopback unless local profile; no redirects |
-| Credential in URL | `?key=...` in Gemini call | Use `x-goog-api-key`; reject endpoints with credentials; never log URL query |
-| Provider impersonation | Malformed response from a proxy | Provider identity check; expected shape; TLS verification |
-| Replay / duplicate create | Double-click creates two connections | `Idempotency-Key`; unique owner/name; audit |
-| Stale update | Two tabs edit the same connection | `If-Match` / version / `409 VERSION_CONFLICT` |
-| CSRF | Cross-site POST creates a connection | `X-TEJAURA-CSRF` + Origin/Referer check |
-| Rate-limit abuse | Repeated validation drains quota | Per-route buckets; cooldown; no automatic retry |
-| Cost abuse | Automatic probe on every page load | Probe is explicit, owner-triggered, tiny token limit |
-| Audit tampering | Delete the audit line | Append-only file; later hash chain; fail closed |
-| Browser storage leak | Key cached in localStorage | No secret in local/session/IndexedDB; no service worker cache |
-| Screenshot leak | Key visible in a screenshot | Masked input; never render value after submit; test fixture keys only |
-| Dependency compromise | Malicious provider SDK | No provider SDK in first release; direct `fetch`; pinned dependencies |
+| Threat                         | Example                                       | Control                                                                                                   |
+| ------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Secret exfiltration through UI | A reveal button or raw key in a JSON response | No reveal route; response DTOs omit value; browser tests scan DOM/network                                 |
+| Secret in logs                 | Provider error includes the key               | Redact known values and key-like patterns; truncate; never log request bodies                             |
+| Secret in audit                | Metadata includes `api_key`                   | Audit allowlist: key name, scope, action, outcome only                                                    |
+| Secret in prompts              | Agent asks for the key                        | Agents blocked from `secrets:*`; context uses `vault:KEY` references                                      |
+| Vault file theft               | Host user reads `secrets.vault.json`          | AES-256-GCM; master key outside vault; `0600`; no web-served directory                                    |
+| Master key theft               | Key in source or repo                         | Env var or `0600` dev key; production requires env var; no commit                                         |
+| SSRF                           | Custom endpoint points to cloud metadata      | HTTPS-only remote; DNS/IP checks; block link-local, metadata, loopback unless local profile; no redirects |
+| Credential in URL              | `?key=...` in Gemini call                     | Use `x-goog-api-key`; reject endpoints with credentials; never log URL query                              |
+| Provider impersonation         | Malformed response from a proxy               | Provider identity check; expected shape; TLS verification                                                 |
+| Replay / duplicate create      | Double-click creates two connections          | `Idempotency-Key`; unique owner/name; audit                                                               |
+| Stale update                   | Two tabs edit the same connection             | `If-Match` / version / `409 VERSION_CONFLICT`                                                             |
+| CSRF                           | Cross-site POST creates a connection          | `X-TEJAURA-CSRF` + Origin/Referer check                                                                   |
+| Rate-limit abuse               | Repeated validation drains quota              | Per-route buckets; cooldown; no automatic retry                                                           |
+| Cost abuse                     | Automatic probe on every page load            | Probe is explicit, owner-triggered, tiny token limit                                                      |
+| Audit tampering                | Delete the audit line                         | Append-only file; later hash chain; fail closed                                                           |
+| Browser storage leak           | Key cached in localStorage                    | No secret in local/session/IndexedDB; no service worker cache                                             |
+| Screenshot leak                | Key visible in a screenshot                   | Masked input; never render value after submit; test fixture keys only                                     |
+| Dependency compromise          | Malicious provider SDK                        | No provider SDK in first release; direct `fetch`; pinned dependencies                                     |
 
 ---
 
@@ -115,12 +115,12 @@ metadata, browser boundary, audit, and failure handling for AI Connections.
 
 ### 4.1 Roles
 
-| Role | Connections read | Connections write | Validate | Probe | Vault metadata | Vault write |
-|---|---|---|---|---|---|---|
-| owner | Yes | Yes | Yes | Yes | Yes | Yes |
-| operator_readonly | Yes | No | No | No | Yes | No |
-| agent_restricted | No | No | No | No | No | No |
-| worker_service | No | No | No | No | No | No |
+| Role              | Connections read | Connections write | Validate | Probe | Vault metadata | Vault write |
+| ----------------- | ---------------- | ----------------- | -------- | ----- | -------------- | ----------- |
+| owner             | Yes              | Yes               | Yes      | Yes   | Yes            | Yes         |
+| operator_readonly | Yes              | No                | No       | No    | Yes            | No          |
+| agent_restricted  | No               | No                | No       | No    | No             | No          |
+| worker_service    | No               | No                | No       | No    | No             | No          |
 
 ### 4.2 New permissions
 
@@ -154,34 +154,34 @@ external call and a separate permission.
 
 ## 5. API hardening
 
-| Control | Requirement |
-|---|---|
-| CSRF | `X-TEJAURA-CSRF: 1` plus Origin/Referer host check on every non-GET |
-| Idempotency | `Idempotency-Key` on create, validate, probe, rotate |
-| Concurrency | `If-Match` on PATCH/DELETE and preference updates |
-| Body limit | 64 KB JSON |
-| Content type | JSON only |
-| Rate limits | Separate buckets for connection writes, validation, probe, vault writes |
-| Error shape | Stable code, safe message, `request_id`, no stack/SQL/secret |
-| Redirects | Do not follow provider redirects |
-| Timeouts | Fixed connect/read timeout; abort on client disconnect |
-| Response size | Cap provider response size before parsing |
-| Logging | No request/response bodies for connection or vault routes |
-| CORS | None |
-| Security headers | nosniff, referrer policy, frame deny, CSP/HSTS in production |
-| Method handling | 405 for unknown methods |
-| Audit | Synchronous; fail closed |
+| Control          | Requirement                                                             |
+| ---------------- | ----------------------------------------------------------------------- |
+| CSRF             | `X-TEJAURA-CSRF: 1` plus Origin/Referer host check on every non-GET     |
+| Idempotency      | `Idempotency-Key` on create, validate, probe, rotate                    |
+| Concurrency      | `If-Match` on PATCH/DELETE and preference updates                       |
+| Body limit       | 64 KB JSON                                                              |
+| Content type     | JSON only                                                               |
+| Rate limits      | Separate buckets for connection writes, validation, probe, vault writes |
+| Error shape      | Stable code, safe message, `request_id`, no stack/SQL/secret            |
+| Redirects        | Do not follow provider redirects                                        |
+| Timeouts         | Fixed connect/read timeout; abort on client disconnect                  |
+| Response size    | Cap provider response size before parsing                               |
+| Logging          | No request/response bodies for connection or vault routes               |
+| CORS             | None                                                                    |
+| Security headers | nosniff, referrer policy, frame deny, CSP/HSTS in production            |
+| Method handling  | 405 for unknown methods                                                 |
+| Audit            | Synchronous; fail closed                                                |
 
 ### 5.1 Rate limits
 
-| Bucket | Limit | Notes |
-|---|---|---|
-| Connection read | 120/min | Lists/details |
-| Connection write | 20/min | Create/update/disable/delete |
-| Validation | 10/min per connection | Prevent quota drain |
-| Probe | 3/min per connection | Paid call; explicit |
-| Vault write | 10/min | Create/rotate |
-| Vault read | 60/min | Metadata only |
+| Bucket           | Limit                 | Notes                        |
+| ---------------- | --------------------- | ---------------------------- |
+| Connection read  | 120/min               | Lists/details                |
+| Connection write | 20/min                | Create/update/disable/delete |
+| Validation       | 10/min per connection | Prevent quota drain          |
+| Probe            | 3/min per connection  | Paid call; explicit          |
+| Vault write      | 10/min                | Create/rotate                |
+| Vault read       | 60/min                | Metadata only                |
 
 ---
 
@@ -211,13 +211,13 @@ Custom and OpenAI-compatible endpoints are owner-supplied, so they are a classic
 
 ### 6.2 Provider allowlist
 
-| Profile | Allowed origin | Custom path |
-|---|---|---|
-| Groq | `https://api.groq.com` | No |
-| Google Gemini | `https://generativelanguage.googleapis.com` | No |
-| OpenAI-compatible | Owner-supplied | Yes, after validation |
-| Custom | Owner-supplied | Yes, after validation |
-| Local | Loopback/private | Yes, local mode |
+| Profile           | Allowed origin                              | Custom path           |
+| ----------------- | ------------------------------------------- | --------------------- |
+| Groq              | `https://api.groq.com`                      | No                    |
+| Google Gemini     | `https://generativelanguage.googleapis.com` | No                    |
+| OpenAI-compatible | Owner-supplied                              | Yes, after validation |
+| Custom            | Owner-supplied                              | Yes, after validation |
+| Local             | Loopback/private                            | Yes, local mode       |
 
 A custom endpoint does not inherit the trust of a known provider. It starts as
 `not_validated`.
@@ -240,25 +240,25 @@ A custom endpoint does not inherit the trust of a known provider. It starts as
 
 ### 7.2 Error codes
 
-| Code | Meaning | Retry? |
-|---|---|---|
-| `CONNECTION_NOT_FOUND` | Unknown connection | No |
-| `CONNECTION_DISABLED` | Owner disabled it | No |
-| `CREDENTIAL_MISSING` | Vault reference missing | No |
-| `CREDENTIAL_UNAVAILABLE` | Decryption or resolution failed | No |
-| `CREDENTIAL_REJECTED` | Provider returned 401/403 | No |
-| `PROVIDER_UNREACHABLE` | DNS/TCP/TLS failure | Maybe |
-| `PROVIDER_TIMEOUT` | Timeout | Maybe |
-| `PROVIDER_RATE_LIMITED` | 429 | After `Retry-After` |
-| `PROVIDER_HTTP_ERROR` | Other non-2xx | Depends |
-| `MALFORMED_PROVIDER_RESPONSE` | Shape mismatch | No |
-| `DISCOVERY_UNSUPPORTED` | Provider has no discovery | No |
-| `PROBE_UNSUPPORTED` | Provider has no probe | No |
-| `PROBE_FAILED` | Model could not answer | No |
-| `ENDPOINT_FORBIDDEN` | SSRF/allowlist rejection | No |
-| `AUDIT_STORAGE_FAILURE` | Audit failed; action blocked | Yes after fix |
-| `VERSION_CONFLICT` | Stale `If-Match` | Re-read and retry |
-| `RATE_LIMITED` | Local API bucket | After `Retry-After` |
+| Code                          | Meaning                         | Retry?              |
+| ----------------------------- | ------------------------------- | ------------------- |
+| `CONNECTION_NOT_FOUND`        | Unknown connection              | No                  |
+| `CONNECTION_DISABLED`         | Owner disabled it               | No                  |
+| `CREDENTIAL_MISSING`          | Vault reference missing         | No                  |
+| `CREDENTIAL_UNAVAILABLE`      | Decryption or resolution failed | No                  |
+| `CREDENTIAL_REJECTED`         | Provider returned 401/403       | No                  |
+| `PROVIDER_UNREACHABLE`        | DNS/TCP/TLS failure             | Maybe               |
+| `PROVIDER_TIMEOUT`            | Timeout                         | Maybe               |
+| `PROVIDER_RATE_LIMITED`       | 429                             | After `Retry-After` |
+| `PROVIDER_HTTP_ERROR`         | Other non-2xx                   | Depends             |
+| `MALFORMED_PROVIDER_RESPONSE` | Shape mismatch                  | No                  |
+| `DISCOVERY_UNSUPPORTED`       | Provider has no discovery       | No                  |
+| `PROBE_UNSUPPORTED`           | Provider has no probe           | No                  |
+| `PROBE_FAILED`                | Model could not answer          | No                  |
+| `ENDPOINT_FORBIDDEN`          | SSRF/allowlist rejection        | No                  |
+| `AUDIT_STORAGE_FAILURE`       | Audit failed; action blocked    | Yes after fix       |
+| `VERSION_CONFLICT`            | Stale `If-Match`                | Re-read and retry   |
+| `RATE_LIMITED`                | Local API bucket                | After `Retry-After` |
 
 Errors never include the key, ciphertext, raw provider body, stack, SQL, or filesystem path.
 
@@ -390,17 +390,17 @@ unavailable.”
 
 ## 12. Residual risks
 
-| Risk | Status | Mitigation |
-|---|---|---|
-| Host user can read vault file | Residual | Encryption; master key separation; `0600` |
-| Host user can read process memory | Residual | OS-level isolation; production host hardening |
-| Provider compromise | Residual | TLS; response validation; no raw response storage |
-| Prompt injection from model output | Residual | Treat model output as untrusted; no tool execution from output |
-| Redaction misses encoded secrets | Residual | Known-value + pattern + allowlist; test with sentinel |
-| SQLite and backups are plaintext | Existing gap | Do not store secrets there; encrypt backups in AC7 |
-| No hash-chained audit yet | Existing gap | AC7 hardening |
-| No step-up MFA yet | Existing gap | AC7; require for vault write in production |
-| Reverse proxy body logging | Deployment gap | Disable for connection/vault routes; verify |
+| Risk                               | Status         | Mitigation                                                     |
+| ---------------------------------- | -------------- | -------------------------------------------------------------- |
+| Host user can read vault file      | Residual       | Encryption; master key separation; `0600`                      |
+| Host user can read process memory  | Residual       | OS-level isolation; production host hardening                  |
+| Provider compromise                | Residual       | TLS; response validation; no raw response storage              |
+| Prompt injection from model output | Residual       | Treat model output as untrusted; no tool execution from output |
+| Redaction misses encoded secrets   | Residual       | Known-value + pattern + allowlist; test with sentinel          |
+| SQLite and backups are plaintext   | Existing gap   | Do not store secrets there; encrypt backups in AC7             |
+| No hash-chained audit yet          | Existing gap   | AC7 hardening                                                  |
+| No step-up MFA yet                 | Existing gap   | AC7; require for vault write in production                     |
+| Reverse proxy body logging         | Deployment gap | Disable for connection/vault routes; verify                    |
 
 ---
 

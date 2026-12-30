@@ -1,18 +1,18 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import { inspectSensitiveData } from '../../core/privacy/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import { fenceUntrustedContent } from '../../core/security/untrusted-content.ts';
-import type { ContextService } from '../context/index.ts';
+import { inspectSensitiveData } from "../../core/privacy/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import { fenceUntrustedContent } from "../../core/security/untrusted-content.ts";
+import type { ContextService } from "../context/index.ts";
 import type {
   CeoOrchestrator,
   MissionCompiler,
   MissionDetail,
   MissionRecord,
   MissionRuntime,
-} from '../missions/index.ts';
-import type { ResearchService } from '../research/index.ts';
+} from "../missions/index.ts";
+import type { ResearchService } from "../research/index.ts";
 import {
   AUTONOMOUS_ACTIVE_STATUSES,
   type AutonomousContext,
@@ -28,7 +28,7 @@ import {
   type AutonomousTaskStatus,
   type AutonomousTaskStore,
   type AutonomousVerification,
-} from './autonomous-core-types.ts';
+} from "./autonomous-core-types.ts";
 
 export interface AutonomousCoreServiceOptions {
   store: AutonomousTaskStore;
@@ -53,16 +53,14 @@ export interface AutonomousCoreServiceOptions {
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function safeUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
     return (
-      parsed.protocol === 'https:' &&
-      parsed.username.length === 0 &&
-      parsed.password.length === 0
+      parsed.protocol === "https:" && parsed.username.length === 0 && parsed.password.length === 0
     );
   } catch {
     return false;
@@ -70,15 +68,15 @@ function safeUrl(value: string): boolean {
 }
 
 function trimText(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
 function ownerActor(ownerId: string): PolicyActor {
   return {
     id: ownerId,
-    type: 'owner',
+    type: "owner",
     trusted_authenticated: true,
-    trusted_autonomy_level: 'L4',
+    trusted_autonomy_level: "L4",
   };
 }
 
@@ -109,7 +107,7 @@ export class AutonomousCoreService {
   private readonly clock: () => Date;
   private readonly isPaused: () => boolean;
   private readonly resolveOwnerActor: (ownerId: string) => PolicyActor | null;
-  private readonly defaults: Required<NonNullable<AutonomousCoreServiceOptions['defaults']>>;
+  private readonly defaults: Required<NonNullable<AutonomousCoreServiceOptions["defaults"]>>;
   private readonly maxAttempts: number;
   private readonly inFlight = new Set<string>();
 
@@ -143,13 +141,13 @@ export class AutonomousCoreService {
     if (guard) return guard;
     const objective = trimText(input.objective, 4_000);
     if (objective.length < 20) {
-      return this.fail('INVALID_OBJECTIVE', 'Objective must be at least 20 characters.', 400);
+      return this.fail("INVALID_OBJECTIVE", "Objective must be at least 20 characters.", 400);
     }
     const privacy = inspectSensitiveData(objective);
     if (privacy.blocked) {
       return this.fail(
-        'SENSITIVE_DATA_BLOCKED',
-        `Objective contains blocked sensitive data: ${privacy.categories.join(', ')}.`,
+        "SENSITIVE_DATA_BLOCKED",
+        `Objective contains blocked sensitive data: ${privacy.categories.join(", ")}.`,
         400,
       );
     }
@@ -163,8 +161,8 @@ export class AutonomousCoreService {
       const checked = inspectSensitiveData(constraint);
       if (checked.blocked) {
         return this.fail(
-          'SENSITIVE_DATA_BLOCKED',
-          'A constraint contains blocked sensitive data.',
+          "SENSITIVE_DATA_BLOCKED",
+          "A constraint contains blocked sensitive data.",
           400,
         );
       }
@@ -176,8 +174,8 @@ export class AutonomousCoreService {
       : [];
     if (researchUrls.some((entry) => !safeUrl(entry))) {
       return this.fail(
-        'INVALID_RESEARCH_URL',
-        'Research URLs must be credential-free HTTPS URLs.',
+        "INVALID_RESEARCH_URL",
+        "Research URLs must be credential-free HTTPS URLs.",
         400,
       );
     }
@@ -186,8 +184,8 @@ export class AutonomousCoreService {
       const checked = inspectSensitiveData(researchQuery);
       if (checked.blocked) {
         return this.fail(
-          'SENSITIVE_DATA_BLOCKED',
-          'Research query contains blocked sensitive data.',
+          "SENSITIVE_DATA_BLOCKED",
+          "Research query contains blocked sensitive data.",
           400,
         );
       }
@@ -197,8 +195,8 @@ export class AutonomousCoreService {
           .filter(
             (entry): entry is { path: string; content: string } =>
               isPlainObject(entry) &&
-              typeof entry.path === 'string' &&
-              typeof entry.content === 'string',
+              typeof entry.path === "string" &&
+              typeof entry.content === "string",
           )
           .slice(0, 20)
           .map((entry) => ({
@@ -208,17 +206,16 @@ export class AutonomousCoreService {
       : [];
     const options: AutonomousTaskOptions = {
       use_local_model:
-        typeof input.use_local_model === 'boolean'
+        typeof input.use_local_model === "boolean"
           ? input.use_local_model
           : this.defaults.use_local_model,
       engineering_model:
-        typeof input.engineering_model === 'boolean'
+        typeof input.engineering_model === "boolean"
           ? input.engineering_model
           : this.defaults.engineering_model,
-      live_test:
-        typeof input.live_test === 'boolean' ? input.live_test : this.defaults.live_test,
+      live_test: typeof input.live_test === "boolean" ? input.live_test : this.defaults.live_test,
       auto_approve_plan:
-        typeof input.auto_approve_plan === 'boolean'
+        typeof input.auto_approve_plan === "boolean"
           ? input.auto_approve_plan
           : this.defaults.auto_approve_plan,
       test_command: trimText(input.test_command, 200) || null,
@@ -226,7 +223,7 @@ export class AutonomousCoreService {
       research_limit: Math.max(
         1,
         Math.min(
-          typeof input.research_limit === 'number' && Number.isFinite(input.research_limit)
+          typeof input.research_limit === "number" && Number.isFinite(input.research_limit)
             ? Math.floor(input.research_limit)
             : this.defaults.research_limit,
           6,
@@ -244,13 +241,13 @@ export class AutonomousCoreService {
       research_urls: researchUrls,
       research_query: researchQuery,
       options,
-      status: 'draft',
-      phase: 'intake',
+      status: "draft",
+      phase: "intake",
       attempt: 0,
       max_attempts: Math.max(
         1,
         Math.min(
-          typeof input.max_attempts === 'number' && Number.isFinite(input.max_attempts)
+          typeof input.max_attempts === "number" && Number.isFinite(input.max_attempts)
             ? Math.floor(input.max_attempts)
             : this.maxAttempts,
           5,
@@ -270,15 +267,15 @@ export class AutonomousCoreService {
       finished_at: null,
     };
     this.store.createTask(task);
-    this.event(task, 'task.created', 'success', { objective, options }, ctx.correlation_id);
+    this.event(task, "task.created", "success", { objective, options }, ctx.correlation_id);
     this.checkpoint(task, { status: task.status }, ctx.correlation_id);
-    this.audit(ctx, 'autonomous.task.created', 'success', task.task_id);
+    this.audit(ctx, "autonomous.task.created", "success", task.task_id);
     return { ok: true, data: task };
   }
 
   getTask(ownerId: string, id: string): AutonomousOutcome<AutonomousTaskDetail> {
     const task = this.store.getTask(ownerId, id);
-    if (!task) return this.fail('TASK_NOT_FOUND', 'Autonomous task was not found.', 404);
+    if (!task) return this.fail("TASK_NOT_FOUND", "Autonomous task was not found.", 404);
     const mission = task.current_mission_id
       ? this.missionSummary(task.current_mission_id, ownerId)
       : null;
@@ -308,12 +305,12 @@ export class AutonomousCoreService {
     const guard = this.ownerGuard(ctx);
     if (guard) return guard;
     if (this.isPaused()) {
-      return this.fail('OPERATIONS_PAUSED', 'The owner kill switch is paused.', 423);
+      return this.fail("OPERATIONS_PAUSED", "The owner kill switch is paused.", 423);
     }
     const task = this.store.getTask(ctx.actor.id, taskIdValue);
-    if (!task) return this.fail('TASK_NOT_FOUND', 'Autonomous task was not found.', 404);
+    if (!task) return this.fail("TASK_NOT_FOUND", "Autonomous task was not found.", 404);
     if (this.inFlight.has(task.task_id)) {
-      return this.fail('TASK_BUSY', 'Autonomous task is already preparing or running.', 409);
+      return this.fail("TASK_BUSY", "Autonomous task is already preparing or running.", 409);
     }
     this.inFlight.add(task.task_id);
     try {
@@ -328,15 +325,15 @@ export class AutonomousCoreService {
     input: AutonomousStartInput,
     ctx: AutonomousContext,
   ): Promise<AutonomousOutcome<AutonomousTaskRecord>> {
-    if (!['draft', 'awaiting_owner_input', 'failed'].includes(task.status)) {
+    if (!["draft", "awaiting_owner_input", "failed"].includes(task.status)) {
       return this.fail(
-        'TASK_NOT_STARTABLE',
+        "TASK_NOT_STARTABLE",
         `Task status "${task.status}" cannot be prepared for a new mission.`,
         409,
       );
     }
     if (task.attempt >= task.max_attempts) {
-      return this.fail('TASK_ATTEMPT_LIMIT', 'The task reached its attempt limit.', 409);
+      return this.fail("TASK_ATTEMPT_LIMIT", "The task reached its attempt limit.", 409);
     }
     const answers = Array.isArray(input.clarification_answers)
       ? input.clarification_answers
@@ -344,36 +341,50 @@ export class AutonomousCoreService {
           .filter((entry) => entry.length > 0)
           .slice(0, 10)
       : [];
-    if (task.status === 'awaiting_owner_input' && answers.length === 0) {
+    if (task.status === "awaiting_owner_input" && answers.length === 0) {
       return this.fail(
-        'CLARIFICATION_REQUIRED',
-        'Owner clarification answers are required before planning can continue.',
+        "CLARIFICATION_REQUIRED",
+        "Owner clarification answers are required before planning can continue.",
         409,
       );
     }
     if (answers.length > 0) {
       task.objective = `${task.objective}\n\nOwner clarification answers:\n${answers
         .map((answer) => `- ${answer}`)
-        .join('\n')}`.slice(0, 8_000);
+        .join("\n")}`.slice(0, 8_000);
       task.clarifications = [];
     }
-    task.status = 'researching';
-    task.phase = 'research';
+    task.status = "researching";
+    task.phase = "research";
     task.error = null;
     task.started_at = task.started_at ?? this.clock().toISOString();
     task.updated_at = this.clock().toISOString();
     this.store.updateTask(task);
-    this.event(task, 'task.started', 'success', { attempt: task.attempt + 1 }, ctx.correlation_id);
+    this.event(task, "task.started", "success", { attempt: task.attempt + 1 }, ctx.correlation_id);
 
     const research = await this.performResearch(task, ctx);
     if (!research.ok) {
-      this.transition(task, 'failed', 'research', research.error, ctx.correlation_id, research.code);
+      this.transition(
+        task,
+        "failed",
+        "research",
+        research.error,
+        ctx.correlation_id,
+        research.code,
+      );
       return { ok: false, code: research.code, error: research.error, http_status: 502 };
     }
 
     const compiled = this.compileMission(task, ctx);
     if (!compiled.ok) {
-      this.transition(task, 'failed', 'planning', compiled.error, ctx.correlation_id, compiled.code);
+      this.transition(
+        task,
+        "failed",
+        "planning",
+        compiled.error,
+        ctx.correlation_id,
+        compiled.code,
+      );
       return { ok: false, code: compiled.code, error: compiled.error, http_status: 422 };
     }
     const mission = compiled.mission;
@@ -400,21 +411,21 @@ export class AutonomousCoreService {
     this.checkpoint(task, { mission_id: mission.mission_id, plan: task.plan }, ctx.correlation_id);
     this.event(
       task,
-      'task.planned',
-      'success',
+      "task.planned",
+      "success",
       { mission_id: mission.mission_id, mission_type: mission.mission_type },
       ctx.correlation_id,
     );
 
-    if (mission.status === 'needs_clarification') {
-      task.status = 'awaiting_owner_input';
-      task.phase = 'planning';
+    if (mission.status === "needs_clarification") {
+      task.status = "awaiting_owner_input";
+      task.phase = "planning";
       task.clarifications = mission.clarification_questions.slice(0, 10);
       this.store.updateTask(task);
       this.event(
         task,
-        'task.clarification_requested',
-        'pending',
+        "task.clarification_requested",
+        "pending",
         { questions: task.clarifications },
         ctx.correlation_id,
       );
@@ -423,13 +434,13 @@ export class AutonomousCoreService {
 
     const approvalRequired = mission.checkpoint?.plan_approval_required === true;
     if (approvalRequired && !task.options.auto_approve_plan) {
-      task.status = 'awaiting_approval';
-      task.phase = 'approval';
+      task.status = "awaiting_approval";
+      task.phase = "approval";
       this.store.updateTask(task);
       this.event(
         task,
-        'task.plan_approval_requested',
-        'pending',
+        "task.plan_approval_requested",
+        "pending",
         { mission_id: mission.mission_id },
         ctx.correlation_id,
       );
@@ -439,10 +450,17 @@ export class AutonomousCoreService {
       const approved = this.ceo.approvePlan(mission.mission_id, {
         actor: ctx.actor,
         correlation_id: ctx.correlation_id,
-        note: 'Auto-approved by the owner-configured autonomous task policy.',
+        note: "Auto-approved by the owner-configured autonomous task policy.",
       });
       if (!approved.ok) {
-        this.transition(task, 'failed', 'approval', approved.error, ctx.correlation_id, approved.code);
+        this.transition(
+          task,
+          "failed",
+          "approval",
+          approved.error,
+          ctx.correlation_id,
+          approved.code,
+        );
         return {
           ok: false,
           code: approved.code,
@@ -461,24 +479,27 @@ export class AutonomousCoreService {
     const guard = this.ownerGuard(ctx);
     if (guard) return guard;
     if (this.isPaused()) {
-      return this.fail('OPERATIONS_PAUSED', 'The owner kill switch is paused.', 423);
+      return this.fail("OPERATIONS_PAUSED", "The owner kill switch is paused.", 423);
     }
     const task = this.store.getTask(ctx.actor.id, taskIdValue);
-    if (!task) return this.fail('TASK_NOT_FOUND', 'Autonomous task was not found.', 404);
-    if (task.status !== 'awaiting_approval' || !task.current_mission_id) {
-      return this.fail(
-        'TASK_NOT_AWAITING_APPROVAL',
-        'Task is not waiting for plan approval.',
-        409,
-      );
+    if (!task) return this.fail("TASK_NOT_FOUND", "Autonomous task was not found.", 404);
+    if (task.status !== "awaiting_approval" || !task.current_mission_id) {
+      return this.fail("TASK_NOT_AWAITING_APPROVAL", "Task is not waiting for plan approval.", 409);
     }
     const approved = this.ceo.approvePlan(task.current_mission_id, {
       actor: ctx.actor,
       correlation_id: ctx.correlation_id,
-      note: 'Owner approved the autonomous task plan.',
+      note: "Owner approved the autonomous task plan.",
     });
     if (!approved.ok) {
-      this.transition(task, 'failed', 'approval', approved.error, ctx.correlation_id, approved.code);
+      this.transition(
+        task,
+        "failed",
+        "approval",
+        approved.error,
+        ctx.correlation_id,
+        approved.code,
+      );
       return {
         ok: false,
         code: approved.code,
@@ -486,7 +507,7 @@ export class AutonomousCoreService {
         http_status: approved.http_status ?? 409,
       };
     }
-    this.event(task, 'task.plan_approved', 'success', {}, ctx.correlation_id);
+    this.event(task, "task.plan_approved", "success", {}, ctx.correlation_id);
     return this.launch(task, ctx);
   }
 
@@ -498,13 +519,16 @@ export class AutonomousCoreService {
     const guard = this.ownerGuard(ctx);
     if (guard) return guard;
     const task = this.store.getTask(ctx.actor.id, taskIdValue);
-    if (!task) return this.fail('TASK_NOT_FOUND', 'Autonomous task was not found.', 404);
-    if (task.current_mission_id && ['queued', 'running', 'awaiting_approval', 'verifying'].includes(task.status)) {
+    if (!task) return this.fail("TASK_NOT_FOUND", "Autonomous task was not found.", 404);
+    if (
+      task.current_mission_id &&
+      ["queued", "running", "awaiting_approval", "verifying"].includes(task.status)
+    ) {
       const cancelled = this.ceo.cancelMission(
         task.current_mission_id,
         ctx.actor,
         ctx.correlation_id,
-        trimText(reason, 500) || 'Owner cancelled the autonomous task.',
+        trimText(reason, 500) || "Owner cancelled the autonomous task.",
       );
       if (!cancelled.ok) {
         return {
@@ -515,12 +539,12 @@ export class AutonomousCoreService {
         };
       }
     }
-    task.status = 'cancelled';
-    task.phase = 'done';
+    task.status = "cancelled";
+    task.phase = "done";
     task.finished_at = this.clock().toISOString();
     task.updated_at = task.finished_at;
     this.store.updateTask(task);
-    this.event(task, 'task.cancelled', 'cancelled', { reason }, ctx.correlation_id);
+    this.event(task, "task.cancelled", "cancelled", { reason }, ctx.correlation_id);
     this.checkpoint(task, { status: task.status }, ctx.correlation_id);
     return { ok: true, data: task };
   }
@@ -566,11 +590,11 @@ export class AutonomousCoreService {
         const before = task.status;
         const updated = await this.reconcileTask(task);
         if (updated.status !== before) report.updated += 1;
-        if (updated.status === 'completed' || updated.status === 'completed_with_findings') {
+        if (updated.status === "completed" || updated.status === "completed_with_findings") {
           report.completed += 1;
-        } else if (updated.status === 'failed') {
+        } else if (updated.status === "failed") {
           report.failed += 1;
-        } else if (updated.status === 'awaiting_approval') {
+        } else if (updated.status === "awaiting_approval") {
           report.awaiting_approval += 1;
         }
       } finally {
@@ -598,19 +622,19 @@ export class AutonomousCoreService {
   private async reconcileTask(task: AutonomousTaskRecord): Promise<AutonomousTaskRecord> {
     if (!task.current_mission_id) {
       if (
-        ['researching', 'planning', 'queued', 'running', 'verifying', 'recovering'].includes(
+        ["researching", "planning", "queued", "running", "verifying", "recovering"].includes(
           task.status,
         )
       ) {
         return this.failTask(
           task,
-          task.status === 'researching' || task.status === 'planning'
-            ? 'INTERRUPTED_BEFORE_MISSION'
-            : 'MISSION_MISSING',
-          task.status === 'researching' || task.status === 'planning'
-            ? 'The task was interrupted before a mission was created. The owner can start it again.'
-            : 'Task has no current mission to reconcile.',
-          task.status === 'researching' || task.status === 'planning',
+          task.status === "researching" || task.status === "planning"
+            ? "INTERRUPTED_BEFORE_MISSION"
+            : "MISSION_MISSING",
+          task.status === "researching" || task.status === "planning"
+            ? "The task was interrupted before a mission was created. The owner can start it again."
+            : "Task has no current mission to reconcile.",
+          task.status === "researching" || task.status === "planning",
         );
       }
       return task;
@@ -622,29 +646,29 @@ export class AutonomousCoreService {
     };
     const detail = this.ceo.getMissionDetail(task.current_mission_id, task.owner_id);
     if (!detail.ok) {
-      if (detail.code === 'MISSION_NOT_FOUND') {
+      if (detail.code === "MISSION_NOT_FOUND") {
         return this.failTask(task, detail.code, detail.error, false);
       }
       return task;
     }
     const mission = detail.data.mission;
-    if (mission.status === 'waiting_for_approval') {
-      return this.transition(task, 'awaiting_approval', 'approval', null, ctx.correlation_id);
+    if (mission.status === "waiting_for_approval") {
+      return this.transition(task, "awaiting_approval", "approval", null, ctx.correlation_id);
     }
-    if (mission.status === 'paused') {
-      return this.transition(task, 'running', 'execution', null, ctx.correlation_id);
+    if (mission.status === "paused") {
+      return this.transition(task, "running", "execution", null, ctx.correlation_id);
     }
-    if (mission.status === 'cancelled') {
-      return this.transition(task, 'cancelled', 'done', null, ctx.correlation_id);
+    if (mission.status === "cancelled") {
+      return this.transition(task, "cancelled", "done", null, ctx.correlation_id);
     }
-    if (mission.status === 'failed') {
+    if (mission.status === "failed") {
       return this.repairOrFail(task, detail.data, ctx);
     }
-    if (mission.status === 'completed') {
+    if (mission.status === "completed") {
       return this.finalize(task, detail.data, ctx);
     }
-    if (mission.status === 'running' || mission.status === 'compiled') {
-      return this.transition(task, 'running', 'execution', null, ctx.correlation_id);
+    if (mission.status === "running" || mission.status === "compiled") {
+      return this.transition(task, "running", "execution", null, ctx.correlation_id);
     }
     return task;
   }
@@ -660,22 +684,24 @@ export class AutonomousCoreService {
     const error =
       detail.mission.error?.message ??
       blockers[0] ??
-      'The mission failed without a recorded error.';
+      "The mission failed without a recorded error.";
     if (task.attempt >= task.max_attempts) {
       this.rememberFailure(task, error, blockers, ctx);
-      return this.failTask(task, detail.mission.error?.code ?? 'MISSION_FAILED', error, false);
+      return this.failTask(task, detail.mission.error?.code ?? "MISSION_FAILED", error, false);
     }
     this.rememberFailure(task, error, blockers, ctx);
     const repairInstruction = [
       task.objective,
-      '',
-      'The previous attempt failed. Diagnose the failure, fix the cause, and verify the fix with real execution evidence.',
+      "",
+      "The previous attempt failed. Diagnose the failure, fix the cause, and verify the fix with real execution evidence.",
       `Previous mission: ${detail.mission.mission_id}`,
       `Failure: ${error}`,
-      blockers.length > 0 ? `Blockers:\n${blockers.join('\n')}` : 'No structured blockers were recorded.',
-      'Do not claim success unless the tests and QA step actually pass.',
+      blockers.length > 0
+        ? `Blockers:\n${blockers.join("\n")}`
+        : "No structured blockers were recorded.",
+      "Do not claim success unless the tests and QA step actually pass.",
     ]
-      .join('\n')
+      .join("\n")
       .slice(0, 8_000);
     const compiled = this.compiler.compile(
       {
@@ -696,11 +722,11 @@ export class AutonomousCoreService {
       },
       { actor: ctx.actor, correlation_id: ctx.correlation_id },
     );
-    if (!compiled.ok || compiled.mission.status === 'needs_clarification') {
+    if (!compiled.ok || compiled.mission.status === "needs_clarification") {
       return this.failTask(
         task,
-        'REPAIR_PLANNING_FAILED',
-        compiled.ok ? 'Repair mission needs owner clarification.' : compiled.error,
+        "REPAIR_PLANNING_FAILED",
+        compiled.ok ? "Repair mission needs owner clarification." : compiled.error,
         false,
       );
     }
@@ -708,10 +734,10 @@ export class AutonomousCoreService {
     task.attempt += 1;
     task.current_mission_id = mission.mission_id;
     task.mission_ids = [...task.mission_ids, mission.mission_id];
-    task.status = 'recovering';
-    task.phase = 'repair';
+    task.status = "recovering";
+    task.phase = "repair";
     task.error = {
-      code: detail.mission.error?.code ?? 'MISSION_FAILED',
+      code: detail.mission.error?.code ?? "MISSION_FAILED",
       message: error,
       retryable: true,
     };
@@ -724,22 +750,30 @@ export class AutonomousCoreService {
     this.store.updateTask(task);
     this.event(
       task,
-      'task.repair_started',
-      'pending',
-      { previous_mission_id: detail.mission.mission_id, mission_id: mission.mission_id, attempt: task.attempt },
+      "task.repair_started",
+      "pending",
+      {
+        previous_mission_id: detail.mission.mission_id,
+        mission_id: mission.mission_id,
+        attempt: task.attempt,
+      },
       ctx.correlation_id,
     );
-    this.checkpoint(task, { attempt: task.attempt, mission_id: mission.mission_id }, ctx.correlation_id);
+    this.checkpoint(
+      task,
+      { attempt: task.attempt, mission_id: mission.mission_id },
+      ctx.correlation_id,
+    );
 
     const approvalRequired = mission.checkpoint?.plan_approval_required === true;
     if (approvalRequired && !task.options.auto_approve_plan) {
-      return this.transition(task, 'awaiting_approval', 'approval', null, ctx.correlation_id);
+      return this.transition(task, "awaiting_approval", "approval", null, ctx.correlation_id);
     }
     if (approvalRequired) {
       const approved = this.ceo.approvePlan(mission.mission_id, {
         actor: ctx.actor,
         correlation_id: ctx.correlation_id,
-        note: 'Auto-approved repair under the owner-configured task policy.',
+        note: "Auto-approved repair under the owner-configured task policy.",
       });
       if (!approved.ok) {
         return this.failTask(task, approved.code, approved.error, false);
@@ -756,7 +790,7 @@ export class AutonomousCoreService {
   ): AutonomousTaskRecord {
     const mission = detail.mission;
     const qaVerdict =
-      isPlainObject(mission.result) && typeof mission.result.qa_verdict === 'string'
+      isPlainObject(mission.result) && typeof mission.result.qa_verdict === "string"
         ? mission.result.qa_verdict
         : null;
     const report = isPlainObject(mission.result?.final_report)
@@ -768,28 +802,26 @@ export class AutonomousCoreService {
     const stepTests = detail.steps
       .map((step) => step.result)
       .filter(isPlainObject)
-      .map((result) =>
-        isPlainObject(result.test_evidence) ? result.test_evidence : null,
-      )
+      .map((result) => (isPlainObject(result.test_evidence) ? result.test_evidence : null))
       .filter((result): result is Record<string, unknown> => result !== null);
     const testResults = reportTests.length > 0 ? reportTests : stepTests;
     const engineeringSteps = detail.steps
-      .filter((step) => step.agent_id === 'engineering' || step.action.includes('code'))
+      .filter((step) => step.agent_id === "engineering" || step.action.includes("code"))
       .map((step) => step.key);
     const exitCodes = testResults
       .map((result) => result.exit_code)
-      .filter((value): value is number => typeof value === 'number');
+      .filter((value): value is number => typeof value === "number");
     const failedTests = testResults.filter(
       (result) =>
-        (typeof result.exit_code === 'number' && result.exit_code !== 0) ||
-        (typeof result.failed === 'number' && result.failed > 0) ||
+        (typeof result.exit_code === "number" && result.exit_code !== 0) ||
+        (typeof result.failed === "number" && result.failed > 0) ||
         result.test_failed === true,
     ).length;
     const findings: string[] = [];
-    if (!qaVerdict) findings.push('QA verdict is missing.');
-    if (qaVerdict === 'fail') findings.push('QA verdict is fail.');
+    if (!qaVerdict) findings.push("QA verdict is missing.");
+    if (qaVerdict === "fail") findings.push("QA verdict is fail.");
     if (engineeringSteps.length > 0 && testResults.length === 0) {
-      findings.push('Engineering work has no executed test evidence.');
+      findings.push("Engineering work has no executed test evidence.");
     }
     if (failedTests > 0) findings.push(`${failedTests} test result(s) failed.`);
     if (
@@ -797,28 +829,28 @@ export class AutonomousCoreService {
       testResults.length > 0 &&
       testResults.some((result) => result.executed !== true)
     ) {
-      findings.push('One or more test results were not executed.');
+      findings.push("One or more test results were not executed.");
     }
     if (
       engineeringSteps.length > 0 &&
       testResults.length > 0 &&
       testResults.some((result) => result.simulated === true)
     ) {
-      findings.push('Simulated test evidence is not accepted.');
+      findings.push("Simulated test evidence is not accepted.");
     }
     if (
       engineeringSteps.length > 0 &&
       testResults.length > 0 &&
       exitCodes.length !== testResults.length
     ) {
-      findings.push('One or more test results have no numeric exit code.');
+      findings.push("One or more test results have no numeric exit code.");
     }
     if (
       engineeringSteps.length > 0 &&
       testResults.length > 0 &&
       exitCodes.every((code) => code !== 0)
     ) {
-      findings.push('No engineering test run exited successfully.');
+      findings.push("No engineering test run exited successfully.");
     }
     const researchEvidence = task.research.evidence.length;
     const evidenceRefs = [
@@ -828,7 +860,7 @@ export class AutonomousCoreService {
         .filter(isPlainObject)
         .flatMap((result) =>
           Array.isArray(result.evidence_refs)
-            ? result.evidence_refs.filter((entry): entry is string => typeof entry === 'string')
+            ? result.evidence_refs.filter((entry): entry is string => typeof entry === "string")
             : [],
         ),
     ].slice(0, 50);
@@ -845,16 +877,16 @@ export class AutonomousCoreService {
       verified: findings.length === 0,
     };
     if (!verification.verified) {
-      this.rememberFailure(task, findings.join('; '), findings, ctx);
+      this.rememberFailure(task, findings.join("; "), findings, ctx);
       return this.failTask(
         task,
-        qaVerdict === 'fail' ? 'QA_FAILED' : 'VERIFICATION_FAILED',
-        findings.join('; ') || 'Mission did not satisfy verification requirements.',
+        qaVerdict === "fail" ? "QA_FAILED" : "VERIFICATION_FAILED",
+        findings.join("; ") || "Mission did not satisfy verification requirements.",
         false,
       );
     }
-    task.status = qaVerdict === 'pass_with_findings' ? 'completed_with_findings' : 'completed';
-    task.phase = 'done';
+    task.status = qaVerdict === "pass_with_findings" ? "completed_with_findings" : "completed";
+    task.phase = "done";
     task.error = null;
     task.result = {
       mission_id: mission.mission_id,
@@ -868,10 +900,10 @@ export class AutonomousCoreService {
     task.finished_at = this.clock().toISOString();
     task.updated_at = task.finished_at;
     this.store.updateTask(task);
-    this.event(task, 'task.completed', 'success', { verification }, ctx.correlation_id);
+    this.event(task, "task.completed", "success", { verification }, ctx.correlation_id);
     this.checkpoint(task, { status: task.status, verification }, ctx.correlation_id);
     this.rememberOutcome(task, ctx);
-    this.audit(ctx, 'autonomous.task.completed', 'success', task.task_id, {
+    this.audit(ctx, "autonomous.task.completed", "success", task.task_id, {
       qa_verdict: qaVerdict,
       tests_executed: testResults.length,
     });
@@ -883,14 +915,14 @@ export class AutonomousCoreService {
     ctx: AutonomousContext,
   ): AutonomousOutcome<AutonomousTaskRecord> {
     if (!task.current_mission_id) {
-      return this.fail('MISSION_MISSING', 'Task has no mission to start.', 409);
+      return this.fail("MISSION_MISSING", "Task has no mission to start.", 409);
     }
     const started = this.ceo.startMission(task.current_mission_id, {
       actor: ctx.actor,
       correlation_id: ctx.correlation_id,
     });
     if (!started.ok) {
-      this.transition(task, 'failed', 'execution', started.error, ctx.correlation_id, started.code);
+      this.transition(task, "failed", "execution", started.error, ctx.correlation_id, started.code);
       return {
         ok: false,
         code: started.code,
@@ -898,14 +930,14 @@ export class AutonomousCoreService {
         http_status: started.http_status ?? 409,
       };
     }
-    task.status = 'queued';
-    task.phase = 'execution';
+    task.status = "queued";
+    task.phase = "execution";
     task.updated_at = this.clock().toISOString();
     this.store.updateTask(task);
     this.event(
       task,
-      'task.execution_started',
-      'success',
+      "task.execution_started",
+      "success",
       { mission_id: task.current_mission_id, attempt: task.attempt },
       ctx.correlation_id,
     );
@@ -916,20 +948,18 @@ export class AutonomousCoreService {
   private compileMission(
     task: AutonomousTaskRecord,
     ctx: AutonomousContext,
-  ):
-    | { ok: true; mission: MissionRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; mission: MissionRecord } | { ok: false; code: string; error: string } {
     // Untrusted source text is passed to the research executor as fenced
     // sources, never into the mission-classification instruction.
     const instruction = [
       task.objective,
       task.constraints.length > 0
-        ? `Owner constraints:\n${task.constraints.map((entry) => `- ${entry}`).join('\n')}`
-        : '',
-      'Verification requirement: never report completion unless the mission steps, QA, and any engineering tests actually passed.',
+        ? `Owner constraints:\n${task.constraints.map((entry) => `- ${entry}`).join("\n")}`
+        : "",
+      "Verification requirement: never report completion unless the mission steps, QA, and any engineering tests actually passed.",
     ]
       .filter(Boolean)
-      .join('\n\n')
+      .join("\n\n")
       .slice(0, 12_000);
     const compiled = this.compiler.compile(
       {
@@ -944,8 +974,7 @@ export class AutonomousCoreService {
           truth_class: entry.truth_class,
         })),
         test_command: task.options.test_command,
-        require_plan_approval:
-          task.options.engineering_model || task.options.live_test,
+        require_plan_approval: task.options.engineering_model || task.options.live_test,
         live_test: task.options.live_test,
         use_local_model: task.options.use_local_model,
         engineering_model: task.options.engineering_model,
@@ -981,7 +1010,7 @@ export class AutonomousCoreService {
         state.gaps.push(`Search failed: ${searched.error}`);
       }
     } else if (task.research_query && !this.search) {
-      state.gaps.push('No internet search provider is configured.');
+      state.gaps.push("No internet search provider is configured.");
     }
     if (urls.size === 0) {
       task.updated_at = this.clock().toISOString();
@@ -989,7 +1018,7 @@ export class AutonomousCoreService {
       return { ok: true };
     }
     if (!this.research) {
-      state.gaps.push('No guarded research service is configured; URL research was not executed.');
+      state.gaps.push("No guarded research service is configured; URL research was not executed.");
       task.updated_at = this.clock().toISOString();
       this.store.updateTask(task);
       return { ok: true };
@@ -1030,8 +1059,8 @@ export class AutonomousCoreService {
       this.rememberResearch(task, evidence, ctx);
       this.event(
         task,
-        'task.research_evidence',
-        'success',
+        "task.research_evidence",
+        "success",
         {
           evidence_id: evidence.evidence_id,
           url: evidence.url,
@@ -1042,7 +1071,7 @@ export class AutonomousCoreService {
       );
     }
     state.performed = state.evidence.length > 0;
-    if (!state.performed) state.gaps.push('No external research evidence was collected.');
+    if (!state.performed) state.gaps.push("No external research evidence was collected.");
     task.research = state;
     task.updated_at = this.clock().toISOString();
     this.store.updateTask(task);
@@ -1062,20 +1091,20 @@ export class AutonomousCoreService {
     if (!this.context) return;
     const remembered = this.context.remember(
       {
-        scope: 'research',
+        scope: "research",
         project_id: task.project_id,
         title: `Research: ${evidence.title}`.slice(0, 200),
         content: [
           evidence.excerpt,
           `Source: ${evidence.url}`,
           `Truth class: ${evidence.truth_class}; confidence: ${evidence.confidence}`,
-        ].join('\n'),
-        tags: ['autonomous-core', 'research', 'external'],
-        source: 'autonomous_core:research',
+        ].join("\n"),
+        tags: ["autonomous-core", "research", "external"],
+        source: "autonomous_core:research",
         source_reference: evidence.url,
-        authority: 'externally_sourced',
+        authority: "externally_sourced",
         confidence: evidence.confidence,
-        verification_status: 'observed',
+        verification_status: "observed",
       },
       {
         actor: ctx.actor,
@@ -1086,8 +1115,8 @@ export class AutonomousCoreService {
     if (!remembered.ok) {
       this.event(
         task,
-        'task.memory_skipped',
-        'pending',
+        "task.memory_skipped",
+        "pending",
         { reason: remembered.code },
         ctx.correlation_id,
       );
@@ -1096,32 +1125,30 @@ export class AutonomousCoreService {
 
   private rememberOutcome(task: AutonomousTaskRecord, ctx: AutonomousContext): void {
     if (!this.context) return;
-    const verification = isPlainObject(task.result.verification)
-      ? task.result.verification
-      : {};
+    const verification = isPlainObject(task.result.verification) ? task.result.verification : {};
     const content = [
       `Outcome: ${task.status}`,
       `Objective: ${task.objective.slice(0, 1_000)}`,
-      `Mission: ${task.current_mission_id ?? 'none'}`,
+      `Mission: ${task.current_mission_id ?? "none"}`,
       `Attempts: ${task.attempt}`,
-      `QA: ${String(verification.qa_verdict ?? 'unknown')}`,
+      `QA: ${String(verification.qa_verdict ?? "unknown")}`,
       `Tests executed: ${String(verification.tests_executed ?? 0)}`,
       `External research evidence: ${String(verification.external_research ?? false)}`,
-      `Evidence references: ${Array.isArray(verification.evidence_refs) ? verification.evidence_refs.slice(0, 20).join(', ') : 'none'}`,
-    ].join('\n');
+      `Evidence references: ${Array.isArray(verification.evidence_refs) ? verification.evidence_refs.slice(0, 20).join(", ") : "none"}`,
+    ].join("\n");
     const remembered = this.context.remember(
       {
-        scope: 'mission',
+        scope: "mission",
         project_id: task.project_id,
         mission_id: task.current_mission_id,
         title: `Autonomous outcome: ${task.objective}`.slice(0, 200),
         content: content.slice(0, 20_000),
-        tags: ['autonomous-core', 'outcome', task.status],
-        source: 'autonomous_core:outcome',
+        tags: ["autonomous-core", "outcome", task.status],
+        source: "autonomous_core:outcome",
         source_reference: task.task_id,
-        authority: 'experimentally_verified',
+        authority: "experimentally_verified",
         confidence: 0.9,
-        verification_status: 'confirmed',
+        verification_status: "confirmed",
       },
       {
         actor: ctx.actor,
@@ -1132,8 +1159,8 @@ export class AutonomousCoreService {
     if (!remembered.ok) {
       this.event(
         task,
-        'task.memory_skipped',
-        'pending',
+        "task.memory_skipped",
+        "pending",
         { reason: remembered.code },
         ctx.correlation_id,
       );
@@ -1149,25 +1176,25 @@ export class AutonomousCoreService {
     if (!this.context) return;
     const remembered = this.context.remember(
       {
-        scope: 'lesson',
+        scope: "lesson",
         project_id: task.project_id,
         mission_id: task.current_mission_id,
         title: `Autonomous failure: ${task.objective}`.slice(0, 200),
         content: [
           `Objective: ${task.objective.slice(0, 1_000)}`,
           `Error: ${error.slice(0, 2_000)}`,
-          blockers.length > 0 ? `Blockers:\n${blockers.join('\n').slice(0, 5_000)}` : '',
-          `Evidence: task ${task.task_id}; mission ${task.current_mission_id ?? 'none'}`,
+          blockers.length > 0 ? `Blockers:\n${blockers.join("\n").slice(0, 5_000)}` : "",
+          `Evidence: task ${task.task_id}; mission ${task.current_mission_id ?? "none"}`,
         ]
           .filter(Boolean)
-          .join('\n')
+          .join("\n")
           .slice(0, 20_000),
-        tags: ['autonomous-core', 'lesson', 'failure'],
-        source: 'autonomous_core:failure',
+        tags: ["autonomous-core", "lesson", "failure"],
+        source: "autonomous_core:failure",
         source_reference: task.task_id,
-        authority: 'agent_observed',
+        authority: "agent_observed",
         confidence: 0.5,
-        verification_status: 'observed',
+        verification_status: "observed",
       },
       {
         actor: ctx.actor,
@@ -1178,8 +1205,8 @@ export class AutonomousCoreService {
     if (!remembered.ok) {
       this.event(
         task,
-        'task.memory_skipped',
-        'pending',
+        "task.memory_skipped",
+        "pending",
         { reason: remembered.code },
         ctx.correlation_id,
       );
@@ -1192,13 +1219,13 @@ export class AutonomousCoreService {
     error: string,
     retryable: boolean,
   ): AutonomousTaskRecord {
-    task.status = 'failed';
-    task.phase = 'done';
+    task.status = "failed";
+    task.phase = "done";
     task.error = { code, message: error.slice(0, 2_000), retryable };
     task.finished_at = this.clock().toISOString();
     task.updated_at = task.finished_at;
     this.store.updateTask(task);
-    this.event(task, 'task.failed', 'failure', { code, error }, task.task_id);
+    this.event(task, "task.failed", "failure", { code, error }, task.task_id);
     this.checkpoint(task, { status: task.status, code }, task.task_id);
     return task;
   }
@@ -1206,21 +1233,23 @@ export class AutonomousCoreService {
   private transition(
     task: AutonomousTaskRecord,
     status: AutonomousTaskStatus,
-    phase: AutonomousTaskRecord['phase'],
+    phase: AutonomousTaskRecord["phase"],
     error: string | null,
     correlationId: string,
     code?: string,
   ): AutonomousTaskRecord {
     task.status = status;
     task.phase = phase;
-    if (error) task.error = { code: code ?? 'TASK_ERROR', message: error.slice(0, 2_000), retryable: false };
-    if (status === 'failed' || status === 'cancelled') task.finished_at = this.clock().toISOString();
+    if (error)
+      task.error = { code: code ?? "TASK_ERROR", message: error.slice(0, 2_000), retryable: false };
+    if (status === "failed" || status === "cancelled")
+      task.finished_at = this.clock().toISOString();
     task.updated_at = this.clock().toISOString();
     this.store.updateTask(task);
     this.event(
       task,
-      status === 'failed' ? 'task.failed' : `task.${status}`,
-      status === 'failed' ? 'failure' : 'success',
+      status === "failed" ? "task.failed" : `task.${status}`,
+      status === "failed" ? "failure" : "success",
       error ? { code, error } : {},
       correlationId,
     );
@@ -1228,10 +1257,7 @@ export class AutonomousCoreService {
     return task;
   }
 
-  private missionSummary(
-    missionId: string,
-    ownerId: string,
-  ): Record<string, unknown> | null {
+  private missionSummary(missionId: string, ownerId: string): Record<string, unknown> | null {
     const detail = this.ceo.getMissionDetail(missionId, ownerId);
     if (!detail.ok) return null;
     return {
@@ -1242,7 +1268,7 @@ export class AutonomousCoreService {
       progress: detail.data.progress,
       qa_verdict:
         isPlainObject(detail.data.mission.result) &&
-        typeof detail.data.mission.result.qa_verdict === 'string'
+        typeof detail.data.mission.result.qa_verdict === "string"
           ? detail.data.mission.result.qa_verdict
           : null,
       final_report: detail.data.mission.result?.final_report ?? null,
@@ -1252,22 +1278,18 @@ export class AutonomousCoreService {
   private ownerGuard(
     ctx: AutonomousContext,
   ): { ok: false; code: string; error: string; http_status: number } | null {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated owner may use the autonomous core.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated owner may use the autonomous core.",
         http_status: 403,
       };
     }
     return null;
   }
 
-  private fail<T = never>(
-    code: string,
-    error: string,
-    httpStatus: number,
-  ): AutonomousOutcome<T> {
+  private fail<T = never>(code: string, error: string, httpStatus: number): AutonomousOutcome<T> {
     return { ok: false, code, error, http_status: httpStatus };
   }
 
@@ -1295,7 +1317,7 @@ export class AutonomousCoreService {
     this.audit(
       { actor: ownerActor(task.owner_id), correlation_id: correlationId },
       `autonomous.${eventType}`,
-      outcome === 'failure' ? 'failure' : outcome === 'cancelled' ? 'cancelled' : 'success',
+      outcome === "failure" ? "failure" : outcome === "cancelled" ? "cancelled" : "success",
       task.task_id,
       data,
     );
@@ -1323,17 +1345,17 @@ export class AutonomousCoreService {
   private audit(
     ctx: AutonomousContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled",
     taskIdValue: string,
     metadata: Record<string, unknown> = {},
   ): void {
     this.auditLogger.logEvent({
-      actor_type: ctx.actor.type === 'owner' ? 'owner' : 'agent',
+      actor_type: ctx.actor.type === "owner" ? "owner" : "agent",
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'task',
+      resource_type: "task",
       resource_id: taskIdValue,
-      action: 'mission:start',
+      action: "mission:start",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

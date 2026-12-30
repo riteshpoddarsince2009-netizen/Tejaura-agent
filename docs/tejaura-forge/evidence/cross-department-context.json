@@ -4,38 +4,27 @@
   "status": "verified",
   "profiles": {
     "engineering": {
-      "actions": [
-        "agent:write_code",
-        "agent:test"
-      ],
+      "actions": ["agent:write_code", "agent:test"],
       "max_files": 8,
       "max_chars": 12000
     },
     "security": {
-      "actions": [
-        "agent:security_review"
-      ],
+      "actions": ["agent:security_review"],
       "max_files": 6,
       "max_chars": 10000
     },
     "quality_assurance": {
-      "actions": [
-        "agent:review"
-      ],
+      "actions": ["agent:review"],
       "max_files": 8,
       "max_chars": 12000
     },
     "design": {
-      "actions": [
-        "agent:design"
-      ],
+      "actions": ["agent:design"],
       "max_files": 6,
       "max_chars": 8000
     },
     "explicit": {
-      "actions": [
-        "code_context: true"
-      ],
+      "actions": ["code_context: true"],
       "max_files": 4,
       "max_chars": 8000
     }

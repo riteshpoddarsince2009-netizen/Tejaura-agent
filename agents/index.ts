@@ -2,7 +2,7 @@ export {
   DEPARTMENT_AGENT_DEFINITIONS,
   DEPARTMENT_AGENT_BY_ID,
   getDepartmentAgentDefinition,
-} from './agent-definitions.ts';
+} from "./agent-definitions.ts";
 
 export {
   STAGE46_DEPARTMENTS,
@@ -11,19 +11,25 @@ export {
   type DepartmentAgentDefinition,
   type DepartmentToolDefinition,
   type Stage46Department,
-} from './agent-types.ts';
+} from "./agent-types.ts";
 
-export { DEPARTMENT_TOOLS, getAgentTools } from './department-tools.ts';
+export { DEPARTMENT_TOOLS, getAgentTools } from "./department-tools.ts";
 
-export { SqliteDelegationStore } from './delegation-store.ts';
+export { SqliteDelegationStore } from "./delegation-store.ts";
 
-export { DelegationEngine } from './delegation-engine.ts';
+export { DelegationEngine } from "./delegation-engine.ts";
 
-export { AgentSandboxExecutor, type AgentSandboxExecutorOptions } from './sandbox-executor.ts';
+export { AgentSandboxExecutor, type AgentSandboxExecutorOptions } from "./sandbox-executor.ts";
 
-export { AirLlmModelWorker, type AirLlmModelWorkerOptions } from './model-worker/airllm-model-worker.ts';
-export { OllamaModelWorker, type OllamaModelWorkerOptions } from './model-worker/ollama-model-worker.ts';
-export { ModelWorkerPool, probeWorker } from './model-worker/model-worker-pool.ts';
+export {
+  AirLlmModelWorker,
+  type AirLlmModelWorkerOptions,
+} from "./model-worker/airllm-model-worker.ts";
+export {
+  OllamaModelWorker,
+  type OllamaModelWorkerOptions,
+} from "./model-worker/ollama-model-worker.ts";
+export { ModelWorkerPool, probeWorker } from "./model-worker/model-worker-pool.ts";
 
 export type {
   ModelWorkerCapabilities,
@@ -33,7 +39,7 @@ export type {
   ModelWorkerRequest,
   ModelWorkerResponse,
   ModelWorkerStreamChunk,
-} from './model-worker/model-worker-types.ts';
+} from "./model-worker/model-worker-types.ts";
 
 export type {
   AgentApprovalRequest,
@@ -62,15 +68,12 @@ export type {
   ReviewAgentResult,
   WatchdogResult,
   WorkerHeartbeatRecord,
-} from './delegation-types.ts';
+} from "./delegation-types.ts";
 
-export { DELEGATION_TASK_STATUSES } from './delegation-types.ts';
+export { DELEGATION_TASK_STATUSES } from "./delegation-types.ts";
 
-export { ToolSelector } from './tool-selector.ts';
-export type {
-  ToolSelectionRequest,
-  ToolVerification,
-} from './tool-selector.ts';
+export { ToolSelector } from "./tool-selector.ts";
+export type { ToolSelectionRequest, ToolVerification } from "./tool-selector.ts";
 
 export {
   WARM_ROLE_IDS,
@@ -86,7 +89,7 @@ export {
   type WorkforceModelPolicy,
   type WorkforceRoleCatalogue,
   type WorkforceRoleDefinition,
-} from './role-catalogue.ts';
+} from "./role-catalogue.ts";
 
 export {
   ORGANISATION_AGENTS,
@@ -96,7 +99,7 @@ export {
   getOrganisationAgent,
   getOrganisationDepartment,
   resolveOrganisationAlias,
-} from './organisation-catalogue.ts';
+} from "./organisation-catalogue.ts";
 
 export type {
   OrganisationAgentDefinition,
@@ -123,7 +126,7 @@ export type {
   OrganisationRoutePlanRecord,
   OrganisationRuntimeBinding,
   OrganisationValidation,
-} from './organisation-types.ts';
+} from "./organisation-types.ts";
 
 export {
   AGENT_MESSAGE_CONTRACT_VERSION,
@@ -145,12 +148,15 @@ export {
   type AgentMessageExecutor,
   type AgentMessageOutcome,
   type AgentMessageDeliverySummary,
-} from './interop/agent-message-types.ts';
-export { SqliteAgentMessageStore } from './interop/sqlite-agent-message-store.ts';
-export { AgentInteropService, type AgentInteropServiceOptions } from './interop/agent-interop-service.ts';
-export { DelegationMessageExecutor } from './interop/delegation-message-executor.ts';
+} from "./interop/agent-message-types.ts";
+export { SqliteAgentMessageStore } from "./interop/sqlite-agent-message-store.ts";
+export {
+  AgentInteropService,
+  type AgentInteropServiceOptions,
+} from "./interop/agent-interop-service.ts";
+export { DelegationMessageExecutor } from "./interop/delegation-message-executor.ts";
 export {
   getSecurityIntelligencePosture,
   type BlockedToolPosture,
   type SecurityIntelligencePosture,
-} from './security-intelligence.ts';
+} from "./security-intelligence.ts";

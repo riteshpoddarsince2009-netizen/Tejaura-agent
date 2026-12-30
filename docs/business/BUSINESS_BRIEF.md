@@ -9,12 +9,12 @@ Last updated: 2026-11-22
 
 ## 1. Owner decisions recorded
 
-| # | Owner answer | Operational meaning |
-|---|---|---|
-| 1 | "Tejaura — parent of the digital industry" | TEJAURA is the parent brand and operating layer for digital businesses, not a single product or a chatbot. |
-| 2 | "AI banaiga, kyunki hamko utna pata nahi" | The agent proposes the offer, content, plan, and execution. The owner gives intent and approves; the owner is not expected to supply detailed specs first. |
-| 3 | "Accordingly hoga, mera approval pe" | Every sensitive action waits for explicit owner approval. No autonomous publish, spend, deploy, or credential change. |
-| 4 | "Teeno channel" | Distribution covers all three primary channels: X, YouTube, and Instagram. |
+| #   | Owner answer                               | Operational meaning                                                                                                                                        |
+| --- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | "Tejaura — parent of the digital industry" | TEJAURA is the parent brand and operating layer for digital businesses, not a single product or a chatbot.                                                 |
+| 2   | "AI banaiga, kyunki hamko utna pata nahi"  | The agent proposes the offer, content, plan, and execution. The owner gives intent and approves; the owner is not expected to supply detailed specs first. |
+| 3   | "Accordingly hoga, mera approval pe"       | Every sensitive action waits for explicit owner approval. No autonomous publish, spend, deploy, or credential change.                                      |
+| 4   | "Teeno channel"                            | Distribution covers all three primary channels: X, YouTube, and Instagram.                                                                                 |
 
 ## 2. Positioning
 
@@ -40,11 +40,11 @@ authority.
 
 ## 4. Channels
 
-| Channel | Role `[AI draft]` | Default gate |
-|---|---|---|
-| X | Short-form positioning, build-in-public updates, founder-led insight | Owner approval per post until a standing quota is granted |
-| YouTube | Demos, walkthroughs, long-form trust building | Owner approval per video |
-| Instagram | Visual brand, product moments, short clips | Owner approval per post |
+| Channel   | Role `[AI draft]`                                                    | Default gate                                              |
+| --------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| X         | Short-form positioning, build-in-public updates, founder-led insight | Owner approval per post until a standing quota is granted |
+| YouTube   | Demos, walkthroughs, long-form trust building                        | Owner approval per video                                  |
+| Instagram | Visual brand, product moments, short clips                           | Owner approval per post                                   |
 
 No unofficial automation, bot-detection evasion, or CAPTCHA solving. Official APIs only. Anything
 without an API is a manual paste-in handoff to the owner.
@@ -54,25 +54,25 @@ without an API is a manual paste-in handoff to the owner.
 These fields are intentionally not invented as facts. The agent will draft them and present them
 for owner approval.
 
-| Field | Current state | Next step |
-|---|---|---|
-| Offer and packaging | `[AI draft pending]` | Agent proposes 2–3 packages; owner selects or edits |
-| Pricing | `[AI draft pending]` | Agent proposes ranges with reasoning; owner sets final price |
-| Ideal customer | `[AI draft pending]` | Agent proposes a narrow first segment; owner confirms |
-| Brand voice | `[AI draft pending]` | Agent proposes tone rules; owner approves |
-| Banned claims and legal policy | `[AI draft pending]` | Agent proposes a deny-list; owner approves |
-| KPIs | `[AI draft pending]` | Agent proposes measurable KPIs; owner approves |
-| Support and escalation | `[AI draft pending]` | Agent proposes response rules; owner approves |
+| Field                          | Current state        | Next step                                                    |
+| ------------------------------ | -------------------- | ------------------------------------------------------------ |
+| Offer and packaging            | `[AI draft pending]` | Agent proposes 2–3 packages; owner selects or edits          |
+| Pricing                        | `[AI draft pending]` | Agent proposes ranges with reasoning; owner sets final price |
+| Ideal customer                 | `[AI draft pending]` | Agent proposes a narrow first segment; owner confirms        |
+| Brand voice                    | `[AI draft pending]` | Agent proposes tone rules; owner approves                    |
+| Banned claims and legal policy | `[AI draft pending]` | Agent proposes a deny-list; owner approves                   |
+| KPIs                           | `[AI draft pending]` | Agent proposes measurable KPIs; owner approves               |
+| Support and escalation         | `[AI draft pending]` | Agent proposes response rules; owner approves                |
 
 ## 6. Approval ladder
 
-| Action class | Default |
-|---|---|
-| Read, research, analyse, draft | Auto |
-| Internal reports, content drafts, support drafts | Auto |
-| Publish to X / YouTube / Instagram | Owner approval |
-| Reply to a customer | Draft plus owner approval |
-| Discount, refund, price change, legal claim | Owner approval, never auto |
+| Action class                                        | Default                    |
+| --------------------------------------------------- | -------------------------- |
+| Read, research, analyse, draft                      | Auto                       |
+| Internal reports, content drafts, support drafts    | Auto                       |
+| Publish to X / YouTube / Instagram                  | Owner approval             |
+| Reply to a customer                                 | Draft plus owner approval  |
+| Discount, refund, price change, legal claim         | Owner approval, never auto |
 | Deploy, spend, credential change, governance change | Owner approval, never auto |
 
 A standing approval may later allow publishing within an explicit quota: channel, content class,

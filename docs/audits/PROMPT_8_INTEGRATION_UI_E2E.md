@@ -23,13 +23,13 @@ Playwright Chromium was installed once with `npx playwright install chromium`.
 
 ## 2. Results
 
-| Stage | Result |
-|---|---|
-| Typecheck | Pass |
-| Node tests | 174 pass, 0 fail, 10 skipped |
-| Production build | Pass |
-| Playwright E2E | 107 pass, 0 fail |
-| Overall `test:qa` exit | 0 |
+| Stage                  | Result                       |
+| ---------------------- | ---------------------------- |
+| Typecheck              | Pass                         |
+| Node tests             | 174 pass, 0 fail, 10 skipped |
+| Production build       | Pass                         |
+| Playwright E2E         | 107 pass, 0 fail             |
+| Overall `test:qa` exit | 0                            |
 
 The 10 skipped Node tests are the existing Docker/container tests. Docker with
 `node:22-alpine` was unavailable in this workspace, so they are not counted as passes.

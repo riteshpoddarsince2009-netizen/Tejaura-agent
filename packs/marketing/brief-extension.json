@@ -1,7 +1,3 @@
 {
-  "keys": [
-    "tone_rules",
-    "channels",
-    "posting_cadence"
-  ]
+  "keys": ["tone_rules", "channels", "posting_cadence"]
 }

@@ -83,18 +83,18 @@ PR, and enter Phase B only after the Phase A entry gates in §10 are accepted.
 
 ### 2.3 Baseline evidence
 
-| Check | Result |
-|---|---|
-| `npm run test:qa` | pass |
-| Typecheck (`tsc --noEmit`) | pass |
-| Unit suite | 130 tests, 122 pass, 8 skipped, 0 fail |
-| Production build | pass |
-| Playwright production preview | 107 pass |
-| Python AirLLM worker tests | 2 pass |
-| Docker-dependent tests | 8 skipped; Docker daemon unavailable |
-| `npm audit --omit=dev` | 1 critical (`cross-spawn` via `argon2 -> cross-env`) |
-| CI workflow | `.github/workflows/phase-2-3-qa.yml` exists |
-| Lockfiles | both `package-lock.json` and `bun.lock` exist |
+| Check                         | Result                                               |
+| ----------------------------- | ---------------------------------------------------- |
+| `npm run test:qa`             | pass                                                 |
+| Typecheck (`tsc --noEmit`)    | pass                                                 |
+| Unit suite                    | 130 tests, 122 pass, 8 skipped, 0 fail               |
+| Production build              | pass                                                 |
+| Playwright production preview | 107 pass                                             |
+| Python AirLLM worker tests    | 2 pass                                               |
+| Docker-dependent tests        | 8 skipped; Docker daemon unavailable                 |
+| `npm audit --omit=dev`        | 1 critical (`cross-spawn` via `argon2 -> cross-env`) |
+| CI workflow                   | `.github/workflows/phase-2-3-qa.yml` exists          |
+| Lockfiles                     | both `package-lock.json` and `bun.lock` exist        |
 
 The 8 skipped tests are the real container/delegation integration tests. They are not proof
 of failure; they are unexecuted in this environment. The Stage 4.6.1 audit records prior
@@ -137,22 +137,22 @@ message broker, outbox, separate worker service, or external API gateway.
 
 ### 3.2 Layer responsibilities
 
-| Layer | Existing modules | Status |
-|---|---|---|
-| Contracts | `contracts/schemas`, `contracts/types`, `contracts/validation` | Verified |
-| Governance | `core/policy`, `core/approvals`, `core/audit`, `core/rbac` | Verified |
-| Identity and secrets | `core/auth`, `core/security`, `core/secrets` | Verified |
-| Persistence | `control-plane/db` (SQLite WAL, migrations 1–4) | Verified |
-| Orchestration | `control-plane/orchestrator` (leases, retries, schedules, recovery) | Verified |
-| API | `control-plane/server` (78 routes) | Verified |
-| Management | `control-plane/management` (agents/models/workers/projects/backups/logs) | Verified |
-| Execution | `execution/` (jobs, logs, policy, mock and container adapters) | Verified; Docker unexecuted here |
-| Delegation | `agents/` (10 deterministic agents, DAG, watchdog, consolidation) | Verified; deterministic |
-| Intelligence | `intelligence/` (registry, hardware, lifecycle, router, local runtimes) | Verified against stubs/mocks |
-| AirLLM worker | `workers/airllm/` | Protocol verified; GPU unverified |
-| Production UI | `src/App.tsx`, `src/components/` | Verified render smoke; manual device QA pending |
-| Forge prototype | `src/forge/` | Local sample data only |
-| Prototype | `src/prototype/` | Local sample data only |
+| Layer                | Existing modules                                                         | Status                                          |
+| -------------------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
+| Contracts            | `contracts/schemas`, `contracts/types`, `contracts/validation`           | Verified                                        |
+| Governance           | `core/policy`, `core/approvals`, `core/audit`, `core/rbac`               | Verified                                        |
+| Identity and secrets | `core/auth`, `core/security`, `core/secrets`                             | Verified                                        |
+| Persistence          | `control-plane/db` (SQLite WAL, migrations 1–4)                          | Verified                                        |
+| Orchestration        | `control-plane/orchestrator` (leases, retries, schedules, recovery)      | Verified                                        |
+| API                  | `control-plane/server` (78 routes)                                       | Verified                                        |
+| Management           | `control-plane/management` (agents/models/workers/projects/backups/logs) | Verified                                        |
+| Execution            | `execution/` (jobs, logs, policy, mock and container adapters)           | Verified; Docker unexecuted here                |
+| Delegation           | `agents/` (10 deterministic agents, DAG, watchdog, consolidation)        | Verified; deterministic                         |
+| Intelligence         | `intelligence/` (registry, hardware, lifecycle, router, local runtimes)  | Verified against stubs/mocks                    |
+| AirLLM worker        | `workers/airllm/`                                                        | Protocol verified; GPU unverified               |
+| Production UI        | `src/App.tsx`, `src/components/`                                         | Verified render smoke; manual device QA pending |
+| Forge prototype      | `src/forge/`                                                             | Local sample data only                          |
+| Prototype            | `src/prototype/`                                                         | Local sample data only                          |
 
 ### 3.3 Existing production UI surfaces
 
@@ -172,46 +172,46 @@ Status meanings: **VERIFIED** = implemented and covered by executed tests; **PAR
 real code exists but the target contract or breadth is incomplete; **MISSING** = no
 implementation; **DESIGN ONLY** = documents/UI exist without backend behavior.
 
-| Target component | Current reality | Status | Evidence / gap |
-|---|---|---|---|
-| Owner auth and sessions | Argon2id, secure cookies, idle/absolute expiry, revocation, rate limit | VERIFIED | `core/auth`, `core/security`, Stage 4.5 tests |
-| MFA / passkeys | TOTP and WebAuthn verification modules | VERIFIED (module) | Browser ceremony UI still not wired |
-| RBAC | Four roles, default deny, agent privilege blocks | VERIFIED | `core/rbac`, tests |
-| Policy evaluator | Closed 38-action catalog, L0–L4, fail-closed, audit | VERIFIED | `core/policy`, tests |
-| Approvals | Owner-bound, single-use, scope/environment/expiry | VERIFIED | `core/approvals`, tests |
-| Approval version/subject/decision reason | No version, subject fields, or independent decision reason | PARTIAL | H3/H4; migration 7 is design only |
-| Audit | Append-only JSONL, redaction, path confinement | VERIFIED (local) | No hash chain/WORM/remote anchor |
-| Secret Vault | AES-256-GCM, metadata-only listing, agent/frontend denial | VERIFIED | `core/secrets`, tests |
-| SQLite persistence | WAL, foreign keys, additive migrations 1–4 | VERIFIED | `control-plane/db` |
-| Task orchestrator | Priority queue, leases, idempotency, retries, cancellation, recovery | VERIFIED | `control-plane/orchestrator` |
-| Schedules | Interval-only, owner-created, per-slot idempotency | PARTIAL | No cron/timezone/product scope/missed-run policy |
-| Agent execution jobs | Durable jobs/logs, retry, recovery, redaction | VERIFIED | `execution/agent-execution-engine.ts` |
-| Container sandbox | Real Docker controls, network none, fail closed | VERIFIED on prior Docker host | Docker unavailable here; image tag not digest-pinned |
-| Delegation DAG | 10 agents, dependencies, retries, cancel, watchdog, consolidation | VERIFIED | `agents/delegation-engine.ts` |
-| General agent reasoning | Deterministic handlers; optional model worker not on decision path | PARTIAL | `model_assisted: false` by default |
-| Model router | Local-only, capability/context/hardware/queue, no paid fallback | PARTIAL | No category/cost/budget/evaluation records |
-| Model registry | Local model registry, managed model CRUD, disk verify | PARTIAL | Registry is empty; no verified model present |
-| AirLLM worker | Auth, health, load, infer, unload, cancel | VERIFIED contract | GPU inference unverified |
-| Mission Compiler | No compiler; objective string enters deterministic planner | MISSING | No schema, ambiguity gate, scope hash, acceptance compiler |
-| CEO orchestrator | Deterministic `planObjective` and consolidation | PARTIAL | Not a general strategy orchestrator |
-| Context / memory manager | Task events and delegation project context only | MISSING | No owner/project/decision/evidence/performance memory |
-| Agent registry / factory | Static 10 definitions + managed-agent CRUD | PARTIAL | No passport, version, signature, dynamic activation |
-| Tool registry / gateway | Static tool specs; sandbox policy only | PARTIAL | No general broker, grants, credential injection, external adapters |
-| Capability registry | No unified capability catalog | MISSING | No passport, compatibility matrix, acquisition states |
-| Capability acquisition pipeline | No pipeline | MISSING | No discover → verify → license → dependency → security → test → install → approve → enable |
-| Self-improvement engine | Watchdog alerts and failure recovery only | MISSING | No experiment, benchmark, independent review, rollback loop |
-| Evidence / truth engine | Task outputs and audit only | MISSING | No sources, claims, truth classes, contradictions |
-| Independent QA / benchmark | Deterministic QA/security handlers | PARTIAL | No separate reviewer instance, rubric, benchmark harness |
-| Live visual construction | Local React preview with deterministic presets | DESIGN ONLY | Not connected to real implementation or build |
-| Product operations runtime | Managed projects, tasks, schedules, alerts | PARTIAL | No product registry extension, team registry, incidents, monitoring, growth |
-| Integration framework | Secret Vault and local OpenAI-compatible adapter | PARTIAL | No GitHub/hosting/DB/storage/email/social/analytics/support connectors |
-| Emergency stop | None | MISSING | No durable independent stop path |
-| Budget authority | None | MISSING | No reservations, spend limits, cost accounting |
-| Durable event bus / outbox | None | MISSING | Direct DB/audit writes; no reliable domain event publication |
-| Artifact store | Local state only | MISSING | No content-addressed artifact/diff/report store |
-| Browser worker | None | MISSING | No isolated browser or egress proxy |
-| Multi-owner isolation | Single-owner assumption | MISSING | No owner scoping in project/task queries |
-| CI / supply chain | CI exists; two lockfiles; critical audit finding | PARTIAL | Need one package manager, lockfile, SCA, digest pin |
+| Target component                         | Current reality                                                        | Status                        | Evidence / gap                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| Owner auth and sessions                  | Argon2id, secure cookies, idle/absolute expiry, revocation, rate limit | VERIFIED                      | `core/auth`, `core/security`, Stage 4.5 tests                                              |
+| MFA / passkeys                           | TOTP and WebAuthn verification modules                                 | VERIFIED (module)             | Browser ceremony UI still not wired                                                        |
+| RBAC                                     | Four roles, default deny, agent privilege blocks                       | VERIFIED                      | `core/rbac`, tests                                                                         |
+| Policy evaluator                         | Closed 38-action catalog, L0–L4, fail-closed, audit                    | VERIFIED                      | `core/policy`, tests                                                                       |
+| Approvals                                | Owner-bound, single-use, scope/environment/expiry                      | VERIFIED                      | `core/approvals`, tests                                                                    |
+| Approval version/subject/decision reason | No version, subject fields, or independent decision reason             | PARTIAL                       | H3/H4; migration 7 is design only                                                          |
+| Audit                                    | Append-only JSONL, redaction, path confinement                         | VERIFIED (local)              | No hash chain/WORM/remote anchor                                                           |
+| Secret Vault                             | AES-256-GCM, metadata-only listing, agent/frontend denial              | VERIFIED                      | `core/secrets`, tests                                                                      |
+| SQLite persistence                       | WAL, foreign keys, additive migrations 1–4                             | VERIFIED                      | `control-plane/db`                                                                         |
+| Task orchestrator                        | Priority queue, leases, idempotency, retries, cancellation, recovery   | VERIFIED                      | `control-plane/orchestrator`                                                               |
+| Schedules                                | Interval-only, owner-created, per-slot idempotency                     | PARTIAL                       | No cron/timezone/product scope/missed-run policy                                           |
+| Agent execution jobs                     | Durable jobs/logs, retry, recovery, redaction                          | VERIFIED                      | `execution/agent-execution-engine.ts`                                                      |
+| Container sandbox                        | Real Docker controls, network none, fail closed                        | VERIFIED on prior Docker host | Docker unavailable here; image tag not digest-pinned                                       |
+| Delegation DAG                           | 10 agents, dependencies, retries, cancel, watchdog, consolidation      | VERIFIED                      | `agents/delegation-engine.ts`                                                              |
+| General agent reasoning                  | Deterministic handlers; optional model worker not on decision path     | PARTIAL                       | `model_assisted: false` by default                                                         |
+| Model router                             | Local-only, capability/context/hardware/queue, no paid fallback        | PARTIAL                       | No category/cost/budget/evaluation records                                                 |
+| Model registry                           | Local model registry, managed model CRUD, disk verify                  | PARTIAL                       | Registry is empty; no verified model present                                               |
+| AirLLM worker                            | Auth, health, load, infer, unload, cancel                              | VERIFIED contract             | GPU inference unverified                                                                   |
+| Mission Compiler                         | No compiler; objective string enters deterministic planner             | MISSING                       | No schema, ambiguity gate, scope hash, acceptance compiler                                 |
+| CEO orchestrator                         | Deterministic `planObjective` and consolidation                        | PARTIAL                       | Not a general strategy orchestrator                                                        |
+| Context / memory manager                 | Task events and delegation project context only                        | MISSING                       | No owner/project/decision/evidence/performance memory                                      |
+| Agent registry / factory                 | Static 10 definitions + managed-agent CRUD                             | PARTIAL                       | No passport, version, signature, dynamic activation                                        |
+| Tool registry / gateway                  | Static tool specs; sandbox policy only                                 | PARTIAL                       | No general broker, grants, credential injection, external adapters                         |
+| Capability registry                      | No unified capability catalog                                          | MISSING                       | No passport, compatibility matrix, acquisition states                                      |
+| Capability acquisition pipeline          | No pipeline                                                            | MISSING                       | No discover → verify → license → dependency → security → test → install → approve → enable |
+| Self-improvement engine                  | Watchdog alerts and failure recovery only                              | MISSING                       | No experiment, benchmark, independent review, rollback loop                                |
+| Evidence / truth engine                  | Task outputs and audit only                                            | MISSING                       | No sources, claims, truth classes, contradictions                                          |
+| Independent QA / benchmark               | Deterministic QA/security handlers                                     | PARTIAL                       | No separate reviewer instance, rubric, benchmark harness                                   |
+| Live visual construction                 | Local React preview with deterministic presets                         | DESIGN ONLY                   | Not connected to real implementation or build                                              |
+| Product operations runtime               | Managed projects, tasks, schedules, alerts                             | PARTIAL                       | No product registry extension, team registry, incidents, monitoring, growth                |
+| Integration framework                    | Secret Vault and local OpenAI-compatible adapter                       | PARTIAL                       | No GitHub/hosting/DB/storage/email/social/analytics/support connectors                     |
+| Emergency stop                           | None                                                                   | MISSING                       | No durable independent stop path                                                           |
+| Budget authority                         | None                                                                   | MISSING                       | No reservations, spend limits, cost accounting                                             |
+| Durable event bus / outbox               | None                                                                   | MISSING                       | Direct DB/audit writes; no reliable domain event publication                               |
+| Artifact store                           | Local state only                                                       | MISSING                       | No content-addressed artifact/diff/report store                                            |
+| Browser worker                           | None                                                                   | MISSING                       | No isolated browser or egress proxy                                                        |
+| Multi-owner isolation                    | Single-owner assumption                                                | MISSING                       | No owner scoping in project/task queries                                                   |
+| CI / supply chain                        | CI exists; two lockfiles; critical audit finding                       | PARTIAL                       | Need one package manager, lockfile, SCA, digest pin                                        |
 
 ---
 
@@ -238,33 +238,33 @@ implementation; **DESIGN ONLY** = documents/UI exist without backend behavior.
 
 ### 5.2 Security gaps that Phase B–H must not ignore
 
-| Gap | Impact | Required action |
-|---|---|---|
-| No emergency stop | Cannot halt scheduling/tools/models independently of the agent loop | Add durable owner-only stop state checked by scheduler, tool gateway, router, and workers |
-| No budget authority | Cannot enforce spend/compute ceilings or reservations | Add owner-set budget policy, reservations, actuals, deny-at-limit |
-| No step-up MFA for L4 | Sensitive owner actions rely on session only | Define and schedule step-up MFA before production use |
-| Audit is local JSONL | Host root can alter; no cryptographic proof | Add hash chain/WORM/remote anchor or explicitly gate production |
-| SQLite content plaintext | Project/task/conversation content at rest is readable | Decide field-level encryption or shorter retention before real owner data |
-| Single-owner queries | No owner scoping in project/task reads | Add owner scoping before multi-owner or shared hosting |
-| Docker is root-equivalent | Host compromise via daemon/socket | Rootless/user namespace, seccomp, digest pin, disk quota |
-| No HSTS/CSP/Permissions-Policy | Reverse proxy must add headers | Define deployment headers and test at edge |
-| CSRF origin/referer incomplete per Phase 2.4 review | Some cross-origin paths may be weaker than intended | Close before new write routes |
-| No outbox/event bus | Event loss and inconsistent side effects | Add durable outbox and idempotent consumers |
-| Duplicate lockfiles / critical audit | Supply-chain reproducibility gap | Choose npm or Bun; fix `cross-spawn`; run SCA in CI |
-| CI does not run on feature pushes | PR branch can drift without CI | Trigger on `control-panel-prototype` or require PR checks |
+| Gap                                                 | Impact                                                              | Required action                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| No emergency stop                                   | Cannot halt scheduling/tools/models independently of the agent loop | Add durable owner-only stop state checked by scheduler, tool gateway, router, and workers |
+| No budget authority                                 | Cannot enforce spend/compute ceilings or reservations               | Add owner-set budget policy, reservations, actuals, deny-at-limit                         |
+| No step-up MFA for L4                               | Sensitive owner actions rely on session only                        | Define and schedule step-up MFA before production use                                     |
+| Audit is local JSONL                                | Host root can alter; no cryptographic proof                         | Add hash chain/WORM/remote anchor or explicitly gate production                           |
+| SQLite content plaintext                            | Project/task/conversation content at rest is readable               | Decide field-level encryption or shorter retention before real owner data                 |
+| Single-owner queries                                | No owner scoping in project/task reads                              | Add owner scoping before multi-owner or shared hosting                                    |
+| Docker is root-equivalent                           | Host compromise via daemon/socket                                   | Rootless/user namespace, seccomp, digest pin, disk quota                                  |
+| No HSTS/CSP/Permissions-Policy                      | Reverse proxy must add headers                                      | Define deployment headers and test at edge                                                |
+| CSRF origin/referer incomplete per Phase 2.4 review | Some cross-origin paths may be weaker than intended                 | Close before new write routes                                                             |
+| No outbox/event bus                                 | Event loss and inconsistent side effects                            | Add durable outbox and idempotent consumers                                               |
+| Duplicate lockfiles / critical audit                | Supply-chain reproducibility gap                                    | Choose npm or Bun; fix `cross-spawn`; run SCA in CI                                       |
+| CI does not run on feature pushes                   | PR branch can drift without CI                                      | Trigger on `control-panel-prototype` or require PR checks                                 |
 
 ### 5.3 H1–H6 — unresolved HIGH findings
 
 All six remain **OPEN**. No row may be marked closed without code and tests.
 
-| ID | Finding | Current code reality | Blocks | Required remediation gate |
-|---|---|---|---|---|
-| H1 | `GET /messages/:id/stream` starts inference but is described as read-only | No conversation/message routes exist; defect is in planned Phase 2.4 contract | Chat streaming, duplicate inference, CSRF correctness | POST creates message + job; GET only attaches/replays; two attaches = one generation; `409` on idle |
-| H2 | Assistant-message persistence contradicts pending placeholder | No conversation/message persistence exists | Exactly-once terminal message lifecycle | Pending assistant row before `stream_url`; conditional terminal update; crash recovery test |
-| H3 | `version`, `subject_type`, `subject_id` not wired into records/SQL | Approvals have no version/subject; projects/agents/models have no version columns; migration 7 is design only | Versioned approvals, projects, agents, models, ETags | Add fields, persist/hydrate, migration test, stale `If-Match` returns `409` |
-| H4 | `decision_reason` has no storage; decision overwrites request reason | Approvals table has one `reason`; `decideApproval` overwrites it | Approval history, audit rationale, publishing/connection approvals | Separate request reason and decision reason; both survive reload; migration backfills null |
-| H5 | Client cannot send `If-Match`/`Idempotency-Key` or read `ETag` | `src/api/client.ts` accepts only method/body; discards headers | All retry-safe/versioned UI mutations | Add options and response metadata; header round-trip tests; 409 surface |
-| H6 | Migration 6 is orphaned from rollout | Current migrations stop at 4; migration 6 is design only | Idempotent create/apply/publish routes | Assign migration 6 to M2 before message send; migration 5→6 order test; replay stored response |
+| ID  | Finding                                                                   | Current code reality                                                                                          | Blocks                                                             | Required remediation gate                                                                           |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| H1  | `GET /messages/:id/stream` starts inference but is described as read-only | No conversation/message routes exist; defect is in planned Phase 2.4 contract                                 | Chat streaming, duplicate inference, CSRF correctness              | POST creates message + job; GET only attaches/replays; two attaches = one generation; `409` on idle |
+| H2  | Assistant-message persistence contradicts pending placeholder             | No conversation/message persistence exists                                                                    | Exactly-once terminal message lifecycle                            | Pending assistant row before `stream_url`; conditional terminal update; crash recovery test         |
+| H3  | `version`, `subject_type`, `subject_id` not wired into records/SQL        | Approvals have no version/subject; projects/agents/models have no version columns; migration 7 is design only | Versioned approvals, projects, agents, models, ETags               | Add fields, persist/hydrate, migration test, stale `If-Match` returns `409`                         |
+| H4  | `decision_reason` has no storage; decision overwrites request reason      | Approvals table has one `reason`; `decideApproval` overwrites it                                              | Approval history, audit rationale, publishing/connection approvals | Separate request reason and decision reason; both survive reload; migration backfills null          |
+| H5  | Client cannot send `If-Match`/`Idempotency-Key` or read `ETag`            | `src/api/client.ts` accepts only method/body; discards headers                                                | All retry-safe/versioned UI mutations                              | Add options and response metadata; header round-trip tests; 409 surface                             |
+| H6  | Migration 6 is orphaned from rollout                                      | Current migrations stop at 4; migration 6 is design only                                                      | Idempotent create/apply/publish routes                             | Assign migration 6 to M2 before message send; migration 5→6 order test; replay stored response      |
 
 **Important distinction:** H1, H2, and H6 are defects in the planned Phase 2.4 conversation
 backend, which does not exist in the current runtime. H3, H4, and H5 are partly applicable to
@@ -275,17 +275,17 @@ closed by documentation alone.
 
 ## 6. PR #5 assessment
 
-| Fact | Value |
-|---|---|
-| PR | #5, base `main`, open, unmerged |
-| Head branch | `control-panel-prototype` |
-| Local HEAD | `bd35587` |
-| Base main | `295a0d3` |
-| Merge base | `fbced14` |
-| Commits ahead of main | 19 |
-| Diff scope | 256 files, +58,658 / −59 |
-| Live GitHub API | `401 Bad credentials`; PR state not re-read live |
-| Merge/deploy | Not performed |
+| Fact                  | Value                                            |
+| --------------------- | ------------------------------------------------ |
+| PR                    | #5, base `main`, open, unmerged                  |
+| Head branch           | `control-panel-prototype`                        |
+| Local HEAD            | `bd35587`                                        |
+| Base main             | `295a0d3`                                        |
+| Merge base            | `fbced14`                                        |
+| Commits ahead of main | 19                                               |
+| Diff scope            | 256 files, +58,658 / −59                         |
+| Live GitHub API       | `401 Bad credentials`; PR state not re-read live |
+| Merge/deploy          | Not performed                                    |
 
 The PR mixes several things: Stage 4.6 foundation code, Phase 2.3 QA, Phase 2.4 design
 documents, Phase 2.5A Forge prototype, AI Connections design, Product Operations design,
@@ -530,24 +530,24 @@ Do not replace these with a new framework. Extend them.
 
 ## 9. Risks and blockers
 
-| Risk | Severity | Current state | Mitigation |
-|---|---|---|---|
-| H1–H6 unresolved | High | OPEN | Close under remediation plan before dependent routes |
-| No durable event/outbox | High | MISSING | Phase B first deliverable |
-| No emergency stop | High | MISSING | Phase B owner-only stop path |
-| No budget authority | High | MISSING | Phase B/C governance slice |
-| Docker unavailable here | High (verification) | 8 tests skipped | Run on Docker host; record evidence |
-| GPU AirLLM unverified | High | BLOCKED | Owner hardware acceptance test |
-| Critical `cross-spawn` advisory | High (supply chain) | 1 critical | Upgrade argon2/cross-env or override; run SCA |
-| Two lockfiles | Medium | npm + Bun | Choose one; align CI |
-| Audit local only | Medium | JSONL | Hash chain/WORM or production gate |
-| Plaintext SQLite | Medium | No encryption | Decide encryption/retention before real owner data |
-| Single-owner assumption | Medium | No owner scoping | Add owner scoping before shared hosting |
-| Docker root-equivalent | Medium | Host daemon | Rootless, seccomp, digest pin, disk quota |
-| PR #5 too broad | Medium | 256 files | Keep as design/docs; split implementation PRs |
-| No CI on feature pushes | Medium | Workflow triggers main/PR only | Add branch trigger or require PR checks |
-| Docs drift | Medium | `system.json`, `.env.example`, old counts | Correct in Phase B/0 |
-| No manual Android/HTTPS QA | Medium | Unverified | Owner device test before production |
+| Risk                            | Severity            | Current state                             | Mitigation                                           |
+| ------------------------------- | ------------------- | ----------------------------------------- | ---------------------------------------------------- |
+| H1–H6 unresolved                | High                | OPEN                                      | Close under remediation plan before dependent routes |
+| No durable event/outbox         | High                | MISSING                                   | Phase B first deliverable                            |
+| No emergency stop               | High                | MISSING                                   | Phase B owner-only stop path                         |
+| No budget authority             | High                | MISSING                                   | Phase B/C governance slice                           |
+| Docker unavailable here         | High (verification) | 8 tests skipped                           | Run on Docker host; record evidence                  |
+| GPU AirLLM unverified           | High                | BLOCKED                                   | Owner hardware acceptance test                       |
+| Critical `cross-spawn` advisory | High (supply chain) | 1 critical                                | Upgrade argon2/cross-env or override; run SCA        |
+| Two lockfiles                   | Medium              | npm + Bun                                 | Choose one; align CI                                 |
+| Audit local only                | Medium              | JSONL                                     | Hash chain/WORM or production gate                   |
+| Plaintext SQLite                | Medium              | No encryption                             | Decide encryption/retention before real owner data   |
+| Single-owner assumption         | Medium              | No owner scoping                          | Add owner scoping before shared hosting              |
+| Docker root-equivalent          | Medium              | Host daemon                               | Rootless, seccomp, digest pin, disk quota            |
+| PR #5 too broad                 | Medium              | 256 files                                 | Keep as design/docs; split implementation PRs        |
+| No CI on feature pushes         | Medium              | Workflow triggers main/PR only            | Add branch trigger or require PR checks              |
+| Docs drift                      | Medium              | `system.json`, `.env.example`, old counts | Correct in Phase B/0                                 |
+| No manual Android/HTTPS QA      | Medium              | Unverified                                | Owner device test before production                  |
 
 ---
 

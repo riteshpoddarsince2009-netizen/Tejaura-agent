@@ -1,13 +1,13 @@
-export const PLATFORMS = ['x', 'youtube', 'instagram'] as const;
+export const PLATFORMS = ["x", "youtube", "instagram"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export const CONTENT_STATUSES = [
-  'draft',
-  'approved',
-  'scheduled',
-  'published',
-  'failed',
-  'archived',
+  "draft",
+  "approved",
+  "scheduled",
+  "published",
+  "failed",
+  "archived",
 ] as const;
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 
@@ -16,7 +16,7 @@ export interface ContentChannelRecord {
   owner_id: string;
   platform: Platform;
   display_name: string;
-  status: 'connected' | 'disconnected' | 'expired';
+  status: "connected" | "disconnected" | "expired";
   secret_key: string | null;
   daily_cap: number;
   quiet_hours_start: number | null;
@@ -47,7 +47,7 @@ export interface ContentItemRecord {
 export interface ContentAssetRecord {
   asset_id: string;
   content_id: string;
-  kind: 'image' | 'video' | 'audio' | 'text';
+  kind: "image" | "video" | "audio" | "text";
   path: string | null;
   mime_type: string | null;
   bytes: number;
@@ -58,7 +58,7 @@ export interface PublishAttemptRecord {
   attempt_id: string;
   content_id: string;
   channel_id: string;
-  status: 'approval_required' | 'published' | 'failed' | 'quota_exceeded';
+  status: "approval_required" | "published" | "failed" | "quota_exceeded";
   approval_id: string | null;
   external_post_id: string | null;
   error: string | null;
@@ -84,7 +84,7 @@ export interface PublishingStore {
   updateChannelStatus(
     channelId: string,
     ownerId: string,
-    status: ContentChannelRecord['status'],
+    status: ContentChannelRecord["status"],
     updatedAt: string,
   ): ContentChannelRecord | null;
   findContentByIdeaHash(ownerId: string, ideaHash: string): ContentItemRecord | null;
@@ -137,7 +137,7 @@ export interface ContentPolicyGate {
     | { ok: true; brief_id: string | null; version: number }
     | {
         ok: false;
-        code: 'MISSING_APPROVED_BRIEF' | 'BANNED_CLAIM';
+        code: "MISSING_APPROVED_BRIEF" | "BANNED_CLAIM";
         error: string;
         violations: string[];
         brief_id: string | null;

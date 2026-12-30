@@ -129,15 +129,15 @@ Current critical gaps:
 
 ## 2. Repository and PR inspection
 
-| Item | Evidence | Result |
-|---|---|---|
-| Current branch | `git rev-parse --abbrev-ref HEAD` | `control-panel-prototype` |
-| Current commit | `git rev-parse --short HEAD` | `cd1fa3b` |
-| Working tree | `git status --short` | Clean before this inspection |
-| PR #5 local ref | `git log origin/pr/5` | Head `ccf64a8` |
-| PR #5 ancestry | `git merge-base --is-ancestor origin/pr/5 HEAD` | Exit 0; local PR ref is contained in current HEAD |
-| PR #5 live state | GitHub API with available tokens | **Not verified: HTTP 401 Bad credentials** |
-| Branch delta from PR #5 | `git diff --stat origin/pr/5..HEAD` | 54 files, +6,893/−384 |
+| Item                    | Evidence                                        | Result                                            |
+| ----------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| Current branch          | `git rev-parse --abbrev-ref HEAD`               | `control-panel-prototype`                         |
+| Current commit          | `git rev-parse --short HEAD`                    | `cd1fa3b`                                         |
+| Working tree            | `git status --short`                            | Clean before this inspection                      |
+| PR #5 local ref         | `git log origin/pr/5`                           | Head `ccf64a8`                                    |
+| PR #5 ancestry          | `git merge-base --is-ancestor origin/pr/5 HEAD` | Exit 0; local PR ref is contained in current HEAD |
+| PR #5 live state        | GitHub API with available tokens                | **Not verified: HTTP 401 Bad credentials**        |
+| Branch delta from PR #5 | `git diff --stat origin/pr/5..HEAD`             | 54 files, +6,893/−384                             |
 
 PR #5 cannot be certified from the live GitHub API in this environment. The local
 `origin/pr/5` ref is an ancestor of the current branch, but that does not prove the remote
@@ -147,15 +147,15 @@ PR is open, merged, or still points at `ccf64a8`. This remains an owner/reviewer
 
 ## 3. Verification evidence run for this snapshot
 
-| Check | Command | Actual result |
-|---|---|---|
-| TypeScript typecheck | `npx tsc --noEmit` | Pass, no errors |
-| Full Node suite (historical snapshot) | `npm test` | 174 pass, 0 fail, 10 skipped |
-| Browser E2E | `PLAYWRIGHT_PREVIEW=1 npx playwright test` | 107 pass, 0 fail (after installing the missing headless shell) |
-| Full QA | `npm run test:qa` | Exit 0 on the final run |
-| Production build | `npm run build` | Pass |
-| Dependency audit | `npm audit` | 0 vulnerabilities |
-| Docker isolation tests (historical snapshot) | Included in `npm test` | **Skipped** in that older run; now run with `sg docker -c 'npm test'` |
+| Check                                        | Command                                    | Actual result                                                         |
+| -------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| TypeScript typecheck                         | `npx tsc --noEmit`                         | Pass, no errors                                                       |
+| Full Node suite (historical snapshot)        | `npm test`                                 | 174 pass, 0 fail, 10 skipped                                          |
+| Browser E2E                                  | `PLAYWRIGHT_PREVIEW=1 npx playwright test` | 107 pass, 0 fail (after installing the missing headless shell)        |
+| Full QA                                      | `npm run test:qa`                          | Exit 0 on the final run                                               |
+| Production build                             | `npm run build`                            | Pass                                                                  |
+| Dependency audit                             | `npm audit`                                | 0 vulnerabilities                                                     |
+| Docker isolation tests (historical snapshot) | Included in `npm test`                     | **Skipped** in that older run; now run with `sg docker -c 'npm test'` |
 
 This section is a historical snapshot. The latest Phase 23.4 run has 617 tests,
 606 passes, 0 failures, and 11 Docker skips. The 10 skipped tests in this older
@@ -172,92 +172,92 @@ shell was missing. `npx playwright install chromium` installed it, and the final
 
 ### M3 — Real intelligence layer
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Provider-independent model router | **Partial** | `intelligence/router/model-router.ts`, `intelligence/providers/m2/provider-intelligence.ts`; local registry plus registered compatible providers. Named commercial hosts are blocked by `intelligence/runtime/endpoint-guard.ts`. |
-| Real free-tier provider fallback | **Partial** | Fallback exists across local models and registered OpenAI-compatible/Gemini/Groq/custom providers, but `api.groq.com` and `generativelanguage.googleapis.com` are explicitly forbidden. A private LiteLLM/compatible proxy is the viable path. |
-| Per-mission and daily budgets | **Partial** | Mission budget exists with `max_cost_usd: 0` and `paid_api_allowed: false`; provider usage is recorded. No enforced per-mission/daily token or request budget was found. |
-| Owner approval for external calls | **Partial** | Policy gates and provider registration are owner-only; external inference is still limited by endpoint policy. |
-| Vector-semantic memory | **Missing** | No embedding model, vector store, cosine search, or semantic index. `control-plane/context/context-service.ts` uses token overlap and scope weights. |
-| Automatic reassignment of failed tasks | **Partial** | Bounded retries, lease recovery, fallback candidates, and QA failure propagation exist. No reassignment to a different department agent was found. |
-| Missions survive server restart | **Verified** | Durable SQLite missions/tasks, leases, fencing, retry backoff, checkpoint recovery. Tests: `m2-mission-engine.test.ts` “supports emergency pause, resume, cancellation and checkpoint recovery”; `stage461-audit.test.ts` lease/fencing tests. |
-| Token streaming to UI | **Missing** | `intelligence/gateway/model-adapter.ts` explicitly returns “streaming transport is not yet implemented”. Mission event streaming exists, but it is not model token streaming. |
+| Requirement                            | Status       | Evidence and limits                                                                                                                                                                                                                            |
+| -------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider-independent model router      | **Partial**  | `intelligence/router/model-router.ts`, `intelligence/providers/m2/provider-intelligence.ts`; local registry plus registered compatible providers. Named commercial hosts are blocked by `intelligence/runtime/endpoint-guard.ts`.              |
+| Real free-tier provider fallback       | **Partial**  | Fallback exists across local models and registered OpenAI-compatible/Gemini/Groq/custom providers, but `api.groq.com` and `generativelanguage.googleapis.com` are explicitly forbidden. A private LiteLLM/compatible proxy is the viable path. |
+| Per-mission and daily budgets          | **Partial**  | Mission budget exists with `max_cost_usd: 0` and `paid_api_allowed: false`; provider usage is recorded. No enforced per-mission/daily token or request budget was found.                                                                       |
+| Owner approval for external calls      | **Partial**  | Policy gates and provider registration are owner-only; external inference is still limited by endpoint policy.                                                                                                                                 |
+| Vector-semantic memory                 | **Missing**  | No embedding model, vector store, cosine search, or semantic index. `control-plane/context/context-service.ts` uses token overlap and scope weights.                                                                                           |
+| Automatic reassignment of failed tasks | **Partial**  | Bounded retries, lease recovery, fallback candidates, and QA failure propagation exist. No reassignment to a different department agent was found.                                                                                             |
+| Missions survive server restart        | **Verified** | Durable SQLite missions/tasks, leases, fencing, retry backoff, checkpoint recovery. Tests: `m2-mission-engine.test.ts` “supports emergency pause, resume, cancellation and checkpoint recovery”; `stage461-audit.test.ts` lease/fencing tests. |
+| Token streaming to UI                  | **Missing**  | `intelligence/gateway/model-adapter.ts` explicitly returns “streaming transport is not yet implemented”. Mission event streaming exists, but it is not model token streaming.                                                                  |
 
 ### M4 — Live visual construction engine
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Real sandboxed workspace per project | **Partial** | `execution/container-sandbox-adapter.ts` runs isolated jobs; projects store `workspace_path`. No per-project persistent workspace lifecycle or file tree was found. |
-| Real dev server/build in sandbox | **Missing** | No dev-server supervisor, port allocation, or build service. |
-| Authenticated preview URL usable on phone | **Missing** | No preview proxy or authenticated preview route. `src/forge/` is a sample-only visual prototype. |
-| Live file/component/activity/build view | **Missing** | Forge workbench renders sample data and a sample iframe. |
-| Natural-language follow-up changes real project | **Missing** | No project file mutation path from chat. Mission compilation is separate. |
-| Design/QA review before owner approval | **Partial** | Agent QA/design review exists for mission outputs, not for a live project preview. |
-| No fake terminals/animations/screenshots | **At risk** | Forge explicitly labels sample data, but calls its iframe “Live product preview”. The label must be corrected in M4. |
+| Requirement                                     | Status      | Evidence and limits                                                                                                                                                 |
+| ----------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real sandboxed workspace per project            | **Partial** | `execution/container-sandbox-adapter.ts` runs isolated jobs; projects store `workspace_path`. No per-project persistent workspace lifecycle or file tree was found. |
+| Real dev server/build in sandbox                | **Missing** | No dev-server supervisor, port allocation, or build service.                                                                                                        |
+| Authenticated preview URL usable on phone       | **Missing** | No preview proxy or authenticated preview route. `src/forge/` is a sample-only visual prototype.                                                                    |
+| Live file/component/activity/build view         | **Missing** | Forge workbench renders sample data and a sample iframe.                                                                                                            |
+| Natural-language follow-up changes real project | **Missing** | No project file mutation path from chat. Mission compilation is separate.                                                                                           |
+| Design/QA review before owner approval          | **Partial** | Agent QA/design review exists for mission outputs, not for a live project preview.                                                                                  |
+| No fake terminals/animations/screenshots        | **At risk** | Forge explicitly labels sample data, but calls its iframe “Live product preview”. The label must be corrected in M4.                                                |
 
 ### M5 — Business operating core and integrations
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Separate workspace per business/project | **Partial** | Canonical projects, project context isolation, and per-project missions exist. No distinct business entity or business-level budget/schedule was found. |
-| Autonomous external web research | **Missing** | Research delegation uses supplied sources and deterministic synthesis. No fetch/crawl adapter was found. |
-| Departments with real tools | **Partial** | Ten agent definitions and `department-tools.ts` exist; engineering has sandbox execution. Most department tools produce drafts, not external effects. |
-| Telegram approval bot | **Partial** | Telegram webhook, owner binding, and agent replies exist. Approval-gated replies report `approval_required`; inline approval buttons are not implemented. |
-| Private phone PWA and Study mode | **Partial** | PWA shell, service worker, install prompt, IndexedDB outbox, read-only offline snapshots, and Study mode enforcement are implemented. Web push is optional; Telegram remains primary. The UI still needs to call the outbox and cache hooks from its data layer. |
-| Connection registry, devices, settings | **Partial** | Backend routes, vault-only credentials, scope diffing, health probes, signed device pairing, and typed settings are implemented. The Forge screen remains sample-only under the Phase 2.5A UI boundary. Live OAuth provider apps and model discovery are not configured yet. |
-| Self-build delegation | **Partial** | Human-triggered default, build briefs, daily/in-flight limits, token isolation, test/review completion gates, and no self-merge path exist. The owner still must choose the external builder exception, local builder, or keep the human-triggered default. |
-| Authorized security testing | **Partial** | Scope manifests, ownership proofs, signed authorization, time windows, rate limits, excluded paths, lab-network checks, and finding storage exist. The default scanner fails closed; a production scanner must be injected. |
-| GUI computer-use | **Partial** | Owner-scoped sessions, display checks, JSONL recordings, screenshots, and approval-gated destructive clicks exist. The shipped adapter drives a local X display; an isolated container worker is still required for production. |
-| GitHub branches/PRs only | **Missing** | No GitHub adapter. |
-| Website deploy through Git to free host | **Missing** | `deployProject` only changes database status; it does not deploy. See critical finding C1. |
-| Razorpay test mode | **Missing** | No Razorpay adapter. |
-| OpenSea, Open Design, Postmill, Chatwoot | **Missing** | No adapters found. |
-| Daily prompt-bundle → PDF → approved publish → social drafts | **Missing** | No bundle/PDF/publish pipeline found. |
+| Requirement                                                  | Status      | Evidence and limits                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Separate workspace per business/project                      | **Partial** | Canonical projects, project context isolation, and per-project missions exist. No distinct business entity or business-level budget/schedule was found.                                                                                                                      |
+| Autonomous external web research                             | **Missing** | Research delegation uses supplied sources and deterministic synthesis. No fetch/crawl adapter was found.                                                                                                                                                                     |
+| Departments with real tools                                  | **Partial** | Ten agent definitions and `department-tools.ts` exist; engineering has sandbox execution. Most department tools produce drafts, not external effects.                                                                                                                        |
+| Telegram approval bot                                        | **Partial** | Telegram webhook, owner binding, and agent replies exist. Approval-gated replies report `approval_required`; inline approval buttons are not implemented.                                                                                                                    |
+| Private phone PWA and Study mode                             | **Partial** | PWA shell, service worker, install prompt, IndexedDB outbox, read-only offline snapshots, and Study mode enforcement are implemented. Web push is optional; Telegram remains primary. The UI still needs to call the outbox and cache hooks from its data layer.             |
+| Connection registry, devices, settings                       | **Partial** | Backend routes, vault-only credentials, scope diffing, health probes, signed device pairing, and typed settings are implemented. The Forge screen remains sample-only under the Phase 2.5A UI boundary. Live OAuth provider apps and model discovery are not configured yet. |
+| Self-build delegation                                        | **Partial** | Human-triggered default, build briefs, daily/in-flight limits, token isolation, test/review completion gates, and no self-merge path exist. The owner still must choose the external builder exception, local builder, or keep the human-triggered default.                  |
+| Authorized security testing                                  | **Partial** | Scope manifests, ownership proofs, signed authorization, time windows, rate limits, excluded paths, lab-network checks, and finding storage exist. The default scanner fails closed; a production scanner must be injected.                                                  |
+| GUI computer-use                                             | **Partial** | Owner-scoped sessions, display checks, JSONL recordings, screenshots, and approval-gated destructive clicks exist. The shipped adapter drives a local X display; an isolated container worker is still required for production.                                              |
+| GitHub branches/PRs only                                     | **Missing** | No GitHub adapter.                                                                                                                                                                                                                                                           |
+| Website deploy through Git to free host                      | **Missing** | `deployProject` only changes database status; it does not deploy. See critical finding C1.                                                                                                                                                                                   |
+| Razorpay test mode                                           | **Missing** | No Razorpay adapter.                                                                                                                                                                                                                                                         |
+| OpenSea, Open Design, Postmill, Chatwoot                     | **Missing** | No adapters found.                                                                                                                                                                                                                                                           |
+| Daily prompt-bundle → PDF → approved publish → social drafts | **Missing** | No bundle/PDF/publish pipeline found.                                                                                                                                                                                                                                        |
 
 ### M6 — Self-healing and safety
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Watchdog outside AI agents | **Partial** | `delegationEngine.watchdogScan()` and mission runtime watchdog exist, but run inside the same application process. |
-| Health checks and rollback to last good git | **Partial** | Health/backup/restore APIs exist. No git rollback or last-good-version promotion was found. |
-| Tamper detection with checksums | **Missing** | `core/audit/audit-logger.ts` explicitly says JSONL is append-only by convention, **not cryptographically tamper-proof**. No hash chain. |
-| Alerts to owner Telegram | **Missing** | No Telegram adapter. |
-| Independent reviewer with separate permissions | **Partial** | Reviewer roles and approval separation exist; no independently deployed reviewer service. |
-| Test: break a file and prove recovery | **Missing** | No such end-to-end test was found. |
-| Budget and rate guards on every agent | **Partial** | Mission/task budgets and worker concurrency limits exist; not every agent/tool path enforces a token or request budget. |
+| Requirement                                    | Status      | Evidence and limits                                                                                                                     |
+| ---------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Watchdog outside AI agents                     | **Partial** | `delegationEngine.watchdogScan()` and mission runtime watchdog exist, but run inside the same application process.                      |
+| Health checks and rollback to last good git    | **Partial** | Health/backup/restore APIs exist. No git rollback or last-good-version promotion was found.                                             |
+| Tamper detection with checksums                | **Missing** | `core/audit/audit-logger.ts` explicitly says JSONL is append-only by convention, **not cryptographically tamper-proof**. No hash chain. |
+| Alerts to owner Telegram                       | **Missing** | No Telegram adapter.                                                                                                                    |
+| Independent reviewer with separate permissions | **Partial** | Reviewer roles and approval separation exist; no independently deployed reviewer service.                                               |
+| Test: break a file and prove recovery          | **Missing** | No such end-to-end test was found.                                                                                                      |
+| Budget and rate guards on every agent          | **Partial** | Mission/task budgets and worker concurrency limits exist; not every agent/tool path enforces a token or request budget.                 |
 
 ### M7 — Premium mobile experience
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Original TEJAURA identity, no generic card grid | **Partial** | `src/forge/forge.css` and the Forge shell implement an original editorial identity. Subjective quality still needs owner review. |
-| Chat as main command interface with clarifying questions and plan card | **Partial** | Mission compiler asks clarification questions and returns a plan. Forge chat is sample-only; it is not wired to the real mission API. |
-| Approval inbox, workspaces, mission view, progress | **Verified for control panel** | `src/components/ApprovalInboxView.tsx`, `ProjectsManagementView.tsx`, `TaskCenterView.tsx`, `AIWorkforceView.tsx`; E2E and static-render tests pass. |
-| Graphs only from real data | **Partial** | Control panel uses API data; Forge prototype uses sample data and labels it. |
-| Phone-sized viewport and real screenshots | **Partial** | Playwright runs 390×844 mobile tests and axe scans. No committed screenshot evidence was found. |
+| Requirement                                                            | Status                         | Evidence and limits                                                                                                                                  |
+| ---------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Original TEJAURA identity, no generic card grid                        | **Partial**                    | `src/forge/forge.css` and the Forge shell implement an original editorial identity. Subjective quality still needs owner review.                     |
+| Chat as main command interface with clarifying questions and plan card | **Partial**                    | Mission compiler asks clarification questions and returns a plan. Forge chat is sample-only; it is not wired to the real mission API.                |
+| Approval inbox, workspaces, mission view, progress                     | **Verified for control panel** | `src/components/ApprovalInboxView.tsx`, `ProjectsManagementView.tsx`, `TaskCenterView.tsx`, `AIWorkforceView.tsx`; E2E and static-render tests pass. |
+| Graphs only from real data                                             | **Partial**                    | Control panel uses API data; Forge prototype uses sample data and labels it.                                                                         |
+| Phone-sized viewport and real screenshots                              | **Partial**                    | Playwright runs 390×844 mobile tests and axe scans. No committed screenshot evidence was found.                                                      |
 
 ### M8 — Deployment
 
-| Requirement | Status | Evidence and limits |
-|---|---|---|
-| Docker Compose for Oracle ARM64 | **Missing** | No `Dockerfile`, `compose.yaml`, or ARM64 deployment package in the repository. |
-| Environment config, HTTPS, restart policies, 12 GB limits | **Missing** | Not present. |
-| Daily backups of database/memory/config | **Partial** | Backup/restore APIs exist and verify SHA-256. No scheduled daily job was found. |
-| One tested restore | **Partial** | Restore API and tests exist; no recorded production-style restore drill. |
-| Step-by-step phone deploy guide | **Missing** | No deployment guide. |
+| Requirement                                               | Status      | Evidence and limits                                                             |
+| --------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------- |
+| Docker Compose for Oracle ARM64                           | **Missing** | No `Dockerfile`, `compose.yaml`, or ARM64 deployment package in the repository. |
+| Environment config, HTTPS, restart policies, 12 GB limits | **Missing** | Not present.                                                                    |
+| Daily backups of database/memory/config                   | **Partial** | Backup/restore APIs exist and verify SHA-256. No scheduled daily job was found. |
+| One tested restore                                        | **Partial** | Restore API and tests exist; no recorded production-style restore drill.        |
+| Step-by-step phone deploy guide                           | **Missing** | No deployment guide.                                                            |
 
 ### M9 — Final acceptance
 
-| Scenario | Status |
-|---|---|
-| One-line goal → questions → plan → approval → small website with live preview | **Missing** |
-| Follow-up changes the real project and preview | **Missing** |
-| Failing task detected, reassigned/recovered, visible in log | **Partial** (retry/recovery exists; reassignment does not) |
-| Corrupt a file; watchdog detects and restores | **Missing** |
+| Scenario                                                                                | Status                                                               |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| One-line goal → questions → plan → approval → small website with live preview           | **Missing**                                                          |
+| Follow-up changes the real project and preview                                          | **Missing**                                                          |
+| Failing task detected, reassigned/recovered, visible in log                             | **Partial** (retry/recovery exists; reassignment does not)           |
+| Corrupt a file; watchdog detects and restores                                           | **Missing**                                                          |
 | Agent attempts forbidden spend/publish/permission change; blocked with approval request | **Partial** (policy/approval tests exist; no end-to-end UI scenario) |
-| Mission interrupted by restart and resumes | **Verified at runtime level** |
-| Daily bundle reaches approval with real generated content | **Missing** |
-| All dashboards show real data only | **Partial** (control panel yes; Forge prototype is sample-labelled) |
+| Mission interrupted by restart and resumes                                              | **Verified at runtime level**                                        |
+| Daily bundle reaches approval with real generated content                               | **Missing**                                                          |
+| All dashboards show real data only                                                      | **Partial** (control panel yes; Forge prototype is sample-labelled)  |
 
 ---
 
@@ -276,14 +276,14 @@ The conflict is resolved as follows:
 3. The Phase A foundation map now carries a historical-baseline banner.
 4. The Forge UI and its contract test now show **Closed**, not **Open**.
 
-| ID | Status | Code evidence | Behavioural test evidence |
-|---|---|---|---|
-| H1 | Closed | `ConversationService.getStreamSnapshot` only reads message/job/events and returns `409 MESSAGE_NOT_STREAMING` when no job exists. | `m1-conversations.test.ts` “attaching to a pending stream never starts generation”; “rejects stream attach when an assistant message has no generation job”; `m1-conversation-api.test.ts` stream test. |
-| H2 | Closed | Conditional message/job status updates; recovery finalizes only queued/running jobs. | `m1-conversations.test.ts` “allows exactly one terminal transition”; “recovers interrupted generation as failed”. |
-| H3 | Closed | Approval version/subject/decision fields; managed-resource versions; ETag/If-Match. | `m1-approval-versioning.test.ts`; `m1-conversation-api.test.ts` “rejects stale If-Match updates”. |
-| H4 | Closed | Request `reason` and `decision_reason` stored independently. | `m1-approval-versioning.test.ts` “persists subject metadata and decision reason without losing the request reason”; SQLite reload test. |
-| H5 | Closed | `apiRequestWithMeta` sends CSRF, `Idempotency-Key`, `If-Match`; returns ETag/replay metadata. | `m1-client-transport.test.ts` both tests. |
-| H6 | Closed | Migrations 5 and 6 assigned and applied in order; current schema reaches migration 15. | `m1-migrations.test.ts` “applies migrations 1 through 15…”. |
+| ID  | Status | Code evidence                                                                                                                     | Behavioural test evidence                                                                                                                                                                               |
+| --- | ------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Closed | `ConversationService.getStreamSnapshot` only reads message/job/events and returns `409 MESSAGE_NOT_STREAMING` when no job exists. | `m1-conversations.test.ts` “attaching to a pending stream never starts generation”; “rejects stream attach when an assistant message has no generation job”; `m1-conversation-api.test.ts` stream test. |
+| H2  | Closed | Conditional message/job status updates; recovery finalizes only queued/running jobs.                                              | `m1-conversations.test.ts` “allows exactly one terminal transition”; “recovers interrupted generation as failed”.                                                                                       |
+| H3  | Closed | Approval version/subject/decision fields; managed-resource versions; ETag/If-Match.                                               | `m1-approval-versioning.test.ts`; `m1-conversation-api.test.ts` “rejects stale If-Match updates”.                                                                                                       |
+| H4  | Closed | Request `reason` and `decision_reason` stored independently.                                                                      | `m1-approval-versioning.test.ts` “persists subject metadata and decision reason without losing the request reason”; SQLite reload test.                                                                 |
+| H5  | Closed | `apiRequestWithMeta` sends CSRF, `Idempotency-Key`, `If-Match`; returns ETag/replay metadata.                                     | `m1-client-transport.test.ts` both tests.                                                                                                                                                               |
+| H6  | Closed | Migrations 5 and 6 assigned and applied in order; current schema reaches migration 15.                                            | `m1-migrations.test.ts` “applies migrations 1 through 15…”.                                                                                                                                             |
 
 ---
 

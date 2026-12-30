@@ -2,14 +2,8 @@
   "id": "marketing",
   "name": "Marketing",
   "version": "1.0.0",
-  "departments": [
-    "marketing"
-  ],
-  "required_connections": [
-    "x",
-    "meta",
-    "email"
-  ],
+  "departments": ["marketing"],
+  "required_connections": ["x", "meta", "email"],
   "tools": [
     {
       "tool_id": "content.read",
@@ -39,16 +33,9 @@
       "requires_approval": false
     }
   ],
-  "playbooks": [
-    "content-calendar",
-    "campaign-report"
-  ],
+  "playbooks": ["content-calendar", "campaign-report"],
   "brief_extension": {
-    "keys": [
-      "tone_rules",
-      "channels",
-      "posting_cadence"
-    ]
+    "keys": ["tone_rules", "channels", "posting_cadence"]
   },
   "kpis": [
     {

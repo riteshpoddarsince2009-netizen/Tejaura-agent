@@ -1,25 +1,23 @@
-import Ajv2020Module from 'ajv/dist/2020.js';
-import type { ErrorObject, ValidateFunction } from 'ajv';
-import addFormatsModule from 'ajv-formats';
+import Ajv2020Module from "ajv/dist/2020.js";
+import type { ErrorObject, ValidateFunction } from "ajv";
+import addFormatsModule from "ajv-formats";
 
-import type { AutonomyLevel } from '../../contracts/types/index.ts';
+import type { AutonomyLevel } from "../../contracts/types/index.ts";
 import type {
   ContractValidationError,
   ValidationResult,
-} from '../../contracts/validation/index.ts';
-import systemSchema from './system.schema.json' with { type: 'json' };
+} from "../../contracts/validation/index.ts";
+import systemSchema from "./system.schema.json" with { type: "json" };
 
 type Ajv2020Constructor = typeof Ajv2020Module;
 type AddFormatsFn = typeof addFormatsModule;
 
 const Ajv2020 =
-  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ??
-  Ajv2020Module;
+  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ?? Ajv2020Module;
 const addFormats =
-  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ??
-  addFormatsModule;
+  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ?? addFormatsModule;
 
-export type AutonomousConfigLevel = 'L0' | 'L1' | 'L2';
+export type AutonomousConfigLevel = "L0" | "L1" | "L2";
 
 export interface AutonomyLevelSpec {
   id: string;
@@ -28,7 +26,7 @@ export interface AutonomyLevelSpec {
 
 export interface ApprovalGateSpec {
   required: true;
-  autonomyLevel: 'L4';
+  autonomyLevel: "L4";
   allowAutoApprove: false;
 }
 
@@ -36,7 +34,7 @@ export interface SystemConfig {
   $schema?: string;
   schemaVersion: string;
   system: {
-    name: 'TEJAURA';
+    name: "TEJAURA";
     version: string;
     stage: string;
     status: string;
@@ -74,11 +72,11 @@ export interface SystemConfig {
   security: {
     allowSecretsInSource: false;
     allowSecretsInConfig: false;
-    credentialSource: 'environment-variables-only' | 'local-os-secret-store';
-    defaultNetworkEgress: 'deny' | 'allowlist-only';
+    credentialSource: "environment-variables-only" | "local-os-secret-store";
+    defaultNetworkEgress: "deny" | "allowlist-only";
     auditTrail: {
       enabled: boolean;
-      status: 'planned' | 'implemented' | 'active';
+      status: "planned" | "implemented" | "active";
       directory?: string;
     };
   };
@@ -91,7 +89,7 @@ export interface SystemConfig {
   modules: Record<
     string,
     {
-      status: 'implemented-spec' | 'implemented' | 'planned';
+      status: "implemented-spec" | "implemented" | "planned";
       description: string;
     }
   >;
@@ -124,57 +122,53 @@ try {
   compileError =
     err instanceof Error
       ? `Failed to compile system configuration schema: ${err.message}`
-      : 'Failed to compile system configuration schema.';
+      : "Failed to compile system configuration schema.";
   compiledValidator = null;
 }
 
-function formatErrors(
-  errors: ErrorObject[] | null | undefined,
-): ContractValidationError[] {
+function formatErrors(errors: ErrorObject[] | null | undefined): ContractValidationError[] {
   if (!errors || errors.length === 0) {
     return [
       {
-        path: '$',
-        keyword: 'validation_failed',
-        message: 'System configuration validation failed.',
+        path: "$",
+        keyword: "validation_failed",
+        message: "System configuration validation failed.",
       },
     ];
   }
 
   return errors.map((err) => ({
-    path: err.instancePath ? `$${err.instancePath}` : '$',
+    path: err.instancePath ? `$${err.instancePath}` : "$",
     keyword: err.keyword,
-    message: err.message ?? 'Invalid system configuration value',
+    message: err.message ?? "Invalid system configuration value",
     schema_path: err.schemaPath,
   }));
 }
 
-export function validateSystemConfig(
-  input: unknown,
-): ValidationResult<SystemConfig> {
+export function validateSystemConfig(input: unknown): ValidationResult<SystemConfig> {
   if (compileError || !compiledValidator) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$schema',
-          keyword: 'schema_compilation',
-          message: compileError ?? 'System configuration schema unavailable.',
+          path: "$schema",
+          keyword: "schema_compilation",
+          message: compileError ?? "System configuration schema unavailable.",
         },
       ],
     };
   }
 
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'type',
-          message: 'System configuration must be a non-null JSON object.',
+          path: "$",
+          keyword: "type",
+          message: "System configuration must be a non-null JSON object.",
         },
       ],
     };
@@ -197,8 +191,8 @@ export function validateSystemConfig(
       data: null,
       errors: [
         {
-          path: '$/governance/defaultAutonomyLevel',
-          keyword: 'autonomy_ceiling_exceeded',
+          path: "$/governance/defaultAutonomyLevel",
+          keyword: "autonomy_ceiling_exceeded",
           message: `defaultAutonomyLevel (${config.governance.defaultAutonomyLevel}) cannot exceed maxAutonomousLevel (${config.governance.maxAutonomousLevel}).`,
         },
       ],
@@ -212,18 +206,16 @@ export function validateSystemConfig(
   };
 }
 
-export function parseAndValidateSystemConfig(
-  rawJson: string,
-): ValidationResult<SystemConfig> {
-  if (typeof rawJson !== 'string') {
+export function parseAndValidateSystemConfig(rawJson: string): ValidationResult<SystemConfig> {
+  if (typeof rawJson !== "string") {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'json_parse',
-          message: 'System configuration JSON input must be a string.',
+          path: "$",
+          keyword: "json_parse",
+          message: "System configuration JSON input must be a string.",
         },
       ],
     };
@@ -238,12 +230,12 @@ export function parseAndValidateSystemConfig(
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'json_parse',
+          path: "$",
+          keyword: "json_parse",
           message:
             err instanceof Error
               ? `Malformed system configuration JSON: ${err.message}`
-              : 'Malformed system configuration JSON.',
+              : "Malformed system configuration JSON.",
         },
       ],
     };

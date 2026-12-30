@@ -2,13 +2,8 @@
   "id": "analytics",
   "name": "Analytics",
   "version": "1.0.0",
-  "departments": [
-    "analytics"
-  ],
-  "required_connections": [
-    "analytics",
-    "email"
-  ],
+  "departments": ["analytics"],
+  "required_connections": ["analytics", "email"],
   "tools": [
     {
       "tool_id": "analytics.read",
@@ -23,16 +18,9 @@
       "requires_approval": true
     }
   ],
-  "playbooks": [
-    "weekly-kpi-review",
-    "funnel-analysis"
-  ],
+  "playbooks": ["weekly-kpi-review", "funnel-analysis"],
   "brief_extension": {
-    "keys": [
-      "north_star_metric",
-      "reporting_window",
-      "data_sources"
-    ]
+    "keys": ["north_star_metric", "reporting_window", "data_sources"]
   },
   "kpis": [
     {

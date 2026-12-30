@@ -1,15 +1,15 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   IdentityDocumentRecord,
   IdentityDocumentSummary,
   SelfKnowledgeDocumentType,
   SelfKnowledgeVerificationRecord,
-} from './self-knowledge-types.ts';
+} from "./self-knowledge-types.ts";
 
 interface IdentityRow {
   document_id: string;
@@ -17,7 +17,7 @@ interface IdentityRow {
   version: number;
   content_md: string;
   content_hash: string;
-  status: IdentityDocumentRecord['status'];
+  status: IdentityDocumentRecord["status"];
   created_by: string;
   created_at: string;
   activated_by: string | null;
@@ -28,23 +28,23 @@ interface IdentityRow {
 interface SnapshotRow {
   snapshot_id: string;
   generated_at: string;
-  overall_status: SelfKnowledgeVerificationRecord['overall_status'];
+  overall_status: SelfKnowledgeVerificationRecord["overall_status"];
   snapshot_hash: string;
   trigger: string;
 }
 
 function hashContent(content: string): string {
-  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+  return crypto.createHash("sha256").update(content, "utf8").digest("hex");
 }
 
 function parseCreator(content: string): string {
   const match = content.match(/^\*\*Creator:\*\*\s*(.+)$/m);
-  return match?.[1]?.trim() || 'Ritesh Poddar';
+  return match?.[1]?.trim() || "Ritesh Poddar";
 }
 
 function parseOwner(content: string): string {
   const match = content.match(/^\*\*Human Owner:\*\*\s*(.+)$/m);
-  return match?.[1]?.trim() || 'Ritesh Poddar';
+  return match?.[1]?.trim() || "Ritesh Poddar";
 }
 
 function summarize(row: IdentityRow): IdentityDocumentSummary {
@@ -86,8 +86,8 @@ export class SqliteSelfKnowledgeStore {
       type: SelfKnowledgeDocumentType;
       file: string;
     }> = [
-      { type: 'identity', file: 'core/identity/IDENTITY.md' },
-      { type: 'constitution', file: 'core/constitution/TEJAURA_CONSTITUTION.md' },
+      { type: "identity", file: "core/identity/IDENTITY.md" },
+      { type: "constitution", file: "core/constitution/TEJAURA_CONSTITUTION.md" },
     ];
     const now = new Date().toISOString();
     for (const definition of definitions) {
@@ -95,17 +95,17 @@ export class SqliteSelfKnowledgeStore {
       if (active) continue;
       const filePath = path.join(repoRoot, definition.file);
       if (!fs.existsSync(filePath)) continue;
-      const content = fs.readFileSync(filePath, 'utf8');
+      const content = fs.readFileSync(filePath, "utf8");
       this.insertDocument({
         document_id: `selfdoc_${crypto.randomUUID()}`,
         document_type: definition.type,
         version: 1,
         content_md: content,
         content_hash: hashContent(content),
-        status: 'active',
-        created_by: 'repository_bootstrap',
+        status: "active",
+        created_by: "repository_bootstrap",
         created_at: now,
-        activated_by: 'repository_bootstrap',
+        activated_by: "repository_bootstrap",
         activated_at: now,
         change_reason: `Seeded from ${definition.file}.`,
       });
@@ -135,9 +135,7 @@ export class SqliteSelfKnowledgeStore {
       );
   }
 
-  listDocuments(
-    documentType: SelfKnowledgeDocumentType,
-  ): IdentityDocumentSummary[] {
+  listDocuments(documentType: SelfKnowledgeDocumentType): IdentityDocumentSummary[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM self_identity_documents
@@ -148,9 +146,7 @@ export class SqliteSelfKnowledgeStore {
     return rows.map(summarize);
   }
 
-  getActive(
-    documentType: SelfKnowledgeDocumentType,
-  ): IdentityDocumentRecord | null {
+  getActive(documentType: SelfKnowledgeDocumentType): IdentityDocumentRecord | null {
     const row = this.db
       .prepare(
         `SELECT * FROM self_identity_documents
@@ -193,7 +189,7 @@ export class SqliteSelfKnowledgeStore {
       version: Number(next.next),
       content_md: input.content_md,
       content_hash: hashContent(input.content_md),
-      status: 'draft',
+      status: "draft",
       created_by: input.created_by,
       created_at: input.now,
       activated_by: null,
@@ -211,10 +207,10 @@ export class SqliteSelfKnowledgeStore {
     now: string;
   }): IdentityDocumentRecord {
     const draft = this.getVersion(input.document_type, input.version);
-    if (!draft) throw new Error('DOCUMENT_VERSION_NOT_FOUND');
-    if (draft.status === 'superseded') throw new Error('DOCUMENT_VERSION_SUPERSEDED');
+    if (!draft) throw new Error("DOCUMENT_VERSION_NOT_FOUND");
+    if (draft.status === "superseded") throw new Error("DOCUMENT_VERSION_SUPERSEDED");
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -230,9 +226,9 @@ export class SqliteSelfKnowledgeStore {
            WHERE document_id = ?`,
         )
         .run(input.activated_by, input.now, draft.document_id);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw error;
     }
     return this.getVersion(input.document_type, input.version)!;
@@ -242,7 +238,7 @@ export class SqliteSelfKnowledgeStore {
     snapshot_id: string;
     owner_id: string;
     generated_at: string;
-    overall_status: SelfKnowledgeVerificationRecord['overall_status'];
+    overall_status: SelfKnowledgeVerificationRecord["overall_status"];
     snapshot_hash: string;
     snapshot_json: string;
     trigger: string;
@@ -282,9 +278,7 @@ export class SqliteSelfKnowledgeStore {
   tableExists(table: string): boolean {
     if (!/^[a-z0-9_]+$/.test(table)) return false;
     const row = this.db
-      .prepare(
-        `SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`,
-      )
+      .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`)
       .get(table) as { name: string } | undefined;
     return Boolean(row);
   }
@@ -292,10 +286,10 @@ export class SqliteSelfKnowledgeStore {
   count(table: string, where?: string): number {
     if (!/^[a-z0-9_]+$/.test(table)) return 0;
     if (where && !/^[a-zA-Z0-9_ =?'"()_-]+$/.test(where)) {
-      throw new Error('UNSAFE_SELF_KNOWLEDGE_QUERY');
+      throw new Error("UNSAFE_SELF_KNOWLEDGE_QUERY");
     }
     const row = this.db
-      .prepare(`SELECT COUNT(*) AS count FROM ${table}${where ? ` WHERE ${where}` : ''}`)
+      .prepare(`SELECT COUNT(*) AS count FROM ${table}${where ? ` WHERE ${where}` : ""}`)
       .get() as { count: number };
     return Number(row.count);
   }
@@ -310,9 +304,7 @@ export class SqliteSelfKnowledgeStore {
 
   latestMigration(): { version: number; name: string } | null {
     const row = this.db
-      .prepare(
-        `SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1`,
-      )
+      .prepare(`SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1`)
       .get() as { version: number; name: string } | undefined;
     return row ? { version: Number(row.version), name: row.name } : null;
   }

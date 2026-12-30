@@ -26,56 +26,56 @@ This directory defines that direction before department UI is built.
 
 ## 2. Documents
 
-| Document | What it answers |
-|---|---|
-| [`00_DESIGN_DIRECTION.md`](00_DESIGN_DIRECTION.md) | Brand idea, visual principles, main experience, workspace identities, interaction and motion language |
-| [`01_DESIGN_SYSTEM.md`](01_DESIGN_SYSTEM.md) | Tokens, colour, typography, spacing, radii, motion, components, and accessibility standards |
-| [`02_SCREEN_AND_FLOW_SPECS.md`](02_SCREEN_AND_FLOW_SPECS.md) | Shell, representative workspaces, approval and provider flows, responsive rules, and review checklist |
-| [`03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md`](03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe results, contrast changes, keyboard model, responsive evidence, and limitations |
-| [`preview.html`](preview.html) | Standalone visual review artifact with six screens, theme switch, and mobile frame |
-| [`../PHASE_2_5A_VISUAL_CONSTRUCTION.md`](../PHASE_2_5A_VISUAL_CONSTRUCTION.md) | Running implementation, construction workflow, screenshots, and verification evidence |
+| Document                                                                                 | What it answers                                                                                       |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [`00_DESIGN_DIRECTION.md`](00_DESIGN_DIRECTION.md)                                       | Brand idea, visual principles, main experience, workspace identities, interaction and motion language |
+| [`01_DESIGN_SYSTEM.md`](01_DESIGN_SYSTEM.md)                                             | Tokens, colour, typography, spacing, radii, motion, components, and accessibility standards           |
+| [`02_SCREEN_AND_FLOW_SPECS.md`](02_SCREEN_AND_FLOW_SPECS.md)                             | Shell, representative workspaces, approval and provider flows, responsive rules, and review checklist |
+| [`03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md`](03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe results, contrast changes, keyboard model, responsive evidence, and limitations         |
+| [`preview.html`](preview.html)                                                           | Standalone visual review artifact with six screens, theme switch, and mobile frame                    |
+| [`../PHASE_2_5A_VISUAL_CONSTRUCTION.md`](../PHASE_2_5A_VISUAL_CONSTRUCTION.md)           | Running implementation, construction workflow, screenshots, and verification evidence                 |
 
 ### Phase 2.5A running entries
 
-| Entry | Purpose |
-|---|---|
-| `/forge.html` | Construction workbench with Stage A–D, current activity, quality checks, H1–H6 gate, and a live iframe |
+| Entry             | Purpose                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/forge.html`     | Construction workbench with Stage A–D, current activity, quality checks, H1–H6 gate, and a live iframe                                                  |
 | `/forge-app.html` | Running six-primary-screen prototype with command palette, evidence and approvals sheets, themes, mobile shell, and the AI Connections sample workspace |
 
 ---
 
 ## 3. Review screens
 
-| Screen | File |
-|---|---|
-| Mission Canvas (desktop, light) | [`screenshots/workspace-desktop-light.png`](screenshots/workspace-desktop-light.png) |
-| Mission Canvas (desktop, dark) | [`screenshots/workspace-desktop-dark.png`](screenshots/workspace-desktop-dark.png) |
-| Mission Canvas (mobile frame) | [`screenshots/workspace-mobile-light.png`](screenshots/workspace-mobile-light.png) |
-| Mission Canvas (390px viewport) | [`screenshots/workspace-390-responsive.png`](screenshots/workspace-390-responsive.png) |
-| Business & Strategy | [`screenshots/strategy-desktop-light.png`](screenshots/strategy-desktop-light.png) |
-| UI/UX Design Studio | [`screenshots/studio-desktop-light.png`](screenshots/studio-desktop-light.png) |
-| Engineering | [`screenshots/engineering-desktop-light.png`](screenshots/engineering-desktop-light.png) |
-| AI Provider Connections | [`screenshots/providers-desktop-light.png`](screenshots/providers-desktop-light.png) |
-| Approval Inbox | [`screenshots/approvals-desktop-light.png`](screenshots/approvals-desktop-light.png) |
-| Strategy (mobile) | [`screenshots/strategy-mobile-light.png`](screenshots/strategy-mobile-light.png) |
-| Approvals (mobile) | [`screenshots/approvals-mobile-light.png`](screenshots/approvals-mobile-light.png) |
+| Screen                          | File                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| Mission Canvas (desktop, light) | [`screenshots/workspace-desktop-light.png`](screenshots/workspace-desktop-light.png)     |
+| Mission Canvas (desktop, dark)  | [`screenshots/workspace-desktop-dark.png`](screenshots/workspace-desktop-dark.png)       |
+| Mission Canvas (mobile frame)   | [`screenshots/workspace-mobile-light.png`](screenshots/workspace-mobile-light.png)       |
+| Mission Canvas (390px viewport) | [`screenshots/workspace-390-responsive.png`](screenshots/workspace-390-responsive.png)   |
+| Business & Strategy             | [`screenshots/strategy-desktop-light.png`](screenshots/strategy-desktop-light.png)       |
+| UI/UX Design Studio             | [`screenshots/studio-desktop-light.png`](screenshots/studio-desktop-light.png)           |
+| Engineering                     | [`screenshots/engineering-desktop-light.png`](screenshots/engineering-desktop-light.png) |
+| AI Provider Connections         | [`screenshots/providers-desktop-light.png`](screenshots/providers-desktop-light.png)     |
+| Approval Inbox                  | [`screenshots/approvals-desktop-light.png`](screenshots/approvals-desktop-light.png)     |
+| Strategy (mobile)               | [`screenshots/strategy-mobile-light.png`](screenshots/strategy-mobile-light.png)         |
+| Approvals (mobile)              | [`screenshots/approvals-mobile-light.png`](screenshots/approvals-mobile-light.png)       |
 
 ### Phase 2.5A captured from the running app
 
-| View | File |
-|---|---|
-| Construction workbench | [`screenshots/phase-2-5a/workbench-desktop.png`](screenshots/phase-2-5a/workbench-desktop.png) |
-| Command (light) | [`screenshots/phase-2-5a/command-desktop-light.png`](screenshots/phase-2-5a/command-desktop-light.png) |
-| Command (dark) | [`screenshots/phase-2-5a/command-desktop-dark.png`](screenshots/phase-2-5a/command-desktop-dark.png) |
-| Projects | [`screenshots/phase-2-5a/project-desktop-light.png`](screenshots/phase-2-5a/project-desktop-light.png) |
-| Research | [`screenshots/phase-2-5a/research-desktop-light.png`](screenshots/phase-2-5a/research-desktop-light.png) |
-| Design Studio | [`screenshots/phase-2-5a/studio-desktop-light.png`](screenshots/phase-2-5a/studio-desktop-light.png) |
-| Agent Control | [`screenshots/phase-2-5a/agents-desktop-light.png`](screenshots/phase-2-5a/agents-desktop-light.png) |
-| Settings & Security | [`screenshots/phase-2-5a/settings-desktop-light.png`](screenshots/phase-2-5a/settings-desktop-light.png) |
-| Command (mobile) | [`screenshots/phase-2-5a/command-mobile-light.png`](screenshots/phase-2-5a/command-mobile-light.png) |
-| Context drawer (mobile) | [`screenshots/phase-2-5a/context-mobile-light.png`](screenshots/phase-2-5a/context-mobile-light.png) |
-| Evidence sheet | [`screenshots/phase-2-5a/evidence-sheet-desktop.png`](screenshots/phase-2-5a/evidence-sheet-desktop.png) |
-| Approvals sheet | [`screenshots/phase-2-5a/approvals-sheet-desktop.png`](screenshots/phase-2-5a/approvals-sheet-desktop.png) |
+| View                    | File                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Construction workbench  | [`screenshots/phase-2-5a/workbench-desktop.png`](screenshots/phase-2-5a/workbench-desktop.png)             |
+| Command (light)         | [`screenshots/phase-2-5a/command-desktop-light.png`](screenshots/phase-2-5a/command-desktop-light.png)     |
+| Command (dark)          | [`screenshots/phase-2-5a/command-desktop-dark.png`](screenshots/phase-2-5a/command-desktop-dark.png)       |
+| Projects                | [`screenshots/phase-2-5a/project-desktop-light.png`](screenshots/phase-2-5a/project-desktop-light.png)     |
+| Research                | [`screenshots/phase-2-5a/research-desktop-light.png`](screenshots/phase-2-5a/research-desktop-light.png)   |
+| Design Studio           | [`screenshots/phase-2-5a/studio-desktop-light.png`](screenshots/phase-2-5a/studio-desktop-light.png)       |
+| Agent Control           | [`screenshots/phase-2-5a/agents-desktop-light.png`](screenshots/phase-2-5a/agents-desktop-light.png)       |
+| Settings & Security     | [`screenshots/phase-2-5a/settings-desktop-light.png`](screenshots/phase-2-5a/settings-desktop-light.png)   |
+| Command (mobile)        | [`screenshots/phase-2-5a/command-mobile-light.png`](screenshots/phase-2-5a/command-mobile-light.png)       |
+| Context drawer (mobile) | [`screenshots/phase-2-5a/context-mobile-light.png`](screenshots/phase-2-5a/context-mobile-light.png)       |
+| Evidence sheet          | [`screenshots/phase-2-5a/evidence-sheet-desktop.png`](screenshots/phase-2-5a/evidence-sheet-desktop.png)   |
+| Approvals sheet         | [`screenshots/phase-2-5a/approvals-sheet-desktop.png`](screenshots/phase-2-5a/approvals-sheet-desktop.png) |
 
 ---
 

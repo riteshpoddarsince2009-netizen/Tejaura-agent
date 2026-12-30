@@ -191,19 +191,19 @@ approval creates an approval record; it does not proceed on a client flag.
 
 ## 4. Entities and artifacts
 
-| Entity | Purpose | Key fields |
-|---|---|---|
-| `opportunity` | Candidate business/problem | problem, segment, evidence, score, status |
-| `research_brief` | Structured evidence synthesis | questions, sources, findings, gaps, confidence |
-| `business_thesis` | Value proposition and model | customer, wedge, revenue, costs, risks, kill criteria |
-| `business_plan` | Execution plan | scope, milestones, budget, dependencies, acceptance |
-| `product_plan` | Product requirements | users, jobs, features, non-goals, metrics |
-| `build_plan` | Engineering plan | architecture, tasks, tests, risks |
-| `launch_plan` | Distribution plan | channels, assets, claims, support, rollback |
-| `experiment` | Test with hypothesis and result | hypothesis, method, sample, result, decision |
-| `kpi_definition` | Metric contract | name, definition, source, owner, target |
-| `decision_record` | Durable decision | options, rationale, evidence, outcome |
-| `lesson` | Operational learning | context, action, result, recommendation |
+| Entity            | Purpose                         | Key fields                                            |
+| ----------------- | ------------------------------- | ----------------------------------------------------- |
+| `opportunity`     | Candidate business/problem      | problem, segment, evidence, score, status             |
+| `research_brief`  | Structured evidence synthesis   | questions, sources, findings, gaps, confidence        |
+| `business_thesis` | Value proposition and model     | customer, wedge, revenue, costs, risks, kill criteria |
+| `business_plan`   | Execution plan                  | scope, milestones, budget, dependencies, acceptance   |
+| `product_plan`    | Product requirements            | users, jobs, features, non-goals, metrics             |
+| `build_plan`      | Engineering plan                | architecture, tasks, tests, risks                     |
+| `launch_plan`     | Distribution plan               | channels, assets, claims, support, rollback           |
+| `experiment`      | Test with hypothesis and result | hypothesis, method, sample, result, decision          |
+| `kpi_definition`  | Metric contract                 | name, definition, source, owner, target               |
+| `decision_record` | Durable decision                | options, rationale, evidence, outcome                 |
+| `lesson`          | Operational learning            | context, action, result, recommendation               |
 
 Artifacts are versioned and linked to the project. A decision without evidence is allowed
 only if labelled as an owner judgment.
@@ -212,21 +212,21 @@ only if labelled as an owner judgment.
 
 ## 5. Roles
 
-| Role | Responsibility | Authority |
-|---|---|---|
-| Owner | Vision, budget, risk, approvals, final decisions | `L4` |
-| Strategy agent | Opportunity framing, thesis, portfolio analysis | `L1`/`L2` |
-| Research agent | Source collection and synthesis | `L1`/`L2` with bounded tools |
-| Business analyst | Market, cost, revenue, feasibility models | `L1`/`L2` |
-| Product manager | Requirements, scope, acceptance criteria | `L1`/`L2` |
-| Engineering | Build, test, document | `L2` in sandbox |
-| Design | UX, UI, accessibility | `L1`/`L2` |
-| QA | Independent verification | `L1`/`L2` |
-| Security | Threat review and verification | `L1`/`L2` |
-| Marketing/content | Distribution drafts | `L1`; publish is `L4` |
-| Support | Customer response drafts | `L1`; external send is gated |
-| Finance/analytics | Measurement and reporting | `L1`/`L2`; payments are `L4` |
-| Operations/watchdog | Health, alerts, recovery | `L0`/`L1` |
+| Role                | Responsibility                                   | Authority                    |
+| ------------------- | ------------------------------------------------ | ---------------------------- |
+| Owner               | Vision, budget, risk, approvals, final decisions | `L4`                         |
+| Strategy agent      | Opportunity framing, thesis, portfolio analysis  | `L1`/`L2`                    |
+| Research agent      | Source collection and synthesis                  | `L1`/`L2` with bounded tools |
+| Business analyst    | Market, cost, revenue, feasibility models        | `L1`/`L2`                    |
+| Product manager     | Requirements, scope, acceptance criteria         | `L1`/`L2`                    |
+| Engineering         | Build, test, document                            | `L2` in sandbox              |
+| Design              | UX, UI, accessibility                            | `L1`/`L2`                    |
+| QA                  | Independent verification                         | `L1`/`L2`                    |
+| Security            | Threat review and verification                   | `L1`/`L2`                    |
+| Marketing/content   | Distribution drafts                              | `L1`; publish is `L4`        |
+| Support             | Customer response drafts                         | `L1`; external send is gated |
+| Finance/analytics   | Measurement and reporting                        | `L1`/`L2`; payments are `L4` |
+| Operations/watchdog | Health, alerts, recovery                         | `L0`/`L1`                    |
 
 An agent's authority comes from its passport and project assignment, not from its name.
 
@@ -234,17 +234,17 @@ An agent's authority comes from its passport and project assignment, not from it
 
 ## 6. Evidence requirements by stage
 
-| Stage | Minimum evidence |
-|---|---|
+| Stage       | Minimum evidence                                                      |
+| ----------- | --------------------------------------------------------------------- |
 | Opportunity | Problem statement, at least one external signal, explicit assumptions |
-| Research | Source register, retrieval dates, counter-evidence, confidence |
-| Thesis | Customer/segment evidence, revenue/cost hypotheses, risks |
-| Plan | Acceptance criteria, dependencies, test plan, budget |
-| Build | Test results, security review, accessibility review, known limits |
-| Launch | Claims review, support readiness, rollback plan, owner approval |
-| Operate | Health metrics, incident log, support themes |
-| Measure | KPI definitions, data sources, actual results, decision |
-| Learn | Lesson, context, outcome, recommended change |
+| Research    | Source register, retrieval dates, counter-evidence, confidence        |
+| Thesis      | Customer/segment evidence, revenue/cost hypotheses, risks             |
+| Plan        | Acceptance criteria, dependencies, test plan, budget                  |
+| Build       | Test results, security review, accessibility review, known limits     |
+| Launch      | Claims review, support readiness, rollback plan, owner approval       |
+| Operate     | Health metrics, incident log, support themes                          |
+| Measure     | KPI definitions, data sources, actual results, decision               |
+| Learn       | Lesson, context, outcome, recommended change                          |
 
 Missing evidence is a blocker, not a reason to generate confident prose.
 
@@ -252,19 +252,19 @@ Missing evidence is a blocker, not a reason to generate confident prose.
 
 ## 7. Owner gates
 
-| Gate | Required decision |
-|---|---|
-| Investigation budget | Approve time/tool/research scope |
-| Thesis | Approve or reject the business direction |
-| Plan | Approve scope, budget, and resources |
-| Staging deploy | Approve non-production deployment |
-| Production deploy | `L4` approval |
-| Public publishing | `L4` approval |
-| Paid acquisition | `L4` budget approval |
-| Contract/legal | `L4` owner review |
-| Payment/refund | `L4` approval |
-| Destructive action | `L4` approval |
-| Pivot/stop/divest | `L4` owner decision |
+| Gate                 | Required decision                        |
+| -------------------- | ---------------------------------------- |
+| Investigation budget | Approve time/tool/research scope         |
+| Thesis               | Approve or reject the business direction |
+| Plan                 | Approve scope, budget, and resources     |
+| Staging deploy       | Approve non-production deployment        |
+| Production deploy    | `L4` approval                            |
+| Public publishing    | `L4` approval                            |
+| Paid acquisition     | `L4` budget approval                     |
+| Contract/legal       | `L4` owner review                        |
+| Payment/refund       | `L4` approval                            |
+| Destructive action   | `L4` approval                            |
+| Pivot/stop/divest    | `L4` owner decision                      |
 
 A gate can be delegated only by an explicit owner policy; it cannot be delegated to the
 agent that benefits from approval.

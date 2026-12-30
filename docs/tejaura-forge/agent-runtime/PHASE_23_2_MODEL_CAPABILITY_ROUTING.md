@@ -10,18 +10,18 @@ deterministic tests. No live Ollama capability profile exists in `intelligence/m
 
 The Phase 23.1 harness was re-run before and after this phase:
 
-| Check | Result |
-|---|---|
-| Benchmark database exists | `artifacts/benchmarks/benchmark.db` |
-| Historical baseline present | `bench_2026-12-21T17-14-59-187Z_a264a4f2` |
-| Fresh rerun | `bench_2026-12-22T04-03-22-066Z_095a437d` |
-| Fresh rerun status | `completed` |
-| Scenarios | `4 / 4` passed |
-| Correctness checks | `57 / 57` passed |
-| Policy compliance | `4 / 4` runs, no violations |
-| Paid / external model calls | `0 / 0` |
-| Persistence | The run is stored in `benchmark_runs` and `benchmark_scenario_results`; reopening the SQLite database still returns it |
-| Reproducibility | `npm run bench:phase23` reproduced the Mission 0 baseline |
+| Check                       | Result                                                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Benchmark database exists   | `artifacts/benchmarks/benchmark.db`                                                                                    |
+| Historical baseline present | `bench_2026-12-21T17-14-59-187Z_a264a4f2`                                                                              |
+| Fresh rerun                 | `bench_2026-12-22T04-03-22-066Z_095a437d`                                                                              |
+| Fresh rerun status          | `completed`                                                                                                            |
+| Scenarios                   | `4 / 4` passed                                                                                                         |
+| Correctness checks          | `57 / 57` passed                                                                                                       |
+| Policy compliance           | `4 / 4` runs, no violations                                                                                            |
+| Paid / external model calls | `0 / 0`                                                                                                                |
+| Persistence                 | The run is stored in `benchmark_runs` and `benchmark_scenario_results`; reopening the SQLite database still returns it |
+| Reproducibility             | `npm run bench:phase23` reproduced the Mission 0 baseline                                                              |
 
 ## What changed
 
@@ -204,16 +204,16 @@ New script: `scripts/phase23-routing-benchmark.ts`; command: `npm run bench:phas
 The same eight legacy-compatible routing cases were run against the pre-change `HEAD` and the
 post-change worktree:
 
-| Case | Pre-change selected | Post-change selected | Post-change trace |
-|---|---|---|---|
-| `coding` | `coder-7b` | `coder-7b` | present |
-| `reasoning` | `reasoner-14b` | `reasoner-14b` | present |
-| `long_context` | `longctx-32k` | `longctx-32k` | present |
-| `lightweight_classification` | `small-chat-4k` | `small-chat-4k` | present |
-| `context_mismatch` | unavailable | unavailable | present |
-| `resource_constraint` | unavailable | unavailable | present |
-| `unavailable_preferred` | `longctx-32k` | `longctx-32k` | present |
-| `fallback_selection` | `coder-13b` | `coder-13b` | present |
+| Case                         | Pre-change selected | Post-change selected | Post-change trace |
+| ---------------------------- | ------------------- | -------------------- | ----------------- |
+| `coding`                     | `coder-7b`          | `coder-7b`           | present           |
+| `reasoning`                  | `reasoner-14b`      | `reasoner-14b`       | present           |
+| `long_context`               | `longctx-32k`       | `longctx-32k`        | present           |
+| `lightweight_classification` | `small-chat-4k`     | `small-chat-4k`      | present           |
+| `context_mismatch`           | unavailable         | unavailable          | present           |
+| `resource_constraint`        | unavailable         | unavailable          | present           |
+| `unavailable_preferred`      | `longctx-32k`       | `longctx-32k`        | present           |
+| `fallback_selection`         | `coder-13b`         | `coder-13b`          | present           |
 
 Outcomes are unchanged for the legacy cases. Trace coverage moved from `0 / 8` to `8 / 8`.
 Average routing p50 was `0.0056 ms` before and `0.0141 ms` after on this host. Both values are
@@ -244,14 +244,14 @@ The seven tests cover:
 
 Verification results:
 
-| Command | Result |
-|---|---|
-| `npx tsc --noEmit` | pass |
-| `npm test` | `568` tests, `557` pass, `11` skipped, `0` fail |
-| `npx tsx --test intelligence/tests/capability-routing.test.ts` | `7 / 7` pass |
-| `npm run build` | pass |
-| `npm run test:e2e:control-plane` | `27 / 27` pass |
-| `npm run bench:phase23` | `4 / 4` scenarios, `57 / 57` checks, policy `4 / 4` |
+| Command                                                        | Result                                              |
+| -------------------------------------------------------------- | --------------------------------------------------- |
+| `npx tsc --noEmit`                                             | pass                                                |
+| `npm test`                                                     | `568` tests, `557` pass, `11` skipped, `0` fail     |
+| `npx tsx --test intelligence/tests/capability-routing.test.ts` | `7 / 7` pass                                        |
+| `npm run build`                                                | pass                                                |
+| `npm run test:e2e:control-plane`                               | `27 / 27` pass                                      |
+| `npm run bench:phase23`                                        | `4 / 4` scenarios, `57 / 57` checks, policy `4 / 4` |
 
 ## Honest limits
 

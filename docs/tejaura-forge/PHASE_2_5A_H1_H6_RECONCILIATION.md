@@ -28,14 +28,14 @@ This record:
 
 ## 2. Finding status
 
-| ID | Finding | Status | Gate | Remediation | Future contract test |
-|---|---|---|---|---|---|
-| H1 | `GET /messages/:id/stream` starts inference and is described as read-only | **CLOSED (M1)** | Phase 2.6 | [Plan §2](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#2-h1--get-stream-must-not-start-inference) | Two concurrent stream opens produce one model call and one terminal event set; GET on an idle message creates no job |
-| H2 | Assistant-message persistence rules contradict the pending placeholder | **CLOSED (M1)** | Phase 2.6 | [Plan §3](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#3-h2--one-assistant-message-lifecycle) | Pending row exists before `stream_url`; terminal transition is conditional and exactly once; crash recovery leaves a recoverable row |
-| H3 | `version`, `subject_type`, and `subject_id` are not wired into records or SQL | **CLOSED (M1)** | Phase 2.5 / 2.7 / 2.8 / 2.9 | [Plan §4](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#4-h3--wire-version-and-subject-fields) | Create/read approval with typed subject and version; stale project version returns `409`; agent/model version claims match schema |
-| H4 | `decision_reason` has no storage and the decision path overwrites request `reason` | **CLOSED (M1)** | Phase 2.7 | [Plan §5](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#5-h4--persist-decision-reasons-independently) | Create with request reason; decide with a distinct decision reason; both survive reload |
-| H5 | Frontend client cannot send `If-Match`/`Idempotency-Key` or read `ETag` | **CLOSED (M1)** | Phase 2.5 | [Plan §6](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#6-h5--frontend-transport-for-etag-if-match-idempotency-key) | Header round-trip, `ETag` read, stale `If-Match` conflict, duplicate idempotency key has one effect |
-| H6 | Migration 6 is orphaned from every rollout phase | **CLOSED (M1)** | Phase 2.5 | [Plan §7](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#7-h6--assign-migration-6-to-a-rollout-phase) | Migration order test applies 5 then 6; duplicate idempotency request replays stored response |
+| ID  | Finding                                                                            | Status          | Gate                        | Remediation                                                                                                       | Future contract test                                                                                                                 |
+| --- | ---------------------------------------------------------------------------------- | --------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| H1  | `GET /messages/:id/stream` starts inference and is described as read-only          | **CLOSED (M1)** | Phase 2.6                   | [Plan §2](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#2-h1--get-stream-must-not-start-inference)                  | Two concurrent stream opens produce one model call and one terminal event set; GET on an idle message creates no job                 |
+| H2  | Assistant-message persistence rules contradict the pending placeholder             | **CLOSED (M1)** | Phase 2.6                   | [Plan §3](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#3-h2--one-assistant-message-lifecycle)                      | Pending row exists before `stream_url`; terminal transition is conditional and exactly once; crash recovery leaves a recoverable row |
+| H3  | `version`, `subject_type`, and `subject_id` are not wired into records or SQL      | **CLOSED (M1)** | Phase 2.5 / 2.7 / 2.8 / 2.9 | [Plan §4](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#4-h3--wire-version-and-subject-fields)                      | Create/read approval with typed subject and version; stale project version returns `409`; agent/model version claims match schema    |
+| H4  | `decision_reason` has no storage and the decision path overwrites request `reason` | **CLOSED (M1)** | Phase 2.7                   | [Plan §5](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#5-h4--persist-decision-reasons-independently)               | Create with request reason; decide with a distinct decision reason; both survive reload                                              |
+| H5  | Frontend client cannot send `If-Match`/`Idempotency-Key` or read `ETag`            | **CLOSED (M1)** | Phase 2.5                   | [Plan §6](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#6-h5--frontend-transport-for-etag-if-match-idempotency-key) | Header round-trip, `ETag` read, stale `If-Match` conflict, duplicate idempotency key has one effect                                  |
+| H6  | Migration 6 is orphaned from every rollout phase                                   | **CLOSED (M1)** | Phase 2.5                   | [Plan §7](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md#7-h6--assign-migration-6-to-a-rollout-phase)                | Migration order test applies 5 then 6; duplicate idempotency request replays stored response                                         |
 
 This table is retained as the Phase 2.5A historical record. The closure evidence and current
 authoritative status are in [`docs/M1_REMEDIATION_REPORT.md`](../../M1_REMEDIATION_REPORT.md).
@@ -63,20 +63,20 @@ The boundary is enforced by
 These are the tests that must exist when the remediation is implemented. They are listed
 here so the visual phase cannot quietly drop them.
 
-| Test | Asserts |
-|---|---|
-| `stream-attach-is-read-only` | A `GET` stream attach on an idle message creates no generation job and no model call |
-| `stream-two-attaches-one-generation` | Two concurrent attaches produce one generation and one terminal event set |
-| `stream-reconnect-replays` | `Last-Event-ID` replays buffered events without inference |
-| `pending-assistant-before-stream-url` | The assistant row exists before the API returns `stream_url` |
-| `terminal-transition-once` | Two workers cannot both finalize the same assistant row |
-| `crash-after-commit-recovery` | A process kill after commit leaves `failed` or recoverable, never silently `complete` |
-| `approval-subject-version-persist` | New approvals write non-null `subject_type`/`subject_id` and a version |
-| `project-version-conflict` | A stale `If-Match` returns `409 VERSION_CONFLICT`; a valid one increments version |
-| `approval-decision-reason-survives` | Request `reason` and decision `decision_reason` survive reload |
-| `client-header-round-trip` | The client sends `If-Match` and `Idempotency-Key`, reads `ETag`, and preserves error codes |
-| `migration-5-then-6` | Migrations apply in order on a copy of the current database |
-| `idempotent-replay` | The same key and body replay the stored response; a different body conflicts |
+| Test                                  | Asserts                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `stream-attach-is-read-only`          | A `GET` stream attach on an idle message creates no generation job and no model call       |
+| `stream-two-attaches-one-generation`  | Two concurrent attaches produce one generation and one terminal event set                  |
+| `stream-reconnect-replays`            | `Last-Event-ID` replays buffered events without inference                                  |
+| `pending-assistant-before-stream-url` | The assistant row exists before the API returns `stream_url`                               |
+| `terminal-transition-once`            | Two workers cannot both finalize the same assistant row                                    |
+| `crash-after-commit-recovery`         | A process kill after commit leaves `failed` or recoverable, never silently `complete`      |
+| `approval-subject-version-persist`    | New approvals write non-null `subject_type`/`subject_id` and a version                     |
+| `project-version-conflict`            | A stale `If-Match` returns `409 VERSION_CONFLICT`; a valid one increments version          |
+| `approval-decision-reason-survives`   | Request `reason` and decision `decision_reason` survive reload                             |
+| `client-header-round-trip`            | The client sends `If-Match` and `Idempotency-Key`, reads `ETag`, and preserves error codes |
+| `migration-5-then-6`                  | Migrations apply in order on a copy of the current database                                |
+| `idempotent-replay`                   | The same key and body replay the stored response; a different body conflicts               |
 
 ---
 

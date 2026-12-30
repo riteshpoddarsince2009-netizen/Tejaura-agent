@@ -1,12 +1,10 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
-import type { ControlPlaneShutdownReport } from '../server/create-control-plane-app.ts';
-import { isShutdownCleanupConfirmed } from '../server/shutdown-policy.ts';
+import type { ControlPlaneShutdownReport } from "../server/create-control-plane-app.ts";
+import { isShutdownCleanupConfirmed } from "../server/shutdown-policy.ts";
 
-function report(
-  overrides: Partial<ControlPlaneShutdownReport> = {},
-): ControlPlaneShutdownReport {
+function report(overrides: Partial<ControlPlaneShutdownReport> = {}): ControlPlaneShutdownReport {
   return {
     mission_runtime_drained: true,
     mission_runtime_timed_out: false,
@@ -28,41 +26,35 @@ function report(
   };
 }
 
-describe('shutdown cleanup confirmation', () => {
-  it('accepts a fully drained shutdown with confirmed cleanup', () => {
+describe("shutdown cleanup confirmation", () => {
+  it("accepts a fully drained shutdown with confirmed cleanup", () => {
     assert.equal(isShutdownCleanupConfirmed(report()), true);
   });
 
-  it('rejects unconfirmed container cleanup', () => {
+  it("rejects unconfirmed container cleanup", () => {
     const base = report();
     assert.equal(
       isShutdownCleanupConfirmed({
         ...base,
-        execution: { ...base.execution, cleanup_failures: ['job_cleanup'] },
+        execution: { ...base.execution, cleanup_failures: ["job_cleanup"] },
       }),
       false,
     );
   });
 
-  it('rejects timed-out execution jobs', () => {
+  it("rejects timed-out execution jobs", () => {
     const base = report();
     assert.equal(
       isShutdownCleanupConfirmed({
         ...base,
-        execution: { ...base.execution, timed_out_job_ids: ['job_timeout'] },
+        execution: { ...base.execution, timed_out_job_ids: ["job_timeout"] },
       }),
       false,
     );
   });
 
-  it('rejects an undrained mission runtime or shutdown errors', () => {
-    assert.equal(
-      isShutdownCleanupConfirmed(report({ mission_runtime_drained: false })),
-      false,
-    );
-    assert.equal(
-      isShutdownCleanupConfirmed(report({ errors: ['persistence failed'] })),
-      false,
-    );
+  it("rejects an undrained mission runtime or shutdown errors", () => {
+    assert.equal(isShutdownCleanupConfirmed(report({ mission_runtime_drained: false })), false);
+    assert.equal(isShutdownCleanupConfirmed(report({ errors: ["persistence failed"] })), false);
   });
 });

@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 import type {
   AgentBrain,
   AgentDecision,
@@ -11,8 +11,8 @@ import type {
   AgentStepRecord,
   AgentToolGateway,
   StartAgentRunInput,
-} from './agent-loop-types.ts';
-import { AgentLoopGuard } from './loop-guard.ts';
+} from "./agent-loop-types.ts";
+import { AgentLoopGuard } from "./loop-guard.ts";
 
 const MAX_OBJECTIVE_CHARS = 8_000;
 const MAX_CONSECUTIVE_ERRORS = 2;
@@ -24,14 +24,14 @@ function nowIso(clock: () => Date): string {
 function agentActor(agentId: string): PolicyActor {
   return {
     id: agentId,
-    type: 'agent',
-    trusted_autonomy_level: 'L3',
+    type: "agent",
+    trusted_autonomy_level: "L3",
     trusted_authenticated: false,
   };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : { value };
 }
@@ -40,21 +40,21 @@ export class ReactAgentLoop {
   private readonly store: AgentLoopStore;
   private readonly brain: AgentBrain;
   private readonly tools: AgentToolGateway;
-  private readonly auditLogger: AgentLoopOptions['auditLogger'];
-  private readonly businessService: AgentLoopOptions['businessService'];
-  private readonly contextService: AgentLoopOptions['contextService'];
-  private readonly memoryAccessResolver?: AgentLoopOptions['memoryAccessResolver'];
-  private readonly skillCatalog: AgentLoopOptions['skillCatalog'];
+  private readonly auditLogger: AgentLoopOptions["auditLogger"];
+  private readonly businessService: AgentLoopOptions["businessService"];
+  private readonly contextService: AgentLoopOptions["contextService"];
+  private readonly memoryAccessResolver?: AgentLoopOptions["memoryAccessResolver"];
+  private readonly skillCatalog: AgentLoopOptions["skillCatalog"];
   private readonly clock: () => Date;
   private readonly defaultMaxSteps: number;
   private readonly defaultDeadlineMs: number;
   private readonly maxConsecutiveErrors: number;
-  private readonly loopGuardOptions: AgentLoopOptions['loopGuard'];
+  private readonly loopGuardOptions: AgentLoopOptions["loopGuard"];
   private readonly loopGuards = new Map<string, AgentLoopGuard>();
   private readonly repositoryContexts = new Map<string, AgentRepositoryContext | null>();
-  private readonly repositoryContextProvider: AgentLoopOptions['repositoryContextProvider'];
-  private readonly lifecycleHooks?: AgentLoopOptions['lifecycleHooks'];
-  private readonly onRunCompleted?: AgentLoopOptions['onRunCompleted'];
+  private readonly repositoryContextProvider: AgentLoopOptions["repositoryContextProvider"];
+  private readonly lifecycleHooks?: AgentLoopOptions["lifecycleHooks"];
+  private readonly onRunCompleted?: AgentLoopOptions["onRunCompleted"];
 
   constructor(options: AgentLoopOptions) {
     this.store = options.store;
@@ -68,10 +68,7 @@ export class ReactAgentLoop {
     this.clock = options.clock ?? (() => new Date());
     this.defaultMaxSteps = Math.min(Math.max(options.defaultMaxSteps ?? 12, 1), 32);
     this.defaultDeadlineMs = Math.max(options.defaultDeadlineMs ?? 10 * 60_000, 1_000);
-    this.maxConsecutiveErrors = Math.max(
-      options.maxConsecutiveErrors ?? MAX_CONSECUTIVE_ERRORS,
-      1,
-    );
+    this.maxConsecutiveErrors = Math.max(options.maxConsecutiveErrors ?? MAX_CONSECUTIVE_ERRORS, 1);
     this.loopGuardOptions = options.loopGuard;
     this.repositoryContextProvider = options.repositoryContextProvider ?? null;
     this.lifecycleHooks = options.lifecycleHooks;
@@ -91,7 +88,7 @@ export class ReactAgentLoop {
       project_id: input.project_id ?? null,
       mission_id: input.mission_id ?? null,
       objective,
-      status: 'running',
+      status: "running",
       current_step: 0,
       max_steps: Math.min(Math.max(input.max_steps ?? this.defaultMaxSteps, 1), 32),
       deadline_at: new Date(
@@ -108,18 +105,18 @@ export class ReactAgentLoop {
     const created = this.store.createRun(run);
     this.store.appendEvent({
       run_id: created.run_id,
-      event_type: 'run.started',
+      event_type: "run.started",
       payload: { objective: created.objective, max_steps: created.max_steps },
       created_at: nowIso(this.clock),
     });
-    if (!this.audit(created, 'agent.run.started', 'success', 'agent:plan')) {
-      return this.finish(created, 'blocked', {
-        error: { code: 'AUDIT_STORAGE_FAILURE', message: 'Audit logging failed.' },
+    if (!this.audit(created, "agent.run.started", "success", "agent:plan")) {
+      return this.finish(created, "blocked", {
+        error: { code: "AUDIT_STORAGE_FAILURE", message: "Audit logging failed." },
       });
     }
     if (this.lifecycleHooks) {
       const startHook = this.lifecycleHooks.evaluate({
-        point: 'session_start',
+        point: "session_start",
         actorId: created.agent_id,
         missionId: created.mission_id ?? undefined,
         payload: {
@@ -130,10 +127,10 @@ export class ReactAgentLoop {
         },
       });
       if (!startHook.allow) {
-        return this.finish(created, 'blocked', {
+        return this.finish(created, "blocked", {
           error: {
-            code: 'ECC_SESSION_START_BLOCKED',
-            message: startHook.reason ?? 'Blocked by session_start lifecycle hook.',
+            code: "ECC_SESSION_START_BLOCKED",
+            message: startHook.reason ?? "Blocked by session_start lifecycle hook.",
           },
         });
       }
@@ -150,23 +147,23 @@ export class ReactAgentLoop {
   ): Promise<AgentRunRecord | null> {
     const run = this.store.getRun(runId, ownerId);
     if (!run) return null;
-    if (run.status === 'approval_required') {
+    if (run.status === "approval_required") {
       if (!options.approval_id) return run;
       return this.resumeApprovedStep(run, options.approval_id);
     }
-    if (!['running', 'queued'].includes(run.status)) {
+    if (!["running", "queued"].includes(run.status)) {
       return run;
     }
     const resumed = this.store.updateRun({
       runId,
       ownerId,
-      status: 'running',
+      status: "running",
       updatedAt: nowIso(this.clock),
     });
     if (!resumed) return null;
     this.store.appendEvent({
       run_id: runId,
-      event_type: 'run.resumed',
+      event_type: "run.resumed",
       payload: { current_step: resumed.current_step },
       created_at: nowIso(this.clock),
     });
@@ -181,7 +178,7 @@ export class ReactAgentLoop {
   ): Promise<AgentRunRecord> {
     const steps = this.store.listSteps(run.run_id);
     const pending = steps.find(
-      (step) => step.step_number === run.current_step && step.status === 'blocked',
+      (step) => step.step_number === run.current_step && step.status === "blocked",
     );
     if (!pending || !pending.tool_name || !pending.tool_args) {
       return run;
@@ -189,13 +186,13 @@ export class ReactAgentLoop {
     const resumed = this.store.updateRun({
       runId: run.run_id,
       ownerId: run.owner_id,
-      status: 'running',
+      status: "running",
       updatedAt: nowIso(this.clock),
     });
     if (!resumed) return run;
     this.store.appendEvent({
       run_id: run.run_id,
-      event_type: 'run.resumed_with_approval',
+      event_type: "run.resumed_with_approval",
       payload: { step_number: run.current_step, approval_id: approvalId },
       created_at: nowIso(this.clock),
     });
@@ -208,25 +205,22 @@ export class ReactAgentLoop {
       correlation_id: `corr_${run.run_id}_${run.current_step}_approved`,
       approval_id: approvalId,
     });
-    if (result.status !== 'success') {
+    if (result.status !== "success") {
       this.store.updateStep({
         stepId: pending.step_id,
-        status: result.status === 'approval_required' ? 'blocked' : 'failed',
+        status: result.status === "approval_required" ? "blocked" : "failed",
         observation: result.observation,
         error: result.error,
         finishedAt: nowIso(this.clock),
       });
       this.store.appendEvent({
         run_id: run.run_id,
-        event_type:
-          result.status === 'approval_required'
-            ? 'run.approval_required'
-            : 'tool.failed',
+        event_type: result.status === "approval_required" ? "run.approval_required" : "tool.failed",
         payload: { step_number: run.current_step, tool: pending.tool_name, ...result.error },
         created_at: nowIso(this.clock),
       });
-      if (result.status === 'approval_required') {
-        return this.finish(run, 'approval_required', {
+      if (result.status === "approval_required") {
+        return this.finish(run, "approval_required", {
           result: {
             approval_id: result.approval_id ?? approvalId,
             tool: pending.tool_name,
@@ -237,21 +231,21 @@ export class ReactAgentLoop {
       this.writeLesson(
         run,
         `Approved tool ${pending.tool_name} failed.`,
-        result.error?.message ?? 'Unknown failure.',
+        result.error?.message ?? "Unknown failure.",
       );
-      return this.finish(run, 'blocked', {
-        error: result.error ?? { code: 'TOOL_FAILED', message: 'Tool execution failed.' },
+      return this.finish(run, "blocked", {
+        error: result.error ?? { code: "TOOL_FAILED", message: "Tool execution failed." },
       });
     }
     this.store.updateStep({
       stepId: pending.step_id,
-      status: 'complete',
+      status: "complete",
       observation: result.observation,
       finishedAt: nowIso(this.clock),
     });
     this.store.appendEvent({
       run_id: run.run_id,
-      event_type: 'tool.completed',
+      event_type: "tool.completed",
       payload: { step_number: run.current_step, tool: pending.tool_name },
       created_at: nowIso(this.clock),
     });
@@ -263,17 +257,17 @@ export class ReactAgentLoop {
   async cancel(runId: string, ownerId: string): Promise<AgentRunRecord | null> {
     const run = this.store.getRun(runId, ownerId);
     if (!run) return null;
-    if (['done', 'cancelled', 'blocked'].includes(run.status)) return run;
+    if (["done", "cancelled", "blocked"].includes(run.status)) return run;
     const updated = this.store.updateRun({
       runId,
       ownerId,
-      status: 'cancelled',
+      status: "cancelled",
       finishedAt: nowIso(this.clock),
       updatedAt: nowIso(this.clock),
     });
     this.store.appendEvent({
       run_id: runId,
-      event_type: 'run.cancelled',
+      event_type: "run.cancelled",
       payload: {},
       created_at: nowIso(this.clock),
     });
@@ -288,21 +282,21 @@ export class ReactAgentLoop {
       const context = await this.repositoryContextProvider(run);
       this.repositoryContexts.set(run.run_id, context);
       if (context) {
-        this.audit(run, 'agent.repository_context.injected', 'success', 'agent:plan', {
+        this.audit(run, "agent.repository_context.injected", "success", "agent:plan", {
           paths: context.paths,
           warnings: context.warnings,
           evidence: context.evidence,
           prompt_chars: context.prompt_text.length,
         });
       } else if (run.project_id) {
-        this.audit(run, 'agent.repository_context.unavailable', 'pending', 'agent:plan', {
-          reason: 'No authorized repository context was resolved for this run.',
+        this.audit(run, "agent.repository_context.unavailable", "pending", "agent:plan", {
+          reason: "No authorized repository context was resolved for this run.",
         });
       }
     } catch (err) {
       this.repositoryContexts.set(run.run_id, null);
-      this.audit(run, 'agent.repository_context.unavailable', 'failure', 'agent:plan', {
-        error: err instanceof Error ? err.message : 'Repository context provider failed.',
+      this.audit(run, "agent.repository_context.unavailable", "failure", "agent:plan", {
+        error: err instanceof Error ? err.message : "Repository context provider failed.",
       });
     }
   }
@@ -314,26 +308,22 @@ export class ReactAgentLoop {
 
     while (run.current_step < run.max_steps) {
       if (run.deadline_at && new Date(run.deadline_at).getTime() <= this.clock().getTime()) {
-        return this.finish(run, 'budget_exhausted', {
-          error: { code: 'DEADLINE_EXCEEDED', message: 'Agent run deadline was reached.' },
+        return this.finish(run, "budget_exhausted", {
+          error: { code: "DEADLINE_EXCEEDED", message: "Agent run deadline was reached." },
         });
       }
 
       const existingSteps = this.store.listSteps(run.run_id);
-      const existingAtStep = existingSteps.find(
-        (step) => step.step_number === run.current_step,
-      );
-      if (existingAtStep?.status === 'complete') {
+      const existingAtStep = existingSteps.find((step) => step.step_number === run.current_step);
+      if (existingAtStep?.status === "complete") {
         run = this.advanceStep(run, run.current_step);
         continue;
       }
-      if (existingAtStep?.status === 'blocked' && existingAtStep.tool_name) {
-        return this.finish(run, 'approval_required', {
+      if (existingAtStep?.status === "blocked" && existingAtStep.tool_name) {
+        return this.finish(run, "approval_required", {
           result: {
             approval_id:
-              typeof run.result?.approval_id === 'string'
-                ? run.result.approval_id
-                : null,
+              typeof run.result?.approval_id === "string" ? run.result.approval_id : null,
             tool: existingAtStep.tool_name,
             step_number: run.current_step,
           },
@@ -342,10 +332,10 @@ export class ReactAgentLoop {
       if (existingAtStep) {
         this.store.updateStep({
           stepId: existingAtStep.step_id,
-          status: 'failed',
+          status: "failed",
           error: {
-            code: 'INTERRUPTED_STEP',
-            message: 'Step was interrupted before completion.',
+            code: "INTERRUPTED_STEP",
+            message: "Step was interrupted before completion.",
           },
           finishedAt: nowIso(this.clock),
         });
@@ -358,7 +348,7 @@ export class ReactAgentLoop {
         step_id: `step_${crypto.randomUUID()}`,
         run_id: run.run_id,
         step_number: stepNumber,
-        status: 'running',
+        status: "running",
         decision: null,
         tool_name: null,
         tool_args: null,
@@ -369,12 +359,14 @@ export class ReactAgentLoop {
       });
       this.store.appendEvent({
         run_id: run.run_id,
-        event_type: 'step.started',
+        event_type: "step.started",
         payload: { step_number: stepNumber },
         created_at: nowIso(this.clock),
       });
 
-      const prior = this.store.listSteps(run.run_id).filter((entry) => entry.step_id !== step.step_id);
+      const prior = this.store
+        .listSteps(run.run_id)
+        .filter((entry) => entry.step_id !== step.step_id);
       const grounding = this.businessGrounding(run);
       const lessons = this.retrieveLessons(run);
 
@@ -397,66 +389,67 @@ export class ReactAgentLoop {
           })),
           business_grounding: grounding.text,
           lessons,
-          available_skills: this.skillCatalog?.listForAgent(run.owner_id, run.agent_id, run.objective) ?? [],
+          available_skills:
+            this.skillCatalog?.listForAgent(run.owner_id, run.agent_id, run.objective) ?? [],
           repository_context: this.repositoryContexts.get(run.run_id)?.prompt_text ?? null,
         });
       } catch (err) {
         consecutiveErrors += 1;
-        const message = err instanceof Error ? err.message : 'Agent decision failed.';
+        const message = err instanceof Error ? err.message : "Agent decision failed.";
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'failed',
-          error: { code: 'INVALID_AGENT_DECISION', message },
+          status: "failed",
+          error: { code: "INVALID_AGENT_DECISION", message },
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'step.failed',
-          payload: { step_number: stepNumber, code: 'INVALID_AGENT_DECISION' },
+          event_type: "step.failed",
+          payload: { step_number: stepNumber, code: "INVALID_AGENT_DECISION" },
           created_at: nowIso(this.clock),
         });
         if (consecutiveErrors >= this.maxConsecutiveErrors) {
-          this.writeLesson(run, 'Invalid agent decisions repeated.', message);
-          return this.finish(run, 'blocked', {
-            error: { code: 'INVALID_AGENT_DECISION', message },
+          this.writeLesson(run, "Invalid agent decisions repeated.", message);
+          return this.finish(run, "blocked", {
+            error: { code: "INVALID_AGENT_DECISION", message },
           });
         }
         run = this.advanceStep(run, stepNumber);
         continue;
       }
 
-      if (decision.type === 'final') {
+      if (decision.type === "final") {
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'complete',
+          status: "complete",
           decision: asRecord(decision),
           observation: { answer: decision.answer },
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'step.completed',
-          payload: { step_number: stepNumber, decision: 'final' },
+          event_type: "step.completed",
+          payload: { step_number: stepNumber, decision: "final" },
           created_at: nowIso(this.clock),
         });
-        return this.finish(run, 'done', { result: { answer: decision.answer } });
+        return this.finish(run, "done", { result: { answer: decision.answer } });
       }
 
-      if (decision.type === 'needs_owner_input') {
+      if (decision.type === "needs_owner_input") {
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'complete',
+          status: "complete",
           decision: asRecord(decision),
           observation: { question: decision.question },
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'run.needs_owner_input',
+          event_type: "run.needs_owner_input",
           payload: { step_number: stepNumber, question: decision.question },
           created_at: nowIso(this.clock),
         });
-        return this.finish(run, 'needs_owner_input', {
+        return this.finish(run, "needs_owner_input", {
           result: { question: decision.question },
         });
       }
@@ -465,7 +458,7 @@ export class ReactAgentLoop {
       if (loopVerdict.warned) {
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'step.loop_warning',
+          event_type: "step.loop_warning",
           payload: {
             step_number: stepNumber,
             tool: decision.tool,
@@ -477,16 +470,16 @@ export class ReactAgentLoop {
       if (loopVerdict.blocked) {
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'failed',
+          status: "failed",
           decision: asRecord(decision),
           toolName: decision.tool,
           toolArgs: decision.args,
-          error: { code: 'LOOP_DETECTED', message: loopVerdict.reason },
+          error: { code: "LOOP_DETECTED", message: loopVerdict.reason },
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'run.loop_detected',
+          event_type: "run.loop_detected",
           payload: {
             step_number: stepNumber,
             tool: decision.tool,
@@ -498,10 +491,10 @@ export class ReactAgentLoop {
           run,
           `Tool ${decision.tool} entered a repetitive loop.`,
           loopVerdict.reason,
-          'Stop repeating the same call and choose a different bounded action or ask the owner.',
+          "Stop repeating the same call and choose a different bounded action or ask the owner.",
         );
-        return this.finish(run, 'blocked', {
-          error: { code: 'LOOP_DETECTED', message: loopVerdict.reason },
+        return this.finish(run, "blocked", {
+          error: { code: "LOOP_DETECTED", message: loopVerdict.reason },
         });
       }
 
@@ -514,7 +507,7 @@ export class ReactAgentLoop {
         .find((entry) => entry.name === decision.tool);
       this.store.updateStep({
         stepId: step.step_id,
-        status: 'running',
+        status: "running",
         decision: asRecord(decision),
         toolName: decision.tool,
         toolArgs: decision.args,
@@ -522,12 +515,12 @@ export class ReactAgentLoop {
       });
       this.store.appendEvent({
         run_id: run.run_id,
-        event_type: 'tool.requested',
+        event_type: "tool.requested",
         payload: {
           step_number: stepNumber,
           tool: decision.tool,
           rationale: decision.rationale,
-          risk_level: tool?.risk_level ?? 'unknown',
+          risk_level: tool?.risk_level ?? "unknown",
         },
         created_at: nowIso(this.clock),
       });
@@ -541,17 +534,17 @@ export class ReactAgentLoop {
         correlation_id: `corr_${run.run_id}_${stepNumber}`,
       });
 
-      if (result.status === 'approval_required') {
+      if (result.status === "approval_required") {
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'blocked',
+          status: "blocked",
           observation: result.observation,
           error: result.error,
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'run.approval_required',
+          event_type: "run.approval_required",
           payload: {
             step_number: stepNumber,
             tool: decision.tool,
@@ -559,7 +552,7 @@ export class ReactAgentLoop {
           },
           created_at: nowIso(this.clock),
         });
-        return this.finish(run, 'approval_required', {
+        return this.finish(run, "approval_required", {
           result: {
             approval_id: result.approval_id ?? null,
             tool: decision.tool,
@@ -568,38 +561,38 @@ export class ReactAgentLoop {
         });
       }
 
-      if (result.status === 'denied') {
+      if (result.status === "denied") {
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'failed',
+          status: "failed",
           observation: result.observation,
           error: result.error,
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'tool.denied',
+          event_type: "tool.denied",
           payload: { step_number: stepNumber, tool: decision.tool, ...result.error },
           created_at: nowIso(this.clock),
         });
-        this.writeLesson(run, `Tool ${decision.tool} was denied.`, result.error?.message ?? '');
-        return this.finish(run, 'blocked', {
-          error: result.error ?? { code: 'TOOL_DENIED', message: 'Tool execution denied.' },
+        this.writeLesson(run, `Tool ${decision.tool} was denied.`, result.error?.message ?? "");
+        return this.finish(run, "blocked", {
+          error: result.error ?? { code: "TOOL_DENIED", message: "Tool execution denied." },
         });
       }
 
-      if (result.status === 'error') {
+      if (result.status === "error") {
         consecutiveErrors += 1;
         this.store.updateStep({
           stepId: step.step_id,
-          status: 'failed',
+          status: "failed",
           observation: result.observation,
           error: result.error,
           finishedAt: nowIso(this.clock),
         });
         this.store.appendEvent({
           run_id: run.run_id,
-          event_type: 'tool.failed',
+          event_type: "tool.failed",
           payload: { step_number: stepNumber, tool: decision.tool, ...result.error },
           created_at: nowIso(this.clock),
         });
@@ -611,15 +604,15 @@ export class ReactAgentLoop {
           this.writeLesson(
             run,
             `Tool ${decision.tool} failed without a safe retry.`,
-            result.error?.message ?? 'Unknown tool failure.',
+            result.error?.message ?? "Unknown tool failure.",
           );
-          return this.finish(run, 'blocked', {
-            error: result.error ?? { code: 'TOOL_FAILED', message: 'Tool execution failed.' },
+          return this.finish(run, "blocked", {
+            error: result.error ?? { code: "TOOL_FAILED", message: "Tool execution failed." },
           });
         }
         retryCorrection = {
           trigger: `Tool ${decision.tool} failed; a corrected retry succeeded.`,
-          wrongApproach: result.error?.message ?? 'Unknown tool failure.',
+          wrongApproach: result.error?.message ?? "Unknown tool failure.",
         };
         run = this.advanceStep(run, stepNumber);
         continue;
@@ -631,28 +624,28 @@ export class ReactAgentLoop {
           run,
           retryCorrection.trigger,
           retryCorrection.wrongApproach,
-          'The retry used a different bounded tool call after inspecting the observation.',
+          "The retry used a different bounded tool call after inspecting the observation.",
         );
         retryCorrection = null;
       }
       this.store.updateStep({
         stepId: step.step_id,
-        status: 'complete',
+        status: "complete",
         observation: result.observation,
         finishedAt: nowIso(this.clock),
       });
       this.store.appendEvent({
         run_id: run.run_id,
-        event_type: 'tool.completed',
+        event_type: "tool.completed",
         payload: { step_number: stepNumber, tool: decision.tool },
         created_at: nowIso(this.clock),
       });
       run = this.advanceStep(run, stepNumber);
     }
 
-    return this.finish(run, 'budget_exhausted', {
+    return this.finish(run, "budget_exhausted", {
       error: {
-        code: 'STEP_BUDGET_EXHAUSTED',
+        code: "STEP_BUDGET_EXHAUSTED",
         message: `Agent run reached its ${run.max_steps}-step budget.`,
       },
     });
@@ -689,7 +682,7 @@ export class ReactAgentLoop {
 
   private finish(
     run: AgentRunRecord,
-    status: AgentRunRecord['status'],
+    status: AgentRunRecord["status"],
     options: {
       result?: Record<string, unknown>;
       error?: { code: string; message: string };
@@ -714,12 +707,12 @@ export class ReactAgentLoop {
     this.audit(
       run,
       `agent.run.${status}`,
-      status === 'done' ? 'success' : status === 'blocked' ? 'failure' : 'pending',
-      'agent:plan',
+      status === "done" ? "success" : status === "blocked" ? "failure" : "pending",
+      "agent:plan",
     );
     if (this.lifecycleHooks) {
       this.lifecycleHooks.evaluate({
-        point: 'session_end',
+        point: "session_end",
         actorId: run.agent_id,
         missionId: run.mission_id ?? undefined,
         payload: { run_id: run.run_id, status, error: options.error ?? null },
@@ -727,7 +720,7 @@ export class ReactAgentLoop {
     }
     this.loopGuards.delete(run.run_id);
     this.repositoryContexts.delete(run.run_id);
-    if (status === 'done') {
+    if (status === "done") {
       try {
         this.onRunCompleted?.(updated ?? run, this.store.listSteps(run.run_id));
       } catch {
@@ -744,7 +737,7 @@ export class ReactAgentLoop {
     status: string;
   } {
     if (!this.businessService) {
-      return { text: '', brief_id: null, version: 0, status: 'unavailable' };
+      return { text: "", brief_id: null, version: 0, status: "unavailable" };
     }
     try {
       const brief = this.businessService.briefContext(run.owner_id, { maxChars: 4_000 });
@@ -755,12 +748,12 @@ export class ReactAgentLoop {
         status: brief.status,
       };
     } catch {
-      return { text: '', brief_id: null, version: 0, status: 'unavailable' };
+      return { text: "", brief_id: null, version: 0, status: "unavailable" };
     }
   }
 
   private retrieveLessons(run: AgentRunRecord): string {
-    if (!this.contextService) return '';
+    if (!this.contextService) return "";
     try {
       const selection = this.contextService.retrieve(
         {
@@ -771,18 +764,16 @@ export class ReactAgentLoop {
         {
           query: run.objective,
           project_id: run.project_id,
-          scopes: ['lesson'],
+          scopes: ["lesson"],
           limit: 5,
           max_chars: 2_000,
           include_restricted: false,
           memory_access: this.memoryAccessResolver?.(run.agent_id) ?? undefined,
         },
       );
-      return selection.entries
-        .map((entry) => `- ${entry.title}: ${entry.content}`)
-        .join('\n');
+      return selection.entries.map((entry) => `- ${entry.title}: ${entry.content}`).join("\n");
     } catch {
-      return '';
+      return "";
     }
   }
 
@@ -790,14 +781,14 @@ export class ReactAgentLoop {
     run: AgentRunRecord,
     trigger: string,
     wrongApproach: string,
-    correctApproach = 'inspect the observation and choose a different bounded tool call.',
+    correctApproach = "inspect the observation and choose a different bounded tool call.",
     evidence = `run=${run.run_id} step=${run.current_step} agent=${run.agent_id}`,
   ): void {
     if (!this.contextService || !run.project_id) return;
     try {
       this.contextService.remember(
         {
-          scope: 'lesson',
+          scope: "lesson",
           project_id: run.project_id,
           mission_id: run.mission_id,
           agent_id: run.agent_id,
@@ -807,10 +798,10 @@ export class ReactAgentLoop {
             `Wrong approach: ${wrongApproach}`,
             `Correct approach: ${correctApproach}`,
             `Evidence: ${evidence}`,
-          ].join('\n'),
-          tags: ['agent-loop', 'failure', 'recovery'],
-          sensitivity: 'internal',
-          source: 'agent-loop',
+          ].join("\n"),
+          tags: ["agent-loop", "failure", "recovery"],
+          sensitivity: "internal",
+          source: "agent-loop",
           confidence: 0.7,
         },
         {
@@ -827,16 +818,16 @@ export class ReactAgentLoop {
   private audit(
     run: AgentRunRecord,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled",
     action: string,
     metadata: Record<string, unknown> = {},
   ): boolean {
     try {
       const result = this.auditLogger.logEvent({
-        actor_type: 'agent',
+        actor_type: "agent",
         actor_id: run.agent_id,
         event_type: eventType,
-        resource_type: 'agent',
+        resource_type: "agent",
         resource_id: run.run_id,
         action,
         outcome,
@@ -855,7 +846,10 @@ export class ReactAgentLoop {
   }
 }
 
-export function summarizeRun(run: AgentRunRecord, steps: AgentStepRecord[]): {
+export function summarizeRun(
+  run: AgentRunRecord,
+  steps: AgentStepRecord[],
+): {
   run: AgentRunRecord;
   steps: AgentStepRecord[];
   timeline: Array<{ step: number; tool: string | null; status: string }>;

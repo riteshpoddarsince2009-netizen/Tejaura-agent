@@ -15,19 +15,19 @@ production owner experience and are out of scope for this redesign.
 
 Verified current state:
 
-| Area | Finding |
-|---|---|
-| Default screen | `System Overview` metric dashboard with four statistic cards and a task table. |
-| Navigation | 15-item desktop sidebar; 5 mobile bottom tabs plus paired sub-switchers. |
-| Mobile chat | `Conversations` is not reachable from the mobile bottom bar or mobile sub-switchers. Voice is the only path that opens it. |
-| Chat | A separate two-panel screen. It streams real local-model responses and supports stop, but has no mission creation, mission context, approvals, or task tree. |
+| Area           | Finding                                                                                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default screen | `System Overview` metric dashboard with four statistic cards and a task table.                                                                                                                  |
+| Navigation     | 15-item desktop sidebar; 5 mobile bottom tabs plus paired sub-switchers.                                                                                                                        |
+| Mobile chat    | `Conversations` is not reachable from the mobile bottom bar or mobile sub-switchers. Voice is the only path that opens it.                                                                      |
+| Chat           | A separate two-panel screen. It streams real local-model responses and supports stop, but has no mission creation, mission context, approvals, or task tree.                                    |
 | Mission engine | Stage 4.6 already creates real objectives and a CEO planning task through `POST /api/stage46/projects`. Task trees, events, agents, metrics, and approvals are available through existing APIs. |
-| Visual system | Hard-coded Tailwind colours in individual views; only font variables exist in `src/index.css`. |
-| Shared UI | No shared button, dialog, menu, field, status, or surface primitives. |
-| Routing | In-memory `activeTab` state; no deep-linkable conversation or mission URL. |
-| Voice | Floating recorder overlays content on mobile and is disconnected from the composer. |
-| Motion | `motion` is installed but unused. No reduced-motion strategy. |
-| Light mode | Not implemented. Dark is the only theme. |
+| Visual system  | Hard-coded Tailwind colours in individual views; only font variables exist in `src/index.css`.                                                                                                  |
+| Shared UI      | No shared button, dialog, menu, field, status, or surface primitives.                                                                                                                           |
+| Routing        | In-memory `activeTab` state; no deep-linkable conversation or mission URL.                                                                                                                      |
+| Voice          | Floating recorder overlays content on mobile and is disconnected from the composer.                                                                                                             |
+| Motion         | `motion` is installed but unused. No reduced-motion strategy.                                                                                                                                   |
+| Light mode     | Not implemented. Dark is the only theme.                                                                                                                                                        |
 
 This is a governance dashboard with a chat screen attached. The redesign must reverse that:
 the intelligence is the surface, and governance appears when it matters.
@@ -63,30 +63,30 @@ It is closer to a private atlas or an architectural drawing than to a sci-fi con
 
 ### 3.1 Colour
 
-| Token | Value | Use |
-|---|---|---|
-| `--ink` | `#08090A` | Application canvas |
-| `--graphite` | `#0E1012` | Raised canvas / navigation |
-| `--surface` | `#141719` | Composer, selected rows |
-| `--surface-2` | `#191D20` | Hover, inset fields |
-| `--line` | `rgba(236,232,224,0.11)` | Hairline dividers |
-| `--line-strong` | `rgba(236,232,224,0.18)` | Focused field, selected edge |
-| `--text` | `#ECE8E0` | Primary text |
-| `--muted` | `#90969C` | Secondary text |
-| `--quiet` | `#656B70` | Metadata, disabled |
-| `--jade` | `#8FB9AE` | Active state, healthy state, presence |
-| `--amber` | `#C7A26B` | Owner attention, approval waiting |
-| `--rust` | `#B56A5A` | Failure, destructive confirmation |
+| Token           | Value                    | Use                                   |
+| --------------- | ------------------------ | ------------------------------------- |
+| `--ink`         | `#08090A`                | Application canvas                    |
+| `--graphite`    | `#0E1012`                | Raised canvas / navigation            |
+| `--surface`     | `#141719`                | Composer, selected rows               |
+| `--surface-2`   | `#191D20`                | Hover, inset fields                   |
+| `--line`        | `rgba(236,232,224,0.11)` | Hairline dividers                     |
+| `--line-strong` | `rgba(236,232,224,0.18)` | Focused field, selected edge          |
+| `--text`        | `#ECE8E0`                | Primary text                          |
+| `--muted`       | `#90969C`                | Secondary text                        |
+| `--quiet`       | `#656B70`                | Metadata, disabled                    |
+| `--jade`        | `#8FB9AE`                | Active state, healthy state, presence |
+| `--amber`       | `#C7A26B`                | Owner attention, approval waiting     |
+| `--rust`        | `#B56A5A`                | Failure, destructive confirmation     |
 
 No other accent colours. No colour is used for decoration.
 
 ### 3.2 Typography
 
-| Role | Typeface | Treatment |
-|---|---|---|
-| Display / wordmark | Instrument Serif | Large, tight tracking, italic used only for one emphasised word |
-| Interface / body | Manrope | 300–600, 11–16px, generous line height |
-| Metadata / technical | JetBrains Mono | 8–10px, uppercase, wide tracking, used sparingly |
+| Role                 | Typeface         | Treatment                                                       |
+| -------------------- | ---------------- | --------------------------------------------------------------- |
+| Display / wordmark   | Instrument Serif | Large, tight tracking, italic used only for one emphasised word |
+| Interface / body     | Manrope          | 300–600, 11–16px, generous line height                          |
+| Metadata / technical | JetBrains Mono   | 8–10px, uppercase, wide tracking, used sparingly                |
 
 The serif is the identity. The sans is the working voice. The mono is the instrument label.
 This pairing avoids the generic AI-product look without adding a heavy dependency.
@@ -117,16 +117,16 @@ The presence is an original **Meridian**: three thin elliptical arcs crossing a 
 mineral point, like an astrolabe reduced to its essential lines. It is not a orb, not a
 glowing sphere, and not a character.
 
-| Application state | Presence behaviour | Text label |
-|---|---|---|
-| Idle | Static arcs, quiet point | `TEJAURA is present` |
-| Listening | Outer arc opens by 2px, point brightens | `Listening` |
-| Thinking | Arcs rotate slowly in opposite directions | `Thinking` |
-| Planning | Arc segments separate into three nodes | `Planning mission` |
-| Executing | One arc sweeps once per completed task event | `Executing · 2 of 5` |
-| Waiting for owner | Point turns amber, motion stops | `Waiting for your decision` |
-| Complete | Arcs align, then settle | `Complete` |
-| Error | Point turns rust, arcs hold still | `Needs attention` |
+| Application state | Presence behaviour                           | Text label                  |
+| ----------------- | -------------------------------------------- | --------------------------- |
+| Idle              | Static arcs, quiet point                     | `TEJAURA is present`        |
+| Listening         | Outer arc opens by 2px, point brightens      | `Listening`                 |
+| Thinking          | Arcs rotate slowly in opposite directions    | `Thinking`                  |
+| Planning          | Arc segments separate into three nodes       | `Planning mission`          |
+| Executing         | One arc sweeps once per completed task event | `Executing · 2 of 5`        |
+| Waiting for owner | Point turns amber, motion stops              | `Waiting for your decision` |
+| Complete          | Arcs align, then settle                      | `Complete`                  |
+| Error             | Point turns rust, arcs hold still            | `Needs attention`           |
 
 Only `Listening`, `Thinking`, `Planning`, `Executing`, `Waiting`, and `Error` animate, and
 only while the corresponding backend state is active. Completion settles once and stops.
@@ -137,14 +137,14 @@ only while the corresponding backend state is active. Completion settles once an
 
 ### 5.1 Primary destinations
 
-| Destination | Purpose | Existing surfaces reused |
-|---|---|---|
-| **Intelligence** | Conversation, mission drafts, recent work, owner attention | `ConversationsView`, `VoiceBar`, new composer and thread |
-| **Missions** | Active and completed missions, task trees, agents, evidence | Stage 4.6 APIs, `TaskCenterView` detail patterns |
-| **Workspaces** | Long-lived projects and domain surfaces | `ProjectsManagementView`, `BusinessOpsView`, `BusinessBriefView` |
-| **Knowledge** | Research evidence, business briefs, skills, reference material | `BusinessBriefView`, research/skills APIs |
-| **Activity** | Approvals, audit, execution events | `ApprovalInboxView`, `AuditCenterView`, task events |
-| **Settings** | Models, policy, security, admin, connectors | `ModelsRuntimesView`, `PolicyInspectorView`, `SecuritySettingsView`, `SystemAdminView` |
+| Destination      | Purpose                                                        | Existing surfaces reused                                                               |
+| ---------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Intelligence** | Conversation, mission drafts, recent work, owner attention     | `ConversationsView`, `VoiceBar`, new composer and thread                               |
+| **Missions**     | Active and completed missions, task trees, agents, evidence    | Stage 4.6 APIs, `TaskCenterView` detail patterns                                       |
+| **Workspaces**   | Long-lived projects and domain surfaces                        | `ProjectsManagementView`, `BusinessOpsView`, `BusinessBriefView`                       |
+| **Knowledge**    | Research evidence, business briefs, skills, reference material | `BusinessBriefView`, research/skills APIs                                              |
+| **Activity**     | Approvals, audit, execution events                             | `ApprovalInboxView`, `AuditCenterView`, task events                                    |
+| **Settings**     | Models, policy, security, admin, connectors                    | `ModelsRuntimesView`, `PolicyInspectorView`, `SecuritySettingsView`, `SystemAdminView` |
 
 The desktop top bar contains these six destinations. There is no permanent 15-item sidebar.
 
@@ -152,19 +152,19 @@ The desktop top bar contains these six destinations. There is no permanent 15-it
 
 Use lightweight hash routing without a new dependency:
 
-| Route | Screen |
-|---|---|
-| `#/` | Intelligence home |
-| `#/c/:conversationId` | Active conversation |
-| `#/missions` | Mission list |
-| `#/missions/:missionId` | Mission detail |
-| `#/workspaces` | Workspace ledger |
-| `#/workspaces/:workspaceId` | Domain workspace |
-| `#/knowledge` | Knowledge index |
-| `#/activity` | Approvals and activity |
-| `#/activity/approvals/:approvalId` | Approval detail |
-| `#/settings` | Settings index |
-| `#/settings/:section` | Models, policy, security, admin, connectors |
+| Route                              | Screen                                      |
+| ---------------------------------- | ------------------------------------------- |
+| `#/`                               | Intelligence home                           |
+| `#/c/:conversationId`              | Active conversation                         |
+| `#/missions`                       | Mission list                                |
+| `#/missions/:missionId`            | Mission detail                              |
+| `#/workspaces`                     | Workspace ledger                            |
+| `#/workspaces/:workspaceId`        | Domain workspace                            |
+| `#/knowledge`                      | Knowledge index                             |
+| `#/activity`                       | Approvals and activity                      |
+| `#/activity/approvals/:approvalId` | Approval detail                             |
+| `#/settings`                       | Settings index                              |
+| `#/settings/:section`              | Models, policy, security, admin, connectors |
 
 Routes are owner-scoped. A route never exposes data that the current session cannot read.
 
@@ -339,31 +339,31 @@ never executed by the interface.
 
 ## 8. Backend mapping
 
-| UI capability | Existing endpoint | Notes |
-|---|---|---|
-| Conversation list/create/rename/delete | `/api/v1/conversations` | Real owner-scoped records, versioned |
-| Message history | `/api/v1/conversations/:id/messages` | Real persisted messages |
-| Send message | `POST /api/v1/conversations/:id/messages` | Idempotent; starts local-model generation |
-| Stream response | `GET /api/v1/messages/:id/stream` | Real SSE stream |
-| Stop response | `POST /api/v1/messages/:id/stop` | Real cancellation |
-| Mission list | `GET /api/stage46/projects` | Real objectives |
-| Create mission | `POST /api/stage46/projects` | Owner-only, creates CEO planning task |
-| Mission detail | `GET /api/stage46/tasks/:id` | Task, project, events, children |
-| Mission queue | `POST /api/stage46/queue/process` | Real processing trigger |
-| Agents | `GET /api/stage46/agents` | Department roster and state |
-| Mission metrics | `GET /api/stage46/metrics` | Real counts and alerts |
-| Approvals | `GET /api/approvals`, `POST /api/approvals/:id/decide` | Owner-only decision |
-| Tasks | `/api/tasks`, `/api/tasks/:id` | Existing governed task engine |
-| Projects | `/api/projects` | Existing managed projects |
-| Business brief | `/api/business/brief` | Existing owner-scoped brief |
-| Operations | `/api/business/operations/...` | Metrics, publishing, support, billing |
-| Research evidence | `/api/business/research/evidence` | Existing evidence records |
-| Skills | `/api/skills` | Existing skill inventory |
-| Models/runtimes | `/api/models` | Existing inventory |
-| Policy | `/api/system/overview` action catalog | Existing policy catalogue |
-| Audit | `/api/audit` | Existing immutable event log |
-| Security | `/api/auth/...` | Existing session/MFA/recovery |
-| Admin | `/api/system/...` | Existing admin controls |
+| UI capability                          | Existing endpoint                                      | Notes                                     |
+| -------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Conversation list/create/rename/delete | `/api/v1/conversations`                                | Real owner-scoped records, versioned      |
+| Message history                        | `/api/v1/conversations/:id/messages`                   | Real persisted messages                   |
+| Send message                           | `POST /api/v1/conversations/:id/messages`              | Idempotent; starts local-model generation |
+| Stream response                        | `GET /api/v1/messages/:id/stream`                      | Real SSE stream                           |
+| Stop response                          | `POST /api/v1/messages/:id/stop`                       | Real cancellation                         |
+| Mission list                           | `GET /api/stage46/projects`                            | Real objectives                           |
+| Create mission                         | `POST /api/stage46/projects`                           | Owner-only, creates CEO planning task     |
+| Mission detail                         | `GET /api/stage46/tasks/:id`                           | Task, project, events, children           |
+| Mission queue                          | `POST /api/stage46/queue/process`                      | Real processing trigger                   |
+| Agents                                 | `GET /api/stage46/agents`                              | Department roster and state               |
+| Mission metrics                        | `GET /api/stage46/metrics`                             | Real counts and alerts                    |
+| Approvals                              | `GET /api/approvals`, `POST /api/approvals/:id/decide` | Owner-only decision                       |
+| Tasks                                  | `/api/tasks`, `/api/tasks/:id`                         | Existing governed task engine             |
+| Projects                               | `/api/projects`                                        | Existing managed projects                 |
+| Business brief                         | `/api/business/brief`                                  | Existing owner-scoped brief               |
+| Operations                             | `/api/business/operations/...`                         | Metrics, publishing, support, billing     |
+| Research evidence                      | `/api/business/research/evidence`                      | Existing evidence records                 |
+| Skills                                 | `/api/skills`                                          | Existing skill inventory                  |
+| Models/runtimes                        | `/api/models`                                          | Existing inventory                        |
+| Policy                                 | `/api/system/overview` action catalog                  | Existing policy catalogue                 |
+| Audit                                  | `/api/audit`                                           | Existing immutable event log              |
+| Security                               | `/api/auth/...`                                        | Existing session/MFA/recovery             |
+| Admin                                  | `/api/system/...`                                      | Existing admin controls                   |
 
 No new backend endpoint is required for the first redesign phase.
 

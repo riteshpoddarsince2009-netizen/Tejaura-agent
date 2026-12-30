@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
 import type {
   DiscoveredModelInfo,
@@ -9,37 +9,41 @@ import type {
   RuntimeInferenceRequest,
   RuntimeInferenceResponse,
   RuntimeLoadUnloadResult,
-} from '../runtime-types.ts';
-import { normalizeBaseUrl, performSafeRuntimeHttpCall } from './http-helper.ts';
+} from "../runtime-types.ts";
+import { normalizeBaseUrl, performSafeRuntimeHttpCall } from "./http-helper.ts";
 
-export const AIRLLM_WORKER_TOKEN_HEADER = 'X-TEJAURA-Worker-Token';
+export const AIRLLM_WORKER_TOKEN_HEADER = "X-TEJAURA-Worker-Token";
 
 interface WorkerStructuredError {
   code?: string;
   message?: string;
 }
 
-function extractWorkerError(json: unknown, fallbackCode: string, fallbackMessage: string): {
+function extractWorkerError(
+  json: unknown,
+  fallbackCode: string,
+  fallbackMessage: string,
+): {
   code: string;
   message: string;
 } {
-  if (json && typeof json === 'object') {
+  if (json && typeof json === "object") {
     const record = json as { error?: WorkerStructuredError | string; code?: string };
-    if (record.error && typeof record.error === 'object') {
+    if (record.error && typeof record.error === "object") {
       return {
         code:
-          typeof record.error.code === 'string' && record.error.code.length > 0
+          typeof record.error.code === "string" && record.error.code.length > 0
             ? record.error.code
             : fallbackCode,
         message:
-          typeof record.error.message === 'string' && record.error.message.length > 0
+          typeof record.error.message === "string" && record.error.message.length > 0
             ? record.error.message
             : fallbackMessage,
       };
     }
-    if (typeof record.error === 'string' && record.error.length > 0) {
+    if (typeof record.error === "string" && record.error.length > 0) {
       return {
-        code: typeof record.code === 'string' ? record.code : fallbackCode,
+        code: typeof record.code === "string" ? record.code : fallbackCode,
         message: record.error,
       };
     }
@@ -55,7 +59,7 @@ function resolveWorkerHeaders(
   }
 
   const envToken = process.env.TEJAURA_AIRLLM_WORKER_TOKEN;
-  if (typeof envToken === 'string' && envToken.trim().length > 0) {
+  if (typeof envToken === "string" && envToken.trim().length > 0) {
     return {
       ok: true,
       headers: { [AIRLLM_WORKER_TOKEN_HEADER]: envToken.trim() },
@@ -65,12 +69,12 @@ function resolveWorkerHeaders(
   return {
     ok: false,
     error:
-      'Missing internal AirLLM worker authentication token (configure auth_token_env_var or TEJAURA_AIRLLM_WORKER_TOKEN).',
+      "Missing internal AirLLM worker authentication token (configure auth_token_env_var or TEJAURA_AIRLLM_WORKER_TOKEN).",
   };
 }
 
 export class AirLlmRuntimeAdapter implements RuntimeAdapter {
-  readonly runtime_type = 'airllm' as const;
+  readonly runtime_type = "airllm" as const;
   readonly support = {
     supports_discovery: true,
     supports_health_check: true,
@@ -100,7 +104,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     }
 
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/internal/health`,
       headers: auth.headers,
       timeoutMs,
@@ -108,14 +112,12 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     });
 
     const payload =
-      res.json && typeof res.json === 'object'
-        ? (res.json as Record<string, unknown>)
-        : null;
+      res.json && typeof res.json === "object" ? (res.json as Record<string, unknown>) : null;
     const healthy = res.ok && payload?.ok === true;
     const workerErr = extractWorkerError(
       res.json,
-      res.error_code ?? 'WORKER_UNHEALTHY',
-      res.error ?? 'AirLLM worker health check failed.',
+      res.error_code ?? "WORKER_UNHEALTHY",
+      res.error ?? "AirLLM worker health check failed.",
     );
 
     return {
@@ -149,7 +151,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     }
 
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/internal/models`,
       headers: auth.headers,
       timeoutMs,
@@ -159,8 +161,8 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     if (!res.ok) {
       const workerErr = extractWorkerError(
         res.json,
-        res.error_code ?? 'DISCOVERY_FAILED',
-        res.error ?? 'Failed to query AirLLM worker /internal/models.',
+        res.error_code ?? "DISCOVERY_FAILED",
+        res.error ?? "Failed to query AirLLM worker /internal/models.",
       );
       return {
         ok: false,
@@ -177,22 +179,19 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     const models: DiscoveredModelInfo[] = [];
 
     for (const item of rawModels) {
-      if (item && typeof item === 'object') {
+      if (item && typeof item === "object") {
         const record = item as Record<string, unknown>;
         const name =
-          typeof record.model_name === 'string'
+          typeof record.model_name === "string"
             ? record.model_name
-            : typeof record.model_id === 'string'
+            : typeof record.model_id === "string"
               ? record.model_id
               : null;
         if (name) {
           models.push({
             model_name: name,
             runtime_type: this.runtime_type,
-            size_bytes:
-              typeof record.size_bytes === 'number'
-                ? record.size_bytes
-                : undefined,
+            size_bytes: typeof record.size_bytes === "number" ? record.size_bytes : undefined,
             details: record,
           });
         }
@@ -219,30 +218,30 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     const base = normalizeBaseUrl(endpoint);
     if (
       metadata?.compatibility_status !== undefined &&
-      metadata.compatibility_status !== 'verified'
+      metadata.compatibility_status !== "verified"
     ) {
       return {
         ok: false,
         supported: true,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'load',
+        action: "load",
         code:
-          metadata.compatibility_status === 'unsupported'
-            ? 'MODEL_COMPATIBILITY_UNSUPPORTED'
-            : 'MODEL_COMPATIBILITY_UNTESTED',
+          metadata.compatibility_status === "unsupported"
+            ? "MODEL_COMPATIBILITY_UNSUPPORTED"
+            : "MODEL_COMPATIBILITY_UNTESTED",
         message: `Refusing to load "${modelName}" on AirLLM: compatibility_status is "${metadata.compatibility_status}" (only "verified" models are permitted).`,
       };
     }
 
-    if (metadata?.modality !== undefined && metadata.modality !== 'text') {
+    if (metadata?.modality !== undefined && metadata.modality !== "text") {
       return {
         ok: false,
         supported: false,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'load',
-        code: 'UNSUPPORTED_AIRLLM_MODALITY',
+        action: "load",
+        code: "UNSUPPORTED_AIRLLM_MODALITY",
         message: `Refusing to load "${modelName}" on AirLLM: modality "${metadata.modality}" has no verified AirLLM execution path.`,
       };
     }
@@ -254,14 +253,14 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         supported: true,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'load',
-        code: 'MISSING_WORKER_AUTH_TOKEN',
+        action: "load",
+        code: "MISSING_WORKER_AUTH_TOKEN",
         message: auth.error,
       };
     }
 
     const res = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: `${base}/internal/models/load`,
       headers: auth.headers,
       body: {
@@ -270,8 +269,8 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         repo_id: metadata?.repo_id,
         revision: metadata?.revision,
         local_model_path: metadata?.local_model_path ?? null,
-        compatibility_status: metadata?.compatibility_status ?? 'verified',
-        modality: metadata?.modality ?? 'text',
+        compatibility_status: metadata?.compatibility_status ?? "verified",
+        modality: metadata?.modality ?? "text",
         compression: metadata?.compression ?? null,
         layer_shards_saving_path: metadata?.layer_shards_saving_path ?? null,
       },
@@ -282,7 +281,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     if (!res.ok) {
       const workerErr = extractWorkerError(
         res.json,
-        res.error_code ?? 'AIRLLM_LOAD_FAILED',
+        res.error_code ?? "AIRLLM_LOAD_FAILED",
         res.error ?? `Failed to load "${modelName}" on AirLLM worker.`,
       );
       return {
@@ -290,7 +289,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         supported: true,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'load',
+        action: "load",
         code: workerErr.code,
         message: workerErr.message,
       };
@@ -301,8 +300,8 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
       supported: true,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'load',
-      code: 'MODEL_LOADED',
+      action: "load",
+      code: "MODEL_LOADED",
       message: `AirLLM worker loaded "${modelName}".`,
     };
   }
@@ -322,14 +321,14 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         supported: true,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'unload',
-        code: 'MISSING_WORKER_AUTH_TOKEN',
+        action: "unload",
+        code: "MISSING_WORKER_AUTH_TOKEN",
         message: auth.error,
       };
     }
 
     const res = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: `${base}/internal/models/unload`,
       headers: auth.headers,
       body: { model_name: modelName },
@@ -340,7 +339,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     if (!res.ok) {
       const workerErr = extractWorkerError(
         res.json,
-        res.error_code ?? 'AIRLLM_UNLOAD_FAILED',
+        res.error_code ?? "AIRLLM_UNLOAD_FAILED",
         res.error ?? `Failed to unload "${modelName}" from AirLLM worker.`,
       );
       return {
@@ -348,7 +347,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         supported: true,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        action: 'unload',
+        action: "unload",
         code: workerErr.code,
         message: workerErr.message,
       };
@@ -359,8 +358,8 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
       supported: true,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'unload',
-      code: 'MODEL_UNLOADED',
+      action: "unload",
+      code: "MODEL_UNLOADED",
       message: `AirLLM worker unloaded "${modelName}".`,
     };
   }
@@ -372,34 +371,31 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeInferenceResponse> {
     const base = normalizeBaseUrl(endpoint);
 
-    if (
-      request.compatibility_status !== undefined &&
-      request.compatibility_status !== 'verified'
-    ) {
+    if (request.compatibility_status !== undefined && request.compatibility_status !== "verified") {
       return {
         ok: false,
         runtime_type: this.runtime_type,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
         error_code:
-          request.compatibility_status === 'unsupported'
-            ? 'MODEL_COMPATIBILITY_UNSUPPORTED'
-            : 'MODEL_COMPATIBILITY_UNTESTED',
+          request.compatibility_status === "unsupported"
+            ? "MODEL_COMPATIBILITY_UNSUPPORTED"
+            : "MODEL_COMPATIBILITY_UNTESTED",
         error: `Model "${request.model_name}" has compatibility_status "${request.compatibility_status}" and cannot execute inference on AirLLM.`,
       };
     }
 
-    if (request.modality !== undefined && request.modality !== 'text') {
+    if (request.modality !== undefined && request.modality !== "text") {
       return {
         ok: false,
         runtime_type: this.runtime_type,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
-        error_code: 'UNSUPPORTED_AIRLLM_MODALITY',
+        error_code: "UNSUPPORTED_AIRLLM_MODALITY",
         error: `Modality "${request.modality}" is not enabled for AirLLM text inference.`,
       };
     }
@@ -410,10 +406,10 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         ok: false,
         runtime_type: this.runtime_type,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
-        error_code: 'MISSING_WORKER_AUTH_TOKEN',
+        error_code: "MISSING_WORKER_AUTH_TOKEN",
         error: auth.error,
       };
     }
@@ -421,7 +417,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     const requestId = request.request_id ?? crypto.randomUUID();
     const onAbort = () => {
       void performSafeRuntimeHttpCall({
-        method: 'POST',
+        method: "POST",
         url: `${base}/internal/requests/cancel`,
         headers: auth.headers,
         body: { request_id: requestId },
@@ -430,20 +426,20 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
     };
 
     if (request.signal && !request.signal.aborted) {
-      request.signal.addEventListener('abort', onAbort, { once: true });
+      request.signal.addEventListener("abort", onAbort, { once: true });
     }
 
     try {
       const res = await performSafeRuntimeHttpCall({
-        method: 'POST',
+        method: "POST",
         url: `${base}/internal/infer`,
         headers: auth.headers,
         body: {
           request_id: requestId,
           model_name: request.model_name,
           messages: request.messages,
-          compatibility_status: request.compatibility_status ?? 'verified',
-          modality: request.modality ?? 'text',
+          compatibility_status: request.compatibility_status ?? "verified",
+          modality: request.modality ?? "text",
           max_new_tokens: request.max_tokens ?? 256,
           temperature: request.temperature,
           timeout_ms: request.timeout_ms ?? 60_000,
@@ -458,18 +454,18 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
       if (!res.ok) {
         const workerErr = extractWorkerError(
           res.json,
-          res.error_code ?? 'AIRLLM_INFERENCE_FAILED',
-          res.error ?? 'AirLLM inference failed.',
+          res.error_code ?? "AIRLLM_INFERENCE_FAILED",
+          res.error ?? "AirLLM inference failed.",
         );
         return {
           ok: false,
           runtime_type: this.runtime_type,
           model_name: request.model_name,
-          output_text: '',
+          output_text: "",
           untrusted_model_output: true,
           latency_ms: res.latency_ms,
-          cancelled: res.cancelled || workerErr.code === 'REQUEST_CANCELLED',
-          timed_out: res.timed_out || workerErr.code === 'REQUEST_TIMEOUT',
+          cancelled: res.cancelled || workerErr.code === "REQUEST_CANCELLED",
+          timed_out: res.timed_out || workerErr.code === "REQUEST_TIMEOUT",
           error_code: workerErr.code,
           error: workerErr.message,
         };
@@ -494,22 +490,20 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
           } | null);
       const streamedText = streamedChunks
         .map((chunk) =>
-          typeof chunk.output_text === 'string'
+          typeof chunk.output_text === "string"
             ? chunk.output_text
-            : chunk.choices?.[0]?.delta?.content ??
-              chunk.choices?.[0]?.text ??
-              '',
+            : (chunk.choices?.[0]?.delta?.content ?? chunk.choices?.[0]?.text ?? ""),
         )
-        .filter((value): value is string => typeof value === 'string')
-        .join('');
+        .filter((value): value is string => typeof value === "string")
+        .join("");
       const outputText =
-        typeof payload?.output_text === 'string'
+        typeof payload?.output_text === "string"
           ? payload.output_text
           : streamedText.length > 0
             ? streamedText
             : request.stream === true
-              ? (res.raw_text ?? '')
-              : '';
+              ? (res.raw_text ?? "")
+              : "";
 
       return {
         ok: true,
@@ -517,22 +511,19 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
         model_name: request.model_name,
         output_text: outputText,
         untrusted_model_output: true,
-        finish_reason:
-          typeof payload?.finish_reason === 'string'
-            ? payload.finish_reason
-            : 'stop',
+        finish_reason: typeof payload?.finish_reason === "string" ? payload.finish_reason : "stop",
         usage: payload?.usage
           ? {
               prompt_tokens:
-                typeof payload.usage.prompt_tokens === 'number'
+                typeof payload.usage.prompt_tokens === "number"
                   ? payload.usage.prompt_tokens
                   : undefined,
               completion_tokens:
-                typeof payload.usage.completion_tokens === 'number'
+                typeof payload.usage.completion_tokens === "number"
                   ? payload.usage.completion_tokens
                   : undefined,
               total_tokens:
-                typeof payload.usage.total_tokens === 'number'
+                typeof payload.usage.total_tokens === "number"
                   ? payload.usage.total_tokens
                   : undefined,
             }
@@ -541,7 +532,7 @@ export class AirLlmRuntimeAdapter implements RuntimeAdapter {
       };
     } finally {
       if (request.signal) {
-        request.signal.removeEventListener('abort', onAbort);
+        request.signal.removeEventListener("abort", onAbort);
       }
     }
   }

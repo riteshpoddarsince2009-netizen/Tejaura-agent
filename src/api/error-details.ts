@@ -27,6 +27,7 @@ const TOKEN_PATTERNS: Array<[RegExp, string]> = [
 ];
 
 export function redactErrorText(value: string): string {
+  // eslint-disable-next-line no-control-regex
   let text = value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
   for (const [pattern, replacement] of TOKEN_PATTERNS) {
     text = text.replace(pattern, replacement);

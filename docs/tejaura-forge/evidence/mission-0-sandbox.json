@@ -31,9 +31,7 @@
       "gid": 10001,
       "hostname": "c784009b575a",
       "sandbox_marker": "1",
-      "changed_files": [
-        "test.mjs"
-      ],
+      "changed_files": ["test.mjs"],
       "test_evidence": {
         "executed": true,
         "command": "node --test",

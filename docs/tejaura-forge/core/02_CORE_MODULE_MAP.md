@@ -38,50 +38,50 @@ Governance is a dependency of every privileged domain operation.
 
 ## 2. Existing modules
 
-| Module | Owns | Key interfaces | Depends on | Status |
-|---|---|---|---|---|
-| `core/identity` | Owner identity document and invariants | Identity contracts | contracts | **VERIFIED** |
-| `core/auth` | Owner account, sessions, MFA, recovery, rate limits | `AuthService`, `SessionManager`, HTTP handlers | identity, secrets, audit | **VERIFIED** |
-| `core/rbac` | Roles, permissions, default-deny checks | `authorizeRbac`, `RbacPrincipal` | audit, policy | **VERIFIED** |
-| `core/policy` | Closed action catalog, `L0`–`L4`, fail-closed evaluation | `evaluatePolicy`, `evaluatePolicyWithAudit` | contracts, audit | **VERIFIED** |
-| `core/approvals` | Approval records, owner decision, expiry, single-use consumption | `ApprovalService` | policy, audit | **VERIFIED** |
-| `core/audit` | Append-only audit events, redaction, directory confinement | `AuditLogger`, `AuditStorage` | contracts | **VERIFIED** |
-| `core/secrets` | AES-256-GCM vault, env secrets, redaction | `SecretsManager`, `SecretResolver` | crypto, audit | **VERIFIED** |
-| `core/security` | Crypto utilities and security config validation | `TejauraRole`, validators | contracts | **VERIFIED** |
-| `contracts` | JSON Schemas, TypeScript contracts, Ajv validation | `validate*` functions | none | **VERIFIED** |
-| `intelligence/model-registry` | Local model/provider registry | `LocalModelRegistry`, `validateModelRegistry` | contracts | **VERIFIED** |
-| `intelligence/runtime` | Local runtime adapters, endpoint guard, health/discovery/inference | `RuntimeManager`, `RuntimeAdapter` | policy, secrets | **VERIFIED** |
-| `intelligence/gateway` | Policy-gated model adapter contract | `ModelAdapter`, `invokeModelThroughGateway` | policy, secrets | **VERIFIED** |
-| `intelligence/router` | Deterministic local model selection | `ModelRouter` | registry, hardware, lifecycle, runtime | **VERIFIED** |
-| `intelligence/lifecycle` | Load/unload, circuit breaker, concurrency | `ModelLifecycleManager` | runtime | **VERIFIED** |
-| `intelligence/hardware` | Compute node fit checks | `HardwareManager` | registry | **VERIFIED** |
-| `execution` | Sandbox policy, container adapter, execution jobs | `AgentExecutionEngine`, `SandboxAdapter` | policy, approvals, audit | **VERIFIED** |
-| `agents` | Department definitions, delegation DAG, model worker | `DelegationEngine`, `AgentDefinition` | execution, intelligence, approvals | **VERIFIED** (deterministic) |
-| `control-plane/db` | SQLite schema, repositories, migrations | `SqliteStore` | contracts | **VERIFIED** |
-| `control-plane/orchestrator` | Task queue, leases, retries, recovery | `TaskOrchestrator` | db, policy | **VERIFIED** |
-| `control-plane/management` | Owner management for agents/models/workers/projects/backups | `ManagementService` | db, approvals, policy | **VERIFIED** |
-| `control-plane/server` | Express API, auth/CSRF/rate limits | `createControlPlaneApp` | all application services | **VERIFIED** |
-| `src` | Owner UI | React views, API client | control-plane API | **VERIFIED** (prototype chat is sample) |
+| Module                        | Owns                                                               | Key interfaces                                 | Depends on                             | Status                                  |
+| ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- | -------------------------------------- | --------------------------------------- |
+| `core/identity`               | Owner identity document and invariants                             | Identity contracts                             | contracts                              | **VERIFIED**                            |
+| `core/auth`                   | Owner account, sessions, MFA, recovery, rate limits                | `AuthService`, `SessionManager`, HTTP handlers | identity, secrets, audit               | **VERIFIED**                            |
+| `core/rbac`                   | Roles, permissions, default-deny checks                            | `authorizeRbac`, `RbacPrincipal`               | audit, policy                          | **VERIFIED**                            |
+| `core/policy`                 | Closed action catalog, `L0`–`L4`, fail-closed evaluation           | `evaluatePolicy`, `evaluatePolicyWithAudit`    | contracts, audit                       | **VERIFIED**                            |
+| `core/approvals`              | Approval records, owner decision, expiry, single-use consumption   | `ApprovalService`                              | policy, audit                          | **VERIFIED**                            |
+| `core/audit`                  | Append-only audit events, redaction, directory confinement         | `AuditLogger`, `AuditStorage`                  | contracts                              | **VERIFIED**                            |
+| `core/secrets`                | AES-256-GCM vault, env secrets, redaction                          | `SecretsManager`, `SecretResolver`             | crypto, audit                          | **VERIFIED**                            |
+| `core/security`               | Crypto utilities and security config validation                    | `TejauraRole`, validators                      | contracts                              | **VERIFIED**                            |
+| `contracts`                   | JSON Schemas, TypeScript contracts, Ajv validation                 | `validate*` functions                          | none                                   | **VERIFIED**                            |
+| `intelligence/model-registry` | Local model/provider registry                                      | `LocalModelRegistry`, `validateModelRegistry`  | contracts                              | **VERIFIED**                            |
+| `intelligence/runtime`        | Local runtime adapters, endpoint guard, health/discovery/inference | `RuntimeManager`, `RuntimeAdapter`             | policy, secrets                        | **VERIFIED**                            |
+| `intelligence/gateway`        | Policy-gated model adapter contract                                | `ModelAdapter`, `invokeModelThroughGateway`    | policy, secrets                        | **VERIFIED**                            |
+| `intelligence/router`         | Deterministic local model selection                                | `ModelRouter`                                  | registry, hardware, lifecycle, runtime | **VERIFIED**                            |
+| `intelligence/lifecycle`      | Load/unload, circuit breaker, concurrency                          | `ModelLifecycleManager`                        | runtime                                | **VERIFIED**                            |
+| `intelligence/hardware`       | Compute node fit checks                                            | `HardwareManager`                              | registry                               | **VERIFIED**                            |
+| `execution`                   | Sandbox policy, container adapter, execution jobs                  | `AgentExecutionEngine`, `SandboxAdapter`       | policy, approvals, audit               | **VERIFIED**                            |
+| `agents`                      | Department definitions, delegation DAG, model worker               | `DelegationEngine`, `AgentDefinition`          | execution, intelligence, approvals     | **VERIFIED** (deterministic)            |
+| `control-plane/db`            | SQLite schema, repositories, migrations                            | `SqliteStore`                                  | contracts                              | **VERIFIED**                            |
+| `control-plane/orchestrator`  | Task queue, leases, retries, recovery                              | `TaskOrchestrator`                             | db, policy                             | **VERIFIED**                            |
+| `control-plane/management`    | Owner management for agents/models/workers/projects/backups        | `ManagementService`                            | db, approvals, policy                  | **VERIFIED**                            |
+| `control-plane/server`        | Express API, auth/CSRF/rate limits                                 | `createControlPlaneApp`                        | all application services               | **VERIFIED**                            |
+| `src`                         | Owner UI                                                           | React views, API client                        | control-plane API                      | **VERIFIED** (prototype chat is sample) |
 
 ---
 
 ## 3. Proposed modules
 
-| Module | Responsibility | Primary data | Key interface | First milestone |
-|---|---|---|---|---|
-| `core/conversations` | Conversation/message lifecycle, ownership, citations, attachments | `conversations`, `messages`, `message_attachments` | `ConversationService` | M2 |
-| `core/streaming` | SSE attach/replay, event buffer, cancellation | `message_stream_events` | `StreamService` | M2 |
-| `core/projects` | Canonical project identity, evidence, decisions, activity | `projects`, `project_evidence`, `project_decisions`, `project_activity` | `ProjectService` | M3 |
-| `core/memory` | Layered memory, retrieval, versioning, isolation | `memory_items`, `memory_links` | `MemoryService` | M4 |
-| `core/evidence` | Sources, observations, claims, verification, contradictions | `evidence_sources`, `claims`, `claim_links` | `EvidenceService` | M4 |
-| `core/providers` | Provider registry, connection validation, model catalog, role routing | `ai_providers`, `ai_models`, `model_roles` | `ProviderService`, `ModelCatalog` | M5 |
-| `core/integrations` | Integration registry, connection grants, health | `integrations`, `integration_grants` | `IntegrationService` | M6 |
-| `core/tools` | Tool manifests, grants, brokered invocation | `tools`, `tool_grants`, `tool_invocations` | `ToolGateway` | M6 |
-| `core/missions` | Mission compilation, acceptance criteria, task graph | `missions`, `mission_artifacts` | `MissionService` | M7 |
-| `core/business` | Opportunity, research, strategy, product, GTM, analytics workflows | workflow tables | `BusinessWorkflowService` | M8 |
-| `core/agents` | Agent passport, lifecycle, assignment, evaluation | `agent_passports`, `agent_instances` | `AgentRegistry` | M9 |
-| `core/notifications` | Owner notifications, reminders, alerts | `notifications` | `NotificationService` | M6 |
-| `core/backup` | Backup metadata, restore verification | `backup_artifacts` | `BackupService` | M10 |
+| Module               | Responsibility                                                        | Primary data                                                            | Key interface                     | First milestone |
+| -------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------- | --------------- |
+| `core/conversations` | Conversation/message lifecycle, ownership, citations, attachments     | `conversations`, `messages`, `message_attachments`                      | `ConversationService`             | M2              |
+| `core/streaming`     | SSE attach/replay, event buffer, cancellation                         | `message_stream_events`                                                 | `StreamService`                   | M2              |
+| `core/projects`      | Canonical project identity, evidence, decisions, activity             | `projects`, `project_evidence`, `project_decisions`, `project_activity` | `ProjectService`                  | M3              |
+| `core/memory`        | Layered memory, retrieval, versioning, isolation                      | `memory_items`, `memory_links`                                          | `MemoryService`                   | M4              |
+| `core/evidence`      | Sources, observations, claims, verification, contradictions           | `evidence_sources`, `claims`, `claim_links`                             | `EvidenceService`                 | M4              |
+| `core/providers`     | Provider registry, connection validation, model catalog, role routing | `ai_providers`, `ai_models`, `model_roles`                              | `ProviderService`, `ModelCatalog` | M5              |
+| `core/integrations`  | Integration registry, connection grants, health                       | `integrations`, `integration_grants`                                    | `IntegrationService`              | M6              |
+| `core/tools`         | Tool manifests, grants, brokered invocation                           | `tools`, `tool_grants`, `tool_invocations`                              | `ToolGateway`                     | M6              |
+| `core/missions`      | Mission compilation, acceptance criteria, task graph                  | `missions`, `mission_artifacts`                                         | `MissionService`                  | M7              |
+| `core/business`      | Opportunity, research, strategy, product, GTM, analytics workflows    | workflow tables                                                         | `BusinessWorkflowService`         | M8              |
+| `core/agents`        | Agent passport, lifecycle, assignment, evaluation                     | `agent_passports`, `agent_instances`                                    | `AgentRegistry`                   | M9              |
+| `core/notifications` | Owner notifications, reminders, alerts                                | `notifications`                                                         | `NotificationService`             | M6              |
+| `core/backup`        | Backup metadata, restore verification                                 | `backup_artifacts`                                                      | `BackupService`                   | M10             |
 
 The names are proposals. The first implementation may place small modules under
 `control-plane/` until they earn independent boundaries. Do not create empty packages.
@@ -118,13 +118,34 @@ interface ServiceFailure {
 ```ts
 interface ConversationService {
   create(input: CreateConversationInput, ctx: OwnerContext): Promise<ServiceResult<Conversation>>;
-  list(query: ConversationQuery, ctx: OwnerContext): Promise<ServiceResult<Page<ConversationSummary>>>;
+  list(
+    query: ConversationQuery,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Page<ConversationSummary>>>;
   get(id: string, ctx: OwnerContext): Promise<ServiceResult<ConversationDetail>>;
-  update(id: string, input: UpdateConversationInput, expectedVersion: number, ctx: OwnerContext): Promise<ServiceResult<Conversation>>;
-  archive(id: string, expectedVersion: number, ctx: OwnerContext): Promise<ServiceResult<Conversation>>;
+  update(
+    id: string,
+    input: UpdateConversationInput,
+    expectedVersion: number,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Conversation>>;
+  archive(
+    id: string,
+    expectedVersion: number,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Conversation>>;
   delete(id: string, expectedVersion: number, ctx: OwnerContext): Promise<ServiceResult<void>>;
-  appendMessage(id: string, input: AppendMessageInput, idempotencyKey: string, ctx: OwnerContext): Promise<ServiceResult<AppendMessageResult>>;
-  listMessages(id: string, query: MessageQuery, ctx: OwnerContext): Promise<ServiceResult<Page<Message>>>;
+  appendMessage(
+    id: string,
+    input: AppendMessageInput,
+    idempotencyKey: string,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<AppendMessageResult>>;
+  listMessages(
+    id: string,
+    query: MessageQuery,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Page<Message>>>;
 }
 ```
 
@@ -143,11 +164,32 @@ Invariants:
 interface ProjectService {
   create(input: CreateProjectInput, ctx: OwnerContext): Promise<ServiceResult<Project>>;
   get(id: string, ctx: OwnerContext): Promise<ServiceResult<ProjectDetail>>;
-  update(id: string, input: UpdateProjectInput, expectedVersion: number, ctx: OwnerContext): Promise<ServiceResult<Project>>;
-  linkDelegationProject(projectId: string, delegationProjectId: string, ctx: OwnerContext): Promise<ServiceResult<Project>>;
-  addEvidence(projectId: string, input: EvidenceInput, ctx: OwnerContext): Promise<ServiceResult<EvidenceItem>>;
-  recordDecision(projectId: string, input: DecisionInput, ctx: OwnerContext): Promise<ServiceResult<DecisionItem>>;
-  listActivity(projectId: string, query: ActivityQuery, ctx: OwnerContext): Promise<ServiceResult<Page<ActivityItem>>>;
+  update(
+    id: string,
+    input: UpdateProjectInput,
+    expectedVersion: number,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Project>>;
+  linkDelegationProject(
+    projectId: string,
+    delegationProjectId: string,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Project>>;
+  addEvidence(
+    projectId: string,
+    input: EvidenceInput,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<EvidenceItem>>;
+  recordDecision(
+    projectId: string,
+    input: DecisionInput,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<DecisionItem>>;
+  listActivity(
+    projectId: string,
+    query: ActivityQuery,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Page<ActivityItem>>>;
 }
 ```
 
@@ -161,8 +203,16 @@ interface ProviderService {
   create(input: CreateProviderInput, ctx: OwnerContext): Promise<ServiceResult<Provider>>;
   validateConnection(id: string, ctx: OwnerContext): Promise<ServiceResult<ConnectionTestResult>>;
   discoverModels(id: string, ctx: OwnerContext): Promise<ServiceResult<DiscoveredModel[]>>;
-  testModel(id: string, modelId: string, ctx: OwnerContext): Promise<ServiceResult<ModelTestResult>>;
-  assignRole(role: ModelRole, modelId: string, ctx: OwnerContext): Promise<ServiceResult<ModelRoleAssignment>>;
+  testModel(
+    id: string,
+    modelId: string,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<ModelTestResult>>;
+  assignRole(
+    role: ModelRole,
+    modelId: string,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<ModelRoleAssignment>>;
   disable(id: string, ctx: OwnerContext): Promise<ServiceResult<Provider>>;
 }
 ```
@@ -181,9 +231,16 @@ interface MemoryService {
 
 interface EvidenceService {
   addSource(input: SourceInput, ctx: OwnerContext): Promise<ServiceResult<Source>>;
-  recordObservation(input: ObservationInput, ctx: OwnerContext): Promise<ServiceResult<Observation>>;
+  recordObservation(
+    input: ObservationInput,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Observation>>;
   assertClaim(input: ClaimInput, ctx: OwnerContext): Promise<ServiceResult<Claim>>;
-  verifyClaim(claimId: string, verdict: VerificationInput, ctx: OwnerContext): Promise<ServiceResult<Claim>>;
+  verifyClaim(
+    claimId: string,
+    verdict: VerificationInput,
+    ctx: OwnerContext,
+  ): Promise<ServiceResult<Claim>>;
 }
 ```
 
@@ -222,18 +279,18 @@ without a passport cannot execute.
 
 ## 5. Module ownership rules
 
-| Data | Owner | Other modules may |
-|---|---|---|
-| Owner identity/session | `core/auth` | read authenticated context only |
-| Approval record | `core/approvals` | create request, decide through service, consume through service |
-| Audit event | `core/audit` | append through logger; read through audit query |
-| Secret value | `core/secrets` | resolve through injected resolver; never read raw |
-| Conversation/message | `core/conversations` | link by ID; no direct table writes |
-| Project identity | `core/projects` | link by ID; no direct table writes |
-| Evidence/claim | `core/evidence` | add through service; no direct table writes |
-| Provider/model catalog | `core/providers` | route through catalog; no direct table writes |
-| Tool grant | `core/tools` | invoke through gateway; no direct adapter call |
-| Task/execution | `control-plane/orchestrator` | submit/cancel through service |
+| Data                   | Owner                        | Other modules may                                               |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------- |
+| Owner identity/session | `core/auth`                  | read authenticated context only                                 |
+| Approval record        | `core/approvals`             | create request, decide through service, consume through service |
+| Audit event            | `core/audit`                 | append through logger; read through audit query                 |
+| Secret value           | `core/secrets`               | resolve through injected resolver; never read raw               |
+| Conversation/message   | `core/conversations`         | link by ID; no direct table writes                              |
+| Project identity       | `core/projects`              | link by ID; no direct table writes                              |
+| Evidence/claim         | `core/evidence`              | add through service; no direct table writes                     |
+| Provider/model catalog | `core/providers`             | route through catalog; no direct table writes                   |
+| Tool grant             | `core/tools`                 | invoke through gateway; no direct adapter call                  |
+| Task/execution         | `control-plane/orchestrator` | submit/cancel through service                                   |
 
 ---
 

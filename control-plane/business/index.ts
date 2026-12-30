@@ -1,7 +1,4 @@
-export {
-  BUSINESS_BRIEF_STATUSES,
-  BUSINESS_PRODUCT_STATUSES,
-} from './business-types.ts';
+export { BUSINESS_BRIEF_STATUSES, BUSINESS_PRODUCT_STATUSES } from "./business-types.ts";
 export type {
   BusinessBriefContent,
   BusinessBriefContext,
@@ -12,6 +9,6 @@ export type {
   BusinessProductRecord,
   BusinessProductStatus,
   BusinessServiceContext,
-} from './business-types.ts';
-export { BusinessService, DEFAULT_BUSINESS_BRIEF } from './business-service.ts';
-export { SqliteBusinessStore } from './sqlite-business-store.ts';
+} from "./business-types.ts";
+export { BusinessService, DEFAULT_BUSINESS_BRIEF } from "./business-service.ts";
+export { SqliteBusinessStore } from "./sqlite-business-store.ts";

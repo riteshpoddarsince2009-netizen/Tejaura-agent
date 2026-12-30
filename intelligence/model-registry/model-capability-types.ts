@@ -1,29 +1,29 @@
-import type { ModelCapability, ModelModality } from '../runtime/runtime-types.ts';
+import type { ModelCapability, ModelModality } from "../runtime/runtime-types.ts";
 
 export const MODEL_TASK_CATEGORIES = [
-  'chat',
-  'classification',
-  'coding',
-  'reasoning',
-  'research',
-  'planning',
-  'summarization',
-  'extraction',
-  'embedding',
-  'vision',
+  "chat",
+  "classification",
+  "coding",
+  "reasoning",
+  "research",
+  "planning",
+  "summarization",
+  "extraction",
+  "embedding",
+  "vision",
 ] as const;
 
 export type ModelTaskCategory = (typeof MODEL_TASK_CATEGORIES)[number];
 
-export const CAPABILITY_LEVELS = ['basic', 'standard', 'advanced', 'expert'] as const;
+export const CAPABILITY_LEVELS = ["basic", "standard", "advanced", "expert"] as const;
 
 export type CapabilityLevel = (typeof CAPABILITY_LEVELS)[number];
 
 export const MODEL_VERIFICATION_METHODS = [
-  'owner_registry',
-  'runtime_probe',
-  'benchmark',
-  'adapter_capability_probe',
+  "owner_registry",
+  "runtime_probe",
+  "benchmark",
+  "adapter_capability_probe",
 ] as const;
 
 export type ModelVerificationMethod = (typeof MODEL_VERIFICATION_METHODS)[number];

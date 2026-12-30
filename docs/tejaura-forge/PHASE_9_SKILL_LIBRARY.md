@@ -18,18 +18,18 @@ stored replay evidence, health gating, and a planner-facing runnable list.
 
 ## 1. Delivered
 
-| Requirement | Implementation |
-|---|---|
-| Generalise a successful trace | `SkillService.learnFromRun()` reads a completed agent run and its steps |
-| Parameterised input schema | Primitive tool arguments become `{{input.<key>}}` values with an inferred JSON schema |
-| Ordered tool calls | Only completed tool steps are copied, in trace order |
-| Assertions and expected output | Primitive fields from the final observation become assertions; otherwise a `exists` assertion is stored |
-| Never overwrite a version | A new trace publishes version `n+1`; existing versions remain immutable |
-| Stored replay test | `skill_versions.replay_input_json` stores the original input for replay without manual reconstruction |
-| Failing replay marks unhealthy | `SkillService.replay()` sets the skill `unhealthy` when an assertion fails |
-| Planner stops offering unhealthy skills | `SkillService.listRunnable()` returns only `healthy` skills with a passed version; `run()` rejects unhealthy or archived skills |
-| Tool Gateway enforcement | Skill steps call `AgentToolGateway.execute()` with the owner and correlation context |
-| Automatic learning | `ReactAgentLoop` calls `onRunCompleted` after a successful run; the control plane learns traces with at least two completed tool steps |
+| Requirement                             | Implementation                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Generalise a successful trace           | `SkillService.learnFromRun()` reads a completed agent run and its steps                                                                |
+| Parameterised input schema              | Primitive tool arguments become `{{input.<key>}}` values with an inferred JSON schema                                                  |
+| Ordered tool calls                      | Only completed tool steps are copied, in trace order                                                                                   |
+| Assertions and expected output          | Primitive fields from the final observation become assertions; otherwise a `exists` assertion is stored                                |
+| Never overwrite a version               | A new trace publishes version `n+1`; existing versions remain immutable                                                                |
+| Stored replay test                      | `skill_versions.replay_input_json` stores the original input for replay without manual reconstruction                                  |
+| Failing replay marks unhealthy          | `SkillService.replay()` sets the skill `unhealthy` when an assertion fails                                                             |
+| Planner stops offering unhealthy skills | `SkillService.listRunnable()` returns only `healthy` skills with a passed version; `run()` rejects unhealthy or archived skills        |
+| Tool Gateway enforcement                | Skill steps call `AgentToolGateway.execute()` with the owner and correlation context                                                   |
+| Automatic learning                      | `ReactAgentLoop` calls `onRunCompleted` after a successful run; the control plane learns traces with at least two completed tool steps |
 
 Secret-like keys and values are excluded from learning. A trace containing secret-like
 arguments returns `SKILL_TRACE_UNSUITABLE` instead of copying the value into the database.
@@ -53,17 +53,17 @@ Learning the same run twice returns the existing version instead of creating a d
 All routes require an authenticated owner session and `governance:read` or
 `governance:write`.
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/skills` | List all owner skills, including drafts and unhealthy skills |
-| `GET` | `/api/skills/runnable` | List healthy skills with a passed replay version |
-| `POST` | `/api/skills` | Create a skill manually |
-| `POST` | `/api/skills/learn` | Learn from `{ "run_id": "run_..." }` |
-| `GET` | `/api/skills/:id/versions` | List immutable versions |
-| `POST` | `/api/skills/:id/versions` | Publish a manual version |
+| Method | Route                                      | Purpose                                                                 |
+| ------ | ------------------------------------------ | ----------------------------------------------------------------------- |
+| `GET`  | `/api/skills`                              | List all owner skills, including drafts and unhealthy skills            |
+| `GET`  | `/api/skills/runnable`                     | List healthy skills with a passed replay version                        |
+| `POST` | `/api/skills`                              | Create a skill manually                                                 |
+| `POST` | `/api/skills/learn`                        | Learn from `{ "run_id": "run_..." }`                                    |
+| `GET`  | `/api/skills/:id/versions`                 | List immutable versions                                                 |
+| `POST` | `/api/skills/:id/versions`                 | Publish a manual version                                                |
 | `POST` | `/api/skills/:id/versions/:version/replay` | Replay a version; `input` is optional when a stored replay input exists |
-| `POST` | `/api/skills/:name/run` | Run the latest passed version of a healthy skill |
-| `GET` | `/api/skills/:id/runs` | Read the run history |
+| `POST` | `/api/skills/:name/run`                    | Run the latest passed version of a healthy skill                        |
+| `GET`  | `/api/skills/:id/runs`                     | Read the run history                                                    |
 
 Example:
 
@@ -96,14 +96,14 @@ The second call uses the stored replay input from the learned trace.
 
 ## 5. Tests and evidence
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Skill library | `npx tsx --test control-plane/tests/skills.test.ts` | 9 pass, 0 fail |
-| Skill HTTP API | `npx tsx --test control-plane/tests/business-ops-routes.test.ts` | 6 pass, 0 fail |
-| Agent completion hook | `npx tsx --test control-plane/tests/agent-loop.test.ts` | 7 pass, 0 fail |
-| Migrations | `npx tsx --test control-plane/tests/m1-migrations.test.ts` | 3 pass, 0 fail |
-| Full Node suite | `npm test` | 357 tests: 346 pass, 0 fail, 11 Docker skips |
+| Check                 | Command                                                          | Result                                       |
+| --------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
+| Typecheck             | `npx tsc --noEmit`                                               | Pass                                         |
+| Skill library         | `npx tsx --test control-plane/tests/skills.test.ts`              | 9 pass, 0 fail                               |
+| Skill HTTP API        | `npx tsx --test control-plane/tests/business-ops-routes.test.ts` | 6 pass, 0 fail                               |
+| Agent completion hook | `npx tsx --test control-plane/tests/agent-loop.test.ts`          | 7 pass, 0 fail                               |
+| Migrations            | `npx tsx --test control-plane/tests/m1-migrations.test.ts`       | 3 pass, 0 fail                               |
+| Full Node suite       | `npm test`                                                       | 357 tests: 346 pass, 0 fail, 11 Docker skips |
 
 Covered cases:
 

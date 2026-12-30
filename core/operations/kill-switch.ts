@@ -1,5 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
 export interface KillSwitchSnapshot {
   paused: boolean;
@@ -21,13 +21,13 @@ const UNPAUSED: KillSwitchSnapshot = {
 };
 
 function isSnapshot(value: unknown): value is KillSwitchSnapshot {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   return (
-    typeof record.paused === 'boolean' &&
-    (record.reason === null || typeof record.reason === 'string') &&
-    (record.updated_at === null || typeof record.updated_at === 'string') &&
-    (record.updated_by === null || typeof record.updated_by === 'string')
+    typeof record.paused === "boolean" &&
+    (record.reason === null || typeof record.reason === "string") &&
+    (record.updated_at === null || typeof record.updated_at === "string") &&
+    (record.updated_by === null || typeof record.updated_by === "string")
   );
 }
 
@@ -37,11 +37,11 @@ export class OperationalKillSwitch {
 
   constructor(options: OperationalKillSwitchOptions) {
     if (
-      typeof options.filePath !== 'string' ||
+      typeof options.filePath !== "string" ||
       options.filePath.trim().length === 0 ||
-      options.filePath.includes('\0')
+      options.filePath.includes("\0")
     ) {
-      throw new Error('Kill switch requires a safe file path.');
+      throw new Error("Kill switch requires a safe file path.");
     }
     this.filePath = path.resolve(options.filePath);
     this.clock = options.clock ?? (() => new Date());
@@ -49,20 +49,20 @@ export class OperationalKillSwitch {
 
   read(): KillSwitchSnapshot {
     try {
-      const raw = fs.readFileSync(this.filePath, 'utf8');
+      const raw = fs.readFileSync(this.filePath, "utf8");
       const parsed = JSON.parse(raw) as unknown;
       if (isSnapshot(parsed)) return parsed;
       return {
         paused: true,
-        reason: 'Kill switch state is malformed. Fail closed.',
+        reason: "Kill switch state is malformed. Fail closed.",
         updated_at: null,
         updated_by: null,
       };
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return UNPAUSED;
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return UNPAUSED;
       return {
         paused: true,
-        reason: 'Kill switch state is unreadable. Fail closed.',
+        reason: "Kill switch state is unreadable. Fail closed.",
         updated_at: null,
         updated_by: null,
       };
@@ -76,7 +76,7 @@ export class OperationalKillSwitch {
   pause(input: { reason: string; actor_id: string }): KillSwitchSnapshot {
     const reason = input.reason.trim();
     if (reason.length < 3 || reason.length > 500) {
-      throw new Error('Kill switch reason must be 3-500 characters.');
+      throw new Error("Kill switch reason must be 3-500 characters.");
     }
     return this.write({
       paused: true,
@@ -99,7 +99,7 @@ export class OperationalKillSwitch {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
     const temporary = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, {
-      encoding: 'utf8',
+      encoding: "utf8",
       mode: 0o600,
     });
     fs.renameSync(temporary, this.filePath);

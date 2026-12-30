@@ -1,18 +1,15 @@
-import type { ExecutionEnvironment } from '../../contracts/types/index.ts';
-import type { TrustedReviewerContext } from '../approvals/index.ts';
-import type { PolicyActor } from '../policy/index.ts';
-import type { RbacPrincipal } from '../rbac/index.ts';
+import type { ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { TrustedReviewerContext } from "../approvals/index.ts";
+import type { PolicyActor } from "../policy/index.ts";
+import type { RbacPrincipal } from "../rbac/index.ts";
 import type {
   IdentityStoreSnapshot,
   StoredMfaFactor,
   StoredPasskeyCredential,
   TejauraRole,
-} from '../security/index.ts';
+} from "../security/index.ts";
 
-export type SessionTransportMode =
-  | 'https_direct'
-  | 'https_embedded_iframe'
-  | 'http_loopback_dev';
+export type SessionTransportMode = "https_direct" | "https_embedded_iframe" | "http_loopback_dev";
 
 export interface AuthRequestContext {
   protocol?: string;
@@ -25,7 +22,7 @@ export interface AuthRequestContext {
   origin?: string;
   secFetchSite?: string;
   secFetchDest?: string;
-  environment?: ExecutionEnvironment | 'development' | 'test';
+  environment?: ExecutionEnvironment | "development" | "test";
 }
 
 export interface InitialOwnerSetupInput {
@@ -88,7 +85,7 @@ export interface OwnerProfileSummary {
   email: string;
   display_name: string;
   timezone: string;
-  role: 'owner';
+  role: "owner";
   created_at: string;
   updated_at: string;
   mfa_enabled_count: number;
@@ -99,7 +96,7 @@ export interface OwnerProfileSummary {
 
 export interface MfaFactorSummary {
   factor_id: string;
-  type: 'totp' | 'custom';
+  type: "totp" | "custom";
   label: string;
   enabled: boolean;
   enrolled_at: string;
@@ -132,7 +129,7 @@ export interface RecoverAccountInput {
 export interface MfaEnrollmentResult {
   ok: true;
   factor_id: string;
-  type: 'totp' | 'custom';
+  type: "totp" | "custom";
   otpauth_uri?: string;
   provisioning_secret?: string;
 }
@@ -145,12 +142,13 @@ export interface MfaChallengeVerificationInput {
 }
 
 export type MfaVerificationResult =
-  | { valid: true; next_used_step?: number }
-  | { valid: false; code: string; error: string };
+  { valid: true; next_used_step?: number } | { valid: false; code: string; error: string };
 
 export interface MfaChallengeModule {
-  readonly type: 'totp' | 'custom';
-  verifyChallenge(input: MfaChallengeVerificationInput): Promise<MfaVerificationResult> | MfaVerificationResult;
+  readonly type: "totp" | "custom";
+  verifyChallenge(
+    input: MfaChallengeVerificationInput,
+  ): Promise<MfaVerificationResult> | MfaVerificationResult;
 }
 
 export interface PasskeyAssertionPayload {
@@ -168,11 +166,10 @@ export interface PasskeyVerificationInput {
 }
 
 export type PasskeyVerificationResult =
-  | { valid: true; new_sign_count: number }
-  | { valid: false; code: string; error: string };
+  { valid: true; new_sign_count: number } | { valid: false; code: string; error: string };
 
 export interface PasskeyVerifierModule {
-  readonly algorithm: StoredPasskeyCredential['algorithm'];
+  readonly algorithm: StoredPasskeyCredential["algorithm"];
   verifyAssertion(
     input: PasskeyVerificationInput,
   ): Promise<PasskeyVerificationResult> | PasskeyVerificationResult;

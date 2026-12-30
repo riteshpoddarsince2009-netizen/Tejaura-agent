@@ -1,15 +1,11 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  MetricDefinitionRecord,
-  MetricSampleRecord,
-  MetricStore,
-} from './metric-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { MetricDefinitionRecord, MetricSampleRecord, MetricStore } from "./metric-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Metric store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Metric store requires a safe database path.");
   }
   return dbPath;
 }
@@ -24,7 +20,7 @@ function toDefinition(row: Record<string, unknown>): MetricDefinitionRecord {
     description: String(row.description),
     source: String(row.source),
     window: String(row.window),
-    direction: row.direction as MetricDefinitionRecord['direction'],
+    direction: row.direction as MetricDefinitionRecord["direction"],
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };
@@ -38,7 +34,7 @@ function toSample(row: Record<string, unknown>): MetricSampleRecord {
     value: Number(row.value),
     sample_window: String(row.sample_window),
     source: String(row.source),
-    quality: row.quality as MetricSampleRecord['quality'],
+    quality: row.quality as MetricSampleRecord["quality"],
     recorded_at: String(row.recorded_at),
     created_at: String(row.created_at),
   };
@@ -90,14 +86,14 @@ export class SqliteMetricStore implements MetricStore {
 
   getDefinition(ownerId: string, key: string): MetricDefinitionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM metric_definitions WHERE owner_id = ? AND key = ?')
+      .prepare("SELECT * FROM metric_definitions WHERE owner_id = ? AND key = ?")
       .get(ownerId, key) as Record<string, unknown> | undefined;
     return row ? toDefinition(row) : null;
   }
 
   listDefinitions(ownerId: string): MetricDefinitionRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM metric_definitions WHERE owner_id = ? ORDER BY key ASC')
+      .prepare("SELECT * FROM metric_definitions WHERE owner_id = ? ORDER BY key ASC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toDefinition);
   }
@@ -122,7 +118,7 @@ export class SqliteMetricStore implements MetricStore {
         sample.created_at,
       );
     const row = this.db
-      .prepare('SELECT * FROM metric_samples WHERE sample_id = ?')
+      .prepare("SELECT * FROM metric_samples WHERE sample_id = ?")
       .get(sample.sample_id) as Record<string, unknown> | undefined;
     return toSample(row!);
   }
@@ -150,6 +146,6 @@ export class SqliteMetricStore implements MetricStore {
         params.since ?? null,
         limit,
       ) as Record<string, unknown>[];
-    return rows.map(sample => toSample(sample));
+    return rows.map((sample) => toSample(sample));
   }
 }

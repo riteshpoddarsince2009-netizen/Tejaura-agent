@@ -3,9 +3,7 @@
   "description": "Classify an inbound message and draft a reply.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "message_id"
-    ],
+    "required": ["message_id"],
     "properties": {
       "message_id": {
         "type": "string"

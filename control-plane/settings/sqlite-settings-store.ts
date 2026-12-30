@@ -1,7 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type { SettingRecord, SettingsStore, SettingValue } from './settings-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { SettingRecord, SettingsStore, SettingValue } from "./settings-types.ts";
 
 function toRecord(row: Record<string, unknown>): SettingRecord {
   return {
@@ -16,8 +16,8 @@ export class SqliteSettingsStore implements SettingsStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Settings store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Settings store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -29,14 +29,14 @@ export class SqliteSettingsStore implements SettingsStore {
 
   list(ownerId: string): SettingRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM settings WHERE owner_id = ? ORDER BY setting_key ASC')
+      .prepare("SELECT * FROM settings WHERE owner_id = ? ORDER BY setting_key ASC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toRecord);
   }
 
   get(ownerId: string, key: string): SettingRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM settings WHERE owner_id = ? AND setting_key = ?')
+      .prepare("SELECT * FROM settings WHERE owner_id = ? AND setting_key = ?")
       .get(ownerId, key) as Record<string, unknown> | undefined;
     return row ? toRecord(row) : null;
   }
@@ -62,7 +62,7 @@ export class SqliteSettingsStore implements SettingsStore {
 
   reset(ownerId: string, key: string): boolean {
     const result = this.db
-      .prepare('DELETE FROM settings WHERE owner_id = ? AND setting_key = ?')
+      .prepare("DELETE FROM settings WHERE owner_id = ? AND setting_key = ?")
       .run(ownerId, key);
     return Number(result.changes) > 0;
   }

@@ -1,4 +1,4 @@
-import type { SecurityConfig } from '../security/index.ts';
+import type { SecurityConfig } from "../security/index.ts";
 
 interface AttemptBucket {
   timestampsMs: number[];
@@ -7,7 +7,7 @@ interface AttemptBucket {
 
 export type RateLimitCheckResult =
   | { allowed: true; remainingAttempts: number }
-  | { allowed: false; retryAfterSeconds: number; code: 'RATE_LIMITED'; error: string };
+  | { allowed: false; retryAfterSeconds: number; code: "RATE_LIMITED"; error: string };
 
 /**
  * Sliding-window login & recovery rate limiter with temporary lockout.
@@ -16,17 +16,17 @@ export type RateLimitCheckResult =
  */
 export class LoginRateLimiter {
   private readonly buckets = new Map<string, AttemptBucket>();
-  private readonly policy: SecurityConfig['rateLimit'];
+  private readonly policy: SecurityConfig["rateLimit"];
   private readonly clock: () => Date;
 
-  constructor(policy: SecurityConfig['rateLimit'], clock: () => Date = () => new Date()) {
+  constructor(policy: SecurityConfig["rateLimit"], clock: () => Date = () => new Date()) {
     this.policy = policy;
     this.clock = clock;
   }
 
   private normalizeKeys(identifier: string, clientIp?: string): string[] {
-    const cleanId = (identifier || 'unknown').trim().toLowerCase();
-    const cleanIp = (clientIp || 'unknown-ip').trim().toLowerCase();
+    const cleanId = (identifier || "unknown").trim().toLowerCase();
+    const cleanIp = (clientIp || "unknown-ip").trim().toLowerCase();
     return [`id:${cleanId}`, `ip:${cleanIp}`, `pair:${cleanIp}:${cleanId}`];
   }
 
@@ -48,22 +48,16 @@ export class LoginRateLimiter {
 
       this.pruneBucket(bucket, nowMs);
       if (bucket.lockedUntilMs !== null && bucket.lockedUntilMs > nowMs) {
-        const retryAfterSeconds = Math.max(
-          1,
-          Math.ceil((bucket.lockedUntilMs - nowMs) / 1000),
-        );
+        const retryAfterSeconds = Math.max(1, Math.ceil((bucket.lockedUntilMs - nowMs) / 1000));
         return {
           allowed: false,
           retryAfterSeconds,
-          code: 'RATE_LIMITED',
+          code: "RATE_LIMITED",
           error: `Too many failed authentication attempts. Retry after ${retryAfterSeconds} seconds.`,
         };
       }
 
-      const remaining = Math.max(
-        0,
-        this.policy.maxAttempts - bucket.timestampsMs.length,
-      );
+      const remaining = Math.max(0, this.policy.maxAttempts - bucket.timestampsMs.length);
       if (remaining < minRemaining) {
         minRemaining = remaining;
       }
@@ -93,14 +87,11 @@ export class LoginRateLimiter {
     }
 
     if (maxLockedUntil > nowMs) {
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil((maxLockedUntil - nowMs) / 1000),
-      );
+      const retryAfterSeconds = Math.max(1, Math.ceil((maxLockedUntil - nowMs) / 1000));
       return {
         allowed: false,
         retryAfterSeconds,
-        code: 'RATE_LIMITED',
+        code: "RATE_LIMITED",
         error: `Too many failed authentication attempts. Locked out for ${retryAfterSeconds} seconds.`,
       };
     }

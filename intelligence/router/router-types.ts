@@ -1,16 +1,16 @@
-import type { ComputeNode } from '../hardware/index.ts';
-import type { TaskPriority } from '../lifecycle/index.ts';
+import type { ComputeNode } from "../hardware/index.ts";
+import type { TaskPriority } from "../lifecycle/index.ts";
 import type {
   CapabilityLevel,
   ModelTaskCategory,
-} from '../model-registry/model-capability-types.ts';
-import type { LocalModelEntry } from '../model-registry/local-model-registry.ts';
+} from "../model-registry/model-capability-types.ts";
+import type { LocalModelEntry } from "../model-registry/local-model-registry.ts";
 import type {
   LocalRuntimeType,
   ModelCapability,
   ModelModality,
   RuntimeInferenceResponse,
-} from '../runtime/index.ts';
+} from "../runtime/index.ts";
 
 export interface RoutingRequest {
   task_id: string;
@@ -57,7 +57,7 @@ export interface RoutingCandidateTrace {
   score: number | null;
   code: string | null;
   reason: string | null;
-  profile_source: 'verified_profile' | 'legacy_registry' | null;
+  profile_source: "verified_profile" | "legacy_registry" | null;
   factors: RoutingFactor[];
 }
 
@@ -93,7 +93,7 @@ export interface RoutingDecisionTrace {
 }
 
 export interface RoutingDecision {
-  decision: 'routed' | 'queued' | 'unavailable';
+  decision: "routed" | "queued" | "unavailable";
   code: string;
   reason: string;
   paid_api_fallback_used: false;

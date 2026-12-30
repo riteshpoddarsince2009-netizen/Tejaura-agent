@@ -4,9 +4,9 @@ import type {
   Task,
   TaskError,
   TaskStatus,
-} from '../../contracts/types/index.ts';
-import type { ApprovalRecord, ApprovalStore } from '../../core/approvals/index.ts';
-import type { AppliedMigrationRecord } from './migrations.ts';
+} from "../../contracts/types/index.ts";
+import type { ApprovalRecord, ApprovalStore } from "../../core/approvals/index.ts";
+import type { AppliedMigrationRecord } from "./migrations.ts";
 
 export interface OrchestratedTaskRecord extends Task {
   environment: ExecutionEnvironment;
@@ -37,13 +37,7 @@ export interface TaskEventRecord {
 }
 
 export type ExecutionAttemptStatus =
-  | 'leased'
-  | 'running'
-  | 'succeeded'
-  | 'failed'
-  | 'timed_out'
-  | 'abandoned'
-  | 'cancelled';
+  "leased" | "running" | "succeeded" | "failed" | "timed_out" | "abandoned" | "cancelled";
 
 export interface ExecutionAttemptRecord {
   attempt_id: string;
@@ -110,17 +104,12 @@ export interface CreateTaskPersistenceInput {
   initialEvent: TaskEventRecord;
 }
 
-export type AgentExecutionJobStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
+export type AgentExecutionJobStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
 
-export type SandboxIsolationLevel = 'mock_in_process' | 'isolated_container';
-export type SandboxNetworkMode = 'none' | 'allowlisted_endpoints';
-export type SandboxBrowserMode = 'disabled' | 'read_only_allowlisted';
-export type AgentPermissionDecision = 'allow' | 'deny' | 'require_approval';
+export type SandboxIsolationLevel = "mock_in_process" | "isolated_container";
+export type SandboxNetworkMode = "none" | "allowlisted_endpoints";
+export type SandboxBrowserMode = "disabled" | "read_only_allowlisted";
+export type AgentPermissionDecision = "allow" | "deny" | "require_approval";
 
 export interface AgentExecutionError {
   code: string;
@@ -132,7 +121,7 @@ export interface AgentExecutionJobRecord {
   job_id: string;
   task_id: string;
   attempt_id: string | null;
-  origin: 'direct' | 'delegation';
+  origin: "direct" | "delegation";
   agent_id: string;
   agent_department: string;
   agent_role: string;
@@ -167,13 +156,7 @@ export interface AgentExecutionJobRecord {
 }
 
 export type AgentExecutionLogOutcome =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
-  | 'denied'
-  | 'approval_required';
+  "queued" | "running" | "completed" | "failed" | "cancelled" | "denied" | "approval_required";
 
 export interface AgentExecutionLogRecord {
   log_id: string;
@@ -198,16 +181,10 @@ export interface AgentExecutionRecoveryReport {
 }
 
 export type ManagedAgentDepartment =
-  | 'research'
-  | 'engineering'
-  | 'seo'
-  | 'design'
-  | 'content'
-  | 'analytics'
-  | 'customer_support';
+  "research" | "engineering" | "seo" | "design" | "content" | "analytics" | "customer_support";
 
-export type ManagedAgentStatus = 'active' | 'paused' | 'disabled' | 'retired';
-export type ManagedAgentHealth = 'healthy' | 'degraded' | 'offline' | 'unknown';
+export type ManagedAgentStatus = "active" | "paused" | "disabled" | "retired";
+export type ManagedAgentHealth = "healthy" | "degraded" | "offline" | "unknown";
 
 export interface ManagedAgentRecord {
   id: string;
@@ -217,7 +194,7 @@ export interface ManagedAgentRecord {
   description: string;
   status: ManagedAgentStatus;
   enabled: boolean;
-  permitted_autonomy_level: 'L0' | 'L1' | 'L2' | 'L3';
+  permitted_autonomy_level: "L0" | "L1" | "L2" | "L3";
   allowed_tool_ids: string[];
   preferred_model_ids: string[];
   backup_model_ids: string[];
@@ -233,18 +210,10 @@ export interface ManagedAgentRecord {
   version: number;
 }
 
-export type ManagedModelSource =
-  | 'modelscope'
-  | 'huggingface'
-  | 'local_mirror'
-  | 'owner_archive';
+export type ManagedModelSource = "modelscope" | "huggingface" | "local_mirror" | "owner_archive";
 
 export type ModelInstallStatus =
-  | 'not_installed'
-  | 'downloading'
-  | 'installed_unverified'
-  | 'verified'
-  | 'error';
+  "not_installed" | "downloading" | "installed_unverified" | "verified" | "error";
 
 export interface ManagedModelRecord {
   model_id: string;
@@ -257,8 +226,8 @@ export interface ManagedModelRecord {
   local_model_path: string | null;
   controlled_runtime_endpoint: string | null;
   runtime_type: string;
-  compatibility_status: 'verified' | 'untested' | 'unsupported';
-  modality: 'text' | 'code' | 'vision' | 'audio' | 'multimodal';
+  compatibility_status: "verified" | "untested" | "unsupported";
+  modality: "text" | "code" | "vision" | "audio" | "multimodal";
   capabilities: string[];
   hardware_requirements: {
     min_ram_mb: number;
@@ -293,11 +262,7 @@ export interface ManagedModelRecord {
   version: number;
 }
 
-export type ManagedWorkerHealthStatus =
-  | 'online'
-  | 'offline'
-  | 'degraded'
-  | 'unknown';
+export type ManagedWorkerHealthStatus = "online" | "offline" | "degraded" | "unknown";
 
 export interface ManagedWorkerRecord {
   worker_id: string;
@@ -321,25 +286,12 @@ export interface ManagedWorkerRecord {
   version: number;
 }
 
-export type ManagedProjectType =
-  | 'website'
-  | 'web_app'
-  | 'api_service'
-  | 'automation';
+export type ManagedProjectType = "website" | "web_app" | "api_service" | "automation";
 
 export type ManagedProjectDeploymentStatus =
-  | 'draft'
-  | 'pending_approval'
-  | 'deployed'
-  | 'degraded'
-  | 'failed'
-  | 'paused';
+  "draft" | "pending_approval" | "deployed" | "degraded" | "failed" | "paused";
 
-export type ManagedProjectHealthStatus =
-  | 'healthy'
-  | 'degraded'
-  | 'offline'
-  | 'unknown';
+export type ManagedProjectHealthStatus = "healthy" | "degraded" | "offline" | "unknown";
 
 export interface ProjectChangeEntry {
   change_id: string;
@@ -396,21 +348,11 @@ export interface SystemBackupRecord {
   restored_at: string | null;
 }
 
-export type ConversationStatus = 'active' | 'archived';
-export type ConversationMessageRole = 'user' | 'assistant' | 'system' | 'tool';
+export type ConversationStatus = "active" | "archived";
+export type ConversationMessageRole = "user" | "assistant" | "system" | "tool";
 export type ConversationMessageStatus =
-  | 'pending'
-  | 'sent'
-  | 'streaming'
-  | 'complete'
-  | 'failed'
-  | 'stopped';
-export type ConversationGenerationStatus =
-  | 'queued'
-  | 'running'
-  | 'complete'
-  | 'failed'
-  | 'stopped';
+  "pending" | "sent" | "streaming" | "complete" | "failed" | "stopped";
+export type ConversationGenerationStatus = "queued" | "running" | "complete" | "failed" | "stopped";
 
 export interface ConversationRecord {
   conversation_id: string;
@@ -457,11 +399,7 @@ export interface MessageCitationRecord {
 }
 
 export type MessageActionRefKind =
-  | 'approval'
-  | 'task'
-  | 'project'
-  | 'mission_draft'
-  | 'delegation_task';
+  "approval" | "task" | "project" | "mission_draft" | "delegation_task";
 
 export interface MessageActionRefRecord {
   action_ref_id: string;
@@ -631,9 +569,7 @@ export interface OrchestrationStore extends ApprovalStore {
     job: AgentExecutionJobRecord;
   };
   getAgentExecutionJob(jobId: string): AgentExecutionJobRecord | null;
-  getAgentExecutionJobByIdempotencyKey(
-    key: string,
-  ): AgentExecutionJobRecord | null;
+  getAgentExecutionJobByIdempotencyKey(key: string): AgentExecutionJobRecord | null;
   listAgentExecutionJobs(filter?: {
     status?: AgentExecutionJobStatus;
     taskId?: string;
@@ -646,7 +582,7 @@ export interface OrchestrationStore extends ApprovalStore {
   }): AgentExecutionJobRecord | null;
   completeAgentExecutionJob(params: {
     jobId: string;
-    status: 'completed' | 'failed' | 'queued' | 'cancelled';
+    status: "completed" | "failed" | "queued" | "cancelled";
     nowIso: string;
     result?: Record<string, unknown> | null;
     error?: AgentExecutionError | null;
@@ -660,9 +596,7 @@ export interface OrchestrationStore extends ApprovalStore {
     error: AgentExecutionError;
     log: AgentExecutionLogRecord;
   }): AgentExecutionJobRecord | null;
-  recoverInterruptedAgentExecutionJobs(
-    nowIso: string,
-  ): AgentExecutionRecoveryReport;
+  recoverInterruptedAgentExecutionJobs(nowIso: string): AgentExecutionRecoveryReport;
   appendAgentExecutionLog(log: AgentExecutionLogRecord): void;
   listAgentExecutionLogs(filter?: {
     jobId?: string;
@@ -698,7 +632,7 @@ export interface OrchestrationStore extends ApprovalStore {
   }): { items: ManagedModelRecord[]; total: number };
   setManagedModelRole(
     modelId: string,
-    role: 'default' | 'backup',
+    role: "default" | "backup",
     updatedAt: string,
   ): ManagedModelRecord | null;
   deleteManagedModel(modelId: string): boolean;
@@ -706,10 +640,10 @@ export interface OrchestrationStore extends ApprovalStore {
   // Stage 4.5 Managed Workers
   saveManagedWorker(record: ManagedWorkerRecord): ManagedWorkerRecord;
   getManagedWorker(workerId: string): ManagedWorkerRecord | null;
-  listManagedWorkers(filter?: {
-    limit?: number;
-    offset?: number;
-  }): { items: ManagedWorkerRecord[]; total: number };
+  listManagedWorkers(filter?: { limit?: number; offset?: number }): {
+    items: ManagedWorkerRecord[];
+    total: number;
+  };
   deleteManagedWorker(workerId: string): boolean;
 
   // Stage 4.5 Managed Projects

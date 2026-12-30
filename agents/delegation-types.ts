@@ -1,27 +1,27 @@
-import type { ExecutionEnvironment } from '../contracts/types/index.ts';
-import type { PolicyActor } from '../core/policy/index.ts';
+import type { ExecutionEnvironment } from "../contracts/types/index.ts";
+import type { PolicyActor } from "../core/policy/index.ts";
 import type {
   AgentRiskLevel,
   DepartmentAgentDefinition,
   Stage46Department,
-} from './agent-types.ts';
+} from "./agent-types.ts";
 
 export const DELEGATION_TASK_STATUSES = [
-  'CREATED',
-  'VALIDATING',
-  'QUEUED',
-  'ASSIGNED',
-  'RUNNING',
-  'WAITING_FOR_APPROVAL',
-  'RETRYING',
-  'COMPLETED',
-  'FAILED',
-  'CANCELLED',
+  "CREATED",
+  "VALIDATING",
+  "QUEUED",
+  "ASSIGNED",
+  "RUNNING",
+  "WAITING_FOR_APPROVAL",
+  "RETRYING",
+  "COMPLETED",
+  "FAILED",
+  "CANCELLED",
 ] as const;
 
 export type DelegationTaskStatus = (typeof DELEGATION_TASK_STATUSES)[number];
 
-export type DelegationTerminalStatus = 'COMPLETED' | 'FAILED' | 'CANCELLED';
+export type DelegationTerminalStatus = "COMPLETED" | "FAILED" | "CANCELLED";
 
 export interface DelegationShutdownReport {
   accepted_new_work: false;
@@ -100,8 +100,8 @@ export interface DelegationTaskEventRecord {
 
 export interface DepartmentAgentStateRecord {
   agent_id: string;
-  status: 'active' | 'paused' | 'disabled' | 'retired';
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  status: "active" | "paused" | "disabled" | "retired";
+  health: "healthy" | "degraded" | "offline" | "unknown";
   current_task_id: string | null;
   tasks_completed: number;
   tasks_failed: number;
@@ -113,7 +113,7 @@ export interface WorkerHeartbeatRecord {
   worker_id: string;
   runtime_type: string;
   endpoint: string;
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  health: "healthy" | "degraded" | "offline" | "unknown";
   active_jobs: number;
   queue_length: number;
   latency_ms: number | null;
@@ -125,7 +125,7 @@ export interface WorkerHeartbeatRecord {
 
 export interface ExecutionAlertRecord {
   alert_id: string;
-  severity: 'info' | 'warning' | 'critical';
+  severity: "info" | "warning" | "critical";
   code: string;
   message: string;
   task_id: string | null;
@@ -136,11 +136,7 @@ export interface ExecutionAlertRecord {
 }
 
 export type RepositoryContextProfile =
-  | 'engineering'
-  | 'security'
-  | 'quality_assurance'
-  | 'design'
-  | 'explicit';
+  "engineering" | "security" | "quality_assurance" | "design" | "explicit";
 
 export interface RepositoryContextEvidenceEnvelope {
   version: string;
@@ -238,19 +234,19 @@ export interface AgentApprovalRequest {
 }
 
 export interface DepartmentAgentResult {
-  status: 'completed' | 'needs_approval' | 'blocked' | 'failed';
+  status: "completed" | "needs_approval" | "blocked" | "failed";
   summary: string;
   deliverables: Array<{
     name: string;
     kind:
-      | 'plan'
-      | 'specification'
-      | 'copy'
-      | 'code'
-      | 'report'
-      | 'review'
-      | 'recommendation'
-      | 'test_evidence';
+      | "plan"
+      | "specification"
+      | "copy"
+      | "code"
+      | "report"
+      | "review"
+      | "recommendation"
+      | "test_evidence";
     content: string;
   }>;
   delegations?: DelegationRequest[];
@@ -261,11 +257,11 @@ export interface DepartmentAgentResult {
 }
 
 export interface ReviewAgentResult {
-  status: 'completed' | 'needs_approval' | 'blocked' | 'failed';
+  status: "completed" | "needs_approval" | "blocked" | "failed";
   summary: string;
-  verdict: 'pass' | 'pass_with_findings' | 'fail';
+  verdict: "pass" | "pass_with_findings" | "fail";
   findings: Array<{
-    severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
+    severity: "info" | "low" | "medium" | "high" | "critical";
     code: string;
     message: string;
     recommendation?: string;
@@ -280,10 +276,10 @@ export interface ReviewAgentResult {
 }
 
 export interface WatchdogResult {
-  status: 'completed' | 'needs_approval' | 'blocked' | 'failed';
+  status: "completed" | "needs_approval" | "blocked" | "failed";
   summary: string;
   alerts: Array<{
-    severity: 'info' | 'warning' | 'critical';
+    severity: "info" | "warning" | "critical";
     code: string;
     message: string;
     task_id?: string;
@@ -333,29 +329,27 @@ export interface DelegationEngineOptions {
   store: DelegationStore;
   approvals: {
     requestApproval: (
-      input: import('../core/approvals/index.ts').CreateApprovalRequestInput,
-    ) => import('../core/approvals/index.ts').ApprovalOperationResult;
+      input: import("../core/approvals/index.ts").CreateApprovalRequestInput,
+    ) => import("../core/approvals/index.ts").ApprovalOperationResult;
     verifyAndConsumeApproval: (
-      input: import('../core/approvals/index.ts').VerifyAndConsumeApprovalInput,
-    ) => import('../core/approvals/index.ts').ApprovalOperationResult;
+      input: import("../core/approvals/index.ts").VerifyAndConsumeApprovalInput,
+    ) => import("../core/approvals/index.ts").ApprovalOperationResult;
     decideApproval: (
-      input: import('../core/approvals/index.ts').DecideApprovalInput,
-    ) => import('../core/approvals/index.ts').ApprovalOperationResult;
-    getApproval: (
-      approvalId: string,
-    ) => import('../core/approvals/index.ts').ApprovalRecord | null;
-    listApprovals: () => import('../core/approvals/index.ts').ApprovalRecord[];
+      input: import("../core/approvals/index.ts").DecideApprovalInput,
+    ) => import("../core/approvals/index.ts").ApprovalOperationResult;
+    getApproval: (approvalId: string) => import("../core/approvals/index.ts").ApprovalRecord | null;
+    listApprovals: () => import("../core/approvals/index.ts").ApprovalRecord[];
     cancelApproval: (
       approvalId: string,
       correlationId: string,
       reason: string,
-    ) => import('../core/approvals/index.ts').ApprovalOperationResult;
+    ) => import("../core/approvals/index.ts").ApprovalOperationResult;
   };
-  auditLogger: import('../core/audit/index.ts').AuditLogger;
+  auditLogger: import("../core/audit/index.ts").AuditLogger;
   systemConfig: unknown;
   agentDefinitions?: readonly DepartmentAgentDefinition[];
   clock?: () => Date;
-  modelWorker?: import('./model-worker/model-worker-types.ts').ModelWorkerClient | null;
+  modelWorker?: import("./model-worker/model-worker-types.ts").ModelWorkerClient | null;
   sandboxExecutor?: DelegationSandboxExecutor | null;
   skillExecutor?: DelegationSkillExecutor | null;
   repositoryContextBuilder?: RepositoryContextBuilder | null;
@@ -369,7 +363,7 @@ export interface DelegationEngineOptions {
   retryBaseDelayMs?: number;
   retryMaxDelayMs?: number;
   executionJobLookup?: (taskId: string) => {
-    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+    status: "queued" | "running" | "completed" | "failed" | "cancelled";
     result: Record<string, unknown> | null;
     error: { code: string; message: string; retryable: boolean } | null;
   } | null;
@@ -396,8 +390,8 @@ export interface DelegationStore {
   listDepartmentAgentStates(): DepartmentAgentStateRecord[];
   updateDepartmentAgentState(params: {
     agentId: string;
-    status?: DepartmentAgentStateRecord['status'];
-    health?: DepartmentAgentStateRecord['health'];
+    status?: DepartmentAgentStateRecord["status"];
+    health?: DepartmentAgentStateRecord["health"];
     currentTaskId?: string | null;
     incrementCompleted?: boolean;
     incrementFailed?: boolean;
@@ -414,10 +408,10 @@ export interface DelegationStore {
   getProject(projectId: string): DelegationProjectRecord | null;
   listProjects(limit?: number): DelegationProjectRecord[];
 
-  createTask(params: {
+  createTask(params: { task: DelegationTaskRecord; event: DelegationTaskEventRecord }): {
+    created: boolean;
     task: DelegationTaskRecord;
-    event: DelegationTaskEventRecord;
-  }): { created: boolean; task: DelegationTaskRecord };
+  };
   getTask(taskId: string): DelegationTaskRecord | null;
   getTaskByIdempotencyKey(key: string): DelegationTaskRecord | null;
   listTasks(filter?: {
@@ -457,7 +451,7 @@ export interface DelegationStore {
     taskId: string;
     status?: DelegationTaskStatus;
     output?: Record<string, unknown> | null;
-    error?: DelegationTaskRecord['error'];
+    error?: DelegationTaskRecord["error"];
     approvalId?: string | null;
     approvalRequired?: boolean;
     retryCount?: number;
@@ -480,7 +474,7 @@ export interface DelegationStore {
   recoverInterruptedTasks(
     nowIso: string,
     executionJobLookup?: (taskId: string) => {
-      status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+      status: "queued" | "running" | "completed" | "failed" | "cancelled";
       result: Record<string, unknown> | null;
       error: { code: string; message: string; retryable: boolean } | null;
     } | null,

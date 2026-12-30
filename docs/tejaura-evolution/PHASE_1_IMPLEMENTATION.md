@@ -39,12 +39,12 @@ Only `evolution_signals` is written in Phase 1. The other tables are the additiv
 
 It creates signals for:
 
-| Rule | Metric | Threshold |
-|---|---|---|
-| Repeated agent failures | `agent_failure_rate` | at least 3 runs, 2 failures, 25% failure rate |
-| Repeated tool denials | `tool_denial_rate` | at least 3 calls, 2 denials, 20% denial rate |
-| Repeated mission step failures | `mission_step_failure_count` | at least 2 failed steps for one agent |
-| Repeated model errors | `model_error_count` | at least 2 runs with the same `MODEL_*` error code |
+| Rule                           | Metric                       | Threshold                                          |
+| ------------------------------ | ---------------------------- | -------------------------------------------------- |
+| Repeated agent failures        | `agent_failure_rate`         | at least 3 runs, 2 failures, 25% failure rate      |
+| Repeated tool denials          | `tool_denial_rate`           | at least 3 calls, 2 denials, 20% denial rate       |
+| Repeated mission step failures | `mission_step_failure_count` | at least 2 failed steps for one agent              |
+| Repeated model errors          | `model_error_count`          | at least 2 runs with the same `MODEL_*` error code |
 
 Each signal records:
 
@@ -58,12 +58,12 @@ Repeated sensing on the same day updates the existing signal instead of creating
 
 ### 1.3 APIs
 
-| Method | Route | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/evolution/overview` | owner `governance:read` | Counts, source types, last sense, recent signals |
-| GET | `/api/evolution/signals` | owner `governance:read` | List signals with optional status, severity, and limit |
-| GET | `/api/evolution/signals/:id` | owner `governance:read` | Signal detail with evidence |
-| POST | `/api/evolution/sense` | owner `governance:write` | Run a bounded read-only sensing pass |
+| Method | Route                        | Auth                     | Purpose                                                |
+| ------ | ---------------------------- | ------------------------ | ------------------------------------------------------ |
+| GET    | `/api/evolution/overview`    | owner `governance:read`  | Counts, source types, last sense, recent signals       |
+| GET    | `/api/evolution/signals`     | owner `governance:read`  | List signals with optional status, severity, and limit |
+| GET    | `/api/evolution/signals/:id` | owner `governance:read`  | Signal detail with evidence                            |
+| POST   | `/api/evolution/sense`       | owner `governance:write` | Run a bounded read-only sensing pass                   |
 
 The sensing endpoint accepts `window_hours` from 1 to 720 and defaults to 168 hours.
 

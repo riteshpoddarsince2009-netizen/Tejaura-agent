@@ -1,23 +1,23 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   AutonomousTaskCheckpoint,
   AutonomousTaskEvent,
   AutonomousTaskRecord,
   AutonomousTaskStatus,
   AutonomousTaskStore,
-} from './autonomous-core-types.ts';
+} from "./autonomous-core-types.ts";
 
 type Row = Record<string, unknown>;
 
 function objectValue(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'string' || value.trim().length === 0) return {};
+  if (typeof value !== "string" || value.trim().length === 0) return {};
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -26,7 +26,7 @@ function objectValue(value: unknown): Record<string, unknown> {
 }
 
 function arrayValue<T>(value: unknown, fallback: T[] = []): T[] {
-  if (typeof value !== 'string') return fallback;
+  if (typeof value !== "string") return fallback;
   try {
     const parsed = JSON.parse(value) as unknown;
     return Array.isArray(parsed) ? (parsed as T[]) : fallback;
@@ -46,23 +46,22 @@ function toTask(row: Row): AutonomousTaskRecord {
     constraints: arrayValue<string>(row.constraints_json),
     research_urls: arrayValue<string>(row.research_urls_json),
     research_query: row.research_query === null ? null : String(row.research_query),
-    options: objectValue(row.options_json) as unknown as AutonomousTaskRecord['options'],
+    options: objectValue(row.options_json) as unknown as AutonomousTaskRecord["options"],
     status: String(row.status) as AutonomousTaskStatus,
-    phase: String(row.phase) as AutonomousTaskRecord['phase'],
+    phase: String(row.phase) as AutonomousTaskRecord["phase"],
     attempt: Number(row.attempt ?? 0),
     max_attempts: Number(row.max_attempts ?? 2),
-    current_mission_id:
-      row.current_mission_id === null ? null : String(row.current_mission_id),
+    current_mission_id: row.current_mission_id === null ? null : String(row.current_mission_id),
     mission_ids: arrayValue<string>(row.mission_ids_json),
     clarifications: arrayValue<string>(row.clarifications_json),
-    research: objectValue(row.research_json) as unknown as AutonomousTaskRecord['research'],
+    research: objectValue(row.research_json) as unknown as AutonomousTaskRecord["research"],
     plan: objectValue(row.plan_json),
     result: objectValue(row.result_json),
     error:
       Object.keys(error).length > 0
         ? {
-            code: String(error.code ?? 'UNKNOWN'),
-            message: String(error.message ?? 'Unknown error'),
+            code: String(error.code ?? "UNKNOWN"),
+            message: String(error.message ?? "Unknown error"),
             retryable: error.retryable === true,
           }
         : null,
@@ -105,9 +104,9 @@ export class SqliteAutonomousCoreStore implements AutonomousTaskStore {
   constructor(options: { dbPath: string }) {
     fs.mkdirSync(path.dirname(options.dbPath), { recursive: true });
     this.db = new DatabaseSync(options.dbPath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
     applyStage3Migrations(this.db);
   }
 
@@ -200,7 +199,7 @@ export class SqliteAutonomousCoreStore implements AutonomousTaskStore {
 
   getTask(ownerId: string, taskId: string): AutonomousTaskRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM autonomous_tasks WHERE task_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM autonomous_tasks WHERE task_id = ? AND owner_id = ?")
       .get(taskId, ownerId) as Row | undefined;
     return row ? toTask(row) : null;
   }
@@ -215,7 +214,7 @@ export class SqliteAutonomousCoreStore implements AutonomousTaskStore {
       ? (this.db
           .prepare(
             `SELECT * FROM autonomous_tasks
-             WHERE owner_id = ? AND status IN (${params.statuses.map(() => '?').join(',')})
+             WHERE owner_id = ? AND status IN (${params.statuses.map(() => "?").join(",")})
              ORDER BY updated_at DESC LIMIT ?`,
           )
           .all(params.ownerId, ...params.statuses, limit) as unknown as Row[])
@@ -238,7 +237,7 @@ export class SqliteAutonomousCoreStore implements AutonomousTaskStore {
     return rows.map((row) => String(row.owner_id));
   }
 
-  appendEvent(event: Omit<AutonomousTaskEvent, 'event_id'>): AutonomousTaskEvent {
+  appendEvent(event: Omit<AutonomousTaskEvent, "event_id">): AutonomousTaskEvent {
     const result = this.db
       .prepare(
         `INSERT INTO autonomous_task_events (

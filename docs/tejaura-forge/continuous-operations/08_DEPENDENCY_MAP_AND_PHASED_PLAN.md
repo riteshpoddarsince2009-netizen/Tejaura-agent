@@ -43,28 +43,28 @@ Rules:
 
 ## 2. Separation of concerns
 
-| Layer | What it means | Deliverable |
-|---|---|---|
-| Architecture design | Contracts, invariants, data model, threat model, non-claims | This package |
-| Implementation | Code, migrations, routes, workers, tests behind feature flags | CO-1 to CO-6 |
-| Integration | API/UI/worker/connector integration; real data paths | CO-3, CO-4, CO-6 |
-| Production readiness | Security, backup, load, fault, observability, owner acceptance | CO-7 |
+| Layer                | What it means                                                  | Deliverable      |
+| -------------------- | -------------------------------------------------------------- | ---------------- |
+| Architecture design  | Contracts, invariants, data model, threat model, non-claims    | This package     |
+| Implementation       | Code, migrations, routes, workers, tests behind feature flags  | CO-1 to CO-6     |
+| Integration          | API/UI/worker/connector integration; real data paths           | CO-3, CO-4, CO-6 |
+| Production readiness | Security, backup, load, fault, observability, owner acceptance | CO-7             |
 
 Design approval does not authorise implementation. Implementation does not authorise
 production. Integration does not authorise public operation.
 
 ## 3. Phase summary
 
-| Phase | Outcome | Depends on | Owner gate | Exit evidence |
-|---|---|---|---|---|
-| CO-0 | Architecture review | This package | Approve scope | Signed review checklist |
-| CO-1 | Durable execution substrate | H1–H6, core task/lease contract, migrations 11–14 applied with runtime off | Approve schema | Two-worker crash/recovery tests |
-| CO-2 | Product operations runtime | Product Operations registry | Approve product scope | Product isolation tests |
-| CO-3 | Background scheduling and triggers | CO-1, CO-2 | Approve background work | 24h background test |
-| CO-4 | Monitoring, incidents, growth signals | CO-3, connectors | Approve each connector | Real signal with provenance |
-| CO-5 | Self-improvement engine | CO-4, QA/security, rollback | Approve change policy | Baseline vs candidate evidence |
-| CO-6 | Business growth operations | CO-4, publishing grants | Approve channels/budgets | Draft-to-publish audit trail |
-| CO-7 | Integration and production readiness | CO-1..CO-6 | Owner release decision | Security, load, fault, restore evidence |
+| Phase | Outcome                               | Depends on                                                                 | Owner gate               | Exit evidence                           |
+| ----- | ------------------------------------- | -------------------------------------------------------------------------- | ------------------------ | --------------------------------------- |
+| CO-0  | Architecture review                   | This package                                                               | Approve scope            | Signed review checklist                 |
+| CO-1  | Durable execution substrate           | H1–H6, core task/lease contract, migrations 11–14 applied with runtime off | Approve schema           | Two-worker crash/recovery tests         |
+| CO-2  | Product operations runtime            | Product Operations registry                                                | Approve product scope    | Product isolation tests                 |
+| CO-3  | Background scheduling and triggers    | CO-1, CO-2                                                                 | Approve background work  | 24h background test                     |
+| CO-4  | Monitoring, incidents, growth signals | CO-3, connectors                                                           | Approve each connector   | Real signal with provenance             |
+| CO-5  | Self-improvement engine               | CO-4, QA/security, rollback                                                | Approve change policy    | Baseline vs candidate evidence          |
+| CO-6  | Business growth operations            | CO-4, publishing grants                                                    | Approve channels/budgets | Draft-to-publish audit trail            |
+| CO-7  | Integration and production readiness  | CO-1..CO-6                                                                 | Owner release decision   | Security, load, fault, restore evidence |
 
 ### 3.1 Migration order versus feature order
 
@@ -327,28 +327,28 @@ not deploy.
 
 ## 12. Mapping to existing milestones
 
-| Continuous phase | Core milestone | Product Operations phase |
-|---|---|---|
-| CO-0 | M0/M1 review | PO-0 |
-| CO-1 | M2/M4 task/stream foundation | — |
-| CO-2 | M3/M5 project and memory | PO-1 |
-| CO-3 | M8/M9 workflow and scheduling | PO-2 |
-| CO-4 | M9/M11 operations and analytics | PO-3 |
-| CO-5 | M10/M11 agents and improvement | PO-5 |
-| CO-6 | M9/M11 growth | PO-4/PO-5 |
-| CO-7 | M12 hardening | — |
+| Continuous phase | Core milestone                  | Product Operations phase |
+| ---------------- | ------------------------------- | ------------------------ |
+| CO-0             | M0/M1 review                    | PO-0                     |
+| CO-1             | M2/M4 task/stream foundation    | —                        |
+| CO-2             | M3/M5 project and memory        | PO-1                     |
+| CO-3             | M8/M9 workflow and scheduling   | PO-2                     |
+| CO-4             | M9/M11 operations and analytics | PO-3                     |
+| CO-5             | M10/M11 agents and improvement  | PO-5                     |
+| CO-6             | M9/M11 growth                   | PO-4/PO-5                |
+| CO-7             | M12 hardening                   | —                        |
 
 ## 13. Rollback per phase
 
-| Phase | Rollback |
-|---|---|
-| CO-1 | Feature flag off; stop worker pool; additive tables remain |
-| CO-2 | Feature flag off; product read model hidden; no data deletion |
-| CO-3 | Pause schedules; stop background runner; keep task records |
-| CO-4 | Disable connector; mark data stale; keep incident history |
-| CO-5 | Reject/rollback change; restore previous artifact; pause experiments |
-| CO-6 | Revoke publishing grants; pause jobs; keep audit |
-| CO-7 | Revert deployment in the test environment; no production action |
+| Phase | Rollback                                                             |
+| ----- | -------------------------------------------------------------------- |
+| CO-1  | Feature flag off; stop worker pool; additive tables remain           |
+| CO-2  | Feature flag off; product read model hidden; no data deletion        |
+| CO-3  | Pause schedules; stop background runner; keep task records           |
+| CO-4  | Disable connector; mark data stale; keep incident history            |
+| CO-5  | Reject/rollback change; restore previous artifact; pause experiments |
+| CO-6  | Revoke publishing grants; pause jobs; keep audit                     |
+| CO-7  | Revert deployment in the test environment; no production action      |
 
 ## 14. Related documents
 

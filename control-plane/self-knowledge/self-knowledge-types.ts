@@ -1,14 +1,14 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
 export type SelfKnowledgeStatus =
-  | 'VERIFIED OPERATIONAL'
-  | 'PARTIALLY OPERATIONAL'
-  | 'IMPLEMENTED BUT NOT VERIFIED'
-  | 'NOT IMPLEMENTED'
-  | 'BLOCKED';
+  | "VERIFIED OPERATIONAL"
+  | "PARTIALLY OPERATIONAL"
+  | "IMPLEMENTED BUT NOT VERIFIED"
+  | "NOT IMPLEMENTED"
+  | "BLOCKED";
 
-export type SelfKnowledgeDocumentType = 'identity' | 'constitution';
-export type SelfKnowledgeDocumentStatus = 'active' | 'draft' | 'superseded';
+export type SelfKnowledgeDocumentType = "identity" | "constitution";
+export type SelfKnowledgeDocumentStatus = "active" | "draft" | "superseded";
 
 export interface SelfKnowledgeContext {
   actor: PolicyActor;
@@ -64,22 +64,22 @@ export interface SelfKnowledgeComponent {
   component_id: string;
   name: string;
   category:
-    | 'governance'
-    | 'interface'
-    | 'intelligence'
-    | 'execution'
-    | 'workforce'
-    | 'memory'
-    | 'security'
-    | 'operations';
+    | "governance"
+    | "interface"
+    | "intelligence"
+    | "execution"
+    | "workforce"
+    | "memory"
+    | "security"
+    | "operations";
   purpose: string;
-  implementation_status: 'implemented' | 'partial' | 'absent' | 'blocked';
-  verification_status: 'verified' | 'partially_verified' | 'not_verified' | 'blocked';
+  implementation_status: "implemented" | "partial" | "absent" | "blocked";
+  verification_status: "verified" | "partially_verified" | "not_verified" | "blocked";
   status: SelfKnowledgeStatus;
   dependencies: string[];
   interfaces: string[];
   permissions: string[];
-  health: 'healthy' | 'degraded' | 'unknown';
+  health: "healthy" | "degraded" | "unknown";
   last_verified_at: string | null;
   limitations: string[];
   evidence: string[];
@@ -180,7 +180,7 @@ export interface SelfKnowledgeOverview {
     owner_initialized: boolean;
     audit_ready: boolean;
     kill_switch_paused: boolean;
-    policy_engine: 'enforced';
+    policy_engine: "enforced";
     sandbox_provider: string;
     limitations: string[];
   };
@@ -188,7 +188,7 @@ export interface SelfKnowledgeOverview {
     default_level: string;
     max_autonomous_level: string;
     owner_exclusive_actions: string[];
-    external_side_effects: 'owner_approval_required' | 'blocked';
+    external_side_effects: "owner_approval_required" | "blocked";
     limitations: string[];
   };
   file_support: Array<{

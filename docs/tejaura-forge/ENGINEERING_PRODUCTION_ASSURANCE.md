@@ -42,57 +42,57 @@ The 11 skips are Docker-dependent sandbox tests.
 
 ## 2. Existing capability map
 
-| Capability | Existing implementation | Status | Evidence |
-|---|---|---|---|
-| Owner authority | `core/policy` L0–L4, `core/approvals`, owner-bound single-use approvals | Working | policy and approval tests |
-| Audit | append-only JSONL with redaction | Working, local only | audit tests |
-| Sandbox | Docker container, non-root, read-only, caps dropped, no network | Working when Docker exists | execution tests, 11 skips here |
-| Mission compiler | requirements, steps, dependencies, acceptance criteria, QA step, approval checkpoints | Working | `m2-mission-engine.test.ts` |
-| Mission runtime | queue, leases, retries, cancellation, recovery | Working | mission engine tests |
-| Department agents | 10 deterministic agents with scoped tools and delegation DAG | Working | Stage 4.6 tests |
-| Workforce registry | 61 roles, 9 departments, employee lifecycle, assignments, reviews | Working | Phase 20 tests |
-| Independent QA | mission `qa` step, improvement `qa` review, self-build review evidence | Partial | QA step exists; self-build only checks non-empty strings |
-| Security review | security mission step, security division findings/retests, independent auditor | Working | Phase 14/21 tests |
-| Security testing | scoped engagements, ownership proof, production approval, emergency stop | Working, scanner not configured | Phase 21 tests |
-| Improvement governance | proposal, experiment, independent QA/security/owner review, artifact hash, apply, monitor, rollback | Working | Phase 11 tests |
-| Evolution lab | experiment, proposal, approval, apply, monitor, rollback | Working | evolution tests |
-| Self-build | brief, acceptance tests, rollback plan, sandbox tests, independent review, owner merge required | Partial | no exact test-result validation, no artifact hash gate |
-| Project deploy | staging/production owner approval, production L4 | Working | Stage 4.5 tests |
-| Billing | outbound owner-authorized intents, L4, sensitive-data block, idempotent client request ID | Working | billing tests |
-| Revenue | inbound provider/manual events, dedupe by external ID, sensitive-data block | Partial | no product payment state machine or reconciliation gate |
-| Webhooks | Telegram/Discord signature verification, replay guard | Working for connectors | connector tests |
-| Operations | health checks, metrics, incidents, daily brief | Working | operations tests |
-| Privacy | data classes A–D, C/D blocked from external providers | Working | data-class tests |
-| Backup/recovery | state backup, checksum, restore drill, key runbook | Working | backup drill |
+| Capability             | Existing implementation                                                                             | Status                          | Evidence                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------- |
+| Owner authority        | `core/policy` L0–L4, `core/approvals`, owner-bound single-use approvals                             | Working                         | policy and approval tests                                |
+| Audit                  | append-only JSONL with redaction                                                                    | Working, local only             | audit tests                                              |
+| Sandbox                | Docker container, non-root, read-only, caps dropped, no network                                     | Working when Docker exists      | execution tests, 11 skips here                           |
+| Mission compiler       | requirements, steps, dependencies, acceptance criteria, QA step, approval checkpoints               | Working                         | `m2-mission-engine.test.ts`                              |
+| Mission runtime        | queue, leases, retries, cancellation, recovery                                                      | Working                         | mission engine tests                                     |
+| Department agents      | 10 deterministic agents with scoped tools and delegation DAG                                        | Working                         | Stage 4.6 tests                                          |
+| Workforce registry     | 61 roles, 9 departments, employee lifecycle, assignments, reviews                                   | Working                         | Phase 20 tests                                           |
+| Independent QA         | mission `qa` step, improvement `qa` review, self-build review evidence                              | Partial                         | QA step exists; self-build only checks non-empty strings |
+| Security review        | security mission step, security division findings/retests, independent auditor                      | Working                         | Phase 14/21 tests                                        |
+| Security testing       | scoped engagements, ownership proof, production approval, emergency stop                            | Working, scanner not configured | Phase 21 tests                                           |
+| Improvement governance | proposal, experiment, independent QA/security/owner review, artifact hash, apply, monitor, rollback | Working                         | Phase 11 tests                                           |
+| Evolution lab          | experiment, proposal, approval, apply, monitor, rollback                                            | Working                         | evolution tests                                          |
+| Self-build             | brief, acceptance tests, rollback plan, sandbox tests, independent review, owner merge required     | Partial                         | no exact test-result validation, no artifact hash gate   |
+| Project deploy         | staging/production owner approval, production L4                                                    | Working                         | Stage 4.5 tests                                          |
+| Billing                | outbound owner-authorized intents, L4, sensitive-data block, idempotent client request ID           | Working                         | billing tests                                            |
+| Revenue                | inbound provider/manual events, dedupe by external ID, sensitive-data block                         | Partial                         | no product payment state machine or reconciliation gate  |
+| Webhooks               | Telegram/Discord signature verification, replay guard                                               | Working for connectors          | connector tests                                          |
+| Operations             | health checks, metrics, incidents, daily brief                                                      | Working                         | operations tests                                         |
+| Privacy                | data classes A–D, C/D blocked from external providers                                               | Working                         | data-class tests                                         |
+| Backup/recovery        | state backup, checksum, restore drill, key runbook                                                  | Working                         | backup drill                                             |
 
 ## 3. Eight assurance responsibilities
 
-| Responsibility | Existing owners | Existing implementation | Gap |
-|---|---|---|---|
-| Architecture | CTO, Engineering Director, Platform Engineer, Data Engineer | mission design/engineering steps, evolution ADR-like artifacts | no required architecture evidence for a product release |
-| Frontend | Frontend Engineer, UI Designer, Design Systems Engineer, Accessibility Specialist | design step, frontend code, UI tests | no per-release frontend/accessibility evidence gate |
-| Backend | Backend Engineer, Software Engineer, Data Engineer | engineering step, sandbox execution | website mission does not require a backend step when the request needs one |
-| Security | Security Director, Security Review Engineer, Ethical Hacker, Blue-Team, Security Auditor | security step, security division, threat model docs | no release-level security evidence bundle |
-| Payments | CFO, Billing Operations Analyst, Pricing Analyst, Backend Engineer | billing/revenue services, webhook verification | no payment state machine, reconciliation gate, or mandatory payment checks |
-| Reliability | Platform/DevOps Engineer, Operations Director, Incident Reviewer | timeouts, retries, circuit breaker, health, backup | no per-release reliability evidence gate |
-| Quality | Quality Director, QA Reviewer, Test Engineer, Release Manager, Evidence Auditor | QA step, improvement reviews, E2E tests | self-build accepts any non-empty review string |
-| Production | Release Manager, DevOps Engineer, Operations Director | deploy approval, rollback plans | no independent production readiness gate bound to an artifact hash |
+| Responsibility | Existing owners                                                                          | Existing implementation                                        | Gap                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Architecture   | CTO, Engineering Director, Platform Engineer, Data Engineer                              | mission design/engineering steps, evolution ADR-like artifacts | no required architecture evidence for a product release                    |
+| Frontend       | Frontend Engineer, UI Designer, Design Systems Engineer, Accessibility Specialist        | design step, frontend code, UI tests                           | no per-release frontend/accessibility evidence gate                        |
+| Backend        | Backend Engineer, Software Engineer, Data Engineer                                       | engineering step, sandbox execution                            | website mission does not require a backend step when the request needs one |
+| Security       | Security Director, Security Review Engineer, Ethical Hacker, Blue-Team, Security Auditor | security step, security division, threat model docs            | no release-level security evidence bundle                                  |
+| Payments       | CFO, Billing Operations Analyst, Pricing Analyst, Backend Engineer                       | billing/revenue services, webhook verification                 | no payment state machine, reconciliation gate, or mandatory payment checks |
+| Reliability    | Platform/DevOps Engineer, Operations Director, Incident Reviewer                         | timeouts, retries, circuit breaker, health, backup             | no per-release reliability evidence gate                                   |
+| Quality        | Quality Director, QA Reviewer, Test Engineer, Release Manager, Evidence Auditor          | QA step, improvement reviews, E2E tests                        | self-build accepts any non-empty review string                             |
+| Production     | Release Manager, DevOps Engineer, Operations Director                                    | deploy approval, rollback plans                                | no independent production readiness gate bound to an artifact hash         |
 
 ## 4. Workforce mapping
 
 No new permanent agent is required for the first integration. The existing 61
 roles cover all eight responsibilities:
 
-| Responsibility | Director | Independent reviewer | Builders |
-|---|---|---|---|
-| Architecture | `chief_technology_officer` / `engineering_director` | `evidence_auditor` | `platform_engineer`, `data_engineer` |
-| Frontend | `design_director` | `accessibility_specialist` | `frontend_engineer`, `ui_designer`, `design_systems_engineer` |
-| Backend | `engineering_director` | `qa_reviewer` | `backend_engineer`, `software_engineer`, `data_engineer` |
-| Security | `security_director` | `security_auditor` | `security`, `ethical_hacker`, `blue_team_defender` |
-| Payments | `chief_financial_officer` | `billing_operations_analyst` | `backend_engineer`, `pricing_analyst` |
-| Reliability | `operations_director` | `incident_reviewer` | `platform_engineer`, `devops_engineer` |
-| Quality | `quality_director` | `qa_reviewer` / `test_engineer` | `test_engineer` |
-| Production | `operations_director` | `release_manager` | `devops_engineer`, `platform_engineer` |
+| Responsibility | Director                                            | Independent reviewer            | Builders                                                      |
+| -------------- | --------------------------------------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Architecture   | `chief_technology_officer` / `engineering_director` | `evidence_auditor`              | `platform_engineer`, `data_engineer`                          |
+| Frontend       | `design_director`                                   | `accessibility_specialist`      | `frontend_engineer`, `ui_designer`, `design_systems_engineer` |
+| Backend        | `engineering_director`                              | `qa_reviewer`                   | `backend_engineer`, `software_engineer`, `data_engineer`      |
+| Security       | `security_director`                                 | `security_auditor`              | `security`, `ethical_hacker`, `blue_team_defender`            |
+| Payments       | `chief_financial_officer`                           | `billing_operations_analyst`    | `backend_engineer`, `pricing_analyst`                         |
+| Reliability    | `operations_director`                               | `incident_reviewer`             | `platform_engineer`, `devops_engineer`                        |
+| Quality        | `quality_director`                                  | `qa_reviewer` / `test_engineer` | `test_engineer`                                               |
+| Production     | `operations_director`                               | `release_manager`               | `devops_engineer`, `platform_engineer`                        |
 
 The smallest addition is not a new agent. It is a deterministic gate that
 requires the existing roles to produce evidence and prevents one agent from
@@ -168,13 +168,13 @@ deployment component was removed or rewritten.
 
 ## 7. Five non-negotiable rules — enforcement
 
-| Rule | Enforcement |
-|---|---|
-| No Fake Completion | `tested_passed` needs an executed test result; missing or empty evidence blocks the gate |
-| No Frontend-Only Delivery | backend is required when the release scope or mission instruction requires it |
-| No Self-Approval | quality/security/payments evidence needs a reviewer different from the producer; gate approval is owner-only |
-| No Unverified Payments | payment checks must all pass before the gate can be ready |
-| No Silent Failure | every gate decision records blockers, warnings, and an audit event; failed or blocked evidence cannot be approved |
+| Rule                      | Enforcement                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| No Fake Completion        | `tested_passed` needs an executed test result; missing or empty evidence blocks the gate                          |
+| No Frontend-Only Delivery | backend is required when the release scope or mission instruction requires it                                     |
+| No Self-Approval          | quality/security/payments evidence needs a reviewer different from the producer; gate approval is owner-only      |
+| No Unverified Payments    | payment checks must all pass before the gate can be ready                                                         |
+| No Silent Failure         | every gate decision records blockers, warnings, and an audit event; failed or blocked evidence cannot be approved |
 
 ## 8. Owner approval checkpoints
 

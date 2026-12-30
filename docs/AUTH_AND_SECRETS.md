@@ -1,7 +1,7 @@
 # TEJAURA Stage 2B — Private Identity, Authentication & Secrets Architecture
 
 **Document Version:** 1.0.0  
-**Implementation Status:** Implemented & Automated-Test Verified *(Local Control-Plane Web UI & Production Reverse-Proxy TLS Termination Pending Stage 3 / Deployment)*
+**Implementation Status:** Implemented & Automated-Test Verified _(Local Control-Plane Web UI & Production Reverse-Proxy TLS Termination Pending Stage 3 / Deployment)_
 
 ---
 
@@ -9,13 +9,13 @@
 
 TEJAURA Stage 2B introduces an independent, owner-controlled identity, session, RBAC, and secrets management foundation without relying on external SaaS auth providers or paid APIs.
 
-| Module | Path | Responsibility |
-| :--- | :--- | :--- |
-| **Security Schemas & Crypto** | `core/security/` | Draft 2020-12 config/store schemas, Argon2id hashing, AES-256-GCM encryption at rest, HTTPS enforcement |
-| **Authentication & Sessions** | `core/auth/` | Once-only owner setup, username/email + password login, sliding-window rate limiter, `HttpOnly`/`Secure`/`SameSite` cookies, session expiry/logout/revocation, extensible MFA & passkeys, single-use account recovery, HTTP middleware |
-| **RBAC & Governance Bridge** | `core/rbac/` | Default-deny RBAC (`owner`, `operator_readonly`, `agent_restricted`, `worker_service`), audited role assignments, `PolicyActor` & `TrustedReviewerContext` bridges |
-| **Secrets Management** | `core/secrets/` | Isolated `SecretsManager` (`EnvSecretProvider` + AES-256-GCM `EncryptedVaultBackend`), zero frontend/agent access, strict `TEJAURA_AIRLLM_WORKER_TOKEN` isolation |
-| **Audit Logger Extensions** | `core/audit/` | Typed audit emitters for login, logout, failed auth, MFA/passkey, recovery, permission changes, and secret access (zero secret values logged) |
+| Module                        | Path             | Responsibility                                                                                                                                                                                                                         |
+| :---------------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Security Schemas & Crypto** | `core/security/` | Draft 2020-12 config/store schemas, Argon2id hashing, AES-256-GCM encryption at rest, HTTPS enforcement                                                                                                                                |
+| **Authentication & Sessions** | `core/auth/`     | Once-only owner setup, username/email + password login, sliding-window rate limiter, `HttpOnly`/`Secure`/`SameSite` cookies, session expiry/logout/revocation, extensible MFA & passkeys, single-use account recovery, HTTP middleware |
+| **RBAC & Governance Bridge**  | `core/rbac/`     | Default-deny RBAC (`owner`, `operator_readonly`, `agent_restricted`, `worker_service`), audited role assignments, `PolicyActor` & `TrustedReviewerContext` bridges                                                                     |
+| **Secrets Management**        | `core/secrets/`  | Isolated `SecretsManager` (`EnvSecretProvider` + AES-256-GCM `EncryptedVaultBackend`), zero frontend/agent access, strict `TEJAURA_AIRLLM_WORKER_TOKEN` isolation                                                                      |
+| **Audit Logger Extensions**   | `core/audit/`    | Typed audit emitters for login, logout, failed auth, MFA/passkey, recovery, permission changes, and secret access (zero secret values logged)                                                                                          |
 
 ---
 
@@ -95,11 +95,11 @@ TEJAURA Stage 2B introduces an independent, owner-controlled identity, session, 
 
 ## 7. RBAC, Default-Deny & Owner Approval Preservation
 
-| Role | Intended Actor | Permitted Capabilities | Denied Capabilities |
-| :--- | :--- | :--- | :--- |
-| `owner` | Human owner (authenticated session) | Full `L4` governance, approvals, auth/MFA admin, RBAC, secrets, registry | — |
-| `operator_readonly` | Human read-only inspector | `governance:read`, `model:discover:local`, `secrets:inventory` (names only), `audit:read` | Approvals, mutations, secret values, auth/RBAC admin |
-| `agent_restricted` | Bounded AI agents (`L0`–`L2`) | `workspace:read`, `proposal:draft`, `sandbox:write`, `sandbox:execute`, `model:invoke_local` | **All** approvals, `L4` actions, `secrets:*`, `auth:*`, `rbac:manage`, `worker:airllm:token` |
-| `worker_service` | Internal runtime adapter | `worker:airllm:token`, `model:discover:local` | Owner approvals, governance, RBAC, external credentials |
+| Role                | Intended Actor                      | Permitted Capabilities                                                                       | Denied Capabilities                                                                          |
+| :------------------ | :---------------------------------- | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
+| `owner`             | Human owner (authenticated session) | Full `L4` governance, approvals, auth/MFA admin, RBAC, secrets, registry                     | —                                                                                            |
+| `operator_readonly` | Human read-only inspector           | `governance:read`, `model:discover:local`, `secrets:inventory` (names only), `audit:read`    | Approvals, mutations, secret values, auth/RBAC admin                                         |
+| `agent_restricted`  | Bounded AI agents (`L0`–`L2`)       | `workspace:read`, `proposal:draft`, `sandbox:write`, `sandbox:execute`, `model:invoke_local` | **All** approvals, `L4` actions, `secrets:*`, `auth:*`, `rbac:manage`, `worker:airllm:token` |
+| `worker_service`    | Internal runtime adapter            | `worker:airllm:token`, `model:discover:local`                                                | Owner approvals, governance, RBAC, external credentials                                      |
 
 Verified owner sessions produce `PolicyActor` (`L4`, `trusted_authenticated: true`) and `TrustedReviewerContext` (`authenticated: true`, `auth_source: 'tejaura-owner-session'`), preserving strict human-only `L3`/`L4` approval enforcement inside `PolicyEvaluator` and `ApprovalService`.

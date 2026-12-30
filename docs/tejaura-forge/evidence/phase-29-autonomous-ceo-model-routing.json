@@ -69,8 +69,18 @@
       },
       "task_results": [
         { "agent_id": "ceo_strategy", "action": "agent:plan", "status": "COMPLETED" },
-        { "agent_id": "planning", "action": "agent:plan", "status": "COMPLETED", "model_latency_ms": 263055 },
-        { "agent_id": "research", "action": "agent:research", "status": "COMPLETED", "model_latency_ms": 64385 },
+        {
+          "agent_id": "planning",
+          "action": "agent:plan",
+          "status": "COMPLETED",
+          "model_latency_ms": 263055
+        },
+        {
+          "agent_id": "research",
+          "action": "agent:research",
+          "status": "COMPLETED",
+          "model_latency_ms": 64385
+        },
         { "agent_id": "qa_reviewer", "action": "agent:review", "status": "COMPLETED" },
         { "agent_id": "ceo_strategy", "action": "agent:plan", "status": "COMPLETED" }
       ]

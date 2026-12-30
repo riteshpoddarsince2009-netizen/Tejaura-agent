@@ -26,6 +26,7 @@ Unlike autonomous-by-default agent frameworks, TEJAURA places hard constitutiona
 To avoid ambiguity, TEJAURA strictly separates automated-test-verified capabilities from planned modules and unverified hardware environments.
 
 ### Currently Implemented (Automated-Test Verified)
+
 - **Foundational Governance & Contracts (`core/`, `contracts/`):**
   - `core/constitution/TEJAURA_CONSTITUTION.md`, `core/identity/IDENTITY.md`, `core/permissions/PERMISSION_POLICY.md`, `core/configuration/system.json`
   - JSON Schema Draft 2020-12 contracts & fail-closed Ajv validators (`contracts/schemas/`, `contracts/types/`, `contracts/validation/`)
@@ -35,7 +36,7 @@ To avoid ambiguity, TEJAURA strictly separates automated-test-verified capabilit
   - Append-only JSONL Audit Logger with secret redaction and directory confinement (`core/audit/`)
 - **Stage 2 & 2A AirLLM-Primary Local Model Infrastructure (`intelligence/`, `workers/airllm/`):**
   - Strict Draft 2020-12 Local Model Registry (`local-models.json`), `HardwareManager`, `RuntimeManager`, `AirLlmRuntimeAdapter` (`PRIMARY_LOCAL_RUNTIME = 'airllm'`), `ModelLifecycleManager`, `ModelRouter`, and authenticated Python AirLLM worker protocol (`workers/airllm/`).
-  - *Note:* Tested against offline HTTP mocks (`MockAirLlmEngine`); physical GPU/NVMe weight inference with `RealAirLlmEngine` has not been hardware-verified here.
+  - _Note:_ Tested against offline HTTP mocks (`MockAirLlmEngine`); physical GPU/NVMe weight inference with `RealAirLlmEngine` has not been hardware-verified here.
 - **Stage 2B Private Identity, Auth, RBAC & Secrets Foundation (`core/`):**
   - Independent initial owner setup, Argon2id password hashing, `HttpOnly`/`Secure`/`SameSite` cookies, idle + absolute expiry, logout, session revocation, login rate limiting, extensible TOTP MFA + WebAuthn passkeys, single-use recovery codes, default-deny RBAC (`core/rbac/`), and AES-256-GCM encrypted `SecretsManager` (`core/secrets/`).
 - **Stage 3 Persistent Orchestration, Control Plane API & Phone-First UI (`control-plane/`, `server.ts`, `src/`):**
@@ -63,6 +64,7 @@ To avoid ambiguity, TEJAURA strictly separates automated-test-verified capabilit
   - **Security Repairs:** Removed fabricated owner auto-approval paths, added startup-only rehydration for persisted models/endpoints without minting approvals, and made encrypted vault writes atomic with strict entry validation.
 
 ### Planned / Not Yet Hardware- or Deployment-Verified
+
 - **Remaining Stage 4:** physical GPU/NVMe AirLLM verification, dry-run diffs, and deeper execution-job inspection UI tabs. OS-level `isolated_container` sandboxing and concrete department agents are now implemented in Stage 4.6.
 - **Stage 5:** Supervised `L3` external integrations, end-to-end penetration/security audit, and physical GPU/Android device deployment verification.
 
@@ -71,10 +73,12 @@ To avoid ambiguity, TEJAURA strictly separates automated-test-verified capabilit
 ## Running & Initial Setup
 
 ### Prerequisites
+
 - Node.js 22+ (uses built-in `node:sqlite`) and npm
 - Python 3.10+ (optional, for `workers/airllm/test_worker.py` or running the local AirLLM worker)
 
 ### Quick Start
+
 1. **Configure environment safely:**
    Never commit `.env` or secret material. In production mode, set a strong `TEJAURA_SECRETS_MASTER_KEY` (and `TEJAURA_AIRLLM_WORKER_TOKEN` / `TEJAURA_AIRLLM_WORKER_URL` if attaching an external AirLLM worker):
    ```bash

@@ -21,7 +21,13 @@
         "properties": {
           "action_type": {
             "type": "string",
-            "enum": ["open_app", "navigate_ui", "read_notification", "fill_form", "capture_screenshot"]
+            "enum": [
+              "open_app",
+              "navigate_ui",
+              "read_notification",
+              "fill_form",
+              "capture_screenshot"
+            ]
           },
           "app_package": { "type": ["string", "null"], "maxLength": 200 },
           "title": { "type": "string", "minLength": 2, "maxLength": 200 },

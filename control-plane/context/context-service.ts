@@ -1,17 +1,11 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import {
-  inspectSensitiveData,
-  sensitiveDataError,
-} from '../../core/privacy/index.ts';
-import {
-  EmbeddingService,
-  cosineSimilarity,
-} from '../../intelligence/memory/embedding-service.ts';
-import type { MissionStore } from '../missions/mission-store.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { inspectSensitiveData, sensitiveDataError } from "../../core/privacy/index.ts";
+import { EmbeddingService, cosineSimilarity } from "../../intelligence/memory/embedding-service.ts";
+import type { MissionStore } from "../missions/mission-store.ts";
 import type {
   ContextConsolidationOptions,
   MemoryCategory,
@@ -32,13 +26,46 @@ import type {
   ContextUpdateInput,
   ContextWriteInput,
   RetrievalStrategy,
-} from './context-types.ts';
+} from "./context-types.ts";
 
 const STOP_WORDS = new Set([
-  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'your', 'our',
-  'their', 'about', 'after', 'before', 'should', 'would', 'could', 'must',
-  'will', 'have', 'has', 'are', 'was', 'were', 'not', 'but', 'all', 'any',
-  'can', 'may', 'use', 'using', 'make', 'made', 'need', 'needs', 'owner',
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "into",
+  "your",
+  "our",
+  "their",
+  "about",
+  "after",
+  "before",
+  "should",
+  "would",
+  "could",
+  "must",
+  "will",
+  "have",
+  "has",
+  "are",
+  "was",
+  "were",
+  "not",
+  "but",
+  "all",
+  "any",
+  "can",
+  "may",
+  "use",
+  "using",
+  "make",
+  "made",
+  "need",
+  "needs",
+  "owner",
 ]);
 
 const SECRET_LIKE_PATTERNS = [
@@ -78,21 +105,21 @@ const DEFAULT_TTL_DAYS: Partial<Record<ContextScope, number>> = {
 };
 
 const CONSOLIDATION_SCOPES = new Set<ContextScope>([
-  'project',
-  'mission',
-  'task',
-  'research',
-  'agent',
-  'decision',
-  'lesson',
+  "project",
+  "mission",
+  "task",
+  "research",
+  "agent",
+  "decision",
+  "lesson",
 ]);
 
-const USER_SCOPES = new Set<ContextScope>(['owner', 'company', 'business', 'decision']);
+const USER_SCOPES = new Set<ContextScope>(["owner", "company", "business", "decision"]);
 
 function normalizeTitle(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
@@ -103,57 +130,50 @@ function mergeContent(existing: string, incoming: string): string {
       .map((block) => block.trim())
       .filter(Boolean),
   );
-  return [...blocks].join('\n\n---\n\n').slice(0, 20_000);
+  return [...blocks].join("\n\n---\n\n").slice(0, 20_000);
 }
 
 const MEMORY_CLASS_BY_SCOPE: Record<ContextScope, MemoryClass> = {
-  owner: 'owner',
-  company: 'business',
-  business: 'business',
-  project: 'project',
-  conversation: 'conversation',
-  mission: 'mission',
-  task: 'mission',
-  research: 'research',
-  agent: 'agent',
-  decision: 'business',
-  lesson: 'learning',
+  owner: "owner",
+  company: "business",
+  business: "business",
+  project: "project",
+  conversation: "conversation",
+  mission: "mission",
+  task: "mission",
+  research: "research",
+  agent: "agent",
+  decision: "business",
+  lesson: "learning",
 };
 
 const MEMORY_ACCESS_SCOPES: Record<ContextMemoryAccess, Set<ContextScope> | null> = {
   none: new Set<ContextScope>(),
-  task: new Set<ContextScope>(['task']),
-  project: new Set<ContextScope>([
-    'task',
-    'project',
-    'mission',
-    'conversation',
-    'lesson',
-    'agent',
-  ]),
+  task: new Set<ContextScope>(["task"]),
+  project: new Set<ContextScope>(["task", "project", "mission", "conversation", "lesson", "agent"]),
   department: new Set<ContextScope>([
-    'task',
-    'project',
-    'mission',
-    'conversation',
-    'lesson',
-    'agent',
-    'research',
-    'decision',
-    'business',
-    'company',
+    "task",
+    "project",
+    "mission",
+    "conversation",
+    "lesson",
+    "agent",
+    "research",
+    "decision",
+    "business",
+    "company",
   ]),
   company: new Set<ContextScope>([
-    'task',
-    'project',
-    'mission',
-    'conversation',
-    'lesson',
-    'agent',
-    'research',
-    'decision',
-    'business',
-    'company',
+    "task",
+    "project",
+    "mission",
+    "conversation",
+    "lesson",
+    "agent",
+    "research",
+    "decision",
+    "business",
+    "company",
   ]),
   owner: null,
 };
@@ -167,7 +187,7 @@ const AUTHORITY_SCORE: Record<MemoryAuthority, number> = {
 };
 
 const STRATEGY_WEIGHTS: Record<
-  Exclude<RetrievalStrategy, 'auto'>,
+  Exclude<RetrievalStrategy, "auto">,
   { lexical: number; semantic: number; recency: number }
 > = {
   keyword: { lexical: 1.9, semantic: 0.15, recency: 0.5 },
@@ -177,53 +197,53 @@ const STRATEGY_WEIGHTS: Record<
 };
 
 export function memoryClassForScope(scope: ContextScope): MemoryClass {
-  return MEMORY_CLASS_BY_SCOPE[scope] ?? 'project';
+  return MEMORY_CLASS_BY_SCOPE[scope] ?? "project";
 }
 
 function resolveRetrievalStrategy(
   query: string,
   requested: RetrievalStrategy | undefined,
-): Exclude<RetrievalStrategy, 'auto'> {
-  if (requested && requested !== 'auto') return requested;
+): Exclude<RetrievalStrategy, "auto"> {
+  if (requested && requested !== "auto") return requested;
   const trimmed = query.trim();
-  if (trimmed.length === 0) return 'recent';
+  if (trimmed.length === 0) return "recent";
   const queryTokens = tokens(trimmed);
-  if (/^["'].+["']$/.test(trimmed) || queryTokens.length <= 2) return 'keyword';
-  return 'hybrid';
+  if (/^["'].+["']$/.test(trimmed) || queryTokens.length <= 2) return "keyword";
+  return "hybrid";
 }
 
 function deriveAuthority(params: {
   actorType: string;
-  verificationStatus: ContextEntryRecord['verification_status'];
+  verificationStatus: ContextEntryRecord["verification_status"];
   source: string;
   scope: ContextScope;
   tags: string[];
   requested?: MemoryAuthority;
 }): MemoryAuthority {
-  if (params.actorType !== 'owner') {
-    return params.verificationStatus === 'uncertain' ? 'unverified' : 'agent_observed';
+  if (params.actorType !== "owner") {
+    return params.verificationStatus === "uncertain" ? "unverified" : "agent_observed";
   }
   if (params.requested) return params.requested;
-  const text = `${params.source} ${params.tags.join(' ')}`.toLowerCase();
-  if (text.includes('experiment') || text.includes('benchmark')) {
-    return 'experimentally_verified';
+  const text = `${params.source} ${params.tags.join(" ")}`.toLowerCase();
+  if (text.includes("experiment") || text.includes("benchmark")) {
+    return "experimentally_verified";
   }
   if (
-    params.scope === 'research' ||
-    params.source.startsWith('http') ||
-    params.source.startsWith('research:')
+    params.scope === "research" ||
+    params.source.startsWith("http") ||
+    params.source.startsWith("research:")
   ) {
-    return 'externally_sourced';
+    return "externally_sourced";
   }
-  if (params.verificationStatus === 'confirmed') return 'owner_confirmed';
-  if (params.verificationStatus === 'uncertain') return 'unverified';
-  return 'agent_observed';
+  if (params.verificationStatus === "confirmed") return "owner_confirmed";
+  if (params.verificationStatus === "uncertain") return "unverified";
+  return "agent_observed";
 }
 
 function entryVersion(
   entry: ContextEntryRecord,
   changedBy: string,
-  changeType: ContextEntryVersionRecord['change_type'],
+  changeType: ContextEntryVersionRecord["change_type"],
   changeReason: string | null,
 ): ContextEntryVersionRecord {
   return {
@@ -250,22 +270,22 @@ function entryVersion(
 }
 
 function defaultMemoryCategory(scope: ContextScope): MemoryCategory {
-  if (scope === 'owner') return 'owner';
-  if (scope === 'project' || scope === 'company') return 'project';
-  if (scope === 'business' || scope === 'decision' || scope === 'research') {
-    return 'business';
+  if (scope === "owner") return "owner";
+  if (scope === "project" || scope === "company") return "project";
+  if (scope === "business" || scope === "decision" || scope === "research") {
+    return "business";
   }
-  if (scope === 'conversation') return 'conversation';
-  return 'operational';
+  if (scope === "conversation") return "conversation";
+  return "operational";
 }
 
 const AGENT_WRITABLE_SCOPES = new Set<ContextScope>([
-  'project',
-  'mission',
-  'task',
-  'research',
-  'agent',
-  'lesson',
+  "project",
+  "mission",
+  "task",
+  "research",
+  "agent",
+  "lesson",
 ]);
 
 function tokens(value: string): string[] {
@@ -320,87 +340,85 @@ export class ContextService {
     if (!title || title.length < 2 || title.length > 200) {
       return {
         ok: false,
-        code: 'INVALID_CONTEXT_TITLE',
-        error: 'Context title must be 2-200 characters.',
+        code: "INVALID_CONTEXT_TITLE",
+        error: "Context title must be 2-200 characters.",
       };
     }
     if (!content || content.length < 1 || content.length > 20_000) {
       return {
         ok: false,
-        code: 'INVALID_CONTEXT_CONTENT',
-        error: 'Context content must be 1-20,000 characters.',
+        code: "INVALID_CONTEXT_CONTENT",
+        error: "Context content must be 1-20,000 characters.",
       };
     }
     if (containsSecretLikeContent(content) || containsSecretLikeContent(title)) {
       return {
         ok: false,
-        code: 'CONTEXT_SECRET_FORBIDDEN',
-        error: 'Context entries may not contain credentials, API keys, or secret values.',
+        code: "CONTEXT_SECRET_FORBIDDEN",
+        error: "Context entries may not contain credentials, API keys, or secret values.",
       };
     }
     const privacy = inspectSensitiveData(`${title}\n${content}`);
     if (privacy.blocked) {
       return {
         ok: false,
-        code: 'CONTEXT_SENSITIVE_DATA_FORBIDDEN',
+        code: "CONTEXT_SENSITIVE_DATA_FORBIDDEN",
         error: sensitiveDataError(privacy.categories),
       };
     }
 
     const actorType = ctx.actor.type;
-    const memoryCategory =
-      input.memory_category ?? defaultMemoryCategory(input.scope);
+    const memoryCategory = input.memory_category ?? defaultMemoryCategory(input.scope);
     const verificationStatus =
-      input.verification_status ??
-      (actorType === 'owner' ? 'confirmed' : 'observed');
-    if (actorType !== 'owner') {
+      input.verification_status ?? (actorType === "owner" ? "confirmed" : "observed");
+    if (actorType !== "owner") {
       if (!AGENT_WRITABLE_SCOPES.has(input.scope)) {
         return {
           ok: false,
-          code: 'CONTEXT_SCOPE_FORBIDDEN',
+          code: "CONTEXT_SCOPE_FORBIDDEN",
           error: `Actor "${ctx.actor.id}" may not write ${input.scope} context.`,
         };
       }
       if (!input.project_id) {
         return {
           ok: false,
-          code: 'PROJECT_ISOLATION_REQUIRED',
-          error: 'Non-owner context writes require an explicit project_id.',
+          code: "PROJECT_ISOLATION_REQUIRED",
+          error: "Non-owner context writes require an explicit project_id.",
         };
       }
-      if (input.sensitivity === 'restricted') {
+      if (input.sensitivity === "restricted") {
         return {
           ok: false,
-          code: 'CONTEXT_SENSITIVITY_FORBIDDEN',
-          error: 'Only the authenticated owner may write restricted context.',
+          code: "CONTEXT_SENSITIVITY_FORBIDDEN",
+          error: "Only the authenticated owner may write restricted context.",
         };
       }
-      if (memoryCategory === 'owner' || memoryCategory === 'rules') {
+      if (memoryCategory === "owner" || memoryCategory === "rules") {
         return {
           ok: false,
-          code: 'OWNER_MEMORY_WRITE_FORBIDDEN',
-          error: 'Only the authenticated owner may write owner or rules memory.',
+          code: "OWNER_MEMORY_WRITE_FORBIDDEN",
+          error: "Only the authenticated owner may write owner or rules memory.",
         };
       }
-      if (verificationStatus === 'confirmed') {
+      if (verificationStatus === "confirmed") {
         return {
           ok: false,
-          code: 'AGENT_CONFIRMATION_FORBIDDEN',
-          error: 'Agent-written memory stays observed until the owner confirms it.',
+          code: "AGENT_CONFIRMATION_FORBIDDEN",
+          error: "Agent-written memory stays observed until the owner confirms it.",
         };
       }
     }
 
     if (
       input.authority &&
-      actorType !== 'owner' &&
-      input.authority !== 'agent_observed' &&
-      input.authority !== 'unverified'
+      actorType !== "owner" &&
+      input.authority !== "agent_observed" &&
+      input.authority !== "unverified"
     ) {
       return {
         ok: false,
-        code: 'AUTHORITY_FORBIDDEN',
-        error: 'Only the owner may assert confirmed or externally authoritative memory.',
+        code: "AUTHORITY_FORBIDDEN",
+        error: "Only the owner may assert confirmed or externally authoritative memory.",
       };
     }
     const normalized = normalizeTitle(title);
@@ -413,19 +431,17 @@ export class ContextService {
       })
       .filter((entry) => !entry.superseded_by);
     const duplicate = existing.find(
-      (entry) =>
-        normalizeTitle(entry.title) === normalized &&
-        entry.content.trim() === content,
+      (entry) => normalizeTitle(entry.title) === normalized && entry.content.trim() === content,
     );
     if (duplicate) {
       this.auditLogger?.logEvent({
         actor_type: actorType,
         actor_id: ctx.actor.id,
-        event_type: 'context.deduplicated',
-        resource_type: 'context',
+        event_type: "context.deduplicated",
+        resource_type: "context",
         resource_id: duplicate.entry_id,
-        action: 'context:write',
-        outcome: 'success',
+        action: "context:write",
+        outcome: "success",
         correlation_id: ctx.correlation_id,
         metadata: { scope: duplicate.scope, project_id: duplicate.project_id },
       });
@@ -433,16 +449,14 @@ export class ContextService {
     }
     const conflictsWith = existing
       .filter(
-        (entry) =>
-          normalizeTitle(entry.title) === normalized &&
-          entry.content.trim() !== content,
+        (entry) => normalizeTitle(entry.title) === normalized && entry.content.trim() !== content,
       )
       .map((entry) => entry.entry_id)
       .slice(0, 10);
     const tags = Array.from(
       new Set([
         ...(input.tags ?? []).map((tag) => tag.trim().toLowerCase()).filter(Boolean),
-        ...(conflictsWith.length > 0 ? ['possible-conflict'] : []),
+        ...(conflictsWith.length > 0 ? ["possible-conflict"] : []),
       ]),
     ).slice(0, 20);
     const source = (input.source ?? `actor:${ctx.actor.id}`).slice(0, 200);
@@ -466,7 +480,7 @@ export class ContextService {
       title,
       content,
       tags,
-      sensitivity: input.sensitivity ?? 'internal',
+      sensitivity: input.sensitivity ?? "internal",
       source,
       source_reference: input.source_reference ?? null,
       authority,
@@ -480,18 +494,16 @@ export class ContextService {
       updated_at: nowIso,
     };
     const created = this.store.createContextEntry(entry);
-    this.store.createContextEntryVersion(
-      entryVersion(created, ctx.actor.id, 'created', null),
-    );
+    this.store.createContextEntryVersion(entryVersion(created, ctx.actor.id, "created", null));
     this.indexLocal(created);
     this.auditLogger?.logEvent({
       actor_type: actorType,
       actor_id: ctx.actor.id,
-      event_type: 'context.remembered',
-      resource_type: 'context',
+      event_type: "context.remembered",
+      resource_type: "context",
       resource_id: created.entry_id,
-      action: 'context:write',
-      outcome: 'success',
+      action: "context:write",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         scope: created.scope,
@@ -511,15 +523,13 @@ export class ContextService {
   update(
     input: ContextUpdateInput,
     ctx: ContextServiceContext,
-  ):
-    | { ok: true; entry: ContextEntryRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; entry: ContextEntryRecord } | { ok: false; code: string; error: string } {
     const existing = this.store.getContextEntry(input.entry_id, ctx.owner_id);
     if (!existing) {
       return {
         ok: false,
-        code: 'CONTEXT_NOT_FOUND',
-        error: 'Context entry was not found.',
+        code: "CONTEXT_NOT_FOUND",
+        error: "Context entry was not found.",
       };
     }
     const title = input.title?.trim();
@@ -527,15 +537,15 @@ export class ContextService {
     if (title !== undefined && (title.length < 2 || title.length > 200)) {
       return {
         ok: false,
-        code: 'INVALID_CONTEXT_TITLE',
-        error: 'Context title must be 2-200 characters.',
+        code: "INVALID_CONTEXT_TITLE",
+        error: "Context title must be 2-200 characters.",
       };
     }
     if (content !== undefined && (content.length < 1 || content.length > 20_000)) {
       return {
         ok: false,
-        code: 'INVALID_CONTEXT_CONTENT',
-        error: 'Context content must be 1-20,000 characters.',
+        code: "INVALID_CONTEXT_CONTENT",
+        error: "Context content must be 1-20,000 characters.",
       };
     }
     if (
@@ -544,107 +554,103 @@ export class ContextService {
     ) {
       return {
         ok: false,
-        code: 'CONTEXT_SECRET_FORBIDDEN',
-        error: 'Context entries may not contain credentials, API keys, or secret values.',
+        code: "CONTEXT_SECRET_FORBIDDEN",
+        error: "Context entries may not contain credentials, API keys, or secret values.",
       };
     }
-    const privacy = inspectSensitiveData(`${title ?? ''}\n${content ?? ''}`);
+    const privacy = inspectSensitiveData(`${title ?? ""}\n${content ?? ""}`);
     if (privacy.blocked) {
       return {
         ok: false,
-        code: 'CONTEXT_SENSITIVE_DATA_FORBIDDEN',
+        code: "CONTEXT_SENSITIVE_DATA_FORBIDDEN",
         error: sensitiveDataError(privacy.categories),
       };
     }
-    if (ctx.actor.type !== 'owner') {
+    if (ctx.actor.type !== "owner") {
       if (!AGENT_WRITABLE_SCOPES.has(existing.scope)) {
         return {
           ok: false,
-          code: 'CONTEXT_SCOPE_FORBIDDEN',
+          code: "CONTEXT_SCOPE_FORBIDDEN",
           error: `Actor "${ctx.actor.id}" may not update ${existing.scope} context.`,
         };
       }
       if (!existing.project_id) {
         return {
           ok: false,
-          code: 'PROJECT_ISOLATION_REQUIRED',
-          error: 'Non-owner context updates require project-scoped context.',
+          code: "PROJECT_ISOLATION_REQUIRED",
+          error: "Non-owner context updates require project-scoped context.",
         };
       }
-      if (existing.memory_category === 'owner' || existing.memory_category === 'rules') {
+      if (existing.memory_category === "owner" || existing.memory_category === "rules") {
         return {
           ok: false,
-          code: 'OWNER_MEMORY_WRITE_FORBIDDEN',
-          error: 'Only the authenticated owner may change owner or rules memory.',
+          code: "OWNER_MEMORY_WRITE_FORBIDDEN",
+          error: "Only the authenticated owner may change owner or rules memory.",
         };
       }
-      if (input.sensitivity === 'restricted' || existing.sensitivity === 'restricted') {
+      if (input.sensitivity === "restricted" || existing.sensitivity === "restricted") {
         return {
           ok: false,
-          code: 'CONTEXT_SENSITIVITY_FORBIDDEN',
-          error: 'Only the authenticated owner may write restricted context.',
-        };
-      }
-      if (
-        existing.verification_status === 'confirmed' ||
-        existing.authority === 'owner_confirmed'
-      ) {
-        return {
-          ok: false,
-          code: 'OWNER_CONFIRMED_MEMORY_PROTECTED',
-          error: 'Agent actors may not modify owner-confirmed memory.',
+          code: "CONTEXT_SENSITIVITY_FORBIDDEN",
+          error: "Only the authenticated owner may write restricted context.",
         };
       }
       if (
-        input.memory_category === 'owner' ||
-        input.memory_category === 'rules'
+        existing.verification_status === "confirmed" ||
+        existing.authority === "owner_confirmed"
       ) {
         return {
           ok: false,
-          code: 'OWNER_MEMORY_WRITE_FORBIDDEN',
-          error: 'Only the authenticated owner may change owner or rules memory.',
+          code: "OWNER_CONFIRMED_MEMORY_PROTECTED",
+          error: "Agent actors may not modify owner-confirmed memory.",
         };
       }
-      if (input.verification_status === 'confirmed') {
+      if (input.memory_category === "owner" || input.memory_category === "rules") {
         return {
           ok: false,
-          code: 'AGENT_CONFIRMATION_FORBIDDEN',
-          error: 'Only the owner may confirm observed memory.',
+          code: "OWNER_MEMORY_WRITE_FORBIDDEN",
+          error: "Only the authenticated owner may change owner or rules memory.",
+        };
+      }
+      if (input.verification_status === "confirmed") {
+        return {
+          ok: false,
+          code: "AGENT_CONFIRMATION_FORBIDDEN",
+          error: "Only the owner may confirm observed memory.",
         };
       }
       if (
         input.authority &&
-        input.authority !== 'agent_observed' &&
-        input.authority !== 'unverified'
+        input.authority !== "agent_observed" &&
+        input.authority !== "unverified"
       ) {
         return {
           ok: false,
-          code: 'AUTHORITY_FORBIDDEN',
-          error: 'Only the owner may assert confirmed or externally authoritative memory.',
+          code: "AUTHORITY_FORBIDDEN",
+          error: "Only the owner may assert confirmed or externally authoritative memory.",
         };
       }
     } else if (
-      existing.verification_status === 'confirmed' &&
+      existing.verification_status === "confirmed" &&
       input.expected_version === undefined
     ) {
       return {
         ok: false,
-        code: 'VERSION_REQUIRED',
-        error: 'Owner-confirmed memory updates require expected_version.',
+        code: "VERSION_REQUIRED",
+        error: "Owner-confirmed memory updates require expected_version.",
       };
     }
-    const nextVerificationStatus =
-      input.verification_status ?? existing.verification_status;
+    const nextVerificationStatus = input.verification_status ?? existing.verification_status;
     const nextAuthority =
-      ctx.actor.type === 'owner'
-        ? input.authority ??
-          (input.verification_status === 'confirmed'
-            ? 'owner_confirmed'
-            : input.verification_status === 'uncertain'
-              ? 'unverified'
-              : undefined)
-        : input.authority ??
-          (nextVerificationStatus === 'uncertain' ? 'unverified' : 'agent_observed');
+      ctx.actor.type === "owner"
+        ? (input.authority ??
+          (input.verification_status === "confirmed"
+            ? "owner_confirmed"
+            : input.verification_status === "uncertain"
+              ? "unverified"
+              : undefined))
+        : (input.authority ??
+          (nextVerificationStatus === "uncertain" ? "unverified" : "agent_observed"));
     const updated = this.store.updateContextEntry({
       entryId: input.entry_id,
       ownerId: ctx.owner_id,
@@ -665,27 +671,27 @@ export class ContextService {
     if (!updated) {
       return {
         ok: false,
-        code: 'VERSION_CONFLICT',
-        error: 'Context entry not found or version changed.',
+        code: "VERSION_CONFLICT",
+        error: "Context entry not found or version changed.",
       };
     }
     this.store.createContextEntryVersion(
       entryVersion(
         updated,
         ctx.actor.id,
-        input.superseded_by ? 'archived' : 'updated',
-        input.superseded_by ? 'Superseded by owner or consolidation.' : null,
+        input.superseded_by ? "archived" : "updated",
+        input.superseded_by ? "Superseded by owner or consolidation." : null,
       ),
     );
     this.indexLocal(updated);
     this.auditLogger?.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'context.updated',
-      resource_type: 'context',
+      event_type: "context.updated",
+      resource_type: "context",
       resource_id: updated.entry_id,
-      action: 'context:update',
-      outcome: 'success',
+      action: "context:update",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         scope: updated.scope,
@@ -696,10 +702,7 @@ export class ContextService {
     return { ok: true, entry: updated };
   }
 
-  retrieve(
-    ctx: ContextServiceContext,
-    options: ContextRetrievalOptions,
-  ): ContextSelection {
+  retrieve(ctx: ContextServiceContext, options: ContextRetrievalOptions): ContextSelection {
     const startedAt = Date.now();
     const strategy = resolveRetrievalStrategy(options.query, options.strategy);
     const candidates = this.loadCandidates(ctx, options, strategy);
@@ -716,7 +719,7 @@ export class ContextService {
       queryVector,
       embeddings,
       embeddingModel: this.embeddings.local_model_id,
-      semantic: strategy === 'semantic' || strategy === 'hybrid',
+      semantic: strategy === "semantic" || strategy === "hybrid",
       strategy,
     });
     this.auditRetrieval(ctx, options, selection, Date.now() - startedAt);
@@ -754,7 +757,7 @@ export class ContextService {
         queryVector,
         embeddings,
         embeddingModel: this.embeddings.active_model_id,
-        semantic: strategy === 'semantic' || strategy === 'hybrid',
+        semantic: strategy === "semantic" || strategy === "hybrid",
         strategy,
       });
       this.auditRetrieval(ctx, options, selection, Date.now() - startedAt);
@@ -770,7 +773,7 @@ export class ContextService {
   ): Promise<{ model_id: string; indexed: number; dimensions: number }> {
     const entries = this.store.listContextEntries({
       ownerId: ctx.owner_id,
-      includeRestricted: ctx.actor.type === 'owner',
+      includeRestricted: ctx.actor.type === "owner",
       limit: 500,
     });
     if (!this.embeddings.remote_configured) {
@@ -808,11 +811,11 @@ export class ContextService {
     this.auditLogger?.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'context.reindexed',
-      resource_type: 'context',
-      resource_id: 'context_embeddings',
-      action: 'context:reindex',
-      outcome: 'success',
+      event_type: "context.reindexed",
+      resource_type: "context",
+      resource_id: "context_embeddings",
+      action: "context:reindex",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         model_id: this.embeddings.active_model_id,
@@ -838,10 +841,7 @@ export class ContextService {
       local_model: this.embeddings.local_model_id,
       dimensions: this.embeddings.active_dimensions,
       remote_configured: this.embeddings.remote_configured,
-      indexed_entries: this.store.countContextEmbeddings(
-        ownerId,
-        this.embeddings.active_model_id,
-      ),
+      indexed_entries: this.store.countContextEmbeddings(ownerId, this.embeddings.active_model_id),
       total_entries: totalEntries,
     };
   }
@@ -850,11 +850,11 @@ export class ContextService {
     ctx: ContextServiceContext,
     options: ContextConsolidationOptions = {},
   ): ContextConsolidationResult {
-    this.assertOwnerMemoryAction(ctx, 'consolidate context memory');
+    this.assertOwnerMemoryAction(ctx, "consolidate context memory");
     const nowIso = options.now ?? this.clock().toISOString();
     const nowMs = Date.parse(nowIso);
     if (!Number.isFinite(nowMs)) {
-      throw new Error('Consolidation time must be a valid ISO timestamp.');
+      throw new Error("Consolidation time must be a valid ISO timestamp.");
     }
     const dryRun = options.dry_run === true;
     const ttlDays = { ...DEFAULT_TTL_DAYS, ...(options.ttl_days ?? {}) };
@@ -880,7 +880,12 @@ export class ContextService {
       });
       if (updated) {
         this.store.createContextEntryVersion(
-          entryVersion(updated, ctx.actor.id, 'consolidated', `Expired by consolidation: ${reason}.`),
+          entryVersion(
+            updated,
+            ctx.actor.id,
+            "consolidated",
+            `Expired by consolidation: ${reason}.`,
+          ),
         );
         this.indexLocal(updated);
       }
@@ -898,7 +903,7 @@ export class ContextService {
       if (ttl !== undefined && !entry.expires_at) {
         const createdAt = Date.parse(entry.created_at);
         if (Number.isFinite(createdAt) && createdAt + ttl * 86_400_000 <= nowMs) {
-          expire(entry, 'ttl_expired');
+          expire(entry, "ttl_expired");
           continue;
         }
       }
@@ -910,11 +915,11 @@ export class ContextService {
       if (!CONSOLIDATION_SCOPES.has(entry.scope)) continue;
       const key = [
         entry.scope,
-        entry.project_id ?? '',
-        entry.mission_id ?? '',
-        entry.agent_id ?? '',
+        entry.project_id ?? "",
+        entry.mission_id ?? "",
+        entry.agent_id ?? "",
         normalizeTitle(entry.title),
-      ].join('|');
+      ].join("|");
       const group = groups.get(key) ?? [];
       group.push(entry);
       groups.set(key, group);
@@ -943,7 +948,7 @@ export class ContextService {
           expiresAt = duplicate.expires_at;
         }
       }
-      tags.add('consolidated');
+      tags.add("consolidated");
       merged += group.length - 1;
       if (dryRun) continue;
       const updated = this.store.updateContextEntry({
@@ -957,7 +962,7 @@ export class ContextService {
       });
       if (updated) {
         this.store.createContextEntryVersion(
-          entryVersion(updated, ctx.actor.id, 'consolidated', 'Merged duplicate memory.'),
+          entryVersion(updated, ctx.actor.id, "consolidated", "Merged duplicate memory."),
         );
         this.indexLocal(updated);
       }
@@ -965,7 +970,7 @@ export class ContextService {
         const consolidated = this.store.updateContextEntry({
           entryId: duplicate.entry_id,
           ownerId: ctx.owner_id,
-          tags: Array.from(new Set([...duplicate.tags, 'consolidated'])),
+          tags: Array.from(new Set([...duplicate.tags, "consolidated"])),
           expiresAt: nowIso,
           updatedAt: nowIso,
         });
@@ -974,8 +979,8 @@ export class ContextService {
             entryVersion(
               consolidated,
               ctx.actor.id,
-              'consolidated',
-              'Merged into a canonical memory entry.',
+              "consolidated",
+              "Merged into a canonical memory entry.",
             ),
           );
         }
@@ -995,11 +1000,11 @@ export class ContextService {
       this.auditLogger?.logEvent({
         actor_type: ctx.actor.type,
         actor_id: ctx.actor.id,
-        event_type: 'context.consolidated',
-        resource_type: 'context',
-        resource_id: 'context_memory',
-        action: 'context:consolidate',
-        outcome: 'success',
+        event_type: "context.consolidated",
+        resource_type: "context",
+        resource_id: "context_memory",
+        action: "context:consolidate",
+        outcome: "success",
         correlation_id: ctx.correlation_id,
         metadata: { ...result },
       });
@@ -1011,10 +1016,10 @@ export class ContextService {
     ctx: ContextServiceContext,
     options: ContextProjectionOptions = {},
   ): ContextProjectionResult {
-    this.assertOwnerMemoryAction(ctx, 'project context memory');
+    this.assertOwnerMemoryAction(ctx, "project context memory");
     const workspaceRoot = options.workspace_root ?? this.workspaceRoot;
     if (!workspaceRoot) {
-      throw new Error('A workspace root is required to project memory files.');
+      throw new Error("A workspace root is required to project memory files.");
     }
     const root = path.resolve(workspaceRoot);
     fs.mkdirSync(root, { recursive: true });
@@ -1026,7 +1031,7 @@ export class ContextService {
     });
     const usable = entries.filter((entry) => {
       if (entry.expires_at && entry.expires_at <= nowIso) return false;
-      if (entry.sensitivity === 'restricted') return false;
+      if (entry.sensitivity === "restricted") return false;
       const text = `${entry.title}\n${entry.content}`;
       if (containsSecretLikeContent(text)) return false;
       return !inspectSensitiveData(text).blocked;
@@ -1037,13 +1042,13 @@ export class ContextService {
     const memoryEntries = usable
       .filter((entry) => !USER_SCOPES.has(entry.scope))
       .sort((left, right) => right.updated_at.localeCompare(left.updated_at));
-    const memoryPath = path.join(root, 'MEMORY.md');
-    const userPath = path.join(root, 'USER.md');
+    const memoryPath = path.join(root, "MEMORY.md");
+    const userPath = path.join(root, "USER.md");
     this.writeProjectionFile(
       memoryPath,
       this.renderProjection(
-        'TEJAURA MEMORY',
-        'Operational facts, decisions, research, agent lessons, and project context.',
+        "TEJAURA MEMORY",
+        "Operational facts, decisions, research, agent lessons, and project context.",
         memoryEntries,
         nowIso,
       ),
@@ -1051,8 +1056,8 @@ export class ContextService {
     this.writeProjectionFile(
       userPath,
       this.renderProjection(
-        'TEJAURA USER',
-        'Owner, company, business, and decision context.',
+        "TEJAURA USER",
+        "Owner, company, business, and decision context.",
         userEntries,
         nowIso,
       ),
@@ -1068,11 +1073,11 @@ export class ContextService {
     this.auditLogger?.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'context.projected',
-      resource_type: 'context',
-      resource_id: 'context_memory',
-      action: 'context:project',
-      outcome: 'success',
+      event_type: "context.projected",
+      resource_type: "context",
+      resource_id: "context_memory",
+      action: "context:project",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: { ...result },
     });
@@ -1080,11 +1085,11 @@ export class ContextService {
   }
 
   private assertOwnerMemoryAction(ctx: ContextServiceContext, action: string): void {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       throw new Error(`Only an authenticated owner may ${action}.`);
     }
     if (ctx.actor.id !== ctx.owner_id) {
-      throw new Error('Owner context mismatch for a memory operation.');
+      throw new Error("Owner context mismatch for a memory operation.");
     }
   }
 
@@ -1096,30 +1101,30 @@ export class ContextService {
   ): string {
     const lines = [
       `# ${title}`,
-      '',
+      "",
       `Generated from the TEJAURA context database at ${generatedAt}.`,
-      'This file is one-way output. Edit the database, not this file.',
-      '',
+      "This file is one-way output. Edit the database, not this file.",
+      "",
       description,
-      '',
+      "",
     ];
     if (entries.length === 0) {
-      lines.push('_No entries._', '');
+      lines.push("_No entries._", "");
     }
     for (const entry of entries) {
-      lines.push(`## ${entry.title}`, '');
+      lines.push(`## ${entry.title}`, "");
       lines.push(
-        `- Scope: \`${entry.scope}\`${entry.project_id ? ` · Project: \`${entry.project_id}\`` : ''}`,
+        `- Scope: \`${entry.scope}\`${entry.project_id ? ` · Project: \`${entry.project_id}\`` : ""}`,
       );
-      if (entry.tags.length > 0) lines.push(`- Tags: ${entry.tags.join(', ')}`);
-      lines.push('', entry.content, '');
+      if (entry.tags.length > 0) lines.push(`- Tags: ${entry.tags.join(", ")}`);
+      lines.push("", entry.content, "");
     }
-    return lines.join('\n').slice(0, 200_000);
+    return lines.join("\n").slice(0, 200_000);
   }
 
   private writeProjectionFile(filePath: string, content: string): void {
     const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tempPath, content, { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(tempPath, content, { encoding: "utf8", mode: 0o600 });
     fs.renameSync(tempPath, filePath);
     fs.chmodSync(filePath, 0o600);
   }
@@ -1127,7 +1132,7 @@ export class ContextService {
   private loadCandidates(
     ctx: ContextServiceContext,
     options: ContextRetrievalOptions,
-    strategy: Exclude<RetrievalStrategy, 'auto'>,
+    strategy: Exclude<RetrievalStrategy, "auto">,
   ): ContextEntryRecord[] {
     const base = {
       ownerId: ctx.owner_id,
@@ -1138,11 +1143,11 @@ export class ContextService {
       missionId: options.mission_id,
       conversationId: options.conversation_id,
       agentId: options.agent_id,
-      includeRestricted: options.include_restricted === true && ctx.actor.type === 'owner',
+      includeRestricted: options.include_restricted === true && ctx.actor.type === "owner",
       limit: 300,
     };
     const recent = () => this.store.listContextEntries(base);
-    if (strategy === 'keyword' && options.query.trim()) {
+    if (strategy === "keyword" && options.query.trim()) {
       try {
         const matches = this.store.searchContextEntriesFts({
           ...base,
@@ -1154,7 +1159,7 @@ export class ContextService {
       }
       return recent();
     }
-    if (strategy === 'hybrid' && options.query.trim()) {
+    if (strategy === "hybrid" && options.query.trim()) {
       const merged = new Map<string, ContextEntryRecord>();
       try {
         for (const entry of this.store.searchContextEntriesFts({
@@ -1193,16 +1198,18 @@ export class ContextService {
     embeddings: Map<string, number[]>;
     embeddingModel: string;
     semantic: boolean;
-    strategy: Exclude<RetrievalStrategy, 'auto'>;
+    strategy: Exclude<RetrievalStrategy, "auto">;
   }): ContextSelection {
     const { ctx, options, candidates, queryVector, embeddings, strategy } = params;
     const now = this.clock();
     const nowIso = now.toISOString();
     const queryTokens = tokens(options.query);
     const queryTokenSet = new Set(queryTokens);
-    const phrase = options.query.trim().toLowerCase().replace(/^["']|["']$/g, '');
-    const memoryAccess =
-      ctx.actor.type === 'owner' ? null : ctx.memory_access ?? 'project';
+    const phrase = options.query
+      .trim()
+      .toLowerCase()
+      .replace(/^["']|["']$/g, "");
+    const memoryAccess = ctx.actor.type === "owner" ? null : (ctx.memory_access ?? "project");
     const accessScopes = memoryAccess ? MEMORY_ACCESS_SCOPES[memoryAccess] : null;
     const excluded: Array<{ entry_id: string; reason: string }> = [];
     const traceById = new Map<string, ContextRetrievalTraceEntry>();
@@ -1260,61 +1267,50 @@ export class ContextService {
       };
 
       if (entry.superseded_by) {
-        skip('superseded');
+        skip("superseded");
         continue;
       }
       if (entry.expires_at && entry.expires_at <= nowIso) {
-        skip('expired');
+        skip("expired");
         continue;
       }
-      if (ctx.actor.type !== 'owner' && entry.sensitivity === 'restricted') {
-        skip('restricted');
+      if (ctx.actor.type !== "owner" && entry.sensitivity === "restricted") {
+        skip("restricted");
         continue;
       }
       if (accessScopes && !accessScopes.has(entry.scope)) {
-        skip('memory_access');
+        skip("memory_access");
+        continue;
+      }
+      if (ctx.actor.type !== "owner" && entry.project_id && !options.project_id) {
+        skip("project_scope_required");
+        continue;
+      }
+      if (options.project_id && entry.project_id && entry.project_id !== options.project_id) {
+        skip("project_isolation");
         continue;
       }
       if (
-        ctx.actor.type !== 'owner' &&
-        entry.project_id &&
-        !options.project_id
-      ) {
-        skip('project_scope_required');
-        continue;
-      }
-      if (
-        options.project_id &&
-        entry.project_id &&
+        ctx.actor.type !== "owner" &&
+        entry.sensitivity === "confidential" &&
         entry.project_id !== options.project_id
       ) {
-        skip('project_isolation');
-        continue;
-      }
-      if (
-        ctx.actor.type !== 'owner' &&
-        entry.sensitivity === 'confidential' &&
-        entry.project_id !== options.project_id
-      ) {
-        skip('confidential_scope');
+        skip("confidential_scope");
         continue;
       }
       if (options.authorities && !options.authorities.includes(entry.authority)) {
-        skip('authority_filter');
+        skip("authority_filter");
         continue;
       }
-      if (
-        options.min_confidence !== undefined &&
-        entry.confidence < options.min_confidence
-      ) {
-        skip('confidence_filter');
+      if (options.min_confidence !== undefined && entry.confidence < options.min_confidence) {
+        skip("confidence_filter");
         continue;
       }
       if (
         options.fresh_within_days !== undefined &&
         (ageDays === null || ageDays > options.fresh_within_days)
       ) {
-        skip('freshness_filter');
+        skip("freshness_filter");
         continue;
       }
 
@@ -1341,8 +1337,7 @@ export class ContextService {
         ? Math.max(0, 1 - ageMs / (365 * 24 * 60 * 60 * 1000)) * 1.5
         : 0;
       const authorityScore =
-        AUTHORITY_SCORE[entry.authority] +
-        (entry.verification_status === 'confirmed' ? 0.5 : 0);
+        AUTHORITY_SCORE[entry.authority] + (entry.verification_status === "confirmed" ? 0.5 : 0);
       const weights = STRATEGY_WEIGHTS[strategy];
       const score =
         lexicalScore * weights.lexical +
@@ -1355,10 +1350,10 @@ export class ContextService {
 
       const lowRelevance =
         queryTokens.length > 0 &&
-        entry.scope !== 'owner' &&
-        ((strategy === 'keyword' && lexicalScore === 0) ||
-          (strategy === 'semantic' && semanticScore < 0.12) ||
-          (strategy === 'hybrid' && lexicalScore === 0 && semanticScore < 0.12));
+        entry.scope !== "owner" &&
+        ((strategy === "keyword" && lexicalScore === 0) ||
+          (strategy === "semantic" && semanticScore < 0.12) ||
+          (strategy === "hybrid" && lexicalScore === 0 && semanticScore < 0.12));
       if (lowRelevance) {
         const trace = traceEntry(
           entry,
@@ -1371,24 +1366,21 @@ export class ContextService {
             freshness_days: ageDays,
           },
           false,
-          'low_relevance',
+          "low_relevance",
         );
-        excluded.push({ entry_id: entry.entry_id, reason: 'low_relevance' });
+        excluded.push({ entry_id: entry.entry_id, reason: "low_relevance" });
         traceById.set(entry.entry_id, trace);
         continue;
       }
 
-      const trace = traceEntry(
-        entry,
-        {
-          lexical_score: lexicalScore,
-          semantic_score: semanticScore,
-          authority_score: authorityScore,
-          recency_score: recencyScore,
-          final_score: score,
-          freshness_days: ageDays,
-        },
-      );
+      const trace = traceEntry(entry, {
+        lexical_score: lexicalScore,
+        semantic_score: semanticScore,
+        authority_score: authorityScore,
+        recency_score: recencyScore,
+        final_score: score,
+        freshness_days: ageDays,
+      });
       traceById.set(entry.entry_id, trace);
       scored.push({ entry, score, trace });
     }
@@ -1402,14 +1394,14 @@ export class ContextService {
 
     for (const item of scored) {
       if (selected.length >= limit) {
-        excluded.push({ entry_id: item.entry.entry_id, reason: 'limit' });
-        item.trace.excluded_reason = 'limit';
+        excluded.push({ entry_id: item.entry.entry_id, reason: "limit" });
+        item.trace.excluded_reason = "limit";
         truncated = true;
         continue;
       }
       if (totalChars + item.entry.content.length > maxChars) {
-        excluded.push({ entry_id: item.entry.entry_id, reason: 'char_budget' });
-        item.trace.excluded_reason = 'char_budget';
+        excluded.push({ entry_id: item.entry.entry_id, reason: "char_budget" });
+        item.trace.excluded_reason = "char_budget";
         truncated = true;
         continue;
       }
@@ -1448,11 +1440,11 @@ export class ContextService {
     this.auditLogger?.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'context.retrieved',
-      resource_type: 'context',
-      resource_id: 'context_memory',
-      action: 'context:read',
-      outcome: 'success',
+      event_type: "context.retrieved",
+      resource_type: "context",
+      resource_id: "context_memory",
+      action: "context:read",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         query: options.query.slice(0, 300),
@@ -1462,8 +1454,7 @@ export class ContextService {
         duration_ms: durationMs ?? null,
         selected_entry_ids: selection.entries.map((entry) => entry.entry_id),
         project_id: options.project_id ?? null,
-        memory_access:
-          ctx.actor.type === 'owner' ? 'owner' : ctx.memory_access ?? 'project',
+        memory_access: ctx.actor.type === "owner" ? "owner" : (ctx.memory_access ?? "project"),
       },
     });
   }
@@ -1491,17 +1482,15 @@ export class ContextService {
     ctx: ContextServiceContext,
     entryId: string,
     expectedVersion?: number,
-  ):
-    | { ok: true; entry: ContextEntryRecord }
-    | { ok: false; code: string; error: string } {
-    if (ctx.actor.type !== 'owner') {
+  ): { ok: true; entry: ContextEntryRecord } | { ok: false; code: string; error: string } {
+    if (ctx.actor.type !== "owner") {
       return {
         ok: false,
-        code: 'OWNER_ONLY',
-        error: 'Only the owner can archive memory.',
+        code: "OWNER_ONLY",
+        error: "Only the owner can archive memory.",
       };
     }
-    this.assertOwnerMemoryAction(ctx, 'archive memory');
+    this.assertOwnerMemoryAction(ctx, "archive memory");
     const updated = this.store.updateContextEntry({
       entryId,
       ownerId: ctx.owner_id,
@@ -1512,21 +1501,21 @@ export class ContextService {
     if (!updated) {
       return {
         ok: false,
-        code: 'VERSION_CONFLICT',
-        error: 'Memory entry not found or version changed.',
+        code: "VERSION_CONFLICT",
+        error: "Memory entry not found or version changed.",
       };
     }
     this.store.createContextEntryVersion(
-      entryVersion(updated, ctx.actor.id, 'archived', 'Archived by owner.'),
+      entryVersion(updated, ctx.actor.id, "archived", "Archived by owner."),
     );
     this.auditLogger?.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'context.archived',
-      resource_type: 'context',
+      event_type: "context.archived",
+      resource_type: "context",
       resource_id: entryId,
-      action: 'context:archive',
-      outcome: 'success',
+      action: "context:archive",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: { superseded_by: updated.superseded_by },
     });
@@ -1542,8 +1531,8 @@ export class ContextService {
     options?: {
       scopes?: ContextScope[];
       categories?: MemoryCategory[];
-      verificationStatuses?: ContextEntryRecord['verification_status'][];
-      authorities?: ContextEntryRecord['authority'][];
+      verificationStatuses?: ContextEntryRecord["verification_status"][];
+      authorities?: ContextEntryRecord["authority"][];
       query?: string;
       projectId?: string | null;
       limit?: number;

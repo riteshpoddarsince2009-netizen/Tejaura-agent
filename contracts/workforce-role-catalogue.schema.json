@@ -116,10 +116,7 @@
           "enum": ["L0", "L1", "L2", "L3"]
         },
         "reports_to_role_id": {
-          "anyOf": [
-            { "$ref": "#/$defs/identifier" },
-            { "type": "null" }
-          ]
+          "anyOf": [{ "$ref": "#/$defs/identifier" }, { "type": "null" }]
         },
         "requires_model": { "type": "boolean" }
       }

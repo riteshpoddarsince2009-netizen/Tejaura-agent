@@ -1,20 +1,17 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { Agent } from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type {
-  RuntimeManager,
-  TrustedRuntimeEndpoint,
-} from '../../intelligence/runtime/index.ts';
-import { redactSensitiveText } from '../../execution/secret-redactor.ts';
+import type { Agent } from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { RuntimeManager, TrustedRuntimeEndpoint } from "../../intelligence/runtime/index.ts";
+import { redactSensitiveText } from "../../execution/secret-redactor.ts";
 import type {
   ModelWorkerCapabilities,
   ModelWorkerClient,
   ModelWorkerHealth,
   ModelWorkerRequest,
   ModelWorkerResponse,
-} from './model-worker-types.ts';
+} from "./model-worker-types.ts";
 
 export interface AirLlmModelWorkerOptions {
   worker_id: string;
@@ -38,7 +35,7 @@ export interface AirLlmModelWorkerOptions {
  */
 export class AirLlmModelWorker implements ModelWorkerClient {
   readonly worker_id: string;
-  readonly runtime_type = 'airllm';
+  readonly runtime_type = "airllm";
 
   private readonly runtime: RuntimeManager;
   private readonly endpoint: TrustedRuntimeEndpoint;
@@ -66,7 +63,7 @@ export class AirLlmModelWorker implements ModelWorkerClient {
   private actor(): PolicyActor {
     return {
       id: this.agent.id,
-      type: 'agent',
+      type: "agent",
       trusted_autonomy_level: this.agent.permitted_autonomy_level,
       trusted_authenticated: true,
       trusted_agent_record: this.agent,
@@ -84,11 +81,11 @@ export class AirLlmModelWorker implements ModelWorkerClient {
     const models = Array.isArray(detailModels)
       ? detailModels
           .map((item) =>
-            typeof item === 'string'
+            typeof item === "string"
               ? item
-              : item && typeof item === 'object' && 'model_name' in item
-                ? String((item as { model_name?: unknown }).model_name ?? '')
-                : '',
+              : item && typeof item === "object" && "model_name" in item
+                ? String((item as { model_name?: unknown }).model_name ?? "")
+                : "",
           )
           .filter((item) => item.length > 0)
       : [];
@@ -108,7 +105,7 @@ export class AirLlmModelWorker implements ModelWorkerClient {
   }
 
   async capabilities(): Promise<ModelWorkerCapabilities> {
-    const support = this.runtime.getAdapterSupport('airllm');
+    const support = this.runtime.getAdapterSupport("airllm");
     return {
       supports_chat: support?.supports_chat_inference ?? false,
       supports_completion: support?.supports_completion_inference ?? false,
@@ -144,8 +141,8 @@ export class AirLlmModelWorker implements ModelWorkerClient {
         },
         {
           actor: this.actor(),
-          declared_scopes: ['model:invoke:local'],
-          environment: 'local',
+          declared_scopes: ["model:invoke:local"],
+          environment: "local",
           system_config: this.systemConfig,
           audit_logger: this.auditLogger,
           correlation_id: this.correlationId,
@@ -165,8 +162,7 @@ export class AirLlmModelWorker implements ModelWorkerClient {
         latency_ms: result.latency_ms,
         cancelled: result.cancelled,
         timed_out:
-          result.timed_out ||
-          (timeoutController.signal.aborted && !request.signal?.aborted),
+          result.timed_out || (timeoutController.signal.aborted && !request.signal?.aborted),
         error_code: result.error_code,
         error: result.error
           ? redactSensitiveText(result.error, this.knownSecretValues).value

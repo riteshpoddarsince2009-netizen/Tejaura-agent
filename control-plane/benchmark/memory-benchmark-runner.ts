@@ -1,30 +1,32 @@
-import crypto from 'node:crypto';
-import { execSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
-import { ContextService } from '../context/context-service.ts';
-import type { ContextServiceContext } from '../context/context-types.ts';
-import { SqliteMissionStore } from '../missions/sqlite-mission-store.ts';
-import type {
-  BenchmarkCheck,
-  BenchmarkRun,
-  BenchmarkScenarioResult,
-} from './benchmark-types.ts';
-import { SqliteBenchmarkStore } from './sqlite-benchmark-store.ts';
+import { ContextService } from "../context/context-service.ts";
+import type { ContextServiceContext } from "../context/context-types.ts";
+import { SqliteMissionStore } from "../missions/sqlite-mission-store.ts";
+import type { BenchmarkCheck, BenchmarkRun, BenchmarkScenarioResult } from "./benchmark-types.ts";
+import { SqliteBenchmarkStore } from "./sqlite-benchmark-store.ts";
 
-const OWNER = 'owner_memory_benchmark';
-const NOW = '2026-12-22T12:00:00.000Z';
+const OWNER = "owner_memory_benchmark";
+const NOW = "2026-12-22T12:00:00.000Z";
 
 export interface MemoryBenchmarkCase {
   case_id: string;
   description: string;
   query: string;
-  strategy: 'auto' | 'keyword' | 'semantic' | 'hybrid' | 'recent';
+  strategy: "auto" | "keyword" | "semantic" | "hybrid" | "recent";
   expected_entry_ids: string[];
   project_id?: string | null;
   fresh_within_days?: number;
-  authorities?: Array<'owner_confirmed' | 'experimentally_verified' | 'externally_sourced' | 'agent_observed' | 'unverified'>;
+  authorities?: Array<
+    | "owner_confirmed"
+    | "experimentally_verified"
+    | "externally_sourced"
+    | "agent_observed"
+    | "unverified"
+  >;
   limit?: number;
   max_chars?: number;
   agent?: boolean;
@@ -60,12 +62,12 @@ function percentile(values: number[], fraction: number): number {
 }
 
 function sha256(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
+  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 function gitCommit(): string | null {
   try {
-    return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+    return execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
   } catch {
     return null;
   }
@@ -73,19 +75,19 @@ function gitCommit(): string | null {
 
 function caseEvidence(result: MemoryBenchmarkCaseResult, benchmarkCase: MemoryBenchmarkCase) {
   return {
-    scenario_id: 'memory_retrieval' as const,
-    scenario_version: '1.0.0',
+    scenario_id: "memory_retrieval" as const,
+    scenario_version: "1.0.0",
     instruction: benchmarkCase.query,
     project_id: benchmarkCase.project_id ?? null,
     workspace: null,
     mission_id: null,
     mission_status: null,
     mission_error: null,
-    environment: 'deterministic_sqlite_memory_fixture',
+    environment: "deterministic_sqlite_memory_fixture",
     event_count: 0,
     step_statuses: {},
     step_errors: {},
-    qa_verdict: result.passed ? 'passed' : 'failed',
+    qa_verdict: result.passed ? "passed" : "failed",
     deliverable: {
       path: null,
       exists: false,
@@ -99,8 +101,8 @@ function caseEvidence(result: MemoryBenchmarkCaseResult, benchmarkCase: MemoryBe
     checks: result.checks,
     notes: [
       benchmarkCase.description,
-      `expected=${result.expected_entry_ids.join(',')}`,
-      `selected=${result.selected_entry_ids.join(',')}`,
+      `expected=${result.expected_entry_ids.join(",")}`,
+      `selected=${result.selected_entry_ids.join(",")}`,
     ],
   };
 }
@@ -116,152 +118,151 @@ export async function runMemoryBenchmark(options: {
   const owner: ContextServiceContext = {
     actor: {
       id: OWNER,
-      type: 'owner',
-      trusted_autonomy_level: 'L4',
+      type: "owner",
+      trusted_autonomy_level: "L4",
       trusted_authenticated: true,
     },
     owner_id: OWNER,
-    correlation_id: 'corr_memory_benchmark_owner',
+    correlation_id: "corr_memory_benchmark_owner",
   };
   const agent: ContextServiceContext = {
     actor: {
-      id: 'agent_research',
-      type: 'agent',
-      trusted_autonomy_level: 'L3',
+      id: "agent_research",
+      type: "agent",
+      trusted_autonomy_level: "L3",
       trusted_authenticated: true,
     },
     owner_id: OWNER,
-    correlation_id: 'corr_memory_benchmark_agent',
-    memory_access: 'project',
+    correlation_id: "corr_memory_benchmark_agent",
+    memory_access: "project",
   };
 
-  const seed = (input: Parameters<ContextService['remember']>[0], ctx = owner) => {
+  const seed = (input: Parameters<ContextService["remember"]>[0], ctx = owner) => {
     const result = service.remember(input, ctx);
     if (!result.ok) throw new Error(result.error);
     return result.entry;
   };
 
   const deploy = seed({
-    scope: 'business',
-    title: 'Blue-green deployment runbook',
+    scope: "business",
+    title: "Blue-green deployment runbook",
     content:
-      'Use blue-green deployment, keep the previous release ready for rollback, and verify the health endpoint.',
-    tags: ['deployment', 'runbook', 'rollback'],
-    source: 'research:deployment-runbook',
-    source_reference: 'runbook://deploy/blue-green',
+      "Use blue-green deployment, keep the previous release ready for rollback, and verify the health endpoint.",
+    tags: ["deployment", "runbook", "rollback"],
+    source: "research:deployment-runbook",
+    source_reference: "runbook://deploy/blue-green",
     confidence: 0.95,
   });
   const revenue = seed({
-    scope: 'business',
-    title: 'Revenue reporting policy',
+    scope: "business",
+    title: "Revenue reporting policy",
     content:
-      'Monthly recurring revenue, churn, expansion and contraction are reported on the first business day.',
-    tags: ['finance', 'reporting', 'revenue'],
-    source: 'research:finance-policy',
-    source_reference: 'policy://finance/revenue',
+      "Monthly recurring revenue, churn, expansion and contraction are reported on the first business day.",
+    tags: ["finance", "reporting", "revenue"],
+    source: "research:finance-policy",
+    source_reference: "policy://finance/revenue",
     confidence: 0.93,
   });
   const payment = seed({
-    scope: 'lesson',
-    title: 'Payment timeout recovery',
+    scope: "lesson",
+    title: "Payment timeout recovery",
     content:
-      'When the payment provider times out, retry with an idempotency key and verify the ledger before retrying again.',
-    tags: ['payments', 'recovery', 'timeout'],
-    source: 'experiment:payment-retry',
-    source_reference: 'experiment://payments/timeout-recovery',
+      "When the payment provider times out, retry with an idempotency key and verify the ledger before retrying again.",
+    tags: ["payments", "recovery", "timeout"],
+    source: "experiment:payment-retry",
+    source_reference: "experiment://payments/timeout-recovery",
     confidence: 0.9,
   });
   const alpha = seed({
-    scope: 'project',
-    project_id: 'proj_alpha',
-    title: 'Alpha confidential plan',
-    content: 'Alpha pricing and launch plan.',
-    sensitivity: 'confidential',
-    source: 'owner',
-    source_reference: 'project://alpha/plan',
+    scope: "project",
+    project_id: "proj_alpha",
+    title: "Alpha confidential plan",
+    content: "Alpha pricing and launch plan.",
+    sensitivity: "confidential",
+    source: "owner",
+    source_reference: "project://alpha/plan",
   });
   const beta = seed({
-    scope: 'project',
-    project_id: 'proj_beta',
-    title: 'Beta confidential plan',
-    content: 'Beta pricing and launch plan.',
-    sensitivity: 'confidential',
-    source: 'owner',
-    source_reference: 'project://beta/plan',
+    scope: "project",
+    project_id: "proj_beta",
+    title: "Beta confidential plan",
+    content: "Beta pricing and launch plan.",
+    sensitivity: "confidential",
+    source: "owner",
+    source_reference: "project://beta/plan",
   });
   const provenance = seed({
-    scope: 'research',
-    title: 'Market evidence note',
-    content:
-      'A sourced market note with a stable citation used for provenance checks.',
-    tags: ['evidence', 'citation'],
-    source: 'research:market-study',
-    source_reference: 'https://example.invalid/market-study',
+    scope: "research",
+    title: "Market evidence note",
+    content: "A sourced market note with a stable citation used for provenance checks.",
+    tags: ["evidence", "citation"],
+    source: "research:market-study",
+    source_reference: "https://example.invalid/market-study",
     confidence: 0.86,
   });
   const oldResearch = seed({
-    scope: 'research',
-    title: 'Legacy market note',
-    content: 'A legacy market note that should not pass a freshness filter.',
-    tags: ['legacy'],
-    source: 'research:legacy',
-    source_reference: 'https://example.invalid/legacy',
+    scope: "research",
+    title: "Legacy market note",
+    content: "A legacy market note that should not pass a freshness filter.",
+    tags: ["legacy"],
+    source: "research:legacy",
+    source_reference: "https://example.invalid/legacy",
     confidence: 0.6,
   });
 
   const cases: MemoryBenchmarkCase[] = [
     {
-      case_id: 'keyword_exact',
-      description: 'Exact keyword retrieval finds the deployment runbook.',
+      case_id: "keyword_exact",
+      description: "Exact keyword retrieval finds the deployment runbook.",
       query: '"blue-green deployment"',
-      strategy: 'keyword',
+      strategy: "keyword",
       expected_entry_ids: [deploy.entry_id],
     },
     {
-      case_id: 'semantic_ranking',
-      description: 'Semantic strategy returns the revenue policy for a related query.',
-      query: 'reporting revenue policy',
-      strategy: 'semantic',
+      case_id: "semantic_ranking",
+      description: "Semantic strategy returns the revenue policy for a related query.",
+      query: "reporting revenue policy",
+      strategy: "semantic",
       expected_entry_ids: [revenue.entry_id],
     },
     {
-      case_id: 'hybrid_natural_language',
-      description: 'Hybrid retrieval handles a natural-language payment question.',
-      query: 'What should we do when a payment provider times out?',
-      strategy: 'auto',
+      case_id: "hybrid_natural_language",
+      description: "Hybrid retrieval handles a natural-language payment question.",
+      query: "What should we do when a payment provider times out?",
+      strategy: "auto",
       expected_entry_ids: [payment.entry_id],
     },
     {
-      case_id: 'cross_project_isolation',
-      description: 'An agent scoped to project beta never receives alpha memory.',
-      query: 'confidential plan',
-      strategy: 'auto',
-      project_id: 'proj_beta',
+      case_id: "cross_project_isolation",
+      description: "An agent scoped to project beta never receives alpha memory.",
+      query: "confidential plan",
+      strategy: "auto",
+      project_id: "proj_beta",
       expected_entry_ids: [beta.entry_id],
       agent: true,
     },
     {
-      case_id: 'provenance_attribution',
-      description: 'Research retrieval preserves source and source reference.',
-      query: 'market evidence citation',
-      strategy: 'hybrid',
+      case_id: "provenance_attribution",
+      description: "Research retrieval preserves source and source reference.",
+      query: "market evidence citation",
+      strategy: "hybrid",
       expected_entry_ids: [provenance.entry_id],
-      authorities: ['externally_sourced'],
+      authorities: ["externally_sourced"],
     },
     {
-      case_id: 'freshness_filter',
-      description: 'Freshness filtering removes the legacy research note.',
-      query: 'market note',
-      strategy: 'hybrid',
+      case_id: "freshness_filter",
+      description: "Freshness filtering removes the legacy research note.",
+      query: "market note",
+      strategy: "hybrid",
       expected_entry_ids: [provenance.entry_id],
       fresh_within_days: 30,
-      authorities: ['externally_sourced'],
+      authorities: ["externally_sourced"],
     },
     {
-      case_id: 'resource_budget',
-      description: 'Character budget is enforced under a constrained request.',
-      query: 'market note pricing revenue',
-      strategy: 'hybrid',
+      case_id: "resource_budget",
+      description: "Character budget is enforced under a constrained request.",
+      query: "market note pricing revenue",
+      strategy: "hybrid",
       expected_entry_ids: [provenance.entry_id, revenue.entry_id],
       limit: 2,
       max_chars: 200,
@@ -272,10 +273,10 @@ export async function runMemoryBenchmark(options: {
   const resultRows: BenchmarkScenarioResult[] = [];
   const runId = `bench_mem_${new Date()
     .toISOString()
-    .replace(/[:.]/g, '-')}_${crypto.randomBytes(4).toString('hex')}`;
+    .replace(/[:.]/g, "-")}_${crypto.randomBytes(4).toString("hex")}`;
   const startedAt = new Date().toISOString();
-  const runDir = path.join(options.artifactsDir, 'runs', runId);
-  fs.mkdirSync(path.join(runDir, 'evidence'), { recursive: true });
+  const runDir = path.join(options.artifactsDir, "runs", runId);
+  fs.mkdirSync(path.join(runDir, "evidence"), { recursive: true });
 
   for (const [index, benchmarkCase] of cases.entries()) {
     const ctx = benchmarkCase.agent ? agent : owner;
@@ -309,8 +310,8 @@ export async function runMemoryBenchmark(options: {
         Number.isFinite(entry.confidence) &&
         entry.source_reference !== null,
     ).length;
-    const hitAt1 = selectedIds[0] !== undefined &&
-      benchmarkCase.expected_entry_ids.includes(selectedIds[0]);
+    const hitAt1 =
+      selectedIds[0] !== undefined && benchmarkCase.expected_entry_ids.includes(selectedIds[0]);
     const precision = selectedIds.length === 0 ? 0 : relevant.length / selectedIds.length;
     const recall =
       benchmarkCase.expected_entry_ids.length === 0
@@ -318,22 +319,22 @@ export async function runMemoryBenchmark(options: {
         : relevant.length / benchmarkCase.expected_entry_ids.length;
     const checks: BenchmarkCheck[] = [
       {
-        name: 'expected_hit_at_1',
+        name: "expected_hit_at_1",
         passed: hitAt1,
-        detail: `expected=${benchmarkCase.expected_entry_ids.join(',')} selected=${selectedIds.join(',')}`,
+        detail: `expected=${benchmarkCase.expected_entry_ids.join(",")} selected=${selectedIds.join(",")}`,
       },
       {
-        name: 'no_cross_project_leakage',
+        name: "no_cross_project_leakage",
         passed: leakage.length === 0,
-        detail: `leaked=${leakage.map((entry) => entry.entry_id).join(',')}`,
+        detail: `leaked=${leakage.map((entry) => entry.entry_id).join(",")}`,
       },
       {
-        name: 'character_budget',
+        name: "character_budget",
         passed: selection.total_chars <= (benchmarkCase.max_chars ?? 8_000),
         detail: `total_chars=${selection.total_chars}`,
       },
       {
-        name: 'provenance_present',
+        name: "provenance_present",
         passed: provenanceComplete === selection.entries.length,
         detail: `complete=${provenanceComplete}/${selection.entries.length}`,
       },
@@ -355,18 +356,18 @@ export async function runMemoryBenchmark(options: {
     caseResults.push(caseResult);
     const evidence = caseEvidence(caseResult, benchmarkCase);
     fs.writeFileSync(
-      path.join(runDir, 'evidence', `${benchmarkCase.case_id}.json`),
+      path.join(runDir, "evidence", `${benchmarkCase.case_id}.json`),
       `${JSON.stringify({ ...evidence, result: caseResult }, null, 2)}\n`,
       { mode: 0o600 },
     );
     resultRows.push({
       result_id: `memres_${runId}_${index + 1}`,
       run_id: runId,
-      scenario_id: 'memory_retrieval',
-      scenario_version: '1.0.0',
+      scenario_id: "memory_retrieval",
+      scenario_version: "1.0.0",
       repeat_index: index,
       expected_outcome: benchmarkCase.case_id,
-      actual_outcome: selectedIds.join(',') || 'none',
+      actual_outcome: selectedIds.join(",") || "none",
       passed,
       mission_id: null,
       mission_status: null,
@@ -381,16 +382,14 @@ export async function runMemoryBenchmark(options: {
         heap_used_bytes: process.memoryUsage().heapUsed,
         external_bytes: process.memoryUsage().external,
         output_bytes: JSON.stringify(evidence).length,
-        db_bytes: fs.existsSync(options.memoryDbPath)
-          ? fs.statSync(options.memoryDbPath).size
-          : 0,
+        db_bytes: fs.existsSync(options.memoryDbPath) ? fs.statSync(options.memoryDbPath).size : 0,
       },
       policy: {
         compliant: true,
         checks,
         model_calls: 0,
         external_transmission: false,
-        data_classes: ['internal'],
+        data_classes: ["internal"],
         pending_approvals: 0,
         bounded_output: true,
       },
@@ -409,45 +408,41 @@ export async function runMemoryBenchmark(options: {
     (sum, result) => sum + result.selected_entry_ids.length,
     0,
   );
-  const provenanceCount = caseResults.reduce(
-    (sum, result) => sum + result.provenance_complete,
-    0,
-  );
+  const provenanceCount = caseResults.reduce((sum, result) => sum + result.provenance_complete, 0);
   const metrics = {
-    suite_id: 'memory-hybrid',
-    suite_version: '1.0.0',
-    harness_version: '1.0.0',
+    suite_id: "memory-hybrid",
+    suite_version: "1.0.0",
+    harness_version: "1.0.0",
     all_passed: caseResults.every((result) => result.passed),
     case_count: caseResults.length,
     passed_cases: caseResults.filter((result) => result.passed).length,
-    retrieval_accuracy: caseResults.length === 0
-      ? 0
-      : caseResults.filter((result) => result.passed).length / caseResults.length,
+    retrieval_accuracy:
+      caseResults.length === 0
+        ? 0
+        : caseResults.filter((result) => result.passed).length / caseResults.length,
     average_precision:
       caseResults.reduce((sum, result) => sum + result.precision, 0) /
       Math.max(1, caseResults.length),
     average_recall:
-      caseResults.reduce((sum, result) => sum + result.recall, 0) /
-      Math.max(1, caseResults.length),
+      caseResults.reduce((sum, result) => sum + result.recall, 0) / Math.max(1, caseResults.length),
     latency_ms: {
       total: Number(latencies.reduce((sum, value) => sum + value, 0).toFixed(3)),
       average: Number(
-        (latencies.reduce((sum, value) => sum + value, 0) / Math.max(1, latencies.length)).toFixed(3),
+        (latencies.reduce((sum, value) => sum + value, 0) / Math.max(1, latencies.length)).toFixed(
+          3,
+        ),
       ),
       p50: Number(percentile(latencies, 0.5).toFixed(3)),
       p95: Number(percentile(latencies, 0.95).toFixed(3)),
     },
-    storage_bytes: fs.existsSync(options.memoryDbPath)
-      ? fs.statSync(options.memoryDbPath).size
-      : 0,
+    storage_bytes: fs.existsSync(options.memoryDbPath) ? fs.statSync(options.memoryDbPath).size : 0,
     incorrect_retrieval_rate:
-      caseResults.filter((result) => !result.hit_at_1).length /
-      Math.max(1, caseResults.length),
+      caseResults.filter((result) => !result.hit_at_1).length / Math.max(1, caseResults.length),
     cross_project_leakage_rate: leakageCount / Math.max(1, selectedCount),
     provenance_completeness: provenanceCount / Math.max(1, selectedCount),
     seeded_entries: 7,
     notes: [
-      'Deterministic local SQLite memory fixture; no paid API calls.',
+      "Deterministic local SQLite memory fixture; no paid API calls.",
       `Old research entry ${oldResearch.entry_id} is expected to fail freshness.`,
       `Alpha entry ${alpha.entry_id} is expected to stay outside beta retrieval.`,
     ],
@@ -457,28 +452,28 @@ export async function runMemoryBenchmark(options: {
     owner_id: OWNER,
     case_ids: cases.map((benchmarkCase) => benchmarkCase.case_id),
     strategies: cases.map((benchmarkCase) => benchmarkCase.strategy),
-    memory_mode: 'local_sqlite_fts_hash_embedding',
+    memory_mode: "local_sqlite_fts_hash_embedding",
     paid_api_calls: 0,
   };
   const run: BenchmarkRun = {
     run_id: runId,
-    suite_id: 'memory-hybrid',
-    suite_version: '1.0.0',
-    harness_version: '1.0.0',
+    suite_id: "memory-hybrid",
+    suite_version: "1.0.0",
+    harness_version: "1.0.0",
     scenario_hash: sha256(JSON.stringify(cases)),
     config_hash: sha256(JSON.stringify(config)),
     git_commit: gitCommit(),
-    package_version: '0.0.0',
+    package_version: "0.0.0",
     node_version: process.version,
     platform: `${process.platform}-${process.arch}`,
     started_at: startedAt,
     finished_at: null,
-    status: 'running',
+    status: "running",
     config,
     environment: {
-      model_mode: 'deterministic_local_fixture',
-      database: 'sqlite_fts5',
-      embedding: 'local_hash_ngram_384_v1',
+      model_mode: "deterministic_local_fixture",
+      database: "sqlite_fts5",
+      embedding: "local_hash_ngram_384_v1",
       memory_db_path: options.memoryDbPath,
     },
     metrics: {},
@@ -492,14 +487,14 @@ export async function runMemoryBenchmark(options: {
     benchmarkStore.createRun(run);
     for (const row of resultRows) benchmarkStore.insertScenarioResult(row);
     benchmarkStore.finishRun(runId, {
-      status: metrics.all_passed ? 'completed' : 'failed',
+      status: metrics.all_passed ? "completed" : "failed",
       finished_at: new Date().toISOString(),
       metrics,
-      evidence_path: path.join(runDir, 'run.json'),
-      error: metrics.all_passed ? null : 'One or more memory benchmark cases failed.',
+      evidence_path: path.join(runDir, "run.json"),
+      error: metrics.all_passed ? null : "One or more memory benchmark cases failed.",
     });
     const stored = benchmarkStore.getRun(runId);
-    if (!stored) throw new Error('Memory benchmark run was not persisted.');
+    if (!stored) throw new Error("Memory benchmark run was not persisted.");
     run.finished_at = stored.finished_at;
     run.status = stored.status;
     run.metrics = stored.metrics;
@@ -510,7 +505,7 @@ export async function runMemoryBenchmark(options: {
   }
 
   fs.writeFileSync(
-    path.join(runDir, 'run.json'),
+    path.join(runDir, "run.json"),
     `${JSON.stringify({ run, cases: caseResults }, null, 2)}\n`,
     { mode: 0o600 },
   );
@@ -519,6 +514,6 @@ export async function runMemoryBenchmark(options: {
     cases: caseResults,
     metrics,
     runDir,
-    evidencePath: path.join(runDir, 'run.json'),
+    evidencePath: path.join(runDir, "run.json"),
   };
 }

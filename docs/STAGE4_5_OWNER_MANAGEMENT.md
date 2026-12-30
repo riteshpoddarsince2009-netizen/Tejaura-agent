@@ -3,6 +3,7 @@
 ## Part 1 — Authentication Root-Cause Audit & Fixes
 
 ### Identified Root Causes in Pre-Stage-4.5 Sign-In Flow
+
 1. **`__Host-` Cookie Blocking in Cross-Site Iframe & Localhost HTTP Dev**:
    - The previous implementation unconditionally emitted `__Host-tejaura_session=...; Path=/; HttpOnly; SameSite=Strict; Secure`.
    - When accessing the Vite/Express preview via `http://localhost:3000` / `http://127.0.0.1:3000`, browsers reject `Secure` cookies over plain HTTP unless running on HTTPS, leaving login requests apparently succeeding while subsequent `/api/system/overview` calls failed with HTTP `401`.
@@ -15,7 +16,9 @@
    - `AuthScreen` called `onAuthenticated` immediately after `POST /api/auth/login` without verifying that the browser actually persisted and sent back the `HttpOnly` cookie, causing cascading `401` errors across dashboard views.
 
 ### Implemented Security-Preserving Architecture
+
 `resolveSessionTransportMode` in `core/auth/session-manager.ts` selects one of three strict transport modes:
+
 - **`https_direct`** (default HTTPS top-level access): `__Host-tejaura_session`, `HttpOnly; Secure; SameSite=Strict; Path=/`.
 - **`https_embedded_iframe`** (detected via `Sec-Fetch-Dest: iframe` or `Sec-Fetch-Site: cross-site` over HTTPS): `__Host-tejaura_session`, `HttpOnly; Secure; SameSite=None; Partitioned; Path=/` (CHIPS partitioned cookie).
 - **`http_loopback_dev`** (strictly restricted to `development` environment AND loopback `localhost` / `127.0.0.1` / `[::1]`): `tejaura_dev_session`, `HttpOnly; SameSite=Lax; Path=/`.
@@ -30,6 +33,7 @@ Both cookie names (`__Host-tejaura_session` and `tejaura_dev_session` in loopbac
 ## Part 2 & 3 — SQLite Schema v3 & Owner Management Modules
 
 SQLite migration `v3` (`003_stage45_management_center`) persists:
+
 - `managed_agents` (with SQL `CHECK` constraint enforcing `permitted_autonomy_level IN ('L0','L1','L2','L3')` — `L4` permanently forbidden)
 - `managed_models` (with `source` supporting `modelscope`, `huggingface`, `local_mirror`, `owner_archive`; `size_mb`, `format`, `install_status`, `verified_on_disk`, `is_default`, `is_backup`)
 - `managed_workers` (endpoint URL validated via SSRF guard, `auth_token_env_var` references only — raw tokens strictly rejected)
@@ -38,6 +42,7 @@ SQLite migration `v3` (`003_stage45_management_center`) persists:
 - `system_backups` (confined `<stateDir>/backups/<id>.json` snapshots with SHA-256 checksum verification)
 
 ### Owner Management APIs
+
 - **Owner Profile & Auth**: `GET/PATCH /api/auth/profile`, `POST /api/auth/password`, `GET /api/auth/sessions`, `POST /api/auth/sessions/:id/revoke`, `POST /api/auth/sessions/revoke-others`, `GET /api/auth/mfa`, `POST /api/auth/mfa/:id/toggle`, `DELETE /api/auth/mfa/:id`, `POST /api/auth/recovery-codes/regenerate`
 - **Agent Management**: `GET/POST /api/agents`, `PATCH /api/agents/:id`, `POST /api/agents/:id/status`, `GET /api/agents/:id/history`
 - **Model Management**: `GET/POST /api/models`, `PATCH/DELETE /api/models/:id`, `POST /api/models/:id/toggle`, `POST /api/models/:id/role`, `POST /api/models/:id/verify-install`
@@ -50,6 +55,7 @@ SQLite migration `v3` (`003_stage45_management_center`) persists:
 ## Part 4 — Stage 4.5 Security Audit Repairs
 
 ### Approval Integrity
+
 - Removed fabricated owner identities and automatic approval decisions from runtime bootstrap and management flows. The control plane never decides an approval on the owner's behalf.
 - Worker registration, toggle, and delete now create a single-use `runtime:manage` approval bound to the exact endpoint and `runtime:manage:approved` scope. The HTTP response is `202` with `requires_approval: true` and the pending approval record.
 - Staging and production project deployments create a single-use `deploy:staging` / `deploy:production` approval bound to the project and target environment. The approval inbox decision endpoint performs the deployment after verifying the bound scope, environment, resource, reviewer, expiry, and single-use state.
@@ -57,9 +63,11 @@ SQLite migration `v3` (`003_stage45_management_center`) persists:
 - Management UI actions surface the pending approval ID and retry with `approval_id` only after the owner approves in the Approval Inbox.
 
 ### Persistence and Secret Storage
+
 - Startup rehydration of persisted models and worker endpoints uses dedicated restore paths that validate records without minting owner identities or approvals. Live mutations still require the full policy and approval path.
 - Encrypted secret vault writes are atomic (`tmp` file + `rename`), restricted to `0600`, and reject malformed entries on load.
 - Raw worker tokens remain environment-only; the management API and UI expose presence metadata and environment variable names, never token values.
 
 ### Test Coverage
+
 `control-plane/tests/stage45-auth-and-management.test.ts` covers auth transport modes, CSRF, restarts, sessions, password rotation, MFA, recovery codes, agent L4 rejection, model registration/verification, worker SSRF/token/probe behavior, staging and production approval gates, backups, persistence, audit logs, and the L4 client-flag bypass regression.

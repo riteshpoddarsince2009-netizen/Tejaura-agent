@@ -1,30 +1,25 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
 export type OperatingModeId =
-  | 'business_ops'
-  | 'content'
-  | 'research'
-  | 'study'
-  | 'security_audit'
-  | 'chill';
+  "business_ops" | "content" | "research" | "study" | "security_audit" | "chill";
 
 export type ModeAction =
-  | 'read'
-  | 'draft'
-  | 'research'
-  | 'report'
-  | 'brief'
-  | 'evidence'
-  | 'fetch'
-  | 'publish'
-  | 'external_send'
-  | 'spend'
-  | 'schedule'
-  | 'scan'
-  | 'write'
-  | 'destructive'
-  | 'approval'
-  | 'daily_brief';
+  | "read"
+  | "draft"
+  | "research"
+  | "report"
+  | "brief"
+  | "evidence"
+  | "fetch"
+  | "publish"
+  | "external_send"
+  | "spend"
+  | "schedule"
+  | "scan"
+  | "write"
+  | "destructive"
+  | "approval"
+  | "daily_brief";
 
 export interface OperatingModeDefinition {
   mode_id: OperatingModeId;
@@ -50,9 +45,7 @@ export interface ModeContext {
   correlation_id: string;
 }
 
-export type ModeOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type ModeOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface ModeDecision {
   allowed: boolean;

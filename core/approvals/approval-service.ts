@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { Approval } from '../../contracts/types/index.ts';
-import { validateApproval } from '../../contracts/validation/index.ts';
-import type { AuditLogger } from '../audit/index.ts';
+import type { Approval } from "../../contracts/types/index.ts";
+import { validateApproval } from "../../contracts/validation/index.ts";
+import type { AuditLogger } from "../audit/index.ts";
 import type {
   ApprovalOperationResult,
   ApprovalRecord,
@@ -11,15 +11,15 @@ import type {
   CreateApprovalRequestInput,
   DecideApprovalInput,
   VerifyAndConsumeApprovalInput,
-} from './approval-types.ts';
-import type { ApprovalSubjectType } from '../../contracts/types/index.ts';
+} from "./approval-types.ts";
+import type { ApprovalSubjectType } from "../../contracts/types/index.ts";
 
 function deriveSubjectType(taskId: string): ApprovalSubjectType {
-  if (taskId.startsWith('proj_')) return 'project';
-  if (taskId.startsWith('dtask_')) return 'delegation_task';
-  if (taskId.startsWith('system:management_control_plane:runtime:')) return 'worker';
-  if (taskId.startsWith('conv_')) return 'conversation';
-  return 'task';
+  if (taskId.startsWith("proj_")) return "project";
+  if (taskId.startsWith("dtask_")) return "delegation_task";
+  if (taskId.startsWith("system:management_control_plane:runtime:")) return "worker";
+  if (taskId.startsWith("conv_")) return "conversation";
+  return "task";
 }
 
 function cloneRecord(record: ApprovalRecord): ApprovalRecord {
@@ -34,8 +34,7 @@ function cloneRecord(record: ApprovalRecord): ApprovalRecord {
 }
 
 export function toContractApproval(record: ApprovalRecord): Approval {
-  const { consumed_at: _consumedAt, consumed_for_task_id: _consumedTask, ...approval } =
-    record;
+  const { consumed_at: _consumedAt, consumed_for_task_id: _consumedTask, ...approval } = record;
   return approval;
 }
 
@@ -62,25 +61,22 @@ export class ApprovalService {
   private readonly auditLogger?: AuditLogger;
   private readonly clock: () => Date;
   private readonly idGenerator: () => string;
-  private readonly onDecision?: ApprovalServiceOptions['onDecision'];
+  private readonly onDecision?: ApprovalServiceOptions["onDecision"];
 
   constructor(options: ApprovalServiceOptions) {
     if (
-      typeof options.designatedOwnerId !== 'string' ||
+      typeof options.designatedOwnerId !== "string" ||
       options.designatedOwnerId.trim().length < 2 ||
       /^agent([_.:-]|$)/i.test(options.designatedOwnerId)
     ) {
-      throw new Error(
-        'designatedOwnerId must be a valid non-agent human owner identifier.',
-      );
+      throw new Error("designatedOwnerId must be a valid non-agent human owner identifier.");
     }
 
     this.designatedOwnerId = options.designatedOwnerId;
     this.store = options.store ?? new InMemoryApprovalStore();
     this.auditLogger = options.auditLogger;
     this.clock = options.clock ?? (() => new Date());
-    this.idGenerator =
-      options.idGenerator ?? (() => `apr_${crypto.randomUUID()}`);
+    this.idGenerator = options.idGenerator ?? (() => `apr_${crypto.randomUUID()}`);
     this.onDecision = options.onDecision;
   }
 
@@ -95,43 +91,40 @@ export class ApprovalService {
   requestApproval(input: CreateApprovalRequestInput): ApprovalOperationResult {
     if (
       !input ||
-      typeof input.task_id !== 'string' ||
-      typeof input.action !== 'string' ||
-      typeof input.requested_by !== 'string' ||
-      typeof input.reason !== 'string' ||
+      typeof input.task_id !== "string" ||
+      typeof input.action !== "string" ||
+      typeof input.requested_by !== "string" ||
+      typeof input.reason !== "string" ||
       !input.scope
     ) {
       return {
         ok: false,
-        code: 'MALFORMED_APPROVAL_REQUEST',
-        error: 'Approval request is missing required fields.',
+        code: "MALFORMED_APPROVAL_REQUEST",
+        error: "Approval request is missing required fields.",
       };
     }
 
     if (
-      input.scope.resources.some((r) => r.includes('*')) ||
-      input.scope.permissions.some((p) => p.includes('*'))
+      input.scope.resources.some((r) => r.includes("*")) ||
+      input.scope.permissions.some((p) => p.includes("*"))
     ) {
       return {
         ok: false,
-        code: 'WILDCARD_SCOPE_FORBIDDEN',
-        error: 'Approval scope resources and permissions must not use wildcards.',
+        code: "WILDCARD_SCOPE_FORBIDDEN",
+        error: "Approval scope resources and permissions must not use wildcards.",
       };
     }
 
     const now = this.clock();
     const nowIso = now.toISOString();
 
-    if (
-      input.scope.expires_at !== undefined &&
-      input.scope.expires_at !== null
-    ) {
+    if (input.scope.expires_at !== undefined && input.scope.expires_at !== null) {
       const expiresMs = new Date(input.scope.expires_at).getTime();
       if (!Number.isFinite(expiresMs) || expiresMs <= now.getTime()) {
         return {
           ok: false,
-          code: 'INVALID_EXPIRATION',
-          error: 'Approval expires_at must be a valid future timestamp.',
+          code: "INVALID_EXPIRATION",
+          error: "Approval expires_at must be a valid future timestamp.",
         };
       }
     }
@@ -142,7 +135,7 @@ export class ApprovalService {
       action: input.action,
       requested_by: input.requested_by,
       requested_at: nowIso,
-      status: 'pending',
+      status: "pending",
       reviewed_by: null,
       reviewed_at: null,
       reason: input.reason,
@@ -157,7 +150,7 @@ export class ApprovalService {
         expires_at: input.scope.expires_at ?? null,
       },
       environment: input.environment,
-      schema_version: '1.0.0',
+      schema_version: "1.0.0",
       consumed_at: null,
       consumed_for_task_id: null,
     };
@@ -166,8 +159,8 @@ export class ApprovalService {
     if (!contractCheck.valid) {
       return {
         ok: false,
-        code: 'CONTRACT_VALIDATION_FAILED',
-        error: contractCheck.errors.map((e) => e.message).join('; '),
+        code: "CONTRACT_VALIDATION_FAILED",
+        error: contractCheck.errors.map((e) => e.message).join("; "),
       };
     }
 
@@ -177,7 +170,7 @@ export class ApprovalService {
         approval_id: record.id,
         task_id: record.task_id,
         action: record.action,
-        outcome: 'pending',
+        outcome: "pending",
         correlation_id: input.correlation_id,
         metadata: {
           environment: record.environment,
@@ -190,7 +183,7 @@ export class ApprovalService {
       if (!auditRes.ok) {
         return {
           ok: false,
-          code: 'AUDIT_STORAGE_FAILURE',
+          code: "AUDIT_STORAGE_FAILURE",
           error: `Approval request aborted because audit logging failed: ${auditRes.error}`,
         };
       }
@@ -205,49 +198,46 @@ export class ApprovalService {
     if (!existing) {
       return {
         ok: false,
-        code: 'APPROVAL_NOT_FOUND',
+        code: "APPROVAL_NOT_FOUND",
         error: `Approval "${input.approval_id}" was not found.`,
       };
     }
 
-    if (input.decision !== 'approved' && input.decision !== 'rejected') {
+    if (input.decision !== "approved" && input.decision !== "rejected") {
       return {
         ok: false,
-        code: 'INVALID_STATE_TRANSITION',
+        code: "INVALID_STATE_TRANSITION",
         error: `Decision must be "approved" or "rejected", got "${String(input.decision)}".`,
       };
     }
 
-    if (
-      input.expected_version !== undefined &&
-      input.expected_version !== existing.version
-    ) {
+    if (input.expected_version !== undefined && input.expected_version !== existing.version) {
       this.auditFailure(
-        input.reviewer?.actor_id || 'unknown_reviewer',
+        input.reviewer?.actor_id || "unknown_reviewer",
         existing.id,
         existing.action,
-        'VERSION_CONFLICT',
+        "VERSION_CONFLICT",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'VERSION_CONFLICT',
+        code: "VERSION_CONFLICT",
         error: `Approval version ${existing.version} does not match expected version ${input.expected_version}.`,
       };
     }
 
     // Strict state machine: only `pending` can transition to `approved` or `rejected`.
-    if (existing.status !== 'pending') {
+    if (existing.status !== "pending") {
       this.auditFailure(
-        input.reviewer?.actor_id || 'unknown_reviewer',
+        input.reviewer?.actor_id || "unknown_reviewer",
         existing.id,
         existing.action,
-        'INVALID_STATE_TRANSITION',
+        "INVALID_STATE_TRANSITION",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'INVALID_STATE_TRANSITION',
+        code: "INVALID_STATE_TRANSITION",
         error: `Cannot transition approval from terminal state "${existing.status}" to "${input.decision}".`,
       };
     }
@@ -256,39 +246,38 @@ export class ApprovalService {
     if (
       !input.reviewer ||
       input.reviewer.authenticated !== true ||
-      typeof input.reviewer.auth_source !== 'string' ||
+      typeof input.reviewer.auth_source !== "string" ||
       input.reviewer.auth_source.trim().length === 0
     ) {
       this.auditFailure(
-        input.reviewer?.actor_id || 'unauthenticated_actor',
+        input.reviewer?.actor_id || "unauthenticated_actor",
         existing.id,
         existing.action,
-        'UNAUTHENTICATED_REVIEWER',
+        "UNAUTHENTICATED_REVIEWER",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'UNAUTHENTICATED_REVIEWER',
-        error:
-          'Approval decisions require an externally authenticated owner identity.',
+        code: "UNAUTHENTICATED_REVIEWER",
+        error: "Approval decisions require an externally authenticated owner identity.",
       };
     }
 
     if (
-      input.reviewer.actor_type !== 'owner' ||
+      input.reviewer.actor_type !== "owner" ||
       /^agent([_.:-]|$)/i.test(input.reviewer.actor_id)
     ) {
       this.auditFailure(
         input.reviewer.actor_id,
         existing.id,
         existing.action,
-        'AGENT_APPROVAL_FORBIDDEN',
+        "AGENT_APPROVAL_FORBIDDEN",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'AGENT_APPROVAL_FORBIDDEN',
-        error: 'Agents and non-owner actors cannot approve or reject requests.',
+        code: "AGENT_APPROVAL_FORBIDDEN",
+        error: "Agents and non-owner actors cannot approve or reject requests.",
       };
     }
 
@@ -297,13 +286,13 @@ export class ApprovalService {
         input.reviewer.actor_id,
         existing.id,
         existing.action,
-        'SELF_APPROVAL_FORBIDDEN',
+        "SELF_APPROVAL_FORBIDDEN",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'SELF_APPROVAL_FORBIDDEN',
-        error: 'Requester cannot approve or reject their own approval request.',
+        code: "SELF_APPROVAL_FORBIDDEN",
+        error: "Requester cannot approve or reject their own approval request.",
       };
     }
 
@@ -312,12 +301,12 @@ export class ApprovalService {
         input.reviewer.actor_id,
         existing.id,
         existing.action,
-        'NON_DESIGNATED_OWNER_FORBIDDEN',
+        "NON_DESIGNATED_OWNER_FORBIDDEN",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'NON_DESIGNATED_OWNER_FORBIDDEN',
+        code: "NON_DESIGNATED_OWNER_FORBIDDEN",
         error: `Only the designated human owner "${this.designatedOwnerId}" may decide approvals.`,
       };
     }
@@ -326,15 +315,12 @@ export class ApprovalService {
     const nowMs = now.getTime();
 
     // Enforce expiration before transitioning to approved/rejected.
-    if (
-      existing.scope.expires_at !== undefined &&
-      existing.scope.expires_at !== null
-    ) {
+    if (existing.scope.expires_at !== undefined && existing.scope.expires_at !== null) {
       const expiresMs = new Date(existing.scope.expires_at).getTime();
       if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
         const expiredRecord: ApprovalRecord = {
           ...existing,
-          status: 'expired',
+          status: "expired",
           version: existing.version + 1,
         };
         this.store.save(expiredRecord);
@@ -342,13 +328,13 @@ export class ApprovalService {
           input.reviewer.actor_id,
           existing.id,
           existing.action,
-          'APPROVAL_EXPIRED',
+          "APPROVAL_EXPIRED",
           input.correlation_id,
         );
         return {
           ok: false,
-          code: 'APPROVAL_EXPIRED',
-          error: 'Approval request has expired and transitioned to expired.',
+          code: "APPROVAL_EXPIRED",
+          error: "Approval request has expired and transitioned to expired.",
         };
       }
     }
@@ -368,18 +354,18 @@ export class ApprovalService {
     if (!contractCheck.valid) {
       return {
         ok: false,
-        code: 'CONTRACT_VALIDATION_FAILED',
-        error: contractCheck.errors.map((e) => e.message).join('; '),
+        code: "CONTRACT_VALIDATION_FAILED",
+        error: contractCheck.errors.map((e) => e.message).join("; "),
       };
     }
 
     if (this.auditLogger) {
       const auditRes = this.auditLogger.logApprovalDecision({
-        actor_type: 'owner',
+        actor_type: "owner",
         actor_id: input.reviewer.actor_id,
         approval_id: updated.id,
         action: updated.action,
-        outcome: updated.status === 'approved' ? 'success' : 'denied',
+        outcome: updated.status === "approved" ? "success" : "denied",
         correlation_id: input.correlation_id,
         metadata: {
           decision: updated.status,
@@ -395,7 +381,7 @@ export class ApprovalService {
       if (!auditRes.ok) {
         return {
           ok: false,
-          code: 'AUDIT_STORAGE_FAILURE',
+          code: "AUDIT_STORAGE_FAILURE",
           error: `Approval decision aborted because audit logging failed: ${auditRes.error}`,
         };
       }
@@ -410,47 +396,44 @@ export class ApprovalService {
     return { ok: true, record: cloneRecord(updated) };
   }
 
-  expireApproval(
-    approvalId: string,
-    correlationId: string,
-  ): ApprovalOperationResult {
+  expireApproval(approvalId: string, correlationId: string): ApprovalOperationResult {
     const existing = this.store.get(approvalId);
     if (!existing) {
       return {
         ok: false,
-        code: 'APPROVAL_NOT_FOUND',
+        code: "APPROVAL_NOT_FOUND",
         error: `Approval "${approvalId}" was not found.`,
       };
     }
 
-    if (existing.status !== 'pending') {
+    if (existing.status !== "pending") {
       return {
         ok: false,
-        code: 'INVALID_STATE_TRANSITION',
+        code: "INVALID_STATE_TRANSITION",
         error: `Cannot expire approval from state "${existing.status}".`,
       };
     }
 
     const expired: ApprovalRecord = {
       ...existing,
-      status: 'expired',
+      status: "expired",
       version: existing.version + 1,
     };
 
     if (this.auditLogger) {
       const auditRes = this.auditLogger.logApprovalDecision({
-        actor_type: 'system',
-        actor_id: 'approval_gatekeeper',
+        actor_type: "system",
+        actor_id: "approval_gatekeeper",
         approval_id: expired.id,
         action: expired.action,
-        outcome: 'cancelled',
+        outcome: "cancelled",
         correlation_id: correlationId,
-        metadata: { decision: 'expired' },
+        metadata: { decision: "expired" },
       });
       if (!auditRes.ok) {
         return {
           ok: false,
-          code: 'AUDIT_STORAGE_FAILURE',
+          code: "AUDIT_STORAGE_FAILURE",
           error: `Approval expiration aborted because audit logging failed: ${auditRes.error}`,
         };
       }
@@ -469,37 +452,37 @@ export class ApprovalService {
     if (!existing) {
       return {
         ok: false,
-        code: 'APPROVAL_NOT_FOUND',
+        code: "APPROVAL_NOT_FOUND",
         error: `Approval "${approvalId}" was not found.`,
       };
     }
-    if (existing.status !== 'pending') {
+    if (existing.status !== "pending") {
       return {
         ok: false,
-        code: 'INVALID_STATE_TRANSITION',
+        code: "INVALID_STATE_TRANSITION",
         error: `Cannot cancel approval from state "${existing.status}".`,
       };
     }
     const cancelled: ApprovalRecord = {
       ...existing,
-      status: 'expired',
+      status: "expired",
       decision_reason: reason,
       version: existing.version + 1,
     };
     if (this.auditLogger) {
       const auditRes = this.auditLogger.logApprovalDecision({
-        actor_type: 'system',
-        actor_id: 'approval_gatekeeper',
+        actor_type: "system",
+        actor_id: "approval_gatekeeper",
         approval_id: cancelled.id,
         action: cancelled.action,
-        outcome: 'cancelled',
+        outcome: "cancelled",
         correlation_id: correlationId,
-        metadata: { decision: 'cancelled', reason },
+        metadata: { decision: "cancelled", reason },
       });
       if (!auditRes.ok) {
         return {
           ok: false,
-          code: 'AUDIT_STORAGE_FAILURE',
+          code: "AUDIT_STORAGE_FAILURE",
           error: `Approval cancellation aborted because audit logging failed: ${auditRes.error}`,
         };
       }
@@ -508,19 +491,17 @@ export class ApprovalService {
     return { ok: true, record: cloneRecord(cancelled) };
   }
 
-  verifyAndConsumeApproval(
-    input: VerifyAndConsumeApprovalInput,
-  ): ApprovalOperationResult {
+  verifyAndConsumeApproval(input: VerifyAndConsumeApprovalInput): ApprovalOperationResult {
     const existing = this.store.get(input.approval_id);
     if (!existing) {
       return {
         ok: false,
-        code: 'APPROVAL_NOT_FOUND',
+        code: "APPROVAL_NOT_FOUND",
         error: `Approval "${input.approval_id}" was not found.`,
       };
     }
 
-    if (existing.status !== 'approved') {
+    if (existing.status !== "approved") {
       this.auditFailure(
         input.actor_id,
         existing.id,
@@ -545,20 +526,20 @@ export class ApprovalService {
         input.actor_id,
         existing.id,
         input.action,
-        'INVALID_APPROVAL_REVIEWER',
+        "INVALID_APPROVAL_REVIEWER",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'INVALID_APPROVAL_REVIEWER',
-        error: 'Approval was not granted by a valid non-self designated owner.',
+        code: "INVALID_APPROVAL_REVIEWER",
+        error: "Approval was not granted by a valid non-self designated owner.",
       };
     }
 
     if (existing.task_id !== input.task_id) {
       return {
         ok: false,
-        code: 'APPROVAL_TASK_MISMATCH',
+        code: "APPROVAL_TASK_MISMATCH",
         error: `Approval belongs to task "${existing.task_id}", not "${input.task_id}".`,
       };
     }
@@ -566,7 +547,7 @@ export class ApprovalService {
     if (existing.action !== input.action) {
       return {
         ok: false,
-        code: 'APPROVAL_ACTION_MISMATCH',
+        code: "APPROVAL_ACTION_MISMATCH",
         error: `Approval action "${existing.action}" does not match "${input.action}".`,
       };
     }
@@ -574,7 +555,7 @@ export class ApprovalService {
     if (existing.environment !== input.environment) {
       return {
         ok: false,
-        code: 'APPROVAL_ENVIRONMENT_MISMATCH',
+        code: "APPROVAL_ENVIRONMENT_MISMATCH",
         error: `Approval environment "${existing.environment}" does not match "${input.environment}".`,
       };
     }
@@ -582,7 +563,7 @@ export class ApprovalService {
     if (!existing.scope.resources.includes(input.resource_id)) {
       return {
         ok: false,
-        code: 'APPROVAL_RESOURCE_MISMATCH',
+        code: "APPROVAL_RESOURCE_MISMATCH",
         error: `Approval does not include resource "${input.resource_id}".`,
       };
     }
@@ -590,23 +571,20 @@ export class ApprovalService {
     if (!existing.scope.permissions.includes(input.required_scope)) {
       return {
         ok: false,
-        code: 'APPROVAL_SCOPE_MISMATCH',
+        code: "APPROVAL_SCOPE_MISMATCH",
         error: `Approval does not include scope "${input.required_scope}".`,
       };
     }
 
     const now = this.clock();
     const nowMs = now.getTime();
-    if (
-      existing.scope.expires_at !== undefined &&
-      existing.scope.expires_at !== null
-    ) {
+    if (existing.scope.expires_at !== undefined && existing.scope.expires_at !== null) {
       const expiresMs = new Date(existing.scope.expires_at).getTime();
       if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
         return {
           ok: false,
-          code: 'APPROVAL_EXPIRED',
-          error: 'Approval expiration timestamp has passed.',
+          code: "APPROVAL_EXPIRED",
+          error: "Approval expiration timestamp has passed.",
         };
       }
     }
@@ -616,13 +594,13 @@ export class ApprovalService {
         input.actor_id,
         existing.id,
         input.action,
-        'SINGLE_USE_ALREADY_CONSUMED',
+        "SINGLE_USE_ALREADY_CONSUMED",
         input.correlation_id,
       );
       return {
         ok: false,
-        code: 'SINGLE_USE_ALREADY_CONSUMED',
-        error: 'Single-use approval has already been consumed.',
+        code: "SINGLE_USE_ALREADY_CONSUMED",
+        error: "Single-use approval has already been consumed.",
       };
     }
 
@@ -637,13 +615,13 @@ export class ApprovalService {
 
     if (this.auditLogger) {
       const auditRes = this.auditLogger.logEvent({
-        actor_type: 'policy_engine',
-        actor_id: 'approval_gatekeeper',
-        event_type: 'approval.consumed',
-        resource_type: 'approval',
+        actor_type: "policy_engine",
+        actor_id: "approval_gatekeeper",
+        event_type: "approval.consumed",
+        resource_type: "approval",
         resource_id: updated.id,
         action: input.action,
-        outcome: 'success',
+        outcome: "success",
         correlation_id: input.correlation_id,
         approval_id: updated.id,
         metadata: {
@@ -655,7 +633,7 @@ export class ApprovalService {
       if (!auditRes.ok) {
         return {
           ok: false,
-          code: 'AUDIT_STORAGE_FAILURE',
+          code: "AUDIT_STORAGE_FAILURE",
           error: `Approval consumption blocked because audit logging failed: ${auditRes.error}`,
         };
       }
@@ -679,9 +657,9 @@ export class ApprovalService {
       return;
     }
     this.auditLogger.logFailure({
-      actor_type: 'policy_engine',
-      actor_id: actorId || 'unknown_actor',
-      resource_type: 'approval',
+      actor_type: "policy_engine",
+      actor_id: actorId || "unknown_actor",
+      resource_type: "approval",
       resource_id: approvalId,
       action,
       error_code: errorCode,

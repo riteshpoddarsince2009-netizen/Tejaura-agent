@@ -2,13 +2,8 @@
   "id": "strategy",
   "name": "Strategy",
   "version": "1.0.0",
-  "departments": [
-    "strategy"
-  ],
-  "required_connections": [
-    "research",
-    "email"
-  ],
+  "departments": ["strategy"],
+  "required_connections": ["research", "email"],
   "tools": [
     {
       "tool_id": "strategy.read",
@@ -38,16 +33,9 @@
       "requires_approval": false
     }
   ],
-  "playbooks": [
-    "quarterly-plan",
-    "decision-memo"
-  ],
+  "playbooks": ["quarterly-plan", "decision-memo"],
   "brief_extension": {
-    "keys": [
-      "strategic_bets",
-      "constraints",
-      "review_cadence"
-    ]
+    "keys": ["strategic_bets", "constraints", "review_cadence"]
   },
   "kpis": [
     {

@@ -22,7 +22,16 @@
           "name": { "type": "string", "minLength": 1, "maxLength": 200 },
           "kind": {
             "type": "string",
-            "enum": ["plan", "specification", "copy", "code", "report", "review", "recommendation", "test_evidence"]
+            "enum": [
+              "plan",
+              "specification",
+              "copy",
+              "code",
+              "report",
+              "review",
+              "recommendation",
+              "test_evidence"
+            ]
           },
           "content": { "type": "string", "maxLength": 200000 }
         }

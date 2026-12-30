@@ -18,20 +18,20 @@
 
 ## 2. Schedule types
 
-| Type | Cadence | Typical owner | Evidence |
-|---|---|---|---|
-| Daily operations review | Daily | Operations manager | Task summary, incidents, deploy status |
-| Weekly maintenance plan | Weekly | Operations manager / planner | Maintenance tasks, owners, windows |
-| Monthly product review | Monthly | Product manager | Review pack, metrics, owner decisions |
-| Scheduled update | Per release | DevOps/SRE / engineer | Compatibility check, security check, rollback plan |
-| Maintenance window | Explicit window | DevOps/SRE | Window record, change list, verification |
-| Recurring QA | Weekly / per release | QA | Test run, pass/fail, defects |
-| Security check | Weekly / monthly | Security | Scan result, findings, remediation tasks |
-| Backup verification | Weekly / monthly | DevOps/SRE | Restore drill evidence, checksum, duration |
-| Dependency check | Weekly | Engineer / security | Version delta, advisory review, compatibility |
-| Performance review | Monthly | Analytics / SRE | Real samples, trend, threshold decision |
-| Customer feedback review | Weekly / monthly | Support / product | Feedback themes, linked issues |
-| Planned feature development | Per roadmap | Product manager | Scoped tasks, design review, release gate |
+| Type                        | Cadence              | Typical owner                | Evidence                                           |
+| --------------------------- | -------------------- | ---------------------------- | -------------------------------------------------- |
+| Daily operations review     | Daily                | Operations manager           | Task summary, incidents, deploy status             |
+| Weekly maintenance plan     | Weekly               | Operations manager / planner | Maintenance tasks, owners, windows                 |
+| Monthly product review      | Monthly              | Product manager              | Review pack, metrics, owner decisions              |
+| Scheduled update            | Per release          | DevOps/SRE / engineer        | Compatibility check, security check, rollback plan |
+| Maintenance window          | Explicit window      | DevOps/SRE                   | Window record, change list, verification           |
+| Recurring QA                | Weekly / per release | QA                           | Test run, pass/fail, defects                       |
+| Security check              | Weekly / monthly     | Security                     | Scan result, findings, remediation tasks           |
+| Backup verification         | Weekly / monthly     | DevOps/SRE                   | Restore drill evidence, checksum, duration         |
+| Dependency check            | Weekly               | Engineer / security          | Version delta, advisory review, compatibility      |
+| Performance review          | Monthly              | Analytics / SRE              | Real samples, trend, threshold decision            |
+| Customer feedback review    | Weekly / monthly     | Support / product            | Feedback themes, linked issues                     |
+| Planned feature development | Per roadmap          | Product manager              | Scoped tasks, design review, release gate          |
 
 ---
 
@@ -149,16 +149,16 @@ If evidence is missing, the task stays open or moves to `failed` with a reason.
 
 The central layer computes:
 
-| View | Rule |
-|---|---|
-| Overdue | `due_at < now` and status not terminal |
-| Blocked | dependency unresolved or explicit blocked reason |
-| Due today | `due_at` within the owner’s timezone day |
-| Waiting approval | approval pending and action gated |
-| Unowned | no active assignee and no team owner |
-| Failed recently | terminal failure inside the review window |
-| Schedule gaps | required operating schedule missing for the product tier |
-| Dependency risk | shared dependency degraded or change window conflicts |
+| View             | Rule                                                     |
+| ---------------- | -------------------------------------------------------- |
+| Overdue          | `due_at < now` and status not terminal                   |
+| Blocked          | dependency unresolved or explicit blocked reason         |
+| Due today        | `due_at` within the owner’s timezone day                 |
+| Waiting approval | approval pending and action gated                        |
+| Unowned          | no active assignee and no team owner                     |
+| Failed recently  | terminal failure inside the review window                |
+| Schedule gaps    | required operating schedule missing for the product tier |
+| Dependency risk  | shared dependency degraded or change window conflicts    |
 
 These are queries, not separate stores. The central layer does not copy task state into a
 second database.
@@ -191,14 +191,14 @@ product team to another.
 
 ## 8. Missed work and escalation
 
-| Condition | Action |
-|---|---|
-| Schedule slot missed | Record `last_missed_at`, create a missed-run event, do not backfill silently |
-| Task overdue by one interval | Notify team operations manager |
-| Task overdue by two intervals or P0/P1 | Escalate to central operations |
-| Blocked dependency older than threshold | Escalate to dependency owner |
-| Repeated failure | Stop retrying, open an incident, escalate |
-| No owner for a required schedule | Report a schedule gap to the owner |
+| Condition                               | Action                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| Schedule slot missed                    | Record `last_missed_at`, create a missed-run event, do not backfill silently |
+| Task overdue by one interval            | Notify team operations manager                                               |
+| Task overdue by two intervals or P0/P1  | Escalate to central operations                                               |
+| Blocked dependency older than threshold | Escalate to dependency owner                                                 |
+| Repeated failure                        | Stop retrying, open an incident, escalate                                    |
+| No owner for a required schedule        | Report a schedule gap to the owner                                           |
 
 Escalation is a recorded event with a recipient, reason, and timestamp. It is not a chat
 message that can be lost.

@@ -12,24 +12,24 @@ Status: **REAL PASS** for the local-model paths listed below. This document reco
 
 ## Executed evidence
 
-| Check | Command | Result | Evidence |
-| --- | --- | --- | --- |
-| Runtime capability probe | `npm run verify:model-capabilities` | `ok: true`, local only | `evidence/model-capability-probe.json` |
-| Live coding benchmark | `npm run bench:live-coding` | 11/11 scenarios, pass rate 1.0 | `evidence/live-coding-benchmark.json` |
-| Local inference routing | `npm run verify:local-inference` | 6/6 task categories, local only | `evidence/model-inference-evidence.json` |
-| Owner HQ website mission with model-generated files | `npm run verify:phase32:owner-hq:model` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-mission.json` |
-| Owner HQ research mission with model synthesis | `npm run verify:phase32:owner-hq:model-research` | REAL PASS, 7/7 checks | `evidence/phase-32-owner-hq-model-research.json` |
-| Owner HQ supplied-starter mission | `npm run verify:phase32:owner-hq` | REAL PASS | `evidence/phase-32-owner-hq-supplied-mission.json` |
-| Live Workbench visual edit | `npm run verify:workbench:model` | REAL PASS, 6/6 checks | `evidence/workbench-model-edit.json` |
-| Workbench isolation | `TEJAURA_WORKBENCH_ISOLATION=container npm run verify:workbench` | REAL PASS, command ran in container | `evidence/workbench-live-verification.json` |
-| CEO planning with local model | `npm run verify:ceo-model` | REAL PASS, 5/5 tasks complete | `evidence/phase-29-ceo-model-smoke.json` |
-| Repository context + generated website | `npm run verify:repository-context` | REAL PASS, model wrote 3 files, tests exit 0 | `evidence/repository-context-e2e.json` |
-| Full live launch readiness | `npm run verify:launch-readiness` | REAL PASS, 4/4 tasks, QA pass | `evidence/launch-readiness-e2e.json` |
-| Security division workflow | `npm run verify:phase32:security` | 9/9 checks pass | `evidence/phase-32-security-division-acceptance.json` |
-| Workforce roles with real container evidence | `npm run verify:workforce` | 58/58 attempted pass; 3 security roles use Phase 21 | `evidence/phase-31-workforce-acceptance.json` |
-| Control-plane browser suite | `npm run test:e2e:control-plane` | 37/37 pass | `/tmp/e2e-cp3.log` (run log) |
-| Preview browser suite | `npm run test:e2e:preview` | 110/110 pass | `/tmp/e2e-preview.log` (run log) |
-| Full test suite with Docker | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test` | 818/818 pass, 0 skipped | `/tmp/full-test5.log` (run log) |
+| Check                                               | Command                                                          | Result                                              | Evidence                                              |
+| --------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Runtime capability probe                            | `npm run verify:model-capabilities`                              | `ok: true`, local only                              | `evidence/model-capability-probe.json`                |
+| Live coding benchmark                               | `npm run bench:live-coding`                                      | 11/11 scenarios, pass rate 1.0                      | `evidence/live-coding-benchmark.json`                 |
+| Local inference routing                             | `npm run verify:local-inference`                                 | 6/6 task categories, local only                     | `evidence/model-inference-evidence.json`              |
+| Owner HQ website mission with model-generated files | `npm run verify:phase32:owner-hq:model`                          | REAL PASS, 7/7 checks                               | `evidence/phase-32-owner-hq-model-mission.json`       |
+| Owner HQ research mission with model synthesis      | `npm run verify:phase32:owner-hq:model-research`                 | REAL PASS, 7/7 checks                               | `evidence/phase-32-owner-hq-model-research.json`      |
+| Owner HQ supplied-starter mission                   | `npm run verify:phase32:owner-hq`                                | REAL PASS                                           | `evidence/phase-32-owner-hq-supplied-mission.json`    |
+| Live Workbench visual edit                          | `npm run verify:workbench:model`                                 | REAL PASS, 6/6 checks                               | `evidence/workbench-model-edit.json`                  |
+| Workbench isolation                                 | `TEJAURA_WORKBENCH_ISOLATION=container npm run verify:workbench` | REAL PASS, command ran in container                 | `evidence/workbench-live-verification.json`           |
+| CEO planning with local model                       | `npm run verify:ceo-model`                                       | REAL PASS, 5/5 tasks complete                       | `evidence/phase-29-ceo-model-smoke.json`              |
+| Repository context + generated website              | `npm run verify:repository-context`                              | REAL PASS, model wrote 3 files, tests exit 0        | `evidence/repository-context-e2e.json`                |
+| Full live launch readiness                          | `npm run verify:launch-readiness`                                | REAL PASS, 4/4 tasks, QA pass                       | `evidence/launch-readiness-e2e.json`                  |
+| Security division workflow                          | `npm run verify:phase32:security`                                | 9/9 checks pass                                     | `evidence/phase-32-security-division-acceptance.json` |
+| Workforce roles with real container evidence        | `npm run verify:workforce`                                       | 58/58 attempted pass; 3 security roles use Phase 21 | `evidence/phase-31-workforce-acceptance.json`         |
+| Control-plane browser suite                         | `npm run test:e2e:control-plane`                                 | 37/37 pass                                          | `/tmp/e2e-cp3.log` (run log)                          |
+| Preview browser suite                               | `npm run test:e2e:preview`                                       | 110/110 pass                                        | `/tmp/e2e-preview.log` (run log)                      |
+| Full test suite with Docker                         | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test`            | 818/818 pass, 0 skipped                             | `/tmp/full-test5.log` (run log)                       |
 
 The model website mission proved:
 

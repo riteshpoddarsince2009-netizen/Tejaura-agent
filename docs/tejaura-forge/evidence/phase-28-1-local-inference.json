@@ -23,9 +23,7 @@
       "provider_type": "local",
       "latency_ms": 10721,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     },
     {
       "task_category": "reasoning",
@@ -36,9 +34,7 @@
       "provider_type": "local",
       "latency_ms": 5171,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     },
     {
       "task_category": "summarization",
@@ -49,9 +45,7 @@
       "provider_type": "local",
       "latency_ms": 4827,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     },
     {
       "task_category": "extraction",
@@ -62,9 +56,7 @@
       "provider_type": "local",
       "latency_ms": 5206,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     },
     {
       "task_category": "classification",
@@ -75,9 +67,7 @@
       "provider_type": "local",
       "latency_ms": 2081,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     },
     {
       "task_category": "research",
@@ -88,9 +78,7 @@
       "provider_type": "local",
       "latency_ms": 3359,
       "decision": "routed",
-      "trace_models": [
-        "qwen2.5-7b-instruct"
-      ]
+      "trace_models": ["qwen2.5-7b-instruct"]
     }
   ]
 }

@@ -1,14 +1,11 @@
-import {
-  normalizeModelError,
-  type ModelAdapter,
-} from '../../gateway/model-adapter.ts';
+import { normalizeModelError, type ModelAdapter } from "../../gateway/model-adapter.ts";
 import type {
   AdapterExecutionContext,
   ModelMetadata,
   ModelRequest,
   ModelResponse,
-} from '../../gateway/model-types.ts';
-import type { ModelEntry } from '../../model-registry/validate-model-registry.ts';
+} from "../../gateway/model-types.ts";
+import type { ModelEntry } from "../../model-registry/validate-model-registry.ts";
 
 export type MockResponder = (
   request: ModelRequest,
@@ -32,7 +29,7 @@ export class MockModelAdapter implements ModelAdapter {
   private readonly responder?: MockResponder;
 
   constructor(options: MockModelAdapterOptions = {}) {
-    this.adapterId = options.adapterId ?? 'mock';
+    this.adapterId = options.adapterId ?? "mock";
     this.responder = options.responder;
   }
 
@@ -48,9 +45,9 @@ export class MockModelAdapter implements ModelAdapter {
       adapter: this.adapterId,
       cost_tier: model.costTier,
       capabilities: {
-        text_generation: model.capabilities.includes('text-generation'),
-        streaming: model.capabilities.includes('streaming'),
-        reasoning: model.capabilities.includes('reasoning'),
+        text_generation: model.capabilities.includes("text-generation"),
+        streaming: model.capabilities.includes("streaming"),
+        reasoning: model.capabilities.includes("reasoning"),
         max_context_tokens: model.contextWindow,
       },
       max_autonomy_allowed: model.maxAutonomyAllowed,
@@ -72,8 +69,8 @@ export class MockModelAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'CANCELLED',
-          'Mock model request was cancelled before execution.',
+          "CANCELLED",
+          "Mock model request was cancelled before execution.",
           false,
           this.adapterId,
         ),
@@ -85,9 +82,7 @@ export class MockModelAdapter implements ModelAdapter {
       return await this.responder(request, context);
     }
 
-    const lastUserMessage = [...request.messages]
-      .reverse()
-      .find((m) => m.role === 'user');
+    const lastUserMessage = [...request.messages].reverse().find((m) => m.role === "user");
     const promptSummary = lastUserMessage?.content ?? request.messages[0]!.content;
     const outputText = `[mock:${context.model.id}] ${promptSummary}`;
     const inputTokens = request.messages.reduce(
@@ -102,7 +97,7 @@ export class MockModelAdapter implements ModelAdapter {
       model_id: context.model.id,
       adapter: this.adapterId,
       output_text: outputText,
-      finish_reason: 'stop',
+      finish_reason: "stop",
       usage: {
         input_tokens: inputTokens,
         output_tokens: outputTokens,

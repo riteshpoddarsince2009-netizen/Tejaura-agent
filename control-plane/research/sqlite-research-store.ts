@@ -1,15 +1,15 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ResearchEvidenceRecord,
   ResearchSourceRecord,
   ResearchStore,
-} from './research-types.ts';
+} from "./research-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Research store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Research store requires a safe database path.");
   }
   return dbPath;
 }
@@ -23,7 +23,7 @@ function toSource(row: Record<string, unknown>): ResearchSourceRecord {
     title: String(row.title),
     content_hash: String(row.content_hash),
     fetched_at: String(row.fetched_at),
-    truth_class: row.truth_class as ResearchSourceRecord['truth_class'],
+    truth_class: row.truth_class as ResearchSourceRecord["truth_class"],
     confidence: Number(row.confidence),
     created_at: String(row.created_at),
   };
@@ -37,7 +37,7 @@ function toEvidence(row: Record<string, unknown>): ResearchEvidenceRecord {
     source_id: String(row.source_id),
     excerpt: String(row.excerpt),
     claim: String(row.claim),
-    truth_class: row.truth_class as ResearchEvidenceRecord['truth_class'],
+    truth_class: row.truth_class as ResearchEvidenceRecord["truth_class"],
     confidence: Number(row.confidence),
     created_at: String(row.created_at),
   };
@@ -57,7 +57,7 @@ export class SqliteResearchStore implements ResearchStore {
 
   getSourceByHash(ownerId: string, contentHash: string): ResearchSourceRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM research_sources WHERE owner_id = ? AND content_hash = ?')
+      .prepare("SELECT * FROM research_sources WHERE owner_id = ? AND content_hash = ?")
       .get(ownerId, contentHash) as Record<string, unknown> | undefined;
     return row ? toSource(row) : null;
   }
@@ -105,7 +105,7 @@ export class SqliteResearchStore implements ResearchStore {
         evidence.created_at,
       );
     const row = this.db
-      .prepare('SELECT * FROM research_evidence WHERE evidence_id = ?')
+      .prepare("SELECT * FROM research_evidence WHERE evidence_id = ?")
       .get(evidence.evidence_id) as Record<string, unknown> | undefined;
     return toEvidence(row!);
   }
@@ -138,7 +138,7 @@ export class SqliteResearchStore implements ResearchStore {
 
   listSources(ownerId: string, limit = 100): ResearchSourceRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM research_sources WHERE owner_id = ? ORDER BY fetched_at DESC LIMIT ?')
+      .prepare("SELECT * FROM research_sources WHERE owner_id = ? ORDER BY fetched_at DESC LIMIT ?")
       .all(ownerId, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
     return rows.map(toSource);
   }

@@ -1,14 +1,14 @@
-import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { after, describe, it } from 'node:test';
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { after, describe, it } from "node:test";
 
-import { ApprovalService, InMemoryApprovalStore } from '../../core/approvals/index.ts';
-import { AuditLogger, InMemoryAuditStorage } from '../../core/audit/index.ts';
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { ApprovalService, InMemoryApprovalStore } from "../../core/approvals/index.ts";
+import { AuditLogger, InMemoryAuditStorage } from "../../core/audit/index.ts";
+import { applyStage3Migrations } from "../db/migrations.ts";
 import {
   EvolutionAnalysisService,
   EvolutionIntegrationError,
@@ -16,46 +16,46 @@ import {
   EvolutionSenseService,
   SqliteEvolutionStore,
   createEvolutionMonitorTriggerHandler,
-} from '../evolution/index.ts';
-import { SqliteTriggerStore, TriggerService } from '../triggers/index.ts';
+} from "../evolution/index.ts";
+import { SqliteTriggerStore, TriggerService } from "../triggers/index.ts";
 
-const OWNER = 'owner_approval';
-const NOW = new Date('2026-11-22T22:00:00.000Z');
+const OWNER = "owner_approval";
+const NOW = new Date("2026-11-22T22:00:00.000Z");
 const cleanups: Array<() => void> = [];
 
 const ownerCtx = {
   actor: {
     id: OWNER,
-    type: 'owner' as const,
-    trusted_autonomy_level: 'L4' as const,
+    type: "owner" as const,
+    trusted_autonomy_level: "L4" as const,
     trusted_authenticated: true,
   },
   owner_id: OWNER,
-  correlation_id: 'corr_approval',
+  correlation_id: "corr_approval",
 };
 
 const agentCtx = {
   actor: {
-    id: 'agent_research',
-    type: 'agent' as const,
-    trusted_autonomy_level: 'L3' as const,
+    id: "agent_research",
+    type: "agent" as const,
+    trusted_autonomy_level: "L3" as const,
     trusted_authenticated: true,
   },
   owner_id: OWNER,
-  correlation_id: 'corr_agent_apply',
+  correlation_id: "corr_agent_apply",
 };
 
 const reviewer = {
   actor_id: OWNER,
-  actor_type: 'owner' as const,
+  actor_type: "owner" as const,
   authenticated: true,
-  auth_source: 'test_owner_session',
+  auth_source: "test_owner_session",
 };
 
 function harness() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-evolution-approval-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-evolution-approval-"));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const dbPath = path.join(dir, 'approval.db');
+  const dbPath = path.join(dir, "approval.db");
   const db = new DatabaseSync(dbPath);
   applyStage3Migrations(db, NOW.toISOString());
   cleanups.push(() => db.close());
@@ -94,10 +94,10 @@ function harness() {
 
 function seedProposal(h: ReturnType<typeof harness>) {
   for (const [index, status] of [
-    ['run_approval_1', 'blocked'],
-    ['run_approval_2', 'blocked'],
-    ['run_approval_3', 'blocked'],
-    ['run_approval_4', 'done'],
+    ["run_approval_1", "blocked"],
+    ["run_approval_2", "blocked"],
+    ["run_approval_3", "blocked"],
+    ["run_approval_4", "done"],
   ] as const) {
     h.db
       .prepare(
@@ -109,17 +109,17 @@ function seedProposal(h: ReturnType<typeof harness>) {
       .run(
         index,
         OWNER,
-        'research',
-        'Approval seed',
+        "research",
+        "Approval seed",
         status,
         4,
-        '{}',
+        "{}",
         1,
-        status === 'blocked'
-          ? JSON.stringify({ code: 'TOOL_UNAVAILABLE', message: 'Tool unavailable' })
+        status === "blocked"
+          ? JSON.stringify({ code: "TOOL_UNAVAILABLE", message: "Tool unavailable" })
           : null,
-        '2026-11-22T18:00:00.000Z',
-        '2026-11-22T18:00:00.000Z',
+        "2026-11-22T18:00:00.000Z",
+        "2026-11-22T18:00:00.000Z",
       );
   }
   h.sense.sense(ownerCtx);
@@ -127,21 +127,18 @@ function seedProposal(h: ReturnType<typeof harness>) {
   return h.analysis.propose(ownerCtx, finding.finding_id);
 }
 
-function seedPassedExperiment(
-  h: ReturnType<typeof harness>,
-  proposalId: string,
-): void {
+function seedPassedExperiment(h: ReturnType<typeof harness>, proposalId: string): void {
   const nowIso = NOW.toISOString();
   h.store.createExperiment({
-    experiment_id: 'exp_approval_passed',
+    experiment_id: "exp_approval_passed",
     proposal_id: proposalId,
     owner_id: OWNER,
-    environment: 'sandbox',
-    baseline_snapshot: { aggregate_sha256: 'base' },
-    candidate_snapshot: { aggregate_sha256: 'candidate' },
-    benchmark_case_ids: ['case_1', 'case_2'],
+    environment: "sandbox",
+    baseline_snapshot: { aggregate_sha256: "base" },
+    candidate_snapshot: { aggregate_sha256: "candidate" },
+    benchmark_case_ids: ["case_1", "case_2"],
     metrics: {
-      target_metric: 'pass_rate',
+      target_metric: "pass_rate",
       baseline_pass_rate: 0.5,
       candidate_pass_rate: 1,
       wins: 15,
@@ -156,14 +153,14 @@ function seedPassedExperiment(
     guardrails: { regression: false, reasons: [] },
     sample_size: 30,
     confidence: 0.999,
-    result: 'passed',
-    artifact_path: 'evolution/experiments/exp_approval_passed.json',
-    artifact_hash: 'a'.repeat(64),
-    detail: 'Candidate improved pass rate without guardrail regression.',
+    result: "passed",
+    artifact_path: "evolution/experiments/exp_approval_passed.json",
+    artifact_hash: "a".repeat(64),
+    detail: "Candidate improved pass rate without guardrail regression.",
     started_at: nowIso,
     finished_at: nowIso,
   });
-  h.store.updateProposalStatus(proposalId, OWNER, 'evaluated', nowIso);
+  h.store.updateProposalStatus(proposalId, OWNER, "evaluated", nowIso);
 }
 
 function approveAndApply(
@@ -177,21 +174,21 @@ function approveAndApply(
   const request = h.integration.requestApproval(ownerCtx, proposal.proposal_id);
   const decision = h.approvals.decideApproval({
     approval_id: request.approval.id,
-    decision: 'approved',
+    decision: "approved",
     reviewer,
-    reason: 'Approved for monitor test.',
-    correlation_id: 'corr_owner_decision',
+    reason: "Approved for monitor test.",
+    correlation_id: "corr_owner_decision",
   });
   assert.equal(decision.ok, true);
   h.integration.reconcileProposal(proposal.proposal_id, OWNER);
   return h.integration.apply(ownerCtx, proposal.proposal_id, {
-    rollback_artifact: { strategy: 'restore_previous_agent_instruction' },
+    rollback_artifact: { strategy: "restore_previous_agent_instruction" },
     ...input,
   });
 }
 
 function clearSignals(h: ReturnType<typeof harness>): void {
-  h.db.prepare('DELETE FROM evolution_signals WHERE owner_id = ?').run(OWNER);
+  h.db.prepare("DELETE FROM evolution_signals WHERE owner_id = ?").run(OWNER);
 }
 
 function seedPostApplySignal(
@@ -199,17 +196,17 @@ function seedPostApplySignal(
   metricKey: string,
   observedValue: number,
   sampleSize: number,
-  severity: 'low' | 'medium' | 'high' | 'critical' = 'medium',
+  severity: "low" | "medium" | "high" | "critical" = "medium",
 ): void {
   const detectedAt = NOW.toISOString();
   h.store.upsertSignal({
     signal_id: `signal_monitor_${crypto.randomUUID()}`,
     owner_id: OWNER,
-    source_type: 'agent_run',
+    source_type: "agent_run",
     source_id: `source_${crypto.randomUUID()}`,
     metric_key: metricKey,
-    title: 'Post-application observation',
-    detail: 'Observed after the owner-approved application.',
+    title: "Post-application observation",
+    detail: "Observed after the owner-approved application.",
     severity,
     observed_value: observedValue,
     baseline_value: null,
@@ -217,39 +214,39 @@ function seedPostApplySignal(
     evidence: { metric_key: metricKey },
     dedupe_key: `monitor_${crypto.randomUUID()}`,
     detected_at: detectedAt,
-    status: 'open',
+    status: "open",
     created_at: detectedAt,
     updated_at: detectedAt,
   });
 }
 
-describe('Evolution Phase 4 — owner approval and integration', () => {
-  it('creates an owner approval request for a passed experiment and keeps awaiting_approval separate', () => {
+describe("Evolution Phase 4 — owner approval and integration", () => {
+  it("creates an owner approval request for a passed experiment and keeps awaiting_approval separate", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
 
     const result = h.integration.requestApproval(ownerCtx, proposal.proposal_id, {
-      reason: 'Review the measured improvement before any integration.',
+      reason: "Review the measured improvement before any integration.",
     });
 
-    assert.equal(result.approval.status, 'pending');
-    assert.equal(result.approval.action, 'improvement:apply');
-    assert.equal(result.approval.requested_by, 'evolution_engine');
-    assert.equal(result.approval.environment, 'local');
+    assert.equal(result.approval.status, "pending");
+    assert.equal(result.approval.action, "improvement:apply");
+    assert.equal(result.approval.requested_by, "evolution_engine");
+    assert.equal(result.approval.environment, "local");
     assert.deepEqual(result.approval.scope.resources, [proposal.proposal_id]);
-    assert.deepEqual(result.approval.scope.permissions, ['improvement:apply']);
+    assert.deepEqual(result.approval.scope.permissions, ["improvement:apply"]);
     assert.equal(result.approval.scope.single_use, true);
-    assert.equal(result.proposal.status, 'awaiting_approval');
+    assert.equal(result.proposal.status, "awaiting_approval");
     assert.equal(result.proposal.approval_id, result.approval.id);
-    assert.notEqual(result.proposal.status, 'approved');
+    assert.notEqual(result.proposal.status, "approved");
 
     const repeated = h.integration.requestApproval(ownerCtx, proposal.proposal_id);
     assert.equal(repeated.approval.id, result.approval.id);
     assert.equal(h.approvals.listApprovals().length, 1);
   });
 
-  it('lets the owner approve and apply with a rollback artifact, artifact hash, and approval id', () => {
+  it("lets the owner approve and apply with a rollback artifact, artifact hash, and approval id", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -257,43 +254,43 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
 
     const decision = h.approvals.decideApproval({
       approval_id: request.approval.id,
-      decision: 'approved',
+      decision: "approved",
       reviewer,
-      reason: 'Approved after reviewing the benchmark evidence.',
-      correlation_id: 'corr_owner_decision',
+      reason: "Approved after reviewing the benchmark evidence.",
+      correlation_id: "corr_owner_decision",
     });
     assert.equal(decision.ok, true);
     if (!decision.ok) return;
 
     const reconciled = h.integration.reconcileProposal(proposal.proposal_id, OWNER);
-    assert.equal(reconciled?.status, 'approved');
+    assert.equal(reconciled?.status, "approved");
 
     const applied = h.integration.apply(ownerCtx, proposal.proposal_id, {
       rollback_artifact: {
-        strategy: 'restore_previous_agent_instruction',
+        strategy: "restore_previous_agent_instruction",
         proposal_id: proposal.proposal_id,
-        previous_status: 'evaluated',
+        previous_status: "evaluated",
       },
-      artifact: { change: 'tighten tool allowlist', patch: 'agent-config.json' },
-      artifact_type: 'evolution_agent_config_v1',
+      artifact: { change: "tighten tool allowlist", patch: "agent-config.json" },
+      artifact_type: "evolution_agent_config_v1",
       monitor_window_hours: 48,
     });
 
-    assert.equal(applied.application.status, 'applied');
+    assert.equal(applied.application.status, "applied");
     assert.equal(applied.application.proposal_id, proposal.proposal_id);
-    assert.equal(applied.application.experiment_id, 'exp_approval_passed');
+    assert.equal(applied.application.experiment_id, "exp_approval_passed");
     assert.equal(applied.application.approval_id, request.approval.id);
     assert.equal(applied.application.approved_by, OWNER);
     assert.equal(applied.application.applied_by, OWNER);
-    assert.equal(applied.application.artifact_type, 'evolution_agent_config_v1');
+    assert.equal(applied.application.artifact_type, "evolution_agent_config_v1");
     assert.match(applied.application.artifact_hash, /^[a-f0-9]{64}$/);
-    assert.equal(applied.application.monitor_status, 'pending');
+    assert.equal(applied.application.monitor_status, "pending");
     assert.equal(applied.application.monitor_window_hours, 48);
     assert.deepEqual(applied.application.artifact.owner_artifact, {
-      change: 'tighten tool allowlist',
-      patch: 'agent-config.json',
+      change: "tighten tool allowlist",
+      patch: "agent-config.json",
     });
-    assert.equal(applied.proposal.status, 'applied');
+    assert.equal(applied.proposal.status, "applied");
     assert.equal(h.store.listApplications(OWNER).length, 1);
 
     const consumed = h.approvals.getApproval(request.approval.id);
@@ -301,18 +298,18 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
     assert.equal(consumed?.consumed_for_task_id, proposal.proposal_id);
 
     const events = h.auditStorage.getEvents().map((event) => event.event_type);
-    assert.ok(events.includes('evolution.approval.requested'));
-    assert.ok(events.includes('evolution.approval.granted'));
-    assert.ok(events.includes('evolution.change.applied'));
+    assert.ok(events.includes("evolution.approval.requested"));
+    assert.ok(events.includes("evolution.approval.granted"));
+    assert.ok(events.includes("evolution.change.applied"));
 
     const repeated = h.integration.apply(ownerCtx, proposal.proposal_id, {
-      rollback_artifact: { strategy: 'restore_previous_agent_instruction' },
+      rollback_artifact: { strategy: "restore_previous_agent_instruction" },
     });
     assert.equal(repeated.application.application_id, applied.application.application_id);
     assert.equal(h.store.listApplications(OWNER).length, 1);
   });
 
-  it('binds production approvals and records the environment in the artifact', () => {
+  it("binds production approvals and records the environment in the artifact", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -320,66 +317,65 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
     assert.throws(
       () =>
         h.integration.requestApproval(ownerCtx, proposal.proposal_id, {
-          environment: 'staging' as 'local',
+          environment: "staging" as "local",
         }),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError && err.code === 'INVALID_ENVIRONMENT',
+        err instanceof EvolutionIntegrationError && err.code === "INVALID_ENVIRONMENT",
     );
 
     const request = h.integration.requestApproval(ownerCtx, proposal.proposal_id, {
-      environment: 'production',
+      environment: "production",
       expires_in_hours: 2,
     });
-    assert.equal(request.approval.environment, 'production');
-    assert.equal(request.approval.scope.expires_at, '2026-11-23T00:00:00.000Z');
+    assert.equal(request.approval.environment, "production");
+    assert.equal(request.approval.scope.expires_at, "2026-11-23T00:00:00.000Z");
 
     const decision = h.approvals.decideApproval({
       approval_id: request.approval.id,
-      decision: 'approved',
+      decision: "approved",
       reviewer,
-      reason: 'Approved for a production-bound integration record.',
-      correlation_id: 'corr_owner_decision',
+      reason: "Approved for a production-bound integration record.",
+      correlation_id: "corr_owner_decision",
     });
     assert.equal(decision.ok, true);
 
     const applied = h.integration.apply(ownerCtx, proposal.proposal_id, {
-      rollback_artifact: { strategy: 'restore_previous_production_state' },
+      rollback_artifact: { strategy: "restore_previous_production_state" },
     });
     assert.equal(
       (applied.application.artifact.approval as { environment: string }).environment,
-      'production',
+      "production",
     );
   });
 
-  it('denies apply to an agent even when the approval is owner-approved', () => {
+  it("denies apply to an agent even when the approval is owner-approved", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
     const request = h.integration.requestApproval(ownerCtx, proposal.proposal_id);
     const decision = h.approvals.decideApproval({
       approval_id: request.approval.id,
-      decision: 'approved',
+      decision: "approved",
       reviewer,
-      reason: 'Approved.',
-      correlation_id: 'corr_owner_decision',
+      reason: "Approved.",
+      correlation_id: "corr_owner_decision",
     });
     assert.equal(decision.ok, true);
 
     assert.throws(
       () =>
         h.integration.apply(agentCtx, proposal.proposal_id, {
-          rollback_artifact: { strategy: 'restore' },
+          rollback_artifact: { strategy: "restore" },
         }),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError &&
-        err.code === 'OWNER_EXCLUSIVE_ACTION_DENIED',
+        err instanceof EvolutionIntegrationError && err.code === "OWNER_EXCLUSIVE_ACTION_DENIED",
     );
     assert.equal(h.approvals.getApproval(request.approval.id)?.consumed_at, null);
     assert.equal(h.store.listApplications(OWNER).length, 0);
-    assert.notEqual(h.store.getProposal(proposal.proposal_id, OWNER)?.status, 'applied');
+    assert.notEqual(h.store.getProposal(proposal.proposal_id, OWNER)?.status, "applied");
   });
 
-  it('rejects apply without an owner-approved decision', () => {
+  it("rejects apply without an owner-approved decision", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -388,26 +384,26 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
     assert.throws(
       () =>
         h.integration.apply(ownerCtx, proposal.proposal_id, {
-          rollback_artifact: { strategy: 'restore' },
+          rollback_artifact: { strategy: "restore" },
         }),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError && err.code === 'APPROVAL_NOT_APPROVED',
+        err instanceof EvolutionIntegrationError && err.code === "APPROVAL_NOT_APPROVED",
     );
     assert.equal(h.approvals.getApproval(request.approval.id)?.consumed_at, null);
     assert.equal(h.store.listApplications(OWNER).length, 0);
   });
 
-  it('rejects a missing rollback artifact after owner approval', () => {
+  it("rejects a missing rollback artifact after owner approval", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
     const request = h.integration.requestApproval(ownerCtx, proposal.proposal_id);
     const decision = h.approvals.decideApproval({
       approval_id: request.approval.id,
-      decision: 'approved',
+      decision: "approved",
       reviewer,
-      reason: 'Approved.',
-      correlation_id: 'corr_owner_decision',
+      reason: "Approved.",
+      correlation_id: "corr_owner_decision",
     });
     assert.equal(decision.ok, true);
 
@@ -417,13 +413,12 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
           rollback_artifact: {},
         }),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError &&
-        err.code === 'ROLLBACK_ARTIFACT_REQUIRED',
+        err instanceof EvolutionIntegrationError && err.code === "ROLLBACK_ARTIFACT_REQUIRED",
     );
     assert.equal(h.approvals.getApproval(request.approval.id)?.consumed_at, null);
   });
 
-  it('reopens the finding when the owner rejects the approval', () => {
+  it("reopens the finding when the owner rejects the approval", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -431,19 +426,16 @@ describe('Evolution Phase 4 — owner approval and integration', () => {
 
     const decision = h.approvals.decideApproval({
       approval_id: request.approval.id,
-      decision: 'rejected',
+      decision: "rejected",
       reviewer,
-      reason: 'The benchmark does not justify the change.',
-      correlation_id: 'corr_owner_decision',
+      reason: "The benchmark does not justify the change.",
+      correlation_id: "corr_owner_decision",
     });
     assert.equal(decision.ok, true);
 
     const reconciled = h.integration.reconcileProposal(proposal.proposal_id, OWNER);
-    assert.equal(reconciled?.status, 'rejected');
-    assert.equal(
-      h.store.getFinding(proposal.finding_id!, OWNER)?.status,
-      'open',
-    );
+    assert.equal(reconciled?.status, "rejected");
+    assert.equal(h.store.getFinding(proposal.finding_id!, OWNER)?.status, "open");
     assert.equal(h.store.listApplications(OWNER).length, 0);
   });
 });
@@ -452,8 +444,8 @@ after(() => {
   for (const cleanup of cleanups.reverse()) cleanup();
 });
 
-describe('Evolution Phase 5 — monitoring and rollback', () => {
-  it('verifies an applied change when post-application samples meet the baseline', () => {
+describe("Evolution Phase 5 — monitoring and rollback", () => {
+  it("verifies an applied change when post-application samples meet the baseline", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -463,30 +455,24 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
     clearSignals(h);
     seedPostApplySignal(h, metricKey, baseline / 2, 12);
 
-    const result = h.integration.monitorApplication(
-      ownerCtx,
-      applied.application.application_id,
-    );
+    const result = h.integration.monitorApplication(ownerCtx, applied.application.application_id);
 
-    assert.equal(result.check.status, 'passed');
+    assert.equal(result.check.status, "passed");
     assert.equal(result.check.sample_size, 12);
-    assert.equal(result.application.monitor_status, 'verified');
-    assert.equal(result.proposal.status, 'verified');
+    assert.equal(result.application.monitor_status, "verified");
+    assert.equal(result.proposal.status, "verified");
     assert.equal(result.rolled_back, false);
+    assert.equal(h.store.listMonitorChecks(applied.application.application_id, OWNER).length, 1);
     assert.equal(
-      h.store.listMonitorChecks(applied.application.application_id, OWNER).length,
-      1,
-    );
-    assert.equal(
-      h.integration.getApplicationDetail(applied.application.application_id, OWNER)
-        ?.monitor_checks.length,
+      h.integration.getApplicationDetail(applied.application.application_id, OWNER)?.monitor_checks
+        .length,
       1,
     );
     const events = h.auditStorage.getEvents().map((event) => event.event_type);
-    assert.ok(events.includes('evolution.monitor.checked'));
+    assert.ok(events.includes("evolution.monitor.checked"));
   });
 
-  it('detects a regression and lets only the owner roll it back', () => {
+  it("detects a regression and lets only the owner roll it back", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -494,40 +480,34 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
     const metricKey = String(proposal.expected_benefit.metric_key);
     const baseline = Number(proposal.expected_benefit.baseline_observed);
     clearSignals(h);
-    seedPostApplySignal(h, metricKey, baseline * 1.5, 12, 'high');
+    seedPostApplySignal(h, metricKey, baseline * 1.5, 12, "high");
 
-    const result = h.integration.monitorApplication(
-      ownerCtx,
-      applied.application.application_id,
-    );
-    assert.equal(result.check.status, 'regressed');
-    assert.equal(result.application.monitor_status, 'regressed');
-    assert.equal(result.proposal.status, 'monitor_failed');
+    const result = h.integration.monitorApplication(ownerCtx, applied.application.application_id);
+    assert.equal(result.check.status, "regressed");
+    assert.equal(result.application.monitor_status, "regressed");
+    assert.equal(result.proposal.status, "monitor_failed");
     assert.equal(result.rolled_back, false);
 
     assert.throws(
       () =>
         h.integration.rollback(agentCtx, applied.application.application_id, {
-          reason: 'Agent must not roll back.',
+          reason: "Agent must not roll back.",
         }),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError &&
-        err.code === 'OWNER_EXCLUSIVE_ACTION_DENIED',
+        err instanceof EvolutionIntegrationError && err.code === "OWNER_EXCLUSIVE_ACTION_DENIED",
     );
 
-    const rolledBack = h.integration.rollback(
-      ownerCtx,
-      applied.application.application_id,
-      { reason: 'Regression breached the guardrail.' },
-    );
-    assert.equal(rolledBack.application.status, 'rolled_back');
-    assert.equal(rolledBack.proposal.status, 'rolled_back');
-    assert.equal(rolledBack.reason, 'Regression breached the guardrail.');
+    const rolledBack = h.integration.rollback(ownerCtx, applied.application.application_id, {
+      reason: "Regression breached the guardrail.",
+    });
+    assert.equal(rolledBack.application.status, "rolled_back");
+    assert.equal(rolledBack.proposal.status, "rolled_back");
+    assert.equal(rolledBack.reason, "Regression breached the guardrail.");
     const events = h.auditStorage.getEvents().map((event) => event.event_type);
-    assert.ok(events.includes('evolution.change.rolled_back'));
+    assert.ok(events.includes("evolution.change.rolled_back"));
   });
 
-  it('auto-rolls back a regression only when the owner approved that policy', () => {
+  it("auto-rolls back a regression only when the owner approved that policy", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -540,21 +520,18 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
     const metricKey = String(proposal.expected_benefit.metric_key);
     const baseline = Number(proposal.expected_benefit.baseline_observed);
     clearSignals(h);
-    seedPostApplySignal(h, metricKey, baseline * 2, 12, 'critical');
+    seedPostApplySignal(h, metricKey, baseline * 2, 12, "critical");
 
-    const result = h.integration.monitorApplication(
-      ownerCtx,
-      applied.application.application_id,
-    );
-    assert.equal(result.check.status, 'regressed');
+    const result = h.integration.monitorApplication(ownerCtx, applied.application.application_id);
+    assert.equal(result.check.status, "regressed");
     assert.equal(result.rolled_back, true);
-    assert.equal(result.application.status, 'rolled_back');
-    assert.equal(result.proposal.status, 'rolled_back');
+    assert.equal(result.application.status, "rolled_back");
+    assert.equal(result.proposal.status, "rolled_back");
     const events = h.auditStorage.getEvents().map((event) => event.event_type);
-    assert.ok(events.includes('evolution.change.auto_rolled_back'));
+    assert.ok(events.includes("evolution.change.auto_rolled_back"));
   });
 
-  it('records an inconclusive check when post-application samples are insufficient', () => {
+  it("records an inconclusive check when post-application samples are insufficient", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -562,19 +539,16 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
     const metricKey = String(proposal.expected_benefit.metric_key);
     const baseline = Number(proposal.expected_benefit.baseline_observed);
     clearSignals(h);
-    seedPostApplySignal(h, metricKey, baseline * 1.5, 2, 'medium');
+    seedPostApplySignal(h, metricKey, baseline * 1.5, 2, "medium");
 
-    const result = h.integration.monitorApplication(
-      ownerCtx,
-      applied.application.application_id,
-    );
-    assert.equal(result.check.status, 'inconclusive');
-    assert.equal(result.application.monitor_status, 'monitoring');
-    assert.equal(result.proposal.status, 'monitoring');
+    const result = h.integration.monitorApplication(ownerCtx, applied.application.application_id);
+    assert.equal(result.check.status, "inconclusive");
+    assert.equal(result.application.monitor_status, "monitoring");
+    assert.equal(result.proposal.status, "monitoring");
     assert.match(result.check.detail, /at least 3/);
   });
 
-  it('denies monitoring to an agent and rejects monitoring a rolled-back application', () => {
+  it("denies monitoring to an agent and rejects monitoring a rolled-back application", () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -583,19 +557,18 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
     assert.throws(
       () => h.integration.monitorApplication(agentCtx, applied.application.application_id),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError && err.code === 'MONITOR_ACTION_DENIED',
+        err instanceof EvolutionIntegrationError && err.code === "MONITOR_ACTION_DENIED",
     );
 
     h.integration.rollback(ownerCtx, applied.application.application_id);
     assert.throws(
       () => h.integration.monitorApplication(ownerCtx, applied.application.application_id),
       (err: unknown) =>
-        err instanceof EvolutionIntegrationError &&
-        err.code === 'APPLICATION_ALREADY_ROLLED_BACK',
+        err instanceof EvolutionIntegrationError && err.code === "APPLICATION_ALREADY_ROLLED_BACK",
     );
   });
 
-  it('runs pending applications through the evolution_monitor trigger handler', async () => {
+  it("runs pending applications through the evolution_monitor trigger handler", async () => {
     const h = harness();
     const proposal = seedProposal(h);
     seedPassedExperiment(h, proposal.proposal_id);
@@ -619,19 +592,19 @@ describe('Evolution Phase 5 — monitoring and rollback', () => {
       clock: () => NOW,
     });
     const created = triggers.create(ownerCtx, {
-      name: 'hourly evolution monitor',
-      kind: 'cron',
-      cron_expression: '* * * * *',
-      action: { handler: 'evolution_monitor' },
+      name: "hourly evolution monitor",
+      kind: "cron",
+      cron_expression: "* * * * *",
+      action: { handler: "evolution_monitor" },
     });
     assert.equal(created.ok, true);
-    const fires = await triggers.tick(new Date('2026-11-22T22:05:00.000Z'));
+    const fires = await triggers.tick(new Date("2026-11-22T22:05:00.000Z"));
     assert.equal(fires.length, 1);
-    assert.equal(fires[0]?.outcome, 'success');
-    assert.match(fires[0]?.detail ?? '', /1 verified/);
+    assert.equal(fires[0]?.outcome, "success");
+    assert.match(fires[0]?.detail ?? "", /1 verified/);
     assert.equal(
       h.store.getApplication(applied.application.application_id, OWNER)?.monitor_status,
-      'verified',
+      "verified",
     );
   });
 });

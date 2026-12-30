@@ -72,25 +72,25 @@ The audit produced 10 dedicated audit tests: **8 pass, 2 fail**. The two failure
 
 ## 3. Findings
 
-| ID | Severity | Finding | Evidence |
-|---|---|---|---|
-| C1 | Critical | Mission cancellation does not cancel child tasks after root planning completes | Audit test fails: engineering task ends `COMPLETED`, not `CANCELLED`; direct root cancel returns `TASK_ALREADY_TERMINAL` |
-| C2 | Critical | Task cancellation does not stop the underlying sandbox execution job | Audit test fails: task is `CANCELLED`, container keeps running, execution job ends `completed` |
-| H1 | High | Restart recovery re-executes interrupted work without checking whether the prior execution already completed | Audit test: executor called twice; first call still in flight when recovery requeued |
-| H2 | High | Shutdown closes stores without draining or aborting delegation/sandbox work | `bundle.close()` closes stores synchronously; `server.ts` exits without waiting |
-| H3 | High | Mission and delegation state are split across databases; start is not atomic | `startMission` creates delegation objective, then updates mission; crash window leaves orphan running tasks |
-| H4 | High | No durable lease/owner identity for tasks; recovery assumes any `RUNNING` task belongs to this process | No worker/lease columns; `recoverInterruptedTasks` requeues all `ASSIGNED`/`RUNNING`/`RETRYING` |
-| M1 | Medium | Mission status, event, and checkpoint writes are not atomic | `updateMission` → `appendMissionEvent` → `addCheckpoint` are separate writes |
-| M2 | Medium | Retries have no backoff and can exhaust in one queue tick | Audit test: two attempts in 155 ms; task `FAILED` with `retry_count=1` |
-| M3 | Medium | Restart recovery consumes the normal retry budget | `retry_count >= max_retries` → `RECOVERY_LIMIT_EXCEEDED` |
-| M4 | Medium | Schedule advances even when compile/start fails; no retry for missed run | `next_run_at` updated unconditionally after error |
-| M5 | Medium | Idempotency is optional; duplicate requests without a key create duplicate missions | Audit test: two identical no-key compiles create two missions |
-| M6 | Medium | Approval verification passes approval values back to itself instead of current task values | `action: approval.action`, `environment: approval.environment` in verify call |
-| M7 | Medium | Multi-process concurrency is not safe; in-process limit only holds because of single-threaded claim loop | `countActiveTasks()` then `claimNextQueuedTask()` is not atomic across processes |
-| L1 | Low | Same idempotency key with a different instruction silently returns the old mission | No payload hash/mismatch check |
-| L2 | Low | Mission cancellation does not disable recurring schedules | Cancel only affects the current mission |
-| L3 | Low | Checkpoint sequence allocation is read-then-write | Concurrent writers can allocate duplicate sequence numbers |
-| L4 | Low | Reconciliation fallback can misattribute tasks when multiple tasks share agent/action | Fallback match by `agent_id` + `action` |
+| ID  | Severity | Finding                                                                                                      | Evidence                                                                                                                 |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| C1  | Critical | Mission cancellation does not cancel child tasks after root planning completes                               | Audit test fails: engineering task ends `COMPLETED`, not `CANCELLED`; direct root cancel returns `TASK_ALREADY_TERMINAL` |
+| C2  | Critical | Task cancellation does not stop the underlying sandbox execution job                                         | Audit test fails: task is `CANCELLED`, container keeps running, execution job ends `completed`                           |
+| H1  | High     | Restart recovery re-executes interrupted work without checking whether the prior execution already completed | Audit test: executor called twice; first call still in flight when recovery requeued                                     |
+| H2  | High     | Shutdown closes stores without draining or aborting delegation/sandbox work                                  | `bundle.close()` closes stores synchronously; `server.ts` exits without waiting                                          |
+| H3  | High     | Mission and delegation state are split across databases; start is not atomic                                 | `startMission` creates delegation objective, then updates mission; crash window leaves orphan running tasks              |
+| H4  | High     | No durable lease/owner identity for tasks; recovery assumes any `RUNNING` task belongs to this process       | No worker/lease columns; `recoverInterruptedTasks` requeues all `ASSIGNED`/`RUNNING`/`RETRYING`                          |
+| M1  | Medium   | Mission status, event, and checkpoint writes are not atomic                                                  | `updateMission` → `appendMissionEvent` → `addCheckpoint` are separate writes                                             |
+| M2  | Medium   | Retries have no backoff and can exhaust in one queue tick                                                    | Audit test: two attempts in 155 ms; task `FAILED` with `retry_count=1`                                                   |
+| M3  | Medium   | Restart recovery consumes the normal retry budget                                                            | `retry_count >= max_retries` → `RECOVERY_LIMIT_EXCEEDED`                                                                 |
+| M4  | Medium   | Schedule advances even when compile/start fails; no retry for missed run                                     | `next_run_at` updated unconditionally after error                                                                        |
+| M5  | Medium   | Idempotency is optional; duplicate requests without a key create duplicate missions                          | Audit test: two identical no-key compiles create two missions                                                            |
+| M6  | Medium   | Approval verification passes approval values back to itself instead of current task values                   | `action: approval.action`, `environment: approval.environment` in verify call                                            |
+| M7  | Medium   | Multi-process concurrency is not safe; in-process limit only holds because of single-threaded claim loop     | `countActiveTasks()` then `claimNextQueuedTask()` is not atomic across processes                                         |
+| L1  | Low      | Same idempotency key with a different instruction silently returns the old mission                           | No payload hash/mismatch check                                                                                           |
+| L2  | Low      | Mission cancellation does not disable recurring schedules                                                    | Cancel only affects the current mission                                                                                  |
+| L3  | Low      | Checkpoint sequence allocation is read-then-write                                                            | Concurrent writers can allocate duplicate sequence numbers                                                               |
+| L4  | Low      | Reconciliation fallback can misattribute tasks when multiple tasks share agent/action                        | Fallback match by `agent_id` + `action`                                                                                  |
 
 ---
 
@@ -564,12 +564,15 @@ Reconciliation first matches `task.input.mission_step_id === step.step_id`, then
 
 ```ts
 // control-plane/missions/ceo-orchestrator.ts:415-432
-const fallback = byId ?? tasks.find(
-  (task) => !usedTaskIds.has(task.task_id) &&
-    task.agent_id === step.agent_id &&
-    task.action === step.action &&
-    !(isPlainObject(task.input) && task.input.mode === 'consolidate'),
-);
+const fallback =
+  byId ??
+  tasks.find(
+    (task) =>
+      !usedTaskIds.has(task.task_id) &&
+      task.agent_id === step.agent_id &&
+      task.action === step.action &&
+      !(isPlainObject(task.input) && task.input.mode === "consolidate"),
+  );
 ```
 
 If a mission has multiple tasks with the same agent/action, the fallback is order-dependent. The `mission_step_id` link is the reliable path; the fallback should be limited or removed.

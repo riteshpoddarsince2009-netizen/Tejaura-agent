@@ -1,9 +1,9 @@
 export const TRIGGER_EVENT_TYPES = [
-  'support.message.received',
-  'research.evidence.recorded',
-  'mission.failed',
-  'approval.decided',
-  'publishing.content.failed',
+  "support.message.received",
+  "research.evidence.recorded",
+  "mission.failed",
+  "approval.decided",
+  "publishing.content.failed",
 ] as const;
 
 export type TriggerEventType = (typeof TRIGGER_EVENT_TYPES)[number];
@@ -12,7 +12,7 @@ export interface TriggerDefinitionRecord {
   trigger_id: string;
   owner_id: string;
   name: string;
-  kind: 'cron' | 'event';
+  kind: "cron" | "event";
   cron_expression: string | null;
   event_type: string | null;
   filter: Record<string, unknown>;
@@ -64,4 +64,4 @@ export interface TriggerActionHandlerInput {
 
 export type TriggerActionHandler = (
   input: TriggerActionHandlerInput,
-) => Promise<{ outcome: 'success' | 'failed' | 'skipped'; detail: string }>;
+) => Promise<{ outcome: "success" | "failed" | "skipped"; detail: string }>;

@@ -22,13 +22,7 @@
       "runtime_type": "ollama",
       "compatibility_status": "verified",
       "modality": "text",
-      "capabilities": [
-        "text_generation",
-        "chat",
-        "code",
-        "reasoning",
-        "structured_output"
-      ],
+      "capabilities": ["text_generation", "chat", "code", "reasoning", "structured_output"],
       "hardware_requirements": {
         "min_ram_mb": 8192,
         "min_vram_mb": 0,
@@ -52,13 +46,7 @@
       "node_id": "local_host_airllm",
       "capability_profile": {
         "declared": {
-          "capabilities": [
-            "text_generation",
-            "chat",
-            "code",
-            "reasoning",
-            "structured_output"
-          ],
+          "capabilities": ["text_generation", "chat", "code", "reasoning", "structured_output"],
           "task_categories": [
             "chat",
             "classification",
@@ -71,12 +59,8 @@
           ],
           "reasoning_level": "standard",
           "coding_level": "standard",
-          "input_modalities": [
-            "text"
-          ],
-          "output_modalities": [
-            "text"
-          ],
+          "input_modalities": ["text"],
+          "output_modalities": ["text"],
           "context_length": 4096,
           "max_output_tokens": 2048,
           "cost_per_1k_tokens_usd": 0,
@@ -88,13 +72,7 @@
           "model_version": "7b-instruct-q4_K_M"
         },
         "verified": {
-          "capabilities": [
-            "text_generation",
-            "chat",
-            "code",
-            "reasoning",
-            "structured_output"
-          ],
+          "capabilities": ["text_generation", "chat", "code", "reasoning", "structured_output"],
           "task_categories": [
             "chat",
             "coding",
@@ -106,12 +84,8 @@
           ],
           "reasoning_level": "standard",
           "coding_level": "standard",
-          "input_modalities": [
-            "text"
-          ],
-          "output_modalities": [
-            "text"
-          ],
+          "input_modalities": ["text"],
+          "output_modalities": ["text"],
           "context_length": 4096,
           "max_output_tokens": 2048,
           "cost_per_1k_tokens_usd": 0,

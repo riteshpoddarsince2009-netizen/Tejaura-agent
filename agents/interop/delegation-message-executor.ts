@@ -1,17 +1,14 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { DelegationEngine } from '../delegation-engine.ts';
-import { getOrganisationAgent } from '../organisation-catalogue.ts';
-import type {
-  AgentMessageExecutionResult,
-  AgentMessageRecord,
-} from './agent-message-types.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { DelegationEngine } from "../delegation-engine.ts";
+import { getOrganisationAgent } from "../organisation-catalogue.ts";
+import type { AgentMessageExecutionResult, AgentMessageRecord } from "./agent-message-types.ts";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asString(value: unknown): string {
-  return typeof value === 'string' ? value : '';
+  return typeof value === "string" ? value : "";
 }
 
 export class DelegationMessageExecutor {
@@ -27,23 +24,27 @@ export class DelegationMessageExecutor {
   ): Promise<AgentMessageExecutionResult> {
     if (signal.aborted) {
       return {
-        status: 'failed',
-        error: { code: 'MESSAGE_CANCELLED', message: 'Delivery was cancelled.', retryable: false },
+        status: "failed",
+        error: { code: "MESSAGE_CANCELLED", message: "Delivery was cancelled.", retryable: false },
       };
     }
     const recipient = getOrganisationAgent(message.recipient_agent_id);
     if (!recipient) {
       return {
-        status: 'failed',
-        error: { code: 'UNKNOWN_RECIPIENT', message: 'Recipient is not registered.', retryable: false },
+        status: "failed",
+        error: {
+          code: "UNKNOWN_RECIPIENT",
+          message: "Recipient is not registered.",
+          retryable: false,
+        },
       };
     }
     const agentId = recipient.execution_agent_id ?? recipient.agent_id;
     if (!this.engine.getAgentDefinition(agentId)) {
       return {
-        status: 'failed',
+        status: "failed",
         error: {
-          code: 'NO_EXECUTABLE_BINDING',
+          code: "NO_EXECUTABLE_BINDING",
           message: `Recipient "${recipient.agent_id}" has no delegation execution binding.`,
           retryable: false,
         },
@@ -52,8 +53,12 @@ export class DelegationMessageExecutor {
     const action = asString(message.payload.action);
     if (!action) {
       return {
-        status: 'failed',
-        error: { code: 'ACTION_REQUIRED', message: 'Task message has no action.', retryable: false },
+        status: "failed",
+        error: {
+          code: "ACTION_REQUIRED",
+          message: "Task message has no action.",
+          retryable: false,
+        },
       };
     }
     const baseInput = isPlainObject(message.payload.input) ? message.payload.input : {};
@@ -76,9 +81,7 @@ export class DelegationMessageExecutor {
     const taskInput: Record<string, unknown> = {
       ...baseInput,
       objective:
-        asString(message.payload.objective) ||
-        asString(baseInput.objective) ||
-        description,
+        asString(message.payload.objective) || asString(baseInput.objective) || description,
       project_context: isPlainObject(message.payload.project_context)
         ? message.payload.project_context
         : baseInput.project_context,
@@ -96,13 +99,13 @@ export class DelegationMessageExecutor {
     }
     const actor: PolicyActor = {
       id: message.sender_agent_id,
-      type: 'agent',
+      type: "agent",
       trusted_autonomy_level: recipient.max_autonomy,
       trusted_authenticated: true,
     };
     const enqueued = this.engine.enqueueTask(
       {
-        project_id: message.project_id ?? '',
+        project_id: message.project_id ?? "",
         agent_id: agentId,
         action,
         title,
@@ -111,7 +114,7 @@ export class DelegationMessageExecutor {
         actor_id: message.sender_agent_id,
         owner_id: message.owner_id,
         correlation_id: message.correlation_id,
-        environment: 'sandbox',
+        environment: "sandbox",
         idempotency_key: `interop:${message.message_id}`,
         resource_id: message.task_id ?? message.project_id ?? message.message_id,
       },
@@ -119,15 +122,15 @@ export class DelegationMessageExecutor {
     );
     if (!enqueued.ok) {
       return {
-        status: 'failed',
+        status: "failed",
         error: { code: enqueued.code, message: enqueued.error, retryable: false },
       };
     }
     const taskId = enqueued.data.task.task_id;
     if (signal.aborted) {
       return {
-        status: 'failed',
-        error: { code: 'MESSAGE_CANCELLED', message: 'Delivery was cancelled.', retryable: false },
+        status: "failed",
+        error: { code: "MESSAGE_CANCELLED", message: "Delivery was cancelled.", retryable: false },
         task_id: taskId,
       };
     }
@@ -135,14 +138,14 @@ export class DelegationMessageExecutor {
     const task = this.engine.getTask(taskId);
     if (!task) {
       return {
-        status: 'failed',
-        error: { code: 'TASK_NOT_FOUND', message: 'Delegated task disappeared.', retryable: true },
+        status: "failed",
+        error: { code: "TASK_NOT_FOUND", message: "Delegated task disappeared.", retryable: true },
         task_id: taskId,
       };
     }
-    if (task.status === 'COMPLETED') {
+    if (task.status === "COMPLETED") {
       return {
-        status: 'completed',
+        status: "completed",
         task_id: taskId,
         result: {
           task_id: taskId,
@@ -153,9 +156,9 @@ export class DelegationMessageExecutor {
         },
       };
     }
-    if (task.status === 'WAITING_FOR_APPROVAL') {
+    if (task.status === "WAITING_FOR_APPROVAL") {
       return {
-        status: 'needs_approval',
+        status: "needs_approval",
         task_id: taskId,
         approval_id: task.approval_id ?? undefined,
         result: {
@@ -165,9 +168,9 @@ export class DelegationMessageExecutor {
         },
       };
     }
-    if (['FAILED', 'CANCELLED'].includes(task.status)) {
+    if (["FAILED", "CANCELLED"].includes(task.status)) {
       return {
-        status: 'failed',
+        status: "failed",
         task_id: taskId,
         error: {
           code: task.error?.code ?? `TASK_${task.status}`,
@@ -177,10 +180,10 @@ export class DelegationMessageExecutor {
       };
     }
     return {
-      status: 'failed',
+      status: "failed",
       task_id: taskId,
       error: {
-        code: 'TASK_NOT_PROCESSED',
+        code: "TASK_NOT_PROCESSED",
         message: `Task is still "${task.status}" after a delivery attempt.`,
         retryable: true,
       },

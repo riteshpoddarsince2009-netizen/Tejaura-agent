@@ -2,9 +2,7 @@
   "generated_at": "2026-12-30T06:26:22.417Z",
   "status": "completed",
   "task_id": "acore_ee7be37a-bf69-44f7-b44e-97c8682e71b4",
-  "mission_ids": [
-    "mission_b6733e00-244b-4de7-be65-18e0fffd5969"
-  ],
+  "mission_ids": ["mission_b6733e00-244b-4de7-be65-18e0fffd5969"],
   "research": {
     "performed": true,
     "sources": [

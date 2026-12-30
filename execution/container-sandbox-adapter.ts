@@ -1,28 +1,24 @@
-import { spawn } from 'node:child_process';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type {
   SandboxAdapter,
   SandboxAdapterOutcome,
   SandboxExecutionContext,
-} from './execution-types.ts';
-import { redactSensitiveValue } from './secret-redactor.ts';
+} from "./execution-types.ts";
+import { redactSensitiveValue } from "./secret-redactor.ts";
 
-const RUNNER_PATH = fileURLToPath(new URL('./container-runner.mjs', import.meta.url));
-const ALLOWED_TEST_COMMANDS = new Set([
-  'node --test',
-  'python -m unittest',
-  'pytest',
-]);
+const RUNNER_PATH = fileURLToPath(new URL("./container-runner.mjs", import.meta.url));
+const ALLOWED_TEST_COMMANDS = new Set(["node --test", "python -m unittest", "pytest"]);
 const ALLOWED_OPERATIONS = new Set([
-  'probe',
-  'write_files',
-  'read_files',
-  'list_workspace',
-  'run_tests',
+  "probe",
+  "write_files",
+  "read_files",
+  "list_workspace",
+  "run_tests",
 ]);
 
 export interface ContainerSandboxCapabilities {
@@ -33,9 +29,9 @@ export interface ContainerSandboxCapabilities {
   image: string;
   image_present: boolean;
   os_isolation: boolean;
-  default_network: 'none';
+  default_network: "none";
   network_allowlist_supported: boolean;
-  network_allowlist_enforcement: 'http_proxy' | 'none';
+  network_allowlist_enforcement: "http_proxy" | "none";
   non_root_execution: boolean;
   checked_at: string;
   reasons: string[];
@@ -79,11 +75,11 @@ function truncate(value: string, max = 128 * 1024): string {
  * configured container runtime) is unavailable, `execute` fails closed.
  */
 export class ContainerSandboxAdapter implements SandboxAdapter {
-  readonly providerId = 'isolated_container_v1';
-  readonly isolationLevel = 'isolated_container' as const;
+  readonly providerId = "isolated_container_v1";
+  readonly isolationLevel = "isolated_container" as const;
   readonly supportsOsIsolation = true;
   readonly isolationDisclaimer =
-    'Runs each task in a non-root, capability-dropped, network-disabled Docker container with a dedicated workspace. Requires a working container runtime on the host.';
+    "Runs each task in a non-root, capability-dropped, network-disabled Docker container with a dedicated workspace. Requires a working container runtime on the host.";
 
   private readonly dockerCommand: string[];
   private readonly image: string;
@@ -97,13 +93,13 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
   private capabilityCache: { atMs: number; value: ContainerSandboxCapabilities } | null = null;
 
   constructor(options: ContainerSandboxAdapterOptions = {}) {
-    this.dockerCommand = options.dockerCommand ?? ['docker'];
-    this.image = options.image ?? 'node:22-alpine';
+    this.dockerCommand = options.dockerCommand ?? ["docker"];
+    this.image = options.image ?? "node:22-alpine";
     this.sandboxRoot = path.resolve(
-      options.sandboxRoot ?? path.join(process.cwd(), 'sandbox', 'executions'),
+      options.sandboxRoot ?? path.join(process.cwd(), "sandbox", "executions"),
     );
-    this.memoryLimit = options.memoryLimit ?? '256m';
-    this.cpuLimit = options.cpuLimit ?? '0.5';
+    this.memoryLimit = options.memoryLimit ?? "256m";
+    this.cpuLimit = options.cpuLimit ?? "0.5";
     this.pidsLimit = Math.max(16, Math.min(512, options.pidsLimit ?? 64));
     this.testTimeoutMs = Math.max(1_000, Math.min(120_000, options.testTimeoutMs ?? 20_000));
     this.knownSecretValues = options.knownSecretValues ?? [];
@@ -121,36 +117,36 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
   ): Promise<DockerRunResult> {
     return new Promise((resolve) => {
       const maxOutput = options.maxOutputBytes ?? 128 * 1024;
-      let stdout = '';
-      let stderr = '';
+      let stdout = "";
+      let stderr = "";
       let timedOut = false;
       let settled = false;
       const child = spawn(this.dockerCommand[0]!, [...this.dockerCommand.slice(1), ...args], {
         shell: false,
-        stdio: ['pipe', 'pipe', 'pipe'],
+        stdio: ["pipe", "pipe", "pipe"],
         env: process.env,
       });
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGKILL');
+        child.kill("SIGKILL");
       }, options.timeoutMs ?? 30_000);
       const onAbort = () => {
         timedOut = false;
-        child.kill('SIGKILL');
+        child.kill("SIGKILL");
       };
-      options.signal?.addEventListener('abort', onAbort, { once: true });
+      options.signal?.addEventListener("abort", onAbort, { once: true });
 
-      child.stdout.on('data', (chunk) => {
+      child.stdout.on("data", (chunk) => {
         stdout = truncate(stdout + chunk.toString(), maxOutput);
       });
-      child.stderr.on('data', (chunk) => {
+      child.stderr.on("data", (chunk) => {
         stderr = truncate(stderr + chunk.toString(), maxOutput);
       });
-      child.on('error', (err) => {
+      child.on("error", (err) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        options.signal?.removeEventListener('abort', onAbort);
+        options.signal?.removeEventListener("abort", onAbort);
         resolve({
           code: null,
           stdout,
@@ -158,11 +154,11 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
           timedOut,
         });
       });
-      child.on('close', (code) => {
+      child.on("close", (code) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        options.signal?.removeEventListener('abort', onAbort);
+        options.signal?.removeEventListener("abort", onAbort);
         resolve({ code, stdout, stderr, timedOut });
       });
 
@@ -179,21 +175,19 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
       return this.capabilityCache.value;
     }
     const reasons: string[] = [];
-    const version = await this.runDocker(['info', '--format', '{{.ServerVersion}}'], {
+    const version = await this.runDocker(["info", "--format", "{{.ServerVersion}}"], {
       timeoutMs: 5_000,
     });
     const runtimeVersion =
-      version.code === 0 && version.stdout.trim().length > 0
-        ? version.stdout.trim()
-        : null;
+      version.code === 0 && version.stdout.trim().length > 0 ? version.stdout.trim() : null;
     if (!runtimeVersion) {
       reasons.push(
-        `Container runtime unavailable via "${this.dockerCommand.join(' ')}": ${
-          version.stderr.trim() || 'no server version returned'
+        `Container runtime unavailable via "${this.dockerCommand.join(" ")}": ${
+          version.stderr.trim() || "no server version returned"
         }`,
       );
     }
-    const imageInspect = await this.runDocker(['image', 'inspect', this.image], {
+    const imageInspect = await this.runDocker(["image", "inspect", this.image], {
       timeoutMs: 5_000,
     });
     const imagePresent = imageInspect.code === 0;
@@ -207,19 +201,19 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
     // network-layer allowlist is implemented.
     const networkAllowlistSupported = false;
     reasons.push(
-      'Allowlisted egress is not implemented. All sandbox containers run with --network=none.',
+      "Allowlisted egress is not implemented. All sandbox containers run with --network=none.",
     );
     const value: ContainerSandboxCapabilities = {
       available: runtimeVersion !== null && imagePresent,
       provider_id: this.providerId,
-      runtime: this.dockerCommand.join(' '),
+      runtime: this.dockerCommand.join(" "),
       runtime_version: runtimeVersion,
       image: this.image,
       image_present: imagePresent,
       os_isolation: true,
-      default_network: 'none',
+      default_network: "none",
       network_allowlist_supported: networkAllowlistSupported,
-      network_allowlist_enforcement: networkAllowlistSupported ? 'http_proxy' : 'none',
+      network_allowlist_enforcement: networkAllowlistSupported ? "http_proxy" : "none",
       non_root_execution: true,
       checked_at: this.clock().toISOString(),
       reasons,
@@ -236,55 +230,55 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
   private buildContainerArgs(params: {
     containerName: string;
     workspace: string;
-    job: SandboxExecutionContext['job'];
+    job: SandboxExecutionContext["job"];
     uid: number;
     gid: number;
   }): string[] {
     const args = [
-      'run',
-      '--rm',
-      '-i',
-      '--name',
+      "run",
+      "--rm",
+      "-i",
+      "--name",
       params.containerName,
-      '--network',
-      'none',
-      '--read-only',
-      '--tmpfs',
-      '/tmp:rw,noexec,nosuid,nodev,size=64m',
-      '--cap-drop',
-      'ALL',
-      '--security-opt',
-      'no-new-privileges',
-      '--pids-limit',
+      "--network",
+      "none",
+      "--read-only",
+      "--tmpfs",
+      "/tmp:rw,noexec,nosuid,nodev,size=64m",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges",
+      "--pids-limit",
       String(this.pidsLimit),
-      '--memory',
+      "--memory",
       this.memoryLimit,
-      '--memory-swap',
+      "--memory-swap",
       this.memoryLimit,
-      '--cpus',
+      "--cpus",
       this.cpuLimit,
-      '--ulimit',
-      'nofile=256:256',
-      '--user',
+      "--ulimit",
+      "nofile=256:256",
+      "--user",
       `${params.uid}:${params.gid}`,
-      '--workdir',
-      '/workspace',
-      '--label',
+      "--workdir",
+      "/workspace",
+      "--label",
       `tejaura.task_id=${params.job.task_id}`,
-      '--label',
+      "--label",
       `tejaura.job_id=${params.job.job_id}`,
-      '--label',
+      "--label",
       `tejaura.agent_id=${params.job.agent_id}`,
-      '--env',
-      'HOME=/tmp',
-      '--env',
-      'TEJAURA_SANDBOX=1',
-      '--volume',
+      "--env",
+      "HOME=/tmp",
+      "--env",
+      "TEJAURA_SANDBOX=1",
+      "--volume",
       `${params.workspace}:/workspace:rw`,
-      '--volume',
+      "--volume",
       `${RUNNER_PATH}:/opt/tejaura/runner.mjs:ro`,
     ];
-    args.push(this.image, 'node', '/opt/tejaura/runner.mjs');
+    args.push(this.image, "node", "/opt/tejaura/runner.mjs");
     return args;
   }
 
@@ -296,8 +290,8 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
       return {
         ok: false,
         error: {
-          code: 'EXECUTION_CANCELLED',
-          message: 'Container sandbox job was aborted before execution started.',
+          code: "EXECUTION_CANCELLED",
+          message: "Container sandbox job was aborted before execution started.",
           retryable: false,
         },
       };
@@ -308,69 +302,73 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
       return {
         ok: false,
         error: {
-          code: 'CONTAINER_RUNTIME_UNAVAILABLE',
-          message: capabilities.reasons.join(' '),
+          code: "CONTAINER_RUNTIME_UNAVAILABLE",
+          message: capabilities.reasons.join(" "),
           retryable: false,
         },
       };
     }
 
-    if (context.network_mode === 'allowlisted_endpoints' && !capabilities.network_allowlist_supported) {
+    if (
+      context.network_mode === "allowlisted_endpoints" &&
+      !capabilities.network_allowlist_supported
+    ) {
       return {
         ok: false,
         error: {
-          code: 'CONTAINER_NETWORK_ALLOWLIST_UNSUPPORTED',
+          code: "CONTAINER_NETWORK_ALLOWLIST_UNSUPPORTED",
           message:
-            'Allowlisted egress requires a configured HTTP egress proxy. The container adapter fails closed instead of granting unrestricted network access.',
+            "Allowlisted egress requires a configured HTTP egress proxy. The container adapter fails closed instead of granting unrestricted network access.",
           retryable: false,
         },
       };
     }
-    if (context.browser_mode !== 'disabled') {
+    if (context.browser_mode !== "disabled") {
       return {
         ok: false,
         error: {
-          code: 'CONTAINER_BROWSER_MODE_UNSUPPORTED',
+          code: "CONTAINER_BROWSER_MODE_UNSUPPORTED",
           message:
-            'Browser access is not available in the container sandbox. Use a dedicated browser worker with its own isolation.',
+            "Browser access is not available in the container sandbox. Use a dedicated browser worker with its own isolation.",
           retryable: false,
         },
       };
     }
 
     const jobInput = context.job.input;
-    if (typeof jobInput.requested_shell_command === 'string' && jobInput.requested_shell_command.trim()) {
+    if (
+      typeof jobInput.requested_shell_command === "string" &&
+      jobInput.requested_shell_command.trim()
+    ) {
       return {
         ok: false,
         error: {
-          code: 'SHELL_EXECUTION_FORBIDDEN',
-          message: 'Arbitrary shell execution is forbidden in the container sandbox.',
+          code: "SHELL_EXECUTION_FORBIDDEN",
+          message: "Arbitrary shell execution is forbidden in the container sandbox.",
           retryable: false,
         },
       };
     }
     const operation =
-      typeof jobInput.sandbox_operation === 'string'
-        ? jobInput.sandbox_operation
-        : 'probe';
+      typeof jobInput.sandbox_operation === "string" ? jobInput.sandbox_operation : "probe";
     if (!ALLOWED_OPERATIONS.has(operation)) {
       return {
         ok: false,
         error: {
-          code: 'UNSUPPORTED_SANDBOX_OPERATION',
+          code: "UNSUPPORTED_SANDBOX_OPERATION",
           message: `Sandbox operation "${operation}" is not allowlisted.`,
           retryable: false,
         },
       };
     }
-    if (operation === 'run_tests') {
+    if (operation === "run_tests") {
       const command =
-        typeof jobInput.test_command === 'string' ? jobInput.test_command : 'node --test';
+        typeof jobInput.test_command === "string" ? jobInput.test_command : "node --test";
       if (!ALLOWED_TEST_COMMANDS.has(command)) {
         return {
           ok: false,
           error: {
-            code: 'TEST_COMMAND_NOT_ALLOWED',
+            code: "TEST_COMMAND_NOT_ALLOWED",
             message: `Test command "${command}" is not allowlisted.`,
             retryable: false,
           },
@@ -379,10 +377,10 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
     }
 
     fs.mkdirSync(this.sandboxRoot, { recursive: true, mode: 0o700 });
-    const workspace = fs.mkdtempSync(path.join(this.sandboxRoot, 'task-'));
+    const workspace = fs.mkdtempSync(path.join(this.sandboxRoot, "task-"));
     fs.chmodSync(workspace, 0o700);
-    const hostUid = typeof process.getuid === 'function' ? process.getuid() : 10001;
-    const hostGid = typeof process.getgid === 'function' ? process.getgid() : 10001;
+    const hostUid = typeof process.getuid === "function" ? process.getuid() : 10001;
+    const hostGid = typeof process.getgid === "function" ? process.getgid() : 10001;
     // Never run the container as root, even if the service itself was started as root.
     const sandboxUid = hostUid === 0 ? 10001 : hostUid;
     const sandboxGid = hostUid === 0 ? 10001 : hostGid;
@@ -393,7 +391,7 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
         // The workspace remains root-owned; the runner will report a write failure.
       }
     }
-    const containerName = `tejaura-sbx-${context.job.job_id.replace(/[^a-zA-Z0-9_.-]/g, '-')}-${crypto
+    const containerName = `tejaura-sbx-${context.job.job_id.replace(/[^a-zA-Z0-9_.-]/g, "-")}-${crypto
       .randomUUID()
       .slice(0, 8)}`;
     const args = this.buildContainerArgs({
@@ -423,7 +421,7 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
         return {
           ok: false,
           error: {
-            code: 'CONTAINER_TIMEOUT',
+            code: "CONTAINER_TIMEOUT",
             message: `Container execution exceeded the ${context.job.timeout_ms}ms task timeout.`,
             retryable: false,
           },
@@ -433,8 +431,8 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
         return {
           ok: false,
           error: {
-            code: 'EXECUTION_CANCELLED',
-            message: 'Container execution was cancelled.',
+            code: "EXECUTION_CANCELLED",
+            message: "Container execution was cancelled.",
             retryable: false,
           },
         };
@@ -447,24 +445,25 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
         return {
           ok: false,
           error: {
-            code: 'CONTAINER_RUNNER_INVALID_OUTPUT',
+            code: "CONTAINER_RUNNER_INVALID_OUTPUT",
             message: `Container runner returned invalid JSON. stderr: ${truncate(run.stderr, 2000)}`,
             retryable: true,
           },
         };
       }
       if (parsed.ok !== true) {
-        const error = parsed.error && typeof parsed.error === 'object'
-          ? (parsed.error as Record<string, unknown>)
-          : {};
+        const error =
+          parsed.error && typeof parsed.error === "object"
+            ? (parsed.error as Record<string, unknown>)
+            : {};
         return {
           ok: false,
           error: {
-            code: typeof error.code === 'string' ? error.code : 'CONTAINER_RUNNER_ERROR',
+            code: typeof error.code === "string" ? error.code : "CONTAINER_RUNNER_ERROR",
             message:
-              typeof error.message === 'string'
+              typeof error.message === "string"
                 ? error.message
-                : 'Container runner reported an error.',
+                : "Container runner reported an error.",
             retryable: false,
           },
         };
@@ -477,8 +476,8 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
         os_isolated: true,
         container: {
           image: this.image,
-          network_mode: 'none',
-          network_enforcement: 'kernel_network_none',
+          network_mode: "none",
+          network_enforcement: "kernel_network_none",
           non_root_uid: sandboxUid,
           read_only_rootfs: true,
           capabilities_dropped: true,
@@ -492,7 +491,9 @@ export class ContainerSandboxAdapter implements SandboxAdapter {
       }) as Record<string, unknown>;
       return { ok: true, result };
     } finally {
-      await this.runDocker(['rm', '-f', containerName], { timeoutMs: 5_000 }).catch(() => undefined);
+      await this.runDocker(["rm", "-f", containerName], { timeoutMs: 5_000 }).catch(
+        () => undefined,
+      );
       fs.rmSync(workspace, { recursive: true, force: true });
     }
   }

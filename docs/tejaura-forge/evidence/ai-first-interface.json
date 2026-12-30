@@ -24,9 +24,7 @@
     "component": "src/components/intelligence/MissionActivityPanel.tsx",
     "data_source": "GET /api/stage46/tasks?project_id=...",
     "poll_interval_ms": 3000,
-    "owner_actions": [
-      "cancel non-terminal task"
-    ],
+    "owner_actions": ["cancel non-terminal task"],
     "simulated_activity": false
   },
   "verification": {

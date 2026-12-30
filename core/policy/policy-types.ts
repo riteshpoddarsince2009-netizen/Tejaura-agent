@@ -3,12 +3,12 @@ import type {
   Approval,
   AutonomyLevel,
   ExecutionEnvironment,
-} from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../audit/index.ts';
+} from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../audit/index.ts";
 
-export type PolicyActorType = 'owner' | 'agent' | 'system' | 'adapter';
+export type PolicyActorType = "owner" | "agent" | "system" | "adapter";
 
-export type PolicyDecisionKind = 'allow' | 'deny' | 'require_approval';
+export type PolicyDecisionKind = "allow" | "deny" | "require_approval";
 
 export interface PolicyActor {
   id: string;

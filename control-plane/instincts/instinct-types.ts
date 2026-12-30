@@ -1,12 +1,7 @@
-export const INSTINCT_SCOPES = ['project', 'domain', 'global'] as const;
+export const INSTINCT_SCOPES = ["project", "domain", "global"] as const;
 export type InstinctScope = (typeof INSTINCT_SCOPES)[number];
 
-export const INSTINCT_REVIEW_STATUSES = [
-  'pending',
-  'approved',
-  'rejected',
-  'decayed',
-] as const;
+export const INSTINCT_REVIEW_STATUSES = ["pending", "approved", "rejected", "decayed"] as const;
 export type InstinctReviewStatus = (typeof INSTINCT_REVIEW_STATUSES)[number];
 
 export interface InstinctRecord {
@@ -45,7 +40,7 @@ export interface RecordInstinctInput {
 export interface ReviewInstinctInput {
   instinct_id: string;
   owner_id: string;
-  decision: 'approved' | 'rejected';
+  decision: "approved" | "rejected";
   reason: string;
   actor_id: string;
 }

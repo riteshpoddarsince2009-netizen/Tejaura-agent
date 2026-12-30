@@ -38,16 +38,13 @@ export interface McpRegistryOptions {
   filePath: string;
   secretResolver: (secretKey: string) => string | null;
   toolStore: {
-    upsert(tool: import('../tools/tool-types.ts').ToolRecord): void;
+    upsert(tool: import("../tools/tool-types.ts").ToolRecord): void;
     disableToolsByPrefix(prefix: string): number;
   };
   toolGateway: {
-    registerExecutor(
-      name: string,
-      executor: import('../tools/tool-types.ts').ToolExecutor,
-    ): void;
+    registerExecutor(name: string, executor: import("../tools/tool-types.ts").ToolExecutor): void;
   };
-  auditLogger: import('../../core/audit/index.ts').AuditLogger;
+  auditLogger: import("../../core/audit/index.ts").AuditLogger;
   clock?: () => Date;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;

@@ -1,29 +1,29 @@
-import type { AuditActorType } from '../../contracts/types/index.ts';
-import type { TrustedReviewerContext } from '../approvals/index.ts';
-import type { AuditLogger } from '../audit/index.ts';
-import type { PolicyActor } from '../policy/index.ts';
-import type { TejauraRole } from '../security/index.ts';
+import type { AuditActorType } from "../../contracts/types/index.ts";
+import type { TrustedReviewerContext } from "../approvals/index.ts";
+import type { AuditLogger } from "../audit/index.ts";
+import type { PolicyActor } from "../policy/index.ts";
+import type { TejauraRole } from "../security/index.ts";
 
 export type RbacPermission =
-  | 'governance:read'
-  | 'governance:write'
-  | 'approval:decide'
-  | 'auth:admin'
-  | 'auth:session:manage_self'
-  | 'rbac:manage'
-  | 'secrets:read'
-  | 'secrets:write'
-  | 'secrets:rotate'
-  | 'secrets:inventory'
-  | 'worker:airllm:token'
-  | 'model:discover:local'
-  | 'model:invoke:local'
-  | 'model:registry:write'
-  | 'workspace:read'
-  | 'proposal:draft'
-  | 'sandbox:write'
-  | 'sandbox:execute'
-  | 'audit:read';
+  | "governance:read"
+  | "governance:write"
+  | "approval:decide"
+  | "auth:admin"
+  | "auth:session:manage_self"
+  | "rbac:manage"
+  | "secrets:read"
+  | "secrets:write"
+  | "secrets:rotate"
+  | "secrets:inventory"
+  | "worker:airllm:token"
+  | "model:discover:local"
+  | "model:invoke:local"
+  | "model:registry:write"
+  | "workspace:read"
+  | "proposal:draft"
+  | "sandbox:write"
+  | "sandbox:execute"
+  | "audit:read";
 
 export interface RbacPrincipal {
   actor_id: string;
@@ -47,7 +47,7 @@ export type RbacDecision =
       allowed: true;
       role: TejauraRole;
       permission: RbacPermission;
-      reason_code: 'RBAC_ALLOW';
+      reason_code: "RBAC_ALLOW";
     }
   | {
       allowed: false;

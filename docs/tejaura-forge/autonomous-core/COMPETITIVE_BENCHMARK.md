@@ -23,16 +23,16 @@ outperforms another product.
 
 These results are reproducible inside this repository:
 
-| Measure | Command | Latest result |
-| --- | --- | --- |
-| Full unit/integration suite | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test` | 828/828 pass, 0 skipped |
-| Control-plane browser suite | `npm run test:e2e:control-plane` | 38/38 pass |
-| Prototype browser suite | `npm run test:e2e:preview` | 110/110 pass |
-| Real isolated container execution | `npx tsx scripts/live-sandbox-check.ts` | REAL SANDBOX PASS |
-| Real core engineering mission | `npm run verify:autonomous-core:engineering` | completed, QA pass, exit 0 |
-| Real internet research | `npm run verify:autonomous-core` | Completed with Wikipedia evidence |
-| Workforce route readiness | `npm run verify:role-readiness` | 62 records, 0 blocked routes |
-| Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
+| Measure                           | Command                                               | Latest result                     |
+| --------------------------------- | ----------------------------------------------------- | --------------------------------- |
+| Full unit/integration suite       | `TEJAURA_CONTAINER_COMMAND="sudo -n docker" npm test` | 828/828 pass, 0 skipped           |
+| Control-plane browser suite       | `npm run test:e2e:control-plane`                      | 38/38 pass                        |
+| Prototype browser suite           | `npm run test:e2e:preview`                            | 110/110 pass                      |
+| Real isolated container execution | `npx tsx scripts/live-sandbox-check.ts`               | REAL SANDBOX PASS                 |
+| Real core engineering mission     | `npm run verify:autonomous-core:engineering`          | completed, QA pass, exit 0        |
+| Real internet research            | `npm run verify:autonomous-core`                      | Completed with Wikipedia evidence |
+| Workforce route readiness         | `npm run verify:role-readiness`                       | 62 records, 0 blocked routes      |
+| Dependency audit                  | `npm audit --omit=dev`                                | 0 vulnerabilities                 |
 
 These measure TEJAURA correctness, security posture, and verified capability. They
 do not measure relative product quality.

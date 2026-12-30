@@ -1,14 +1,14 @@
-import type { ApprovalService } from '../../core/approvals/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { ApprovalService } from "../../core/approvals/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
 import type {
   AgentToolDescriptor,
   ToolExecutionRequest,
   ToolExecutionResult,
-} from '../agent-loop/agent-loop-types.ts';
-import type { ModeAction, ModeContext, ModeDecision } from '../modes/mode-types.ts';
+} from "../agent-loop/agent-loop-types.ts";
+import type { ModeAction, ModeContext, ModeDecision } from "../modes/mode-types.ts";
 
-export type ToolRiskLevel = 'low' | 'medium' | 'high' | 'destructive';
+export type ToolRiskLevel = "low" | "medium" | "high" | "destructive";
 
 export interface ToolRecord {
   tool_id: string;
@@ -17,7 +17,7 @@ export interface ToolRecord {
   risk_level: ToolRiskLevel;
   permission_scope: string;
   policy_action: string;
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  environment: "sandbox" | "local" | "staging" | "production";
   input_schema: Record<string, unknown>;
   destructive: boolean;
   requires_approval: boolean;
@@ -35,7 +35,7 @@ export interface ToolInvocationRecord {
   args: Record<string, unknown>;
   result: Record<string, unknown> | null;
   error: { code: string; message: string } | null;
-  status: 'success' | 'error' | 'denied' | 'approval_required';
+  status: "success" | "error" | "denied" | "approval_required";
   duration_ms: number;
   approval_id: string | null;
   created_at: string;
@@ -86,12 +86,15 @@ export interface ToolGatewayOptions {
   clock?: () => Date;
   approvalTtlMs?: number;
   modeGuard?: ToolModeGuard;
-  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
+  lifecycleHooks?: import("../../core/hooks/index.ts").LifecycleHookRegistry;
   packAccess?: {
     resolve(
       toolName: string,
       ownerId: string,
-    ): { pack_id: string; status: 'installed' | 'enabled' | 'disabled' | 'uninstalled' | null } | null;
+    ): {
+      pack_id: string;
+      status: "installed" | "enabled" | "disabled" | "uninstalled" | null;
+    } | null;
   };
 }
 

@@ -9,7 +9,7 @@ import type {
   MessageActionRefRecord,
   MessageCitationRecord,
   MessageStreamEventRecord,
-} from '../db/store-types.ts';
+} from "../db/store-types.ts";
 
 export interface ConversationStore {
   close(): void;
@@ -36,7 +36,7 @@ export interface ConversationStore {
     updatedAt: string;
   }):
     | { ok: true; conversation: ConversationRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number };
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number };
   softDeleteConversation(params: {
     conversationId: string;
     ownerId: string;
@@ -44,7 +44,7 @@ export interface ConversationStore {
     deletedAt: string;
   }):
     | { ok: true; conversation: ConversationRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number };
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number };
   createMessageExchange(input: CreateMessageExchangeInput): {
     userMessage: ConversationMessageRecord;
     assistantMessage: ConversationMessageRecord;
@@ -82,7 +82,7 @@ export interface ConversationStore {
   updateGenerationJob(params: {
     messageId: string;
     ownerId: string;
-    status?: ConversationGenerationJobRecord['status'];
+    status?: ConversationGenerationJobRecord["status"];
     modelId?: string | null;
     runtimeType?: string | null;
     errorCode?: string | null;
@@ -91,7 +91,7 @@ export interface ConversationStore {
     cancelRequested?: boolean;
     startedAt?: string | null;
     finishedAt?: string | null;
-    expectedStatuses?: ConversationGenerationJobRecord['status'][];
+    expectedStatuses?: ConversationGenerationJobRecord["status"][];
     updatedAt: string;
   }): ConversationGenerationJobRecord | null;
   appendMessageStreamEvent(event: {
@@ -100,18 +100,12 @@ export interface ConversationStore {
     data: Record<string, unknown>;
     created_at: string;
   }): MessageStreamEventRecord;
-  listMessageStreamEvents(
-    messageId: string,
-    afterEventId?: number,
-  ): MessageStreamEventRecord[];
+  listMessageStreamEvents(messageId: string, afterEventId?: number): MessageStreamEventRecord[];
   recoverInterruptedConversationJobs(nowIso: string): number;
-  getApiIdempotencyRecord(
-    keyHash: string,
-    nowIso?: string,
-  ): ApiIdempotencyRecord | null;
+  getApiIdempotencyRecord(keyHash: string, nowIso?: string): ApiIdempotencyRecord | null;
   saveApiIdempotencyRecord(record: ApiIdempotencyRecord): void;
   reserveApiIdempotencyRecord(
-    record: Omit<ApiIdempotencyRecord, 'response_status' | 'response_json'>,
+    record: Omit<ApiIdempotencyRecord, "response_status" | "response_json">,
     nowIso: string,
   ): boolean;
   completeApiIdempotencyRecord(

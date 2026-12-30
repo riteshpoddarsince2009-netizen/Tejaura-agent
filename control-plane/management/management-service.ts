@@ -1,31 +1,33 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { Agent, Approval, ExecutionEnvironment } from '../../contracts/types/index.ts';
-import { validateAgent } from '../../contracts/validation/index.ts';
-import { toContractApproval, type ApprovalRecord, type ApprovalService, type TrustedReviewerContext } from '../../core/approvals/index.ts';
+import type { Agent, Approval, ExecutionEnvironment } from "../../contracts/types/index.ts";
+import { validateAgent } from "../../contracts/validation/index.ts";
+import {
+  toContractApproval,
+  type ApprovalRecord,
+  type ApprovalService,
+  type TrustedReviewerContext,
+} from "../../core/approvals/index.ts";
 import {
   InMemoryAuditStorage,
   JsonlAuditStorage,
   type AuditLogger,
   type AuditStorage,
-} from '../../core/audit/index.ts';
-import {
-  evaluatePolicyWithAudit,
-  type PolicyActor,
-} from '../../core/policy/index.ts';
-import type { HardwareManager } from '../../intelligence/hardware/index.ts';
+} from "../../core/audit/index.ts";
+import { evaluatePolicyWithAudit, type PolicyActor } from "../../core/policy/index.ts";
+import type { HardwareManager } from "../../intelligence/hardware/index.ts";
 import type {
   LocalModelEntry,
   LocalModelRegistry,
-} from '../../intelligence/model-registry/local-model-registry.ts';
+} from "../../intelligence/model-registry/local-model-registry.ts";
 import {
   RuntimeManager,
   validateControlledEndpointUrl,
   type LocalRuntimeType,
   type TrustedRuntimeEndpoint,
-} from '../../intelligence/runtime/index.ts';
+} from "../../intelligence/runtime/index.ts";
 import type {
   ManagedAgentDepartment,
   ManagedAgentRecord,
@@ -38,56 +40,56 @@ import type {
   ManagedWorkerRecord,
   OrchestrationStore,
   SystemBackupRecord,
-} from '../db/index.ts';
+} from "../db/index.ts";
 
 const VALID_DEPARTMENTS = new Set<ManagedAgentDepartment>([
-  'research',
-  'engineering',
-  'seo',
-  'design',
-  'content',
-  'analytics',
-  'customer_support',
+  "research",
+  "engineering",
+  "seo",
+  "design",
+  "content",
+  "analytics",
+  "customer_support",
 ]);
 
 const VALID_AGENT_STATUSES = new Set<ManagedAgentStatus>([
-  'active',
-  'paused',
-  'disabled',
-  'retired',
+  "active",
+  "paused",
+  "disabled",
+  "retired",
 ]);
 
 const VALID_MODEL_SOURCES = new Set<ManagedModelSource>([
-  'modelscope',
-  'huggingface',
-  'local_mirror',
-  'owner_archive',
+  "modelscope",
+  "huggingface",
+  "local_mirror",
+  "owner_archive",
 ]);
 
 const VALID_RUNTIME_TYPES = new Set<LocalRuntimeType>([
-  'airllm',
-  'ollama',
-  'llama_cpp',
-  'vllm',
-  'sglang',
-  'openai_compatible_local',
+  "airllm",
+  "ollama",
+  "llama_cpp",
+  "vllm",
+  "sglang",
+  "openai_compatible_local",
 ]);
 
 const VALID_PROJECT_TYPES = new Set<ManagedProjectType>([
-  'website',
-  'web_app',
-  'api_service',
-  'automation',
+  "website",
+  "web_app",
+  "api_service",
+  "automation",
 ]);
 
 const VALID_ENVIRONMENTS = new Set<ExecutionEnvironment>([
-  'sandbox',
-  'local',
-  'staging',
-  'production',
+  "sandbox",
+  "local",
+  "staging",
+  "production",
 ]);
 
-const MANAGEMENT_EXECUTOR_ID = 'system:management_control_plane';
+const MANAGEMENT_EXECUTOR_ID = "system:management_control_plane";
 
 const VALID_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/;
 const VALID_ENV_VAR_PATTERN = /^[A-Z][A-Z0-9_]{2,63}$/;
@@ -117,8 +119,8 @@ export type ManagementOutcome<T> = ManagementResult<T> | ManagementError;
 
 export interface UnifiedLogEntry {
   log_id: string;
-  source: 'audit' | 'task_event' | 'agent_execution';
-  severity: 'info' | 'warn' | 'error';
+  source: "audit" | "task_event" | "agent_execution";
+  severity: "info" | "warn" | "error";
   timestamp: string;
   actor_id: string;
   action: string;
@@ -151,14 +153,14 @@ export interface ManagementServiceOptions {
 
 function sanitizeErrorString(raw: string): string {
   return raw
-    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
-    .replace(/(token|secret|password|key)=[^\s&]+/gi, '$1=[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
+    .replace(/(token|secret|password|key)=[^\s&]+/gi, "$1=[REDACTED]")
     .slice(0, 300);
 }
 
 function hasForbiddenControlKeys(obj: Record<string, unknown>): string | null {
   for (const key of Object.keys(obj)) {
-    if (key === 'auth_token_env_var') continue;
+    if (key === "auth_token_env_var") continue;
     if (SECRET_FIELD_PATTERN.test(key)) {
       return key;
     }
@@ -166,23 +168,25 @@ function hasForbiddenControlKeys(obj: Record<string, unknown>): string | null {
   return null;
 }
 
-function validateSafeRelativePaths(pathsInput: unknown): {
-  ok: true;
-  paths: string[];
-} | { ok: false; error: string } {
+function validateSafeRelativePaths(pathsInput: unknown):
+  | {
+      ok: true;
+      paths: string[];
+    }
+  | { ok: false; error: string } {
   if (!Array.isArray(pathsInput)) {
-    return { ok: true, paths: ['sandbox'] };
+    return { ok: true, paths: ["sandbox"] };
   }
   const clean: string[] = [];
   for (const item of pathsInput) {
-    if (typeof item !== 'string') continue;
+    if (typeof item !== "string") continue;
     const trimmed = item.trim();
     if (!trimmed) continue;
     if (
       path.isAbsolute(trimmed) ||
-      trimmed.includes('..') ||
-      trimmed.includes('\0') ||
-      trimmed.startsWith('~')
+      trimmed.includes("..") ||
+      trimmed.includes("\0") ||
+      trimmed.startsWith("~")
     ) {
       return {
         ok: false,
@@ -191,7 +195,7 @@ function validateSafeRelativePaths(pathsInput: unknown): {
     }
     clean.push(trimmed.slice(0, 180));
   }
-  return { ok: true, paths: clean.length > 0 ? [...new Set(clean)] : ['sandbox'] };
+  return { ok: true, paths: clean.length > 0 ? [...new Set(clean)] : ["sandbox"] };
 }
 
 function computeDirectoryBytes(dirPath: string): number {
@@ -249,15 +253,15 @@ export class ManagementService {
     this.approvalsProvider = options.approvalsProvider;
     this.systemConfig = options.systemConfig;
     this.stateDir = path.resolve(options.stateDir);
-    this.backupsDir = path.join(this.stateDir, 'backups');
+    this.backupsDir = path.join(this.stateDir, "backups");
     this.clock = options.clock ?? (() => new Date());
   }
 
   private managementExecutor(): PolicyActor {
     return {
       id: MANAGEMENT_EXECUTOR_ID,
-      type: 'system',
-      trusted_autonomy_level: 'L3',
+      type: "system",
+      trusted_autonomy_level: "L3",
       trusted_authenticated: true,
     };
   }
@@ -286,17 +290,17 @@ export class ManagementService {
         .find(
           (record) =>
             record.task_id === taskId &&
-            record.action === 'runtime:manage' &&
-            record.status === 'pending' &&
+            record.action === "runtime:manage" &&
+            record.status === "pending" &&
             record.scope.resources.includes(params.resourceId) &&
             record.scope.permissions.includes(params.requiredScope),
         );
       if (existingPending) {
         return {
           ok: false,
-          code: 'APPROVAL_REQUIRED',
+          code: "APPROVAL_REQUIRED",
           error:
-            'Owner approval is required before this runtime action can proceed. Approve it in the Owner Approval Inbox and retry with approval_id.',
+            "Owner approval is required before this runtime action can proceed. Approve it in the Owner Approval Inbox and retry with approval_id.",
           http_status: 202,
           approval: existingPending,
         };
@@ -304,18 +308,16 @@ export class ManagementService {
 
       const reqRes = approvals.requestApproval({
         task_id: taskId,
-        action: 'runtime:manage',
+        action: "runtime:manage",
         requested_by: MANAGEMENT_EXECUTOR_ID,
         reason: `Owner approval requested for runtime action on "${params.resourceId}".`,
         scope: {
           resources: [params.resourceId],
           permissions: [params.requiredScope],
           single_use: true,
-          expires_at: new Date(
-            this.clock().getTime() + 60 * 60 * 1000,
-          ).toISOString(),
+          expires_at: new Date(this.clock().getTime() + 60 * 60 * 1000).toISOString(),
         },
-        environment: 'local',
+        environment: "local",
         correlation_id: params.ctx.correlation_id,
       });
       if (!reqRes.ok) {
@@ -328,9 +330,9 @@ export class ManagementService {
       }
       return {
         ok: false,
-        code: 'APPROVAL_REQUIRED',
+        code: "APPROVAL_REQUIRED",
         error:
-          'Owner approval is required before this runtime action can proceed. Approve it in the Owner Approval Inbox and retry with approval_id.',
+          "Owner approval is required before this runtime action can proceed. Approve it in the Owner Approval Inbox and retry with approval_id.",
         http_status: 202,
         approval: reqRes.record,
       };
@@ -339,10 +341,10 @@ export class ManagementService {
     const consumed = approvals.verifyAndConsumeApproval({
       approval_id: params.approvalId,
       task_id: taskId,
-      action: 'runtime:manage',
+      action: "runtime:manage",
       resource_id: params.resourceId,
       required_scope: params.requiredScope,
-      environment: 'local',
+      environment: "local",
       actor_id: MANAGEMENT_EXECUTOR_ID,
       correlation_id: params.ctx.correlation_id,
     });
@@ -361,29 +363,29 @@ export class ManagementService {
   private assertOwnerMutation(
     ctx: ManagementActorContext,
     action: string,
-    resourceType: 'agent' | 'model' | 'configuration' | 'task' | 'system' | 'governance',
+    resourceType: "agent" | "model" | "configuration" | "task" | "system" | "governance",
     resourceId: string,
   ): ManagementError | null {
     if (
       !ctx.actor ||
-      ctx.actor.type !== 'owner' ||
+      ctx.actor.type !== "owner" ||
       !ctx.actor.trusted_authenticated ||
       /^agent([_.:-]|$)/i.test(ctx.actor.id)
     ) {
       this.auditLogger.logPolicyDecision({
-        actor_type: ctx.actor?.type ?? 'system',
-        actor_id: ctx.actor?.id || 'unauthenticated',
+        actor_type: ctx.actor?.type ?? "system",
+        actor_id: ctx.actor?.id || "unauthenticated",
         resource_type: resourceType,
         resource_id: resourceId,
         action,
-        decision: 'deny',
-        reason_code: 'OWNER_AUTHORIZATION_REQUIRED',
+        decision: "deny",
+        reason_code: "OWNER_AUTHORIZATION_REQUIRED",
         correlation_id: ctx.correlation_id,
       });
       return {
         ok: false,
-        code: 'OWNER_AUTHORIZATION_REQUIRED',
-        error: 'Management mutation requires an authenticated human owner.',
+        code: "OWNER_AUTHORIZATION_REQUIRED",
+        error: "Management mutation requires an authenticated human owner.",
         http_status: 403,
       };
     }
@@ -393,14 +395,14 @@ export class ManagementService {
   private auditManagementEvent(params: {
     ctx: ManagementActorContext;
     event_type: string;
-    resource_type: 'agent' | 'model' | 'configuration' | 'task' | 'system' | 'governance';
+    resource_type: "agent" | "model" | "configuration" | "task" | "system" | "governance";
     resource_id: string;
     action: string;
-    outcome: 'success' | 'failure' | 'denied' | 'pending';
+    outcome: "success" | "failure" | "denied" | "pending";
     metadata?: Record<string, unknown>;
   }): boolean {
     const res = this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.ctx.actor.id,
       event_type: params.event_type,
       resource_type: params.resource_type,
@@ -445,12 +447,10 @@ export class ManagementService {
           quantization: regModel.quantization,
           context_length: regModel.context_length,
           size_mb: regModel.size_mb ?? 0,
-          format: regModel.format ?? 'safetensors',
-          install_status: regModel.local_model_path
-            ? 'installed_unverified'
-            : 'not_installed',
+          format: regModel.format ?? "safetensors",
+          install_status: regModel.local_model_path ? "installed_unverified" : "not_installed",
           verified_on_disk: false,
-          is_default: dbModels.length === 0 && regModel.runtime_type === 'airllm',
+          is_default: dbModels.length === 0 && regModel.runtime_type === "airllm",
           is_backup: false,
           enabled: regModel.enabled,
           availability: regModel.availability,
@@ -476,14 +476,14 @@ export class ManagementService {
         missingModels.map((m) => this.toLocalModelEntry(m)),
       );
       this.auditLogger.logEvent({
-        actor_type: 'system',
-        actor_id: 'system:persistence_sync',
-        event_type: 'model.registry.rehydrated',
-        resource_type: 'model',
-        resource_id: 'model_registry',
-        action: 'model:registry_rehydrate',
-        outcome: restore.rejected.length === 0 ? 'success' : 'failure',
-        correlation_id: 'corr_bootstrap_model_sync',
+        actor_type: "system",
+        actor_id: "system:persistence_sync",
+        event_type: "model.registry.rehydrated",
+        resource_type: "model",
+        resource_id: "model_registry",
+        action: "model:registry_rehydrate",
+        outcome: restore.rejected.length === 0 ? "success" : "failure",
+        correlation_id: "corr_bootstrap_model_sync",
         metadata: {
           restored: restore.restored,
           rejected: restore.rejected,
@@ -507,7 +507,7 @@ export class ManagementService {
           requires_auth: ep.requires_auth ?? true,
           auth_token_env_var: ep.auth_token_env_var ?? null,
           enabled: ep.enabled,
-          health_status: 'unknown',
+          health_status: "unknown",
           current_model_id: null,
           active_jobs: 0,
           queue_length: 0,
@@ -523,9 +523,7 @@ export class ManagementService {
       }
     }
 
-    const knownEndpoints = new Set(
-      this.runtime.listTrustedEndpoints().map((ep) => ep.endpoint_id),
-    );
+    const knownEndpoints = new Set(this.runtime.listTrustedEndpoints().map((ep) => ep.endpoint_id));
     const workersToRestore = [...dbWorkerMap.values()].filter(
       (w) =>
         !knownEndpoints.has(w.worker_id) &&
@@ -550,7 +548,7 @@ export class ManagementService {
         if (worker) {
           this.store.saveManagedWorker({
             ...worker,
-            health_status: 'offline',
+            health_status: "offline",
             last_error: `Persisted endpoint could not be restored: ${rejection.error}`,
             updated_at: nowIso,
           });
@@ -558,14 +556,14 @@ export class ManagementService {
       }
 
       this.auditLogger.logEvent({
-        actor_type: 'system',
-        actor_id: 'system:persistence_sync',
-        event_type: 'runtime.endpoints.rehydrated',
-        resource_type: 'system',
-        resource_id: 'runtime_manager',
-        action: 'runtime:rehydrate',
-        outcome: restore.rejected.length === 0 ? 'success' : 'failure',
-        correlation_id: 'corr_bootstrap_worker_sync',
+        actor_type: "system",
+        actor_id: "system:persistence_sync",
+        event_type: "runtime.endpoints.rehydrated",
+        resource_type: "system",
+        resource_id: "runtime_manager",
+        action: "runtime:rehydrate",
+        outcome: restore.rejected.length === 0 ? "success" : "failure",
+        correlation_id: "corr_bootstrap_worker_sync",
         metadata: {
           restored: restore.restored,
           rejected: restore.rejected,
@@ -589,38 +587,34 @@ export class ManagementService {
       controlled_runtime_endpoint: m.controlled_runtime_endpoint,
       runtime_type: (VALID_RUNTIME_TYPES.has(m.runtime_type as LocalRuntimeType)
         ? m.runtime_type
-        : 'airllm') as LocalRuntimeType,
+        : "airllm") as LocalRuntimeType,
       compatibility_status: m.compatibility_status,
       modality: m.modality as any,
-      capabilities: [...m.capabilities] as LocalModelEntry['capabilities'],
+      capabilities: [...m.capabilities] as LocalModelEntry["capabilities"],
       hardware_requirements: { ...m.hardware_requirements },
       quantization: m.quantization,
       context_length: m.context_length,
       enabled: m.enabled,
-      availability: (
-        m.availability === 'available' ||
-        m.availability === 'loading' ||
-        m.availability === 'unavailable' ||
-        m.availability === 'offline' ||
-        m.availability === 'error'
-          ? m.availability
-          : 'unavailable'
-      ) as LocalModelEntry['availability'],
+      availability: (m.availability === "available" ||
+      m.availability === "loading" ||
+      m.availability === "unavailable" ||
+      m.availability === "offline" ||
+      m.availability === "error"
+        ? m.availability
+        : "unavailable") as LocalModelEntry["availability"],
       license: { ...m.license },
       size_mb: m.size_mb,
-      format: m.format as LocalModelEntry['format'],
+      format: m.format as LocalModelEntry["format"],
       node_id: m.node_id ?? undefined,
     };
   }
 
   // ==================== B. AGENT MANAGEMENT ====================
 
-  listAgents(filter?: {
-    department?: string;
-    status?: string;
-    limit?: number;
-    offset?: number;
-  }): { items: ManagedAgentRecord[]; total: number } {
+  listAgents(filter?: { department?: string; status?: string; limit?: number; offset?: number }): {
+    items: ManagedAgentRecord[];
+    total: number;
+  } {
     const dept =
       filter?.department && VALID_DEPARTMENTS.has(filter.department as ManagedAgentDepartment)
         ? (filter.department as ManagedAgentDepartment)
@@ -644,9 +638,9 @@ export class ManagementService {
   ): ManagementOutcome<ManagedAgentRecord> {
     const authErr = this.assertOwnerMutation(
       ctx,
-      existingId ? 'agent:update' : 'agent:create',
-      'agent',
-      existingId ?? (typeof rawInput.id === 'string' ? rawInput.id : 'new_agent'),
+      existingId ? "agent:update" : "agent:create",
+      "agent",
+      existingId ?? (typeof rawInput.id === "string" ? rawInput.id : "new_agent"),
     );
     if (authErr) return authErr;
 
@@ -654,17 +648,18 @@ export class ManagementService {
     if (forbiddenKey) {
       return {
         ok: false,
-        code: 'FORBIDDEN_AGENT_FIELD',
+        code: "FORBIDDEN_AGENT_FIELD",
         error: `Field "${forbiddenKey}" cannot be set on an agent definition.`,
         http_status: 400,
       };
     }
 
-    if (rawInput.permitted_autonomy_level === 'L4') {
+    if (rawInput.permitted_autonomy_level === "L4") {
       return {
         ok: false,
-        code: 'AGENT_L4_FORBIDDEN',
-        error: 'L4 autonomy is permanently reserved for the human owner and cannot be assigned to agents.',
+        code: "AGENT_L4_FORBIDDEN",
+        error:
+          "L4 autonomy is permanently reserved for the human owner and cannot be assigned to agents.",
         http_status: 403,
       };
     }
@@ -673,7 +668,7 @@ export class ManagementService {
     if (existingId && !existing) {
       return {
         ok: false,
-        code: 'AGENT_NOT_FOUND',
+        code: "AGENT_NOT_FOUND",
         error: `Agent "${existingId}" was not found.`,
         http_status: 404,
       };
@@ -681,127 +676,116 @@ export class ManagementService {
 
     const id = existingId
       ? existingId
-      : typeof rawInput.id === 'string' && rawInput.id.trim().length > 0
+      : typeof rawInput.id === "string" && rawInput.id.trim().length > 0
         ? rawInput.id.trim()
         : `agent_${crypto.randomUUID().slice(0, 8)}`;
 
     if (!VALID_ID_PATTERN.test(id)) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_ID',
-        error: 'Agent ID must be 2-128 alphanumeric, dot, underscore, colon, or hyphen characters.',
+        code: "INVALID_AGENT_ID",
+        error: "Agent ID must be 2-128 alphanumeric, dot, underscore, colon, or hyphen characters.",
         http_status: 400,
       };
     }
 
-    const department = (
-      rawInput.department ?? existing?.department ?? ''
-    ) as ManagedAgentDepartment;
+    const department = (rawInput.department ??
+      existing?.department ??
+      "") as ManagedAgentDepartment;
     if (!VALID_DEPARTMENTS.has(department)) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_DEPARTMENT',
-        error: `Department must be one of: ${[...VALID_DEPARTMENTS].join(', ')}.`,
+        code: "INVALID_AGENT_DEPARTMENT",
+        error: `Department must be one of: ${[...VALID_DEPARTMENTS].join(", ")}.`,
         http_status: 400,
       };
     }
 
-    const name =
-      typeof rawInput.name === 'string'
-        ? rawInput.name.trim()
-        : existing?.name ?? '';
-    const role =
-      typeof rawInput.role === 'string'
-        ? rawInput.role.trim()
-        : existing?.role ?? '';
+    const name = typeof rawInput.name === "string" ? rawInput.name.trim() : (existing?.name ?? "");
+    const role = typeof rawInput.role === "string" ? rawInput.role.trim() : (existing?.role ?? "");
     const description =
-      typeof rawInput.description === 'string'
+      typeof rawInput.description === "string"
         ? rawInput.description.trim()
-        : existing?.description ?? '';
+        : (existing?.description ?? "");
 
-    const status = (
-      rawInput.status ?? existing?.status ?? 'active'
-    ) as ManagedAgentStatus;
+    const status = (rawInput.status ?? existing?.status ?? "active") as ManagedAgentStatus;
     if (!VALID_AGENT_STATUSES.has(status)) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_STATUS',
-        error: 'Agent status must be active, paused, disabled, or retired.',
+        code: "INVALID_AGENT_STATUS",
+        error: "Agent status must be active, paused, disabled, or retired.",
         http_status: 400,
       };
     }
 
     const enabled =
-      typeof rawInput.enabled === 'boolean'
+      typeof rawInput.enabled === "boolean"
         ? rawInput.enabled
         : existing
           ? existing.enabled
-          : status === 'active';
+          : status === "active";
 
-    const autonomy = (
-      rawInput.permitted_autonomy_level ??
+    const autonomy = (rawInput.permitted_autonomy_level ??
       existing?.permitted_autonomy_level ??
-      'L1'
-    ) as ManagedAgentRecord['permitted_autonomy_level'];
+      "L1") as ManagedAgentRecord["permitted_autonomy_level"];
 
     const toolIds = Array.isArray(rawInput.allowed_tool_ids)
       ? [
           ...new Set(
             rawInput.allowed_tool_ids
-              .filter((t): t is string => typeof t === 'string' && t.trim().length >= 2)
+              .filter((t): t is string => typeof t === "string" && t.trim().length >= 2)
               .map((t) => t.trim()),
           ),
         ]
-      : existing?.allowed_tool_ids ?? ['workspace.read'];
+      : (existing?.allowed_tool_ids ?? ["workspace.read"]);
 
     const preferredModels = Array.isArray(rawInput.preferred_model_ids)
       ? [
           ...new Set(
             rawInput.preferred_model_ids
-              .filter((m): m is string => typeof m === 'string' && m.trim().length >= 2)
+              .filter((m): m is string => typeof m === "string" && m.trim().length >= 2)
               .map((m) => m.trim()),
           ),
         ]
-      : existing?.preferred_model_ids ?? [];
+      : (existing?.preferred_model_ids ?? []);
 
     const backupModels = Array.isArray(rawInput.backup_model_ids)
       ? [
           ...new Set(
             rawInput.backup_model_ids
-              .filter((m): m is string => typeof m === 'string' && m.trim().length >= 2)
+              .filter((m): m is string => typeof m === "string" && m.trim().length >= 2)
               .map((m) => m.trim()),
           ),
         ]
-      : existing?.backup_model_ids ?? [];
+      : (existing?.backup_model_ids ?? []);
 
     const pathCheck = validateSafeRelativePaths(
-      rawInput.allowed_paths ?? existing?.allowed_paths ?? ['sandbox'],
+      rawInput.allowed_paths ?? existing?.allowed_paths ?? ["sandbox"],
     );
     if (!pathCheck.ok) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_PATHS',
+        code: "INVALID_AGENT_PATHS",
         error: pathCheck.error,
         http_status: 400,
       };
     }
 
     const maxConcurrent =
-      typeof rawInput.max_concurrent_jobs === 'number' &&
+      typeof rawInput.max_concurrent_jobs === "number" &&
       Number.isFinite(rawInput.max_concurrent_jobs)
         ? Math.min(10, Math.max(1, Math.round(rawInput.max_concurrent_jobs)))
-        : existing?.max_concurrent_jobs ?? 1;
+        : (existing?.max_concurrent_jobs ?? 1);
 
     const timeoutMs =
-      typeof rawInput.timeout_ms === 'number' && Number.isFinite(rawInput.timeout_ms)
+      typeof rawInput.timeout_ms === "number" && Number.isFinite(rawInput.timeout_ms)
         ? Math.min(300_000, Math.max(500, Math.round(rawInput.timeout_ms)))
-        : existing?.timeout_ms ?? 30_000;
+        : (existing?.timeout_ms ?? 30_000);
 
     const networkMode =
-      rawInput.network_mode === 'allowlisted_endpoints' ||
-      rawInput.network_mode === 'none'
+      rawInput.network_mode === "allowlisted_endpoints" || rawInput.network_mode === "none"
         ? rawInput.network_mode
-        : existing?.network_mode ?? 'none';
+        : (existing?.network_mode ?? "none");
 
     const nowIso = this.clock().toISOString();
     const candidate: ManagedAgentRecord = {
@@ -820,11 +804,11 @@ export class ManagementService {
       timeout_ms: timeoutMs,
       allowed_paths: pathCheck.paths,
       network_mode: networkMode,
-      last_health_status: existing?.last_health_status ?? 'healthy',
+      last_health_status: existing?.last_health_status ?? "healthy",
       created_by: existing?.created_by ?? ctx.actor.id,
       created_at: existing?.created_at ?? nowIso,
       updated_at: nowIso,
-      schema_version: '1.0.0',
+      schema_version: "1.0.0",
       version: existing?.version ?? 1,
     };
 
@@ -832,8 +816,8 @@ export class ManagementService {
     if (!contractCheck.valid) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_CONTRACT',
-        error: contractCheck.errors.map((e) => e.message).join('; '),
+        code: "INVALID_AGENT_CONTRACT",
+        error: contractCheck.errors.map((e) => e.message).join("; "),
         http_status: 400,
       };
     }
@@ -841,11 +825,11 @@ export class ManagementService {
     if (
       !this.auditManagementEvent({
         ctx,
-        event_type: existing ? 'agent.updated' : 'agent.created',
-        resource_type: 'agent',
+        event_type: existing ? "agent.updated" : "agent.created",
+        resource_type: "agent",
         resource_id: candidate.id,
-        action: existing ? 'agent:update' : 'agent:create',
-        outcome: 'success',
+        action: existing ? "agent:update" : "agent:create",
+        outcome: "success",
         metadata: {
           department: candidate.department,
           permitted_autonomy_level: candidate.permitted_autonomy_level,
@@ -856,8 +840,8 @@ export class ManagementService {
     ) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Agent update aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Agent update aborted because audit logging failed.",
         http_status: 500,
       };
     }
@@ -872,14 +856,14 @@ export class ManagementService {
     enabled: boolean,
     ctx: ManagementActorContext,
   ): ManagementOutcome<ManagedAgentRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'agent:status', 'agent', agentId);
+    const authErr = this.assertOwnerMutation(ctx, "agent:status", "agent", agentId);
     if (authErr) return authErr;
 
     if (!VALID_AGENT_STATUSES.has(status)) {
       return {
         ok: false,
-        code: 'INVALID_AGENT_STATUS',
-        error: 'Status must be active, paused, disabled, or retired.',
+        code: "INVALID_AGENT_STATUS",
+        error: "Status must be active, paused, disabled, or retired.",
         http_status: 400,
       };
     }
@@ -888,13 +872,13 @@ export class ManagementService {
     if (!existing) {
       return {
         ok: false,
-        code: 'AGENT_NOT_FOUND',
+        code: "AGENT_NOT_FOUND",
         error: `Agent "${agentId}" was not found.`,
         http_status: 404,
       };
     }
 
-    const nextEnabled = status === 'active' ? enabled : false;
+    const nextEnabled = status === "active" ? enabled : false;
     const updated: ManagedAgentRecord = {
       ...existing,
       status,
@@ -905,18 +889,18 @@ export class ManagementService {
     if (
       !this.auditManagementEvent({
         ctx,
-        event_type: 'agent.status.updated',
-        resource_type: 'agent',
+        event_type: "agent.status.updated",
+        resource_type: "agent",
         resource_id: agentId,
-        action: 'agent:status',
-        outcome: 'success',
+        action: "agent:status",
+        outcome: "success",
         metadata: { status, enabled: nextEnabled },
       })
     ) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Agent status change aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Agent status change aborted because audit logging failed.",
         http_status: 500,
       };
     }
@@ -926,14 +910,14 @@ export class ManagementService {
 
   getAgentHistory(agentId: string): ManagementOutcome<{
     agent: ManagedAgentRecord;
-    jobs: ReturnType<OrchestrationStore['listAgentExecutionJobs']>;
-    logs: ReturnType<OrchestrationStore['listAgentExecutionLogs']>;
+    jobs: ReturnType<OrchestrationStore["listAgentExecutionJobs"]>;
+    logs: ReturnType<OrchestrationStore["listAgentExecutionLogs"]>;
   }> {
     const agent = this.store.getManagedAgent(agentId);
     if (!agent) {
       return {
         ok: false,
-        code: 'AGENT_NOT_FOUND',
+        code: "AGENT_NOT_FOUND",
         error: `Agent "${agentId}" was not found.`,
         http_status: 404,
       };
@@ -985,9 +969,9 @@ export class ManagementService {
   ): ManagementOutcome<ManagedModelRecord> {
     const authErr = this.assertOwnerMutation(
       ctx,
-      'model:registry_write',
-      'model',
-      existingModelId ?? (typeof rawInput.model_id === 'string' ? rawInput.model_id : 'new_model'),
+      "model:registry_write",
+      "model",
+      existingModelId ?? (typeof rawInput.model_id === "string" ? rawInput.model_id : "new_model"),
     );
     if (authErr) return authErr;
 
@@ -995,19 +979,17 @@ export class ManagementService {
     if (forbiddenKey) {
       return {
         ok: false,
-        code: 'SECRET_FIELD_FORBIDDEN',
+        code: "SECRET_FIELD_FORBIDDEN",
         error: `Secret-like field "${forbiddenKey}" cannot be stored in model registry.`,
         http_status: 400,
       };
     }
 
-    const existing = existingModelId
-      ? this.store.getManagedModel(existingModelId)
-      : null;
+    const existing = existingModelId ? this.store.getManagedModel(existingModelId) : null;
     if (existingModelId && !existing) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${existingModelId}" was not found.`,
         http_status: 404,
       };
@@ -1015,37 +997,35 @@ export class ManagementService {
 
     const modelId = existingModelId
       ? existingModelId
-      : typeof rawInput.model_id === 'string'
+      : typeof rawInput.model_id === "string"
         ? rawInput.model_id.trim()
-        : '';
+        : "";
     if (!VALID_ID_PATTERN.test(modelId)) {
       return {
         ok: false,
-        code: 'INVALID_MODEL_ID',
-        error: 'Valid model_id (2-128 safe characters) is required.',
+        code: "INVALID_MODEL_ID",
+        error: "Valid model_id (2-128 safe characters) is required.",
         http_status: 400,
       };
     }
 
-    const source = (
-      rawInput.source ?? existing?.source ?? 'modelscope'
-    ) as ManagedModelSource;
+    const source = (rawInput.source ?? existing?.source ?? "modelscope") as ManagedModelSource;
     if (!VALID_MODEL_SOURCES.has(source)) {
       return {
         ok: false,
-        code: 'INVALID_MODEL_SOURCE',
-        error: 'Source must be modelscope, huggingface, local_mirror, or owner_archive.',
+        code: "INVALID_MODEL_SOURCE",
+        error: "Source must be modelscope, huggingface, local_mirror, or owner_archive.",
         http_status: 400,
       };
     }
 
-    const runtimeType = (
-      rawInput.runtime_type ?? existing?.runtime_type ?? 'airllm'
-    ) as LocalRuntimeType;
+    const runtimeType = (rawInput.runtime_type ??
+      existing?.runtime_type ??
+      "airllm") as LocalRuntimeType;
     if (!VALID_RUNTIME_TYPES.has(runtimeType)) {
       return {
         ok: false,
-        code: 'INVALID_RUNTIME_TYPE',
+        code: "INVALID_RUNTIME_TYPE",
         error: `Unsupported runtime_type "${String(runtimeType)}".`,
         http_status: 400,
       };
@@ -1054,18 +1034,18 @@ export class ManagementService {
     const endpoint =
       rawInput.controlled_runtime_endpoint === null
         ? null
-        : typeof rawInput.controlled_runtime_endpoint === 'string' &&
+        : typeof rawInput.controlled_runtime_endpoint === "string" &&
             rawInput.controlled_runtime_endpoint.trim().length > 0
           ? rawInput.controlled_runtime_endpoint.trim()
-          : existing?.controlled_runtime_endpoint ?? null;
+          : (existing?.controlled_runtime_endpoint ?? null);
 
     if (endpoint !== null) {
       const epCheck = validateControlledEndpointUrl(endpoint);
       if (!epCheck.valid) {
         return {
           ok: false,
-          code: epCheck.code ?? 'FORBIDDEN_ENDPOINT',
-          error: epCheck.error ?? 'Forbidden controlled runtime endpoint.',
+          code: epCheck.code ?? "FORBIDDEN_ENDPOINT",
+          error: epCheck.error ?? "Forbidden controlled runtime endpoint.",
           http_status: 400,
         };
       }
@@ -1074,81 +1054,79 @@ export class ManagementService {
     const localPath =
       rawInput.local_model_path === null
         ? null
-        : typeof rawInput.local_model_path === 'string' &&
+        : typeof rawInput.local_model_path === "string" &&
             rawInput.local_model_path.trim().length > 0
           ? rawInput.local_model_path.trim()
-          : existing?.local_model_path ?? null;
+          : (existing?.local_model_path ?? null);
 
     const modelName =
-      typeof rawInput.model_name === 'string'
+      typeof rawInput.model_name === "string"
         ? rawInput.model_name.trim()
-        : existing?.model_name ?? '';
+        : (existing?.model_name ?? "");
     const modelFamily =
-      typeof rawInput.model_family === 'string'
+      typeof rawInput.model_family === "string"
         ? rawInput.model_family.trim()
-        : existing?.model_family ?? 'qwen2.5';
+        : (existing?.model_family ?? "qwen2.5");
     const modelVersion =
-      typeof rawInput.model_version === 'string'
+      typeof rawInput.model_version === "string"
         ? rawInput.model_version.trim()
-        : existing?.model_version ?? '1.0';
+        : (existing?.model_version ?? "1.0");
     const repoId =
-      typeof rawInput.repo_id === 'string'
+      typeof rawInput.repo_id === "string"
         ? rawInput.repo_id.trim()
-        : existing?.repo_id ?? modelId;
+        : (existing?.repo_id ?? modelId);
     const revision =
-      typeof rawInput.revision === 'string' && rawInput.revision.trim().length > 0
+      typeof rawInput.revision === "string" && rawInput.revision.trim().length > 0
         ? rawInput.revision.trim()
-        : existing?.revision ?? 'main';
+        : (existing?.revision ?? "main");
 
     if (!modelName || !repoId) {
       return {
         ok: false,
-        code: 'MISSING_MODEL_FIELDS',
-        error: 'model_name and repo_id are required.',
+        code: "MISSING_MODEL_FIELDS",
+        error: "model_name and repo_id are required.",
         http_status: 400,
       };
     }
 
     const compatibility =
-      rawInput.compatibility_status === 'verified' ||
-      rawInput.compatibility_status === 'untested' ||
-      rawInput.compatibility_status === 'unsupported'
+      rawInput.compatibility_status === "verified" ||
+      rawInput.compatibility_status === "untested" ||
+      rawInput.compatibility_status === "unsupported"
         ? rawInput.compatibility_status
-        : existing?.compatibility_status ?? 'untested';
+        : (existing?.compatibility_status ?? "untested");
 
     const requestedEnabled =
-      typeof rawInput.enabled === 'boolean'
-        ? rawInput.enabled
-        : existing?.enabled ?? false;
+      typeof rawInput.enabled === "boolean" ? rawInput.enabled : (existing?.enabled ?? false);
 
     const sizeMb =
-      typeof rawInput.size_mb === 'number' && Number.isFinite(rawInput.size_mb)
+      typeof rawInput.size_mb === "number" && Number.isFinite(rawInput.size_mb)
         ? Math.max(0, Math.round(rawInput.size_mb))
-        : existing?.size_mb ?? 0;
+        : (existing?.size_mb ?? 0);
 
     const format =
-      typeof rawInput.format === 'string' && rawInput.format.trim().length > 0
+      typeof rawInput.format === "string" && rawInput.format.trim().length > 0
         ? rawInput.format.trim().slice(0, 40)
-        : existing?.format ?? 'safetensors';
+        : (existing?.format ?? "safetensors");
 
     const quantization =
-      typeof rawInput.quantization === 'string' && rawInput.quantization.trim().length > 0
+      typeof rawInput.quantization === "string" && rawInput.quantization.trim().length > 0
         ? rawInput.quantization.trim().slice(0, 40)
-        : existing?.quantization ?? '4bit';
+        : (existing?.quantization ?? "4bit");
 
     const contextLength =
-      typeof rawInput.context_length === 'number' && Number.isFinite(rawInput.context_length)
+      typeof rawInput.context_length === "number" && Number.isFinite(rawInput.context_length)
         ? Math.min(1_048_576, Math.max(512, Math.round(rawInput.context_length)))
-        : existing?.context_length ?? 32768;
+        : (existing?.context_length ?? 32768);
 
     const capabilities = Array.isArray(rawInput.capabilities)
-      ? rawInput.capabilities.filter((c): c is string => typeof c === 'string')
-      : existing?.capabilities ?? ['chat', 'reasoning'];
+      ? rawInput.capabilities.filter((c): c is string => typeof c === "string")
+      : (existing?.capabilities ?? ["chat", "reasoning"]);
 
     const nowIso = this.clock().toISOString();
     // Fail-honest: newly added models are never marked verified_on_disk until verifyModelInstall runs.
     const verifiedOnDisk = existing?.verified_on_disk ?? false;
-    const installStatus = existing?.install_status ?? 'not_installed';
+    const installStatus = existing?.install_status ?? "not_installed";
 
     const candidate: ManagedModelRecord = {
       model_id: modelId,
@@ -1162,7 +1140,9 @@ export class ManagementService {
       controlled_runtime_endpoint: endpoint,
       runtime_type: runtimeType,
       compatibility_status: compatibility,
-      modality: (rawInput.modality ?? existing?.modality ?? 'text') as ManagedModelRecord['modality'],
+      modality: (rawInput.modality ??
+        existing?.modality ??
+        "text") as ManagedModelRecord["modality"],
       capabilities,
       hardware_requirements: existing?.hardware_requirements ?? {
         min_ram_mb: 4096,
@@ -1180,26 +1160,26 @@ export class ManagementService {
       is_backup: existing?.is_backup ?? false,
       enabled: requestedEnabled,
       availability:
-        existing?.availability === 'available' ||
-        existing?.availability === 'loading' ||
-        existing?.availability === 'unavailable' ||
-        existing?.availability === 'offline' ||
-        existing?.availability === 'error'
+        existing?.availability === "available" ||
+        existing?.availability === "loading" ||
+        existing?.availability === "unavailable" ||
+        existing?.availability === "offline" ||
+        existing?.availability === "error"
           ? existing.availability
-          : 'unavailable',
+          : "unavailable",
       license: {
         name:
-          typeof rawInput.license_name === 'string' && rawInput.license_name.trim()
+          typeof rawInput.license_name === "string" && rawInput.license_name.trim()
             ? rawInput.license_name.trim()
-            : existing?.license.name ?? 'Apache-2.0',
+            : (existing?.license.name ?? "Apache-2.0"),
         spdx_id:
-          typeof rawInput.spdx_id === 'string' && rawInput.spdx_id.trim()
+          typeof rawInput.spdx_id === "string" && rawInput.spdx_id.trim()
             ? rawInput.spdx_id.trim()
-            : existing?.license.spdx_id ?? 'Apache-2.0',
+            : (existing?.license.spdx_id ?? "Apache-2.0"),
         open_weight: true,
         commercial_use_allowed: true,
       },
-      node_id: existing?.node_id ?? 'local_host_airllm',
+      node_id: existing?.node_id ?? "local_host_airllm",
       last_verified_at: existing?.last_verified_at ?? null,
       last_error: existing?.last_error ?? null,
       created_at: existing?.created_at ?? nowIso,
@@ -1209,7 +1189,7 @@ export class ManagementService {
 
     const regRes = this.registry.registerModel(this.toLocalModelEntry(candidate), {
       actor: ctx.actor,
-      declared_scopes: ['model:registry:write'],
+      declared_scopes: ["model:registry:write"],
       system_config: this.systemConfig,
       audit_logger: this.auditLogger,
       correlation_id: ctx.correlation_id,
@@ -1232,14 +1212,14 @@ export class ManagementService {
     enabled: boolean,
     ctx: ManagementActorContext,
   ): ManagementOutcome<ManagedModelRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'model:registry_write', 'model', modelId);
+    const authErr = this.assertOwnerMutation(ctx, "model:registry_write", "model", modelId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedModel(modelId);
     if (!existing) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${modelId}" was not found.`,
         http_status: 404,
       };
@@ -1247,7 +1227,7 @@ export class ManagementService {
 
     const regRes = this.registry.setEnabled(modelId, enabled, {
       actor: ctx.actor,
-      declared_scopes: ['model:registry:write'],
+      declared_scopes: ["model:registry:write"],
       system_config: this.systemConfig,
       audit_logger: this.auditLogger,
       correlation_id: ctx.correlation_id,
@@ -1271,25 +1251,25 @@ export class ManagementService {
 
   setModelRole(
     modelId: string,
-    role: 'default' | 'backup',
+    role: "default" | "backup",
     ctx: ManagementActorContext,
   ): ManagementOutcome<ManagedModelRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'model:registry_write', 'model', modelId);
+    const authErr = this.assertOwnerMutation(ctx, "model:registry_write", "model", modelId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedModel(modelId);
     if (!existing) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${modelId}" was not found.`,
         http_status: 404,
       };
     }
-    if (existing.compatibility_status === 'unsupported') {
+    if (existing.compatibility_status === "unsupported") {
       return {
         ok: false,
-        code: 'MODEL_UNSUPPORTED',
+        code: "MODEL_UNSUPPORTED",
         error: `Unsupported model "${modelId}" cannot be assigned as ${role}.`,
         http_status: 400,
       };
@@ -1300,14 +1280,14 @@ export class ManagementService {
     if (!updated) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${modelId}" was not found.`,
         http_status: 404,
       };
     }
 
     this.store.setSystemConfigEntry({
-      config_key: role === 'default' ? 'default_model_id' : 'backup_model_id',
+      config_key: role === "default" ? "default_model_id" : "backup_model_id",
       config_value: modelId,
       updated_at: nowIso,
       updated_by: ctx.actor.id,
@@ -1315,11 +1295,11 @@ export class ManagementService {
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'model.role.assigned',
-      resource_type: 'model',
+      event_type: "model.role.assigned",
+      resource_type: "model",
       resource_id: modelId,
-      action: 'model:set_role',
-      outcome: 'success',
+      action: "model:set_role",
+      outcome: "success",
       metadata: { role },
     });
 
@@ -1330,14 +1310,14 @@ export class ManagementService {
     modelId: string,
     ctx: ManagementActorContext,
   ): Promise<ManagementOutcome<ManagedModelRecord>> {
-    const authErr = this.assertOwnerMutation(ctx, 'model:verify_install', 'model', modelId);
+    const authErr = this.assertOwnerMutation(ctx, "model:verify_install", "model", modelId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedModel(modelId);
     if (!existing) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${modelId}" was not found.`,
         http_status: 404,
       };
@@ -1351,8 +1331,8 @@ export class ManagementService {
     if (existing.local_model_path) {
       const candidatePath = existing.local_model_path.trim();
       // Only inspect safe relative paths or explicit non-traversal model paths
-      if (candidatePath.includes('..') || candidatePath.includes('\0')) {
-        detailsError = 'Rejected unsafe local_model_path containing traversal.';
+      if (candidatePath.includes("..") || candidatePath.includes("\0")) {
+        detailsError = "Rejected unsafe local_model_path containing traversal.";
       } else {
         const resolved = path.isAbsolute(candidatePath)
           ? path.resolve(candidatePath)
@@ -1365,7 +1345,7 @@ export class ManagementService {
             const entries = fs.readdirSync(resolved);
             verifiedOnDisk = entries.length > 0;
             if (!verifiedOnDisk) {
-              detailsError = 'Model directory exists but contains no weight files.';
+              detailsError = "Model directory exists but contains no weight files.";
             }
           }
         } else {
@@ -1375,19 +1355,15 @@ export class ManagementService {
     }
 
     // Also check if a controlled worker runtime actively exposes this model
-    if (
-      VALID_RUNTIME_TYPES.has(existing.runtime_type as LocalRuntimeType)
-    ) {
+    if (VALID_RUNTIME_TYPES.has(existing.runtime_type as LocalRuntimeType)) {
       const endpoints = this.runtime
         .listTrustedEndpoints()
         .filter((e) => e.enabled && e.runtime_type === existing.runtime_type);
       for (const ep of endpoints) {
         try {
-          const disc = await this.runtime.discoverModels(
-            ep.runtime_type,
-            ep.base_url,
-            { timeoutMs: 3000 },
-          );
+          const disc = await this.runtime.discoverModels(ep.runtime_type, ep.base_url, {
+            timeoutMs: 3000,
+          });
           if (
             disc.ok &&
             disc.models.some(
@@ -1405,15 +1381,15 @@ export class ManagementService {
 
     const verified = verifiedOnDisk || runtimeAvailable;
     const installStatus = verified
-      ? 'verified'
+      ? "verified"
       : existing.local_model_path
-        ? 'not_installed'
-        : 'not_installed';
-    const availability: ManagedModelRecord['availability'] = runtimeAvailable
-      ? 'available'
+        ? "not_installed"
+        : "not_installed";
+    const availability: ManagedModelRecord["availability"] = runtimeAvailable
+      ? "available"
       : verifiedOnDisk
-        ? 'unavailable'
-        : 'offline';
+        ? "unavailable"
+        : "offline";
 
     this.registry.updateAvailability(modelId, availability as any);
 
@@ -1423,17 +1399,19 @@ export class ManagementService {
       verified_on_disk: verifiedOnDisk,
       availability,
       last_verified_at: nowIso,
-      last_error: verified ? null : detailsError ?? 'No local files or active runtime detected for this model.',
+      last_error: verified
+        ? null
+        : (detailsError ?? "No local files or active runtime detected for this model."),
       updated_at: nowIso,
     });
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'model.install.verified',
-      resource_type: 'model',
+      event_type: "model.install.verified",
+      resource_type: "model",
       resource_id: modelId,
-      action: 'model:verify_install',
-      outcome: verified ? 'success' : 'failure',
+      action: "model:verify_install",
+      outcome: verified ? "success" : "failure",
       metadata: {
         verified_on_disk: verifiedOnDisk,
         runtime_available: runtimeAvailable,
@@ -1448,14 +1426,14 @@ export class ManagementService {
     modelId: string,
     ctx: ManagementActorContext,
   ): ManagementOutcome<{ model_id: string }> {
-    const authErr = this.assertOwnerMutation(ctx, 'model:registry_write', 'model', modelId);
+    const authErr = this.assertOwnerMutation(ctx, "model:registry_write", "model", modelId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedModel(modelId);
     if (!existing) {
       return {
         ok: false,
-        code: 'MODEL_NOT_FOUND',
+        code: "MODEL_NOT_FOUND",
         error: `Model "${modelId}" was not found.`,
         http_status: 404,
       };
@@ -1464,7 +1442,7 @@ export class ManagementService {
     if (this.registry.getModel(modelId)) {
       const regRes = this.registry.removeModel(modelId, {
         actor: ctx.actor,
-        declared_scopes: ['model:registry:write'],
+        declared_scopes: ["model:registry:write"],
         system_config: this.systemConfig,
         audit_logger: this.auditLogger,
         correlation_id: ctx.correlation_id,
@@ -1497,10 +1475,10 @@ export class ManagementService {
   ): ManagementOutcome<ManagedWorkerRecord> {
     const authErr = this.assertOwnerMutation(
       ctx,
-      'runtime:manage',
-      'system',
+      "runtime:manage",
+      "system",
       existingWorkerId ??
-        (typeof rawInput.worker_id === 'string' ? rawInput.worker_id : 'new_worker'),
+        (typeof rawInput.worker_id === "string" ? rawInput.worker_id : "new_worker"),
     );
     if (authErr) return authErr;
 
@@ -1508,19 +1486,17 @@ export class ManagementService {
     if (forbiddenKey) {
       return {
         ok: false,
-        code: 'RAW_WORKER_TOKEN_FORBIDDEN',
+        code: "RAW_WORKER_TOKEN_FORBIDDEN",
         error: `Raw secret field "${forbiddenKey}" cannot be submitted or stored. Reference only an environment variable name via auth_token_env_var.`,
         http_status: 400,
       };
     }
 
-    const existing = existingWorkerId
-      ? this.store.getManagedWorker(existingWorkerId)
-      : null;
+    const existing = existingWorkerId ? this.store.getManagedWorker(existingWorkerId) : null;
     if (existingWorkerId && !existing) {
       return {
         ok: false,
-        code: 'WORKER_NOT_FOUND',
+        code: "WORKER_NOT_FOUND",
         error: `Worker "${existingWorkerId}" was not found.`,
         http_status: 404,
       };
@@ -1528,71 +1504,70 @@ export class ManagementService {
 
     const workerId = existingWorkerId
       ? existingWorkerId
-      : typeof rawInput.worker_id === 'string' && rawInput.worker_id.trim().length > 0
+      : typeof rawInput.worker_id === "string" && rawInput.worker_id.trim().length > 0
         ? rawInput.worker_id.trim()
         : `worker_${crypto.randomUUID().slice(0, 8)}`;
 
     if (!VALID_ID_PATTERN.test(workerId)) {
       return {
         ok: false,
-        code: 'INVALID_WORKER_ID',
-        error: 'Worker ID must be 2-128 safe identifier characters.',
+        code: "INVALID_WORKER_ID",
+        error: "Worker ID must be 2-128 safe identifier characters.",
         http_status: 400,
       };
     }
 
     const name =
-      typeof rawInput.name === 'string' && rawInput.name.trim().length > 0
+      typeof rawInput.name === "string" && rawInput.name.trim().length > 0
         ? rawInput.name.trim().slice(0, 100)
-        : existing?.name ?? workerId;
+        : (existing?.name ?? workerId);
 
-    const runtimeType = (
-      rawInput.runtime_type ?? existing?.runtime_type ?? 'airllm'
-    ) as LocalRuntimeType;
+    const runtimeType = (rawInput.runtime_type ??
+      existing?.runtime_type ??
+      "airllm") as LocalRuntimeType;
     if (!VALID_RUNTIME_TYPES.has(runtimeType)) {
       return {
         ok: false,
-        code: 'INVALID_RUNTIME_TYPE',
+        code: "INVALID_RUNTIME_TYPE",
         error: `Unsupported runtime_type "${String(runtimeType)}".`,
         http_status: 400,
       };
     }
 
     const baseUrl =
-      typeof rawInput.base_url === 'string'
-        ? rawInput.base_url.trim()
-        : existing?.base_url ?? '';
+      typeof rawInput.base_url === "string" ? rawInput.base_url.trim() : (existing?.base_url ?? "");
     const urlCheck = validateControlledEndpointUrl(baseUrl);
     if (!urlCheck.valid) {
       return {
         ok: false,
-        code: urlCheck.code ?? 'FORBIDDEN_WORKER_ENDPOINT',
-        error: urlCheck.error ?? 'Invalid worker endpoint URL.',
+        code: urlCheck.code ?? "FORBIDDEN_WORKER_ENDPOINT",
+        error: urlCheck.error ?? "Invalid worker endpoint URL.",
         http_status: 400,
       };
     }
 
     const nodeId =
-      typeof rawInput.node_id === 'string' && rawInput.node_id.trim().length > 0
+      typeof rawInput.node_id === "string" && rawInput.node_id.trim().length > 0
         ? rawInput.node_id.trim().slice(0, 128)
-        : existing?.node_id ?? 'local_host_airllm';
+        : (existing?.node_id ?? "local_host_airllm");
 
     const requiresAuth =
-      typeof rawInput.requires_auth === 'boolean'
+      typeof rawInput.requires_auth === "boolean"
         ? rawInput.requires_auth
-        : existing?.requires_auth ?? true;
+        : (existing?.requires_auth ?? true);
 
-    let authTokenEnvVar: string | null = existing?.auth_token_env_var ?? 'TEJAURA_AIRLLM_WORKER_TOKEN';
-    if (rawInput.auth_token_env_var === null || rawInput.auth_token_env_var === '') {
+    let authTokenEnvVar: string | null =
+      existing?.auth_token_env_var ?? "TEJAURA_AIRLLM_WORKER_TOKEN";
+    if (rawInput.auth_token_env_var === null || rawInput.auth_token_env_var === "") {
       authTokenEnvVar = null;
-    } else if (typeof rawInput.auth_token_env_var === 'string') {
+    } else if (typeof rawInput.auth_token_env_var === "string") {
       const trimmedVar = rawInput.auth_token_env_var.trim();
       if (!VALID_ENV_VAR_PATTERN.test(trimmedVar)) {
         return {
           ok: false,
-          code: 'INVALID_ENV_VAR_REFERENCE',
+          code: "INVALID_ENV_VAR_REFERENCE",
           error:
-            'auth_token_env_var must be an environment variable name (e.g. TEJAURA_AIRLLM_WORKER_TOKEN), never a literal secret.',
+            "auth_token_env_var must be an environment variable name (e.g. TEJAURA_AIRLLM_WORKER_TOKEN), never a literal secret.",
           http_status: 400,
         };
       }
@@ -1600,9 +1575,7 @@ export class ManagementService {
     }
 
     const enabled =
-      typeof rawInput.enabled === 'boolean'
-        ? rawInput.enabled
-        : existing?.enabled ?? true;
+      typeof rawInput.enabled === "boolean" ? rawInput.enabled : (existing?.enabled ?? true);
 
     const endpoint: TrustedRuntimeEndpoint = {
       endpoint_id: workerId,
@@ -1616,7 +1589,7 @@ export class ManagementService {
 
     const approvalOutcome = this.obtainRuntimeApproval({
       resourceId: `runtime:${workerId}`,
-      requiredScope: 'runtime:manage:approved',
+      requiredScope: "runtime:manage:approved",
       approvalId,
       ctx,
     });
@@ -1626,8 +1599,8 @@ export class ManagementService {
 
     const regRes = this.runtime.registerTrustedEndpoint(endpoint, {
       actor: this.managementExecutor(),
-      environment: 'local' as const,
-      declared_scopes: ['runtime:manage:approved'],
+      environment: "local" as const,
+      declared_scopes: ["runtime:manage:approved"],
       approval: approvalOutcome.approval,
       now: this.clock(),
       system_config: this.systemConfig,
@@ -1637,8 +1610,8 @@ export class ManagementService {
     if (!regRes.ok) {
       return {
         ok: false,
-        code: regRes.code ?? 'REGISTRATION_FAILED',
-        error: regRes.error ?? 'Unknown error',
+        code: regRes.code ?? "REGISTRATION_FAILED",
+        error: regRes.error ?? "Unknown error",
         http_status: 400,
       };
     }
@@ -1653,7 +1626,7 @@ export class ManagementService {
       requires_auth: requiresAuth,
       auth_token_env_var: authTokenEnvVar,
       enabled,
-      health_status: existing?.health_status ?? 'unknown',
+      health_status: existing?.health_status ?? "unknown",
       current_model_id: existing?.current_model_id ?? null,
       active_jobs: existing?.active_jobs ?? 0,
       queue_length: existing?.queue_length ?? 0,
@@ -1676,14 +1649,14 @@ export class ManagementService {
     ctx: ManagementActorContext,
     approvalId?: string,
   ): ManagementOutcome<ManagedWorkerRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'runtime:manage', 'system', workerId);
+    const authErr = this.assertOwnerMutation(ctx, "runtime:manage", "system", workerId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedWorker(workerId);
     if (!existing) {
       return {
         ok: false,
-        code: 'WORKER_NOT_FOUND',
+        code: "WORKER_NOT_FOUND",
         error: `Worker "${workerId}" was not found.`,
         http_status: 404,
       };
@@ -1691,7 +1664,7 @@ export class ManagementService {
 
     const approvalOutcome = this.obtainRuntimeApproval({
       resourceId: `runtime:${workerId}`,
-      requiredScope: 'runtime:manage:approved',
+      requiredScope: "runtime:manage:approved",
       approvalId,
       ctx,
     });
@@ -1701,8 +1674,8 @@ export class ManagementService {
 
     const toggleRes = this.runtime.setTrustedEndpointEnabled(workerId, enabled, {
       actor: this.managementExecutor(),
-      environment: 'local' as const,
-      declared_scopes: ['runtime:manage:approved'],
+      environment: "local" as const,
+      declared_scopes: ["runtime:manage:approved"],
       approval: approvalOutcome.approval,
       now: this.clock(),
       system_config: this.systemConfig,
@@ -1713,7 +1686,7 @@ export class ManagementService {
       return {
         ok: false,
         code: toggleRes.code,
-        error: toggleRes.error ?? 'Unknown error',
+        error: toggleRes.error ?? "Unknown error",
         http_status: 400,
       };
     }
@@ -1731,14 +1704,14 @@ export class ManagementService {
     ctx: ManagementActorContext,
     approvalId?: string,
   ): ManagementOutcome<{ worker_id: string }> {
-    const authErr = this.assertOwnerMutation(ctx, 'runtime:manage', 'system', workerId);
+    const authErr = this.assertOwnerMutation(ctx, "runtime:manage", "system", workerId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedWorker(workerId);
     if (!existing) {
       return {
         ok: false,
-        code: 'WORKER_NOT_FOUND',
+        code: "WORKER_NOT_FOUND",
         error: `Worker "${workerId}" was not found.`,
         http_status: 404,
       };
@@ -1746,7 +1719,7 @@ export class ManagementService {
 
     const approvalOutcome = this.obtainRuntimeApproval({
       resourceId: `runtime:${workerId}`,
-      requiredScope: 'runtime:manage:approved',
+      requiredScope: "runtime:manage:approved",
       approvalId,
       ctx,
     });
@@ -1756,8 +1729,8 @@ export class ManagementService {
 
     const removeRes = this.runtime.removeTrustedEndpoint(workerId, {
       actor: this.managementExecutor(),
-      environment: 'local' as const,
-      declared_scopes: ['runtime:manage:approved'],
+      environment: "local" as const,
+      declared_scopes: ["runtime:manage:approved"],
       approval: approvalOutcome.approval,
       now: this.clock(),
       system_config: this.systemConfig,
@@ -1767,8 +1740,8 @@ export class ManagementService {
     if (!removeRes.ok) {
       return {
         ok: false,
-        code: removeRes.code ?? 'RUNTIME_REMOVE_FAILED',
-        error: removeRes.error ?? 'Unknown error',
+        code: removeRes.code ?? "RUNTIME_REMOVE_FAILED",
+        error: removeRes.error ?? "Unknown error",
         http_status: 400,
       };
     }
@@ -1780,23 +1753,23 @@ export class ManagementService {
     workerId: string,
     ctx: ManagementActorContext,
   ): Promise<ManagementOutcome<ManagedWorkerRecord>> {
-    const authErr = this.assertOwnerMutation(ctx, 'runtime:probe', 'system', workerId);
+    const authErr = this.assertOwnerMutation(ctx, "runtime:probe", "system", workerId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedWorker(workerId);
     if (!existing) {
       return {
         ok: false,
-        code: 'WORKER_NOT_FOUND',
+        code: "WORKER_NOT_FOUND",
         error: `Worker "${workerId}" was not found.`,
         http_status: 404,
       };
     }
 
     const nowIso = this.clock().toISOString();
-    const queuedTasks = this.store.listTasks({ status: 'queued', limit: 250 }).length;
+    const queuedTasks = this.store.listTasks({ status: "queued", limit: 250 }).length;
     const queuedJobs = this.store.listAgentExecutionJobs({
-      status: 'queued',
+      status: "queued",
       limit: 250,
     }).length;
     const activeLeases = this.store.countActiveLeases(nowIso);
@@ -1804,11 +1777,11 @@ export class ManagementService {
     if (!existing.enabled) {
       const updated = this.store.saveManagedWorker({
         ...existing,
-        health_status: 'offline',
+        health_status: "offline",
         active_jobs: activeLeases,
         queue_length: queuedTasks + queuedJobs,
         last_checked_at: nowIso,
-        last_error: 'Worker endpoint is disabled by owner.',
+        last_error: "Worker endpoint is disabled by owner.",
         updated_at: nowIso,
       });
       return { ok: true, data: updated };
@@ -1840,7 +1813,7 @@ export class ManagementService {
       }
     }
 
-    const healthStatus = health.healthy ? 'online' : 'offline';
+    const healthStatus = health.healthy ? "online" : "offline";
 
     const updated = this.store.saveManagedWorker({
       ...existing,
@@ -1851,17 +1824,17 @@ export class ManagementService {
       latency_ms: health.healthy ? latencyMs : null,
       discovered_models: discoveredIds,
       last_checked_at: nowIso,
-      last_error: health.healthy ? null : sanitizeErrorString(health.error ?? 'Worker offline'),
+      last_error: health.healthy ? null : sanitizeErrorString(health.error ?? "Worker offline"),
       updated_at: nowIso,
     });
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'worker.health.probed',
-      resource_type: 'system',
+      event_type: "worker.health.probed",
+      resource_type: "system",
       resource_id: workerId,
-      action: 'runtime:probe',
-      outcome: healthStatus === 'online' ? 'success' : 'failure',
+      action: "runtime:probe",
+      outcome: healthStatus === "online" ? "success" : "failure",
       metadata: {
         health_status: healthStatus,
         latency_ms: updated.latency_ms,
@@ -1874,11 +1847,7 @@ export class ManagementService {
 
   // ==================== E. PROJECT & WEBSITE MANAGEMENT ====================
 
-  listProjects(filter?: {
-    environment?: string;
-    limit?: number;
-    offset?: number;
-  }) {
+  listProjects(filter?: { environment?: string; limit?: number; offset?: number }) {
     const env =
       filter?.environment && VALID_ENVIRONMENTS.has(filter.environment as ExecutionEnvironment)
         ? (filter.environment as ExecutionEnvironment)
@@ -1897,46 +1866,44 @@ export class ManagementService {
   ): ManagementOutcome<ManagedProjectRecord> {
     const authErr = this.assertOwnerMutation(
       ctx,
-      existingProjectId ? 'project:update' : 'project:create',
-      'system',
-      existingProjectId ?? 'new_project',
+      existingProjectId ? "project:update" : "project:create",
+      "system",
+      existingProjectId ?? "new_project",
     );
     if (authErr) return authErr;
 
-    const existing = existingProjectId
-      ? this.store.getManagedProject(existingProjectId)
-      : null;
+    const existing = existingProjectId ? this.store.getManagedProject(existingProjectId) : null;
     if (existingProjectId && !existing) {
       return {
         ok: false,
-        code: 'PROJECT_NOT_FOUND',
+        code: "PROJECT_NOT_FOUND",
         error: `Project "${existingProjectId}" was not found.`,
         http_status: 404,
       };
     }
 
     const name =
-      typeof rawInput.name === 'string'
+      typeof rawInput.name === "string"
         ? rawInput.name.trim().slice(0, 120)
-        : existing?.name ?? '';
+        : (existing?.name ?? "");
     const description =
-      typeof rawInput.description === 'string'
+      typeof rawInput.description === "string"
         ? rawInput.description.trim().slice(0, 1000)
-        : existing?.description ?? '';
+        : (existing?.description ?? "");
     const rawSlug =
-      typeof rawInput.slug === 'string'
+      typeof rawInput.slug === "string"
         ? rawInput.slug.trim().toLowerCase()
-        : existing?.slug ??
+        : (existing?.slug ??
           name
             .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '');
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, ""));
 
     if (!name || name.length < 2 || !/^[a-z0-9][a-z0-9-]{1,80}$/.test(rawSlug)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_NAME_OR_SLUG',
-        error: 'Project name (min 2 chars) and valid URL-safe slug are required.',
+        code: "INVALID_PROJECT_NAME_OR_SLUG",
+        error: "Project name (min 2 chars) and valid URL-safe slug are required.",
         http_status: 400,
       };
     }
@@ -1945,61 +1912,61 @@ export class ManagementService {
     if (slugConflict && slugConflict.project_id !== existing?.project_id) {
       return {
         ok: false,
-        code: 'PROJECT_SLUG_CONFLICT',
+        code: "PROJECT_SLUG_CONFLICT",
         error: `A project with slug "${rawSlug}" already exists.`,
         http_status: 409,
       };
     }
 
-    const projectType = (
-      rawInput.project_type ?? existing?.project_type ?? 'website'
-    ) as ManagedProjectType;
+    const projectType = (rawInput.project_type ??
+      existing?.project_type ??
+      "website") as ManagedProjectType;
     if (!VALID_PROJECT_TYPES.has(projectType)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_TYPE',
-        error: 'project_type must be website, web_app, api_service, or automation.',
+        code: "INVALID_PROJECT_TYPE",
+        error: "project_type must be website, web_app, api_service, or automation.",
         http_status: 400,
       };
     }
 
-    const environment = (
-      rawInput.environment ?? existing?.environment ?? 'staging'
-    ) as ExecutionEnvironment;
+    const environment = (rawInput.environment ??
+      existing?.environment ??
+      "staging") as ExecutionEnvironment;
     if (!VALID_ENVIRONMENTS.has(environment)) {
       return {
         ok: false,
-        code: 'INVALID_ENVIRONMENT',
-        error: 'environment must be sandbox, local, staging, or production.',
+        code: "INVALID_ENVIRONMENT",
+        error: "environment must be sandbox, local, staging, or production.",
         http_status: 400,
       };
     }
 
     const workspacePathRaw =
-      typeof rawInput.workspace_path === 'string' && rawInput.workspace_path.trim()
+      typeof rawInput.workspace_path === "string" && rawInput.workspace_path.trim()
         ? rawInput.workspace_path.trim()
-        : existing?.workspace_path ?? `projects/${rawSlug}`;
+        : (existing?.workspace_path ?? `projects/${rawSlug}`);
     const safePath = validateSafeRelativePaths([workspacePathRaw]);
     if (!safePath.ok) {
       return {
         ok: false,
-        code: 'INVALID_WORKSPACE_PATH',
+        code: "INVALID_WORKSPACE_PATH",
         error: safePath.error,
         http_status: 400,
       };
     }
 
     let domainUrl: string | null = existing?.domain_url ?? null;
-    if (rawInput.domain_url === null || rawInput.domain_url === '') {
+    if (rawInput.domain_url === null || rawInput.domain_url === "") {
       domainUrl = null;
-    } else if (typeof rawInput.domain_url === 'string') {
+    } else if (typeof rawInput.domain_url === "string") {
       try {
         const parsed = new URL(rawInput.domain_url.trim());
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
           return {
             ok: false,
-            code: 'INVALID_DOMAIN_URL',
-            error: 'Project domain_url must use http:// or https://.',
+            code: "INVALID_DOMAIN_URL",
+            error: "Project domain_url must use http:// or https://.",
             http_status: 400,
           };
         }
@@ -2007,8 +1974,8 @@ export class ManagementService {
       } catch {
         return {
           ok: false,
-          code: 'INVALID_DOMAIN_URL',
-          error: 'Invalid project domain_url.',
+          code: "INVALID_DOMAIN_URL",
+          error: "Invalid project domain_url.",
           http_status: 400,
         };
       }
@@ -2018,26 +1985,26 @@ export class ManagementService {
       ? [
           ...new Set(
             rawInput.assigned_agent_ids
-              .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+              .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
               .map((id) => id.trim()),
           ),
         ]
-      : existing?.assigned_agent_ids ?? [];
+      : (existing?.assigned_agent_ids ?? []);
 
     for (const agentId of assignedAgentIds) {
       const ag = this.store.getManagedAgent(agentId);
       if (!ag) {
         return {
           ok: false,
-          code: 'ASSIGNED_AGENT_NOT_FOUND',
+          code: "ASSIGNED_AGENT_NOT_FOUND",
           error: `Assigned agent "${agentId}" does not exist.`,
           http_status: 400,
         };
       }
-      if (ag.status === 'retired') {
+      if (ag.status === "retired") {
         return {
           ok: false,
-          code: 'ASSIGNED_AGENT_RETIRED',
+          code: "ASSIGNED_AGENT_RETIRED",
           error: `Retired agent "${agentId}" cannot be assigned to a project.`,
           http_status: 400,
         };
@@ -2050,8 +2017,8 @@ export class ManagementService {
       {
         change_id: `chg_${crypto.randomUUID().slice(0, 8)}`,
         summary: existing
-          ? 'Updated project configuration and agent assignments.'
-          : 'Registered project in Owner Control Plane.',
+          ? "Updated project configuration and agent assignments."
+          : "Registered project in Owner Control Plane.",
         actor_id: ctx.actor.id,
         environment,
         created_at: nowIso,
@@ -2068,8 +2035,8 @@ export class ManagementService {
       domain_url: domainUrl,
       workspace_path: safePath.paths[0]!,
       environment,
-      deployment_status: existing?.deployment_status ?? 'draft',
-      health_status: existing?.health_status ?? 'unknown',
+      deployment_status: existing?.deployment_status ?? "draft",
+      health_status: existing?.health_status ?? "unknown",
       assigned_agent_ids: assignedAgentIds,
       recent_changes: recentChanges,
       recent_errors: existing?.recent_errors ?? [],
@@ -2084,18 +2051,18 @@ export class ManagementService {
     if (
       !this.auditManagementEvent({
         ctx,
-        event_type: existing ? 'project.updated' : 'project.created',
-        resource_type: 'system',
+        event_type: existing ? "project.updated" : "project.created",
+        resource_type: "system",
         resource_id: projectId,
-        action: existing ? 'project:update' : 'project:create',
-        outcome: 'success',
+        action: existing ? "project:update" : "project:create",
+        outcome: "success",
         metadata: { slug: rawSlug, environment, assigned_agent_ids: assignedAgentIds },
       })
     ) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
-        error: 'Project save aborted because audit logging failed.',
+        code: "AUDIT_STORAGE_FAILURE",
+        error: "Project save aborted because audit logging failed.",
         http_status: 500,
       };
     }
@@ -2116,14 +2083,14 @@ export class ManagementService {
     requires_approval: boolean;
     approval?: ApprovalRecord;
   }> {
-    const authErr = this.assertOwnerMutation(ctx, 'deploy:project', 'system', projectId);
+    const authErr = this.assertOwnerMutation(ctx, "deploy:project", "system", projectId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedProject(projectId);
     if (!existing) {
       return {
         ok: false,
-        code: 'PROJECT_NOT_FOUND',
+        code: "PROJECT_NOT_FOUND",
         error: `Project "${projectId}" was not found.`,
         http_status: 404,
       };
@@ -2133,18 +2100,18 @@ export class ManagementService {
     if (!VALID_ENVIRONMENTS.has(targetEnv)) {
       return {
         ok: false,
-        code: 'INVALID_ENVIRONMENT',
-        error: 'Target environment must be sandbox, local, staging, or production.',
+        code: "INVALID_ENVIRONMENT",
+        error: "Target environment must be sandbox, local, staging, or production.",
         http_status: 400,
       };
     }
 
     const nowIso = this.clock().toISOString();
     const approvals = this.approvalsProvider();
-    const action = targetEnv === 'production' ? 'deploy:production' : 'deploy:staging';
+    const action = targetEnv === "production" ? "deploy:production" : "deploy:staging";
     const requiredScope = action;
 
-    if (targetEnv === 'production' || targetEnv === 'staging') {
+    if (targetEnv === "production" || targetEnv === "staging") {
       if (!params.approval_id) {
         const existingPending = approvals
           .listApprovals()
@@ -2152,7 +2119,7 @@ export class ManagementService {
             (record) =>
               record.task_id === projectId &&
               record.action === action &&
-              record.status === 'pending' &&
+              record.status === "pending" &&
               record.scope.resources.includes(`project:${projectId}`) &&
               record.scope.permissions.includes(requiredScope),
           );
@@ -2161,9 +2128,7 @@ export class ManagementService {
         if (existingPending) {
           pendingApproval = existingPending;
         } else {
-          const expiresAt = new Date(
-            this.clock().getTime() + 24 * 60 * 60 * 1000,
-          ).toISOString();
+          const expiresAt = new Date(this.clock().getTime() + 24 * 60 * 60 * 1000).toISOString();
           const reqRes = approvals.requestApproval({
             task_id: projectId,
             action,
@@ -2194,7 +2159,7 @@ export class ManagementService {
         const pendingProject = this.store.saveManagedProject({
           ...existing,
           environment: targetEnv,
-          deployment_status: 'pending_approval',
+          deployment_status: "pending_approval",
           pending_approval_id: pendingApproval.id,
           recent_changes: [
             {
@@ -2240,13 +2205,13 @@ export class ManagementService {
 
       const contractApproval = toContractApproval(consumed.record);
       const policy = evaluatePolicyWithAudit({
-        actor: targetEnv === 'production' ? ctx.actor : this.managementExecutor(),
+        actor: targetEnv === "production" ? ctx.actor : this.managementExecutor(),
         action,
-        resource: { id: `project:${projectId}`, type: 'system' },
+        resource: { id: `project:${projectId}`, type: "system" },
         environment: targetEnv,
         declared_scopes: [requiredScope],
-        approval: targetEnv === 'production' ? null : contractApproval,
-        owner_confirmed_l4: targetEnv === 'production' ? true : undefined,
+        approval: targetEnv === "production" ? null : contractApproval,
+        owner_confirmed_l4: targetEnv === "production" ? true : undefined,
         now: this.clock(),
         system_config: this.systemConfig,
         audit_logger: this.auditLogger,
@@ -2265,16 +2230,14 @@ export class ManagementService {
     const deployed = this.store.saveManagedProject({
       ...existing,
       environment: targetEnv,
-      deployment_status: 'deployed',
-      health_status: 'healthy',
+      deployment_status: "deployed",
+      health_status: "healthy",
       pending_approval_id: null,
       last_deployed_at: nowIso,
       recent_changes: [
         {
           change_id: `chg_${crypto.randomUUID().slice(0, 8)}`,
-          summary:
-            params.notes?.trim() ||
-            `Deployed to ${targetEnv} environment by owner.`,
+          summary: params.notes?.trim() || `Deployed to ${targetEnv} environment by owner.`,
           actor_id: ctx.actor.id,
           environment: targetEnv,
           created_at: nowIso,
@@ -2286,11 +2249,11 @@ export class ManagementService {
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'project.deployed',
-      resource_type: 'system',
+      event_type: "project.deployed",
+      resource_type: "system",
       resource_id: projectId,
       action,
-      outcome: 'success',
+      outcome: "success",
       metadata: {
         environment: targetEnv,
         approval_id: params.approval_id ?? null,
@@ -2311,7 +2274,7 @@ export class ManagementService {
    */
   decideProjectApproval(params: {
     approval_id: string;
-    decision: 'approved' | 'rejected';
+    decision: "approved" | "rejected";
     reviewer: TrustedReviewerContext;
     reason: string;
     decision_reason?: string;
@@ -2336,7 +2299,7 @@ export class ManagementService {
         ok: false,
         code: res.code,
         error: res.error,
-        http_status: res.code === 'APPROVAL_NOT_FOUND' ? 404 : 403,
+        http_status: res.code === "APPROVAL_NOT_FOUND" ? 404 : 403,
       };
     }
 
@@ -2348,14 +2311,14 @@ export class ManagementService {
     const nowIso = this.clock().toISOString();
     let updatedProject: ManagedProjectRecord;
 
-    if (params.decision === 'approved') {
+    if (params.decision === "approved") {
       const requiredScope = res.record.scope.permissions[0];
       const environment = res.record.environment as ExecutionEnvironment;
       if (!requiredScope || !environment) {
         return {
           ok: false,
-          code: 'INVALID_APPROVAL_SCOPE',
-          error: 'Deployment approval is missing its bound scope or environment.',
+          code: "INVALID_APPROVAL_SCOPE",
+          error: "Deployment approval is missing its bound scope or environment.",
           http_status: 400,
         };
       }
@@ -2383,8 +2346,8 @@ export class ManagementService {
       updatedProject = this.store.saveManagedProject({
         ...project,
         environment,
-        deployment_status: 'deployed',
-        health_status: 'healthy',
+        deployment_status: "deployed",
+        health_status: "healthy",
         pending_approval_id: null,
         last_deployed_at: nowIso,
         recent_changes: [
@@ -2402,12 +2365,12 @@ export class ManagementService {
     } else {
       updatedProject = this.store.saveManagedProject({
         ...project,
-        deployment_status: 'draft' as ManagedProjectDeploymentStatus,
+        deployment_status: "draft" as ManagedProjectDeploymentStatus,
         pending_approval_id: null,
         recent_errors: [
           {
             error_id: `perr_${crypto.randomUUID().slice(0, 8)}`,
-            code: 'DEPLOYMENT_REJECTED_BY_OWNER',
+            code: "DEPLOYMENT_REJECTED_BY_OWNER",
             message: `Production deployment rejected: ${params.reason}`,
             created_at: nowIso,
           },
@@ -2424,14 +2387,14 @@ export class ManagementService {
     projectId: string,
     ctx: ManagementActorContext,
   ): ManagementOutcome<{ project_id: string }> {
-    const authErr = this.assertOwnerMutation(ctx, 'project:delete', 'system', projectId);
+    const authErr = this.assertOwnerMutation(ctx, "project:delete", "system", projectId);
     if (authErr) return authErr;
 
     const existing = this.store.getManagedProject(projectId);
     if (!existing) {
       return {
         ok: false,
-        code: 'PROJECT_NOT_FOUND',
+        code: "PROJECT_NOT_FOUND",
         error: `Project "${projectId}" was not found.`,
         http_status: 404,
       };
@@ -2439,11 +2402,11 @@ export class ManagementService {
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'project.deleted',
-      resource_type: 'system',
+      event_type: "project.deleted",
+      resource_type: "system",
       resource_id: projectId,
-      action: 'project:delete',
-      outcome: 'success',
+      action: "project:delete",
+      outcome: "success",
       metadata: { slug: existing.slug },
     });
 
@@ -2464,15 +2427,12 @@ export class ManagementService {
     const backupModel = models.find((m) => m.is_backup)?.model_id ?? null;
 
     return {
-      maintenance_mode: getVal<boolean>('maintenance_mode', false),
-      max_queue_depth: getVal<number>('max_queue_depth', 20),
-      auto_recover_leases: getVal<boolean>('auto_recover_leases', true),
-      preferred_model_source: getVal<ManagedModelSource>(
-        'preferred_model_source',
-        'modelscope',
-      ),
-      default_model_id: getVal<string | null>('default_model_id', defaultModel),
-      backup_model_id: getVal<string | null>('backup_model_id', backupModel),
+      maintenance_mode: getVal<boolean>("maintenance_mode", false),
+      max_queue_depth: getVal<number>("max_queue_depth", 20),
+      auto_recover_leases: getVal<boolean>("auto_recover_leases", true),
+      preferred_model_source: getVal<ManagedModelSource>("preferred_model_source", "modelscope"),
+      default_model_id: getVal<string | null>("default_model_id", defaultModel),
+      backup_model_id: getVal<string | null>("backup_model_id", backupModel),
     };
   }
 
@@ -2480,14 +2440,19 @@ export class ManagementService {
     rawInput: Record<string, unknown>,
     ctx: ManagementActorContext,
   ): ManagementOutcome<ManagementSystemConfig> {
-    const authErr = this.assertOwnerMutation(ctx, 'system:config_update', 'configuration', 'system_config_kv');
+    const authErr = this.assertOwnerMutation(
+      ctx,
+      "system:config_update",
+      "configuration",
+      "system_config_kv",
+    );
     if (authErr) return authErr;
 
     const forbidden = hasForbiddenControlKeys(rawInput);
     if (forbidden) {
       return {
         ok: false,
-        code: 'FORBIDDEN_CONFIG_KEY',
+        code: "FORBIDDEN_CONFIG_KEY",
         error: `Secret-like field "${forbidden}" cannot be stored in system configuration.`,
         http_status: 400,
       };
@@ -2496,57 +2461,57 @@ export class ManagementService {
     const nowIso = this.clock().toISOString();
     const updatedKeys: string[] = [];
 
-    if (typeof rawInput.maintenance_mode === 'boolean') {
+    if (typeof rawInput.maintenance_mode === "boolean") {
       this.store.setSystemConfigEntry({
-        config_key: 'maintenance_mode',
+        config_key: "maintenance_mode",
         config_value: rawInput.maintenance_mode,
         updated_at: nowIso,
         updated_by: ctx.actor.id,
       });
-      updatedKeys.push('maintenance_mode');
+      updatedKeys.push("maintenance_mode");
     }
 
-    if (typeof rawInput.max_queue_depth === 'number' && Number.isFinite(rawInput.max_queue_depth)) {
+    if (typeof rawInput.max_queue_depth === "number" && Number.isFinite(rawInput.max_queue_depth)) {
       const bounded = Math.min(500, Math.max(5, Math.round(rawInput.max_queue_depth)));
       this.store.setSystemConfigEntry({
-        config_key: 'max_queue_depth',
+        config_key: "max_queue_depth",
         config_value: bounded,
         updated_at: nowIso,
         updated_by: ctx.actor.id,
       });
-      updatedKeys.push('max_queue_depth');
+      updatedKeys.push("max_queue_depth");
     }
 
-    if (typeof rawInput.auto_recover_leases === 'boolean') {
+    if (typeof rawInput.auto_recover_leases === "boolean") {
       this.store.setSystemConfigEntry({
-        config_key: 'auto_recover_leases',
+        config_key: "auto_recover_leases",
         config_value: rawInput.auto_recover_leases,
         updated_at: nowIso,
         updated_by: ctx.actor.id,
       });
-      updatedKeys.push('auto_recover_leases');
+      updatedKeys.push("auto_recover_leases");
     }
 
     if (
-      typeof rawInput.preferred_model_source === 'string' &&
+      typeof rawInput.preferred_model_source === "string" &&
       VALID_MODEL_SOURCES.has(rawInput.preferred_model_source as ManagedModelSource)
     ) {
       this.store.setSystemConfigEntry({
-        config_key: 'preferred_model_source',
+        config_key: "preferred_model_source",
         config_value: rawInput.preferred_model_source,
         updated_at: nowIso,
         updated_by: ctx.actor.id,
       });
-      updatedKeys.push('preferred_model_source');
+      updatedKeys.push("preferred_model_source");
     }
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'system.config.updated',
-      resource_type: 'configuration',
-      resource_id: 'system_config_kv',
-      action: 'system:config_update',
-      outcome: 'success',
+      event_type: "system.config.updated",
+      resource_type: "configuration",
+      resource_id: "system_config_kv",
+      action: "system:config_update",
+      outcome: "success",
       metadata: { updated_keys: updatedKeys },
     });
 
@@ -2556,14 +2521,14 @@ export class ManagementService {
   getSystemAdminOverview() {
     const dbStats = this.store.getDatabaseStats();
     const workers = this.store.listManagedWorkers({ limit: 100 }).items;
-    const queuedTasks = this.store.listTasks({ status: 'queued', limit: 250 }).length;
-    const failedTasks = this.store.listTasks({ status: 'failed', limit: 50 }).length;
+    const queuedTasks = this.store.listTasks({ status: "queued", limit: 250 }).length;
+    const failedTasks = this.store.listTasks({ status: "failed", limit: 50 }).length;
     const queuedJobs = this.store.listAgentExecutionJobs({
-      status: 'queued',
+      status: "queued",
       limit: 250,
     }).length;
     const failedJobs = this.store.listAgentExecutionJobs({
-      status: 'failed',
+      status: "failed",
       limit: 50,
     }).length;
     const stateDirBytes = computeDirectoryBytes(this.stateDir);
@@ -2588,8 +2553,8 @@ export class ManagementService {
       workers_summary: {
         total: workers.length,
         enabled: workers.filter((w) => w.enabled).length,
-        online: workers.filter((w) => w.health_status === 'online').length,
-        offline: workers.filter((w) => w.health_status === 'offline').length,
+        online: workers.filter((w) => w.health_status === "online").length,
+        offline: workers.filter((w) => w.health_status === "offline").length,
       },
       config: this.getRuntimeSystemConfig(),
       backups: this.store.listSystemBackups(25),
@@ -2597,15 +2562,15 @@ export class ManagementService {
   }
 
   querySystemLogs(filter?: {
-    source?: 'all' | 'audit' | 'task_event' | 'agent_execution';
-    severity?: 'all' | 'info' | 'warn' | 'error';
+    source?: "all" | "audit" | "task_event" | "agent_execution";
+    severity?: "all" | "info" | "warn" | "error";
     limit?: number;
     offset?: number;
   }): { items: UnifiedLogEntry[]; total: number } {
     const entries: UnifiedLogEntry[] = [];
-    const sourceFilter = filter?.source ?? 'all';
+    const sourceFilter = filter?.source ?? "all";
 
-    if (sourceFilter === 'all' || sourceFilter === 'audit') {
+    if (sourceFilter === "all" || sourceFilter === "audit") {
       let rawAudit: Array<Record<string, unknown>> = [];
       if (this.auditStorage instanceof InMemoryAuditStorage) {
         rawAudit = this.auditStorage.getEvents() as unknown as Array<Record<string, unknown>>;
@@ -2613,8 +2578,8 @@ export class ManagementService {
         const filePath = this.auditStorage.getFilePath();
         if (filePath && fs.existsSync(filePath)) {
           const lines = fs
-            .readFileSync(filePath, 'utf8')
-            .split('\n')
+            .readFileSync(filePath, "utf8")
+            .split("\n")
             .map((l) => l.trim())
             .filter(Boolean)
             .slice(-250);
@@ -2622,60 +2587,60 @@ export class ManagementService {
         }
       }
       for (const ev of rawAudit) {
-        const outcome = String(ev.outcome ?? 'info');
-        const severity: UnifiedLogEntry['severity'] =
-          outcome === 'failure' || outcome === 'denied'
-            ? 'error'
-            : outcome === 'pending'
-              ? 'warn'
-              : 'info';
+        const outcome = String(ev.outcome ?? "info");
+        const severity: UnifiedLogEntry["severity"] =
+          outcome === "failure" || outcome === "denied"
+            ? "error"
+            : outcome === "pending"
+              ? "warn"
+              : "info";
         entries.push({
           log_id: String(ev.id ?? crypto.randomUUID()),
-          source: 'audit',
+          source: "audit",
           severity,
-          timestamp: String(ev.timestamp ?? ''),
-          actor_id: String(ev.actor_id ?? 'system'),
-          action: String(ev.action ?? ev.event_type ?? 'audit'),
+          timestamp: String(ev.timestamp ?? ""),
+          actor_id: String(ev.actor_id ?? "system"),
+          action: String(ev.action ?? ev.event_type ?? "audit"),
           outcome,
-          resource_id: String(ev.resource_id ?? 'system'),
-          message: sanitizeErrorString(`${ev.event_type ?? 'event'} (${outcome})`),
+          resource_id: String(ev.resource_id ?? "system"),
+          message: sanitizeErrorString(`${ev.event_type ?? "event"} (${outcome})`),
         });
       }
     }
 
-    if (sourceFilter === 'all' || sourceFilter === 'task_event') {
+    if (sourceFilter === "all" || sourceFilter === "task_event") {
       for (const evt of this.store.listRecentTaskEvents(150)) {
-        const severity: UnifiedLogEntry['severity'] =
-          evt.to_status === 'failed' || evt.event_type.includes('blocked')
-            ? 'error'
-            : evt.to_status === 'waiting_for_approval'
-              ? 'warn'
-              : 'info';
+        const severity: UnifiedLogEntry["severity"] =
+          evt.to_status === "failed" || evt.event_type.includes("blocked")
+            ? "error"
+            : evt.to_status === "waiting_for_approval"
+              ? "warn"
+              : "info";
         entries.push({
           log_id: evt.event_id,
-          source: 'task_event',
+          source: "task_event",
           severity,
           timestamp: evt.created_at,
           actor_id: evt.actor_id,
           action: evt.event_type,
-          outcome: evt.to_status ?? 'recorded',
+          outcome: evt.to_status ?? "recorded",
           resource_id: evt.task_id,
           message: sanitizeErrorString(evt.message),
         });
       }
     }
 
-    if (sourceFilter === 'all' || sourceFilter === 'agent_execution') {
+    if (sourceFilter === "all" || sourceFilter === "agent_execution") {
       for (const log of this.store.listAgentExecutionLogs({ limit: 150 })) {
-        const severity: UnifiedLogEntry['severity'] =
-          log.outcome === 'failed' || log.outcome === 'denied'
-            ? 'error'
-            : log.outcome === 'approval_required'
-              ? 'warn'
-              : 'info';
+        const severity: UnifiedLogEntry["severity"] =
+          log.outcome === "failed" || log.outcome === "denied"
+            ? "error"
+            : log.outcome === "approval_required"
+              ? "warn"
+              : "info";
         entries.push({
           log_id: log.log_id,
-          source: 'agent_execution',
+          source: "agent_execution",
           severity,
           timestamp: log.created_at,
           actor_id: log.agent_id,
@@ -2687,15 +2652,11 @@ export class ManagementService {
       }
     }
 
-    const sevFilter = filter?.severity ?? 'all';
+    const sevFilter = filter?.severity ?? "all";
     const filtered =
-      sevFilter === 'all'
-        ? entries
-        : entries.filter((e) => e.severity === sevFilter);
+      sevFilter === "all" ? entries : entries.filter((e) => e.severity === sevFilter);
 
-    filtered.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
+    filtered.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
     const offset = Math.max(0, filter?.offset ?? 0);
     const limit = Math.min(100, Math.max(1, filter?.limit ?? 40));
@@ -2706,7 +2667,7 @@ export class ManagementService {
   }
 
   createSystemBackup(ctx: ManagementActorContext): ManagementOutcome<SystemBackupRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'system:backup_create', 'system', 'backup');
+    const authErr = this.assertOwnerMutation(ctx, "system:backup_create", "system", "backup");
     if (authErr) return authErr;
 
     fs.mkdirSync(this.backupsDir, { recursive: true, mode: 0o700 });
@@ -2717,8 +2678,8 @@ export class ManagementService {
     if (!targetPath.startsWith(this.backupsDir + path.sep)) {
       return {
         ok: false,
-        code: 'INVALID_BACKUP_PATH',
-        error: 'Backup file path escapes confined backup directory.',
+        code: "INVALID_BACKUP_PATH",
+        error: "Backup file path escapes confined backup directory.",
         http_status: 400,
       };
     }
@@ -2730,11 +2691,11 @@ export class ManagementService {
       management: this.store.exportManagementSnapshot(),
     };
     const serialized = JSON.stringify(snapshot, null, 2);
-    const sha256 = crypto.createHash('sha256').update(serialized, 'utf8').digest('hex');
+    const sha256 = crypto.createHash("sha256").update(serialized, "utf8").digest("hex");
 
-    fs.writeFileSync(targetPath, serialized, { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(targetPath, serialized, { encoding: "utf8", mode: 0o600 });
     fs.chmodSync(targetPath, 0o600);
-    const sizeBytes = Buffer.byteLength(serialized, 'utf8');
+    const sizeBytes = Buffer.byteLength(serialized, "utf8");
 
     const mgmt = snapshot.management as Record<string, unknown[]>;
     const record: SystemBackupRecord = {
@@ -2756,11 +2717,11 @@ export class ManagementService {
     const saved = this.store.saveSystemBackup(record);
     this.auditManagementEvent({
       ctx,
-      event_type: 'system.backup.created',
-      resource_type: 'system',
+      event_type: "system.backup.created",
+      resource_type: "system",
       resource_id: backupId,
-      action: 'system:backup_create',
-      outcome: 'success',
+      action: "system:backup_create",
+      outcome: "success",
       metadata: { filename: safeFileName, sha256, size_bytes: sizeBytes },
     });
 
@@ -2771,14 +2732,14 @@ export class ManagementService {
     backupId: string,
     ctx: ManagementActorContext,
   ): ManagementOutcome<SystemBackupRecord> {
-    const authErr = this.assertOwnerMutation(ctx, 'system:backup_restore', 'system', backupId);
+    const authErr = this.assertOwnerMutation(ctx, "system:backup_restore", "system", backupId);
     if (authErr) return authErr;
 
     const record = this.store.getSystemBackup(backupId);
     if (!record) {
       return {
         ok: false,
-        code: 'BACKUP_NOT_FOUND',
+        code: "BACKUP_NOT_FOUND",
         error: `Backup "${backupId}" was not found.`,
         http_status: 404,
       };
@@ -2789,29 +2750,29 @@ export class ManagementService {
     if (!targetPath.startsWith(this.backupsDir + path.sep) || !fs.existsSync(targetPath)) {
       return {
         ok: false,
-        code: 'BACKUP_FILE_MISSING',
+        code: "BACKUP_FILE_MISSING",
         error: `Backup artifact "${safeFileName}" is missing from confined backup directory.`,
         http_status: 404,
       };
     }
 
-    const raw = fs.readFileSync(targetPath, 'utf8');
-    const actualHash = crypto.createHash('sha256').update(raw, 'utf8').digest('hex');
+    const raw = fs.readFileSync(targetPath, "utf8");
+    const actualHash = crypto.createHash("sha256").update(raw, "utf8").digest("hex");
     if (actualHash !== record.sha256) {
       return {
         ok: false,
-        code: 'BACKUP_CHECKSUM_MISMATCH',
-        error: 'Backup integrity check failed: SHA-256 checksum does not match.',
+        code: "BACKUP_CHECKSUM_MISMATCH",
+        error: "Backup integrity check failed: SHA-256 checksum does not match.",
         http_status: 409,
       };
     }
 
     const parsed = JSON.parse(raw) as { management?: Record<string, unknown> };
-    if (!parsed.management || typeof parsed.management !== 'object') {
+    if (!parsed.management || typeof parsed.management !== "object") {
       return {
         ok: false,
-        code: 'BACKUP_CORRUPTED',
-        error: 'Backup file does not contain a valid management snapshot.',
+        code: "BACKUP_CORRUPTED",
+        error: "Backup file does not contain a valid management snapshot.",
         http_status: 400,
       };
     }
@@ -2824,11 +2785,11 @@ export class ManagementService {
 
     this.auditManagementEvent({
       ctx,
-      event_type: 'system.backup.restored',
-      resource_type: 'system',
+      event_type: "system.backup.restored",
+      resource_type: "system",
       resource_id: backupId,
-      action: 'system:backup_restore',
-      outcome: 'success',
+      action: "system:backup_restore",
+      outcome: "success",
       metadata: { sha256: actualHash },
     });
 

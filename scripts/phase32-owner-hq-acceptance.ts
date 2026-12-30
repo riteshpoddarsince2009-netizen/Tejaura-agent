@@ -1,24 +1,24 @@
-import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
-import path from 'node:path';
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 
-import { createControlPlaneApp } from '../control-plane/server/index.ts';
+import { createControlPlaneApp } from "../control-plane/server/index.ts";
 
-const suppliedStarter = process.env.TEJAURA_PHASE32_HQ_SUPPLIED === '1';
-const useModel = !suppliedStarter && process.env.TEJAURA_PHASE32_HQ_USE_MODEL === '1';
-const modelName = process.env.TEJAURA_LOCAL_MODEL ?? 'qwen2.5:7b';
-const ollamaUrl = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
+const suppliedStarter = process.env.TEJAURA_PHASE32_HQ_SUPPLIED === "1";
+const useModel = !suppliedStarter && process.env.TEJAURA_PHASE32_HQ_USE_MODEL === "1";
+const modelName = process.env.TEJAURA_LOCAL_MODEL ?? "qwen2.5:7b";
+const ollamaUrl = process.env.TEJAURA_OLLAMA_URL ?? "http://127.0.0.1:11434";
 const outputPath = path.resolve(
   process.env.TEJAURA_PHASE32_HQ_EVIDENCE ??
     (suppliedStarter
-      ? 'docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json'
+      ? "docs/tejaura-forge/evidence/phase-32-owner-hq-supplied-mission.json"
       : useModel
-        ? 'docs/tejaura-forge/evidence/phase-32-owner-hq-model-mission.json'
-        : 'docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json'),
+        ? "docs/tejaura-forge/evidence/phase-32-owner-hq-model-mission.json"
+        : "docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json"),
 );
-const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-phase32-hq-'));
-const password = 'TejauraPhase32Pass!987654';
+const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-phase32-hq-"));
+const password = "TejauraPhase32Pass!987654";
 const startedAt = new Date().toISOString();
 
 type Json = Record<string, unknown>;
@@ -27,8 +27,8 @@ function headers(cookie?: string, csrf = false): Record<string, string> {
   const value: Record<string, string> = {};
   if (cookie) value.Cookie = cookie;
   if (csrf) {
-    value['Content-Type'] = 'application/json';
-    value['X-TEJAURA-CSRF'] = '1';
+    value["Content-Type"] = "application/json";
+    value["X-TEJAURA-CSRF"] = "1";
   }
   return value;
 }
@@ -50,9 +50,7 @@ async function request(
     status: response.status,
     data,
     setCookie:
-      typeof response.headers.getSetCookie === 'function'
-        ? response.headers.getSetCookie()
-        : [],
+      typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [],
   };
 }
 
@@ -63,45 +61,43 @@ function dataOf(response: { data: Json }): Json {
 async function main(): Promise<void> {
   const bundle = createControlPlaneApp({
     stateDir,
-    masterKeyMaterial: 'synthetic-phase32-owner-hq-master-key',
-    environment: 'development',
+    masterKeyMaterial: "synthetic-phase32-owner-hq-master-key",
+    environment: "development",
     liveTest: false,
     trustedEndpoints: useModel
       ? [
           {
-            endpoint_id: 'phase32_owner_hq_ollama',
-            runtime_type: 'ollama',
+            endpoint_id: "phase32_owner_hq_ollama",
+            runtime_type: "ollama",
             base_url: ollamaUrl,
-            node_id: 'local_host_ollama',
+            node_id: "local_host_ollama",
             enabled: true,
             requires_auth: false,
           },
         ]
       : [],
-    sandboxProvider: 'isolated_container_v1',
-    sandboxDockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? 'sudo -n docker').split(
-      /\s+/,
-    ),
-    sandboxImage: process.env.TEJAURA_SANDBOX_IMAGE ?? 'node:22-alpine',
+    sandboxProvider: "isolated_container_v1",
+    sandboxDockerCommand: (process.env.TEJAURA_CONTAINER_COMMAND ?? "sudo -n docker").split(/\s+/),
+    sandboxImage: process.env.TEJAURA_SANDBOX_IMAGE ?? "node:22-alpine",
     allowSimulatedSandbox: false,
     missionRuntimeIntervalMs: 60_000,
     maxConcurrentMissions: 1,
     maxConcurrentDelegationTasks: 2,
   });
   const server = http.createServer(bundle.app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Failed to bind server');
+  if (!address || typeof address === "string") throw new Error("Failed to bind server");
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const evidence: Record<string, unknown> = {
     phase: 32,
-    title: 'Owner HQ deterministic mission acceptance',
+    title: "Owner HQ deterministic mission acceptance",
     generated_at: startedAt,
     mode: suppliedStarter
-      ? 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + OWNER-SUPPLIED STARTER FILES'
+      ? "REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + OWNER-SUPPLIED STARTER FILES"
       : useModel
-        ? 'REAL HTTP + REAL MISSION RUNTIME + REAL LOCAL MODEL + REAL DOCKER SANDBOX'
-        : 'REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS',
+        ? "REAL HTTP + REAL MISSION RUNTIME + REAL LOCAL MODEL + REAL DOCKER SANDBOX"
+        : "REAL HTTP + REAL MISSION RUNTIME + REAL DOCKER SANDBOX + DETERMINISTIC LOCAL HANDLERS",
     model_worker_configured: useModel,
     local_model: useModel ? modelName : null,
     local_model_endpoint: useModel ? ollamaUrl : null,
@@ -111,44 +107,46 @@ async function main(): Promise<void> {
     paid_api_calls: 0,
     sandbox_provider: bundle.sandboxAdapter.providerId,
     sandbox_isolation_level: bundle.sandboxAdapter.isolationLevel,
-    status: 'FAIL',
+    status: "FAIL",
   };
   try {
-    const setup = await request(baseUrl, '/api/auth/setup', {
-      method: 'POST',
+    const setup = await request(baseUrl, "/api/auth/setup", {
+      method: "POST",
       csrf: true,
       body: JSON.stringify({
-        owner_id: 'owner_primary',
-        username: 'owner_primary',
-        email: 'owner_primary@tejaura.local',
+        owner_id: "owner_primary",
+        username: "owner_primary",
+        email: "owner_primary@tejaura.local",
         password,
       }),
     });
     if (setup.status !== 201) throw new Error(`Owner setup failed: ${setup.status}`);
-    const login = await request(baseUrl, '/api/auth/login', {
-      method: 'POST',
+    const login = await request(baseUrl, "/api/auth/login", {
+      method: "POST",
       csrf: true,
-      body: JSON.stringify({ identifier: 'owner_primary', password }),
+      body: JSON.stringify({ identifier: "owner_primary", password }),
     });
-    const cookie = (login.setCookie[0] ?? '').split(';')[0] ?? '';
-    if (login.status !== 200 || !cookie) throw new Error('Owner login failed');
+    const cookie = (login.setCookie[0] ?? "").split(";")[0] ?? "";
+    if (login.status !== 200 || !cookie) throw new Error("Owner login failed");
 
-    const workspacePath = path.resolve('artifacts/phase32-owner-hq-workspace');
+    const workspacePath = path.resolve("artifacts/phase32-owner-hq-workspace");
     fs.mkdirSync(workspacePath, { recursive: true });
-    const projectResponse = await request(baseUrl, '/api/projects', {
-      method: 'POST',
+    const projectResponse = await request(baseUrl, "/api/projects", {
+      method: "POST",
       csrf: true,
       cookie,
       body: JSON.stringify({
-        name: 'Phase 32 Owner HQ Project',
-        slug: 'phase32-owner-hq-project',
-        project_type: 'automation',
-        environment: 'local',
-        workspace_path: path.relative(process.cwd(), workspacePath) || '.',
+        name: "Phase 32 Owner HQ Project",
+        slug: "phase32-owner-hq-project",
+        project_type: "automation",
+        environment: "local",
+        workspace_path: path.relative(process.cwd(), workspacePath) || ".",
       }),
     });
     if (projectResponse.status !== 201) {
-      throw new Error(`Project create failed: ${projectResponse.status} ${JSON.stringify(projectResponse.data)}`);
+      throw new Error(
+        `Project create failed: ${projectResponse.status} ${JSON.stringify(projectResponse.data)}`,
+      );
     }
     const canonicalProject = projectResponse.data.canonical_project as Json | null;
     const managedProject = projectResponse.data.project as Json;
@@ -156,14 +154,16 @@ async function main(): Promise<void> {
     const managedId = String(managedProject.project_id);
     const managedVersion = Number(managedProject.version);
     const activated = await request(baseUrl, `/api/projects/${encodeURIComponent(managedId)}`, {
-      method: 'PATCH',
+      method: "PATCH",
       csrf: true,
       cookie,
-      headers: { 'If-Match': String(managedVersion) },
-      body: JSON.stringify({ canonical_status: 'active' }),
+      headers: { "If-Match": String(managedVersion) },
+      body: JSON.stringify({ canonical_status: "active" }),
     });
     if (activated.status !== 200) {
-      throw new Error(`Project activation failed: ${activated.status} ${JSON.stringify(activated.data)}`);
+      throw new Error(
+        `Project activation failed: ${activated.status} ${JSON.stringify(activated.data)}`,
+      );
     }
     evidence.project = {
       project_id: projectId,
@@ -176,24 +176,25 @@ async function main(): Promise<void> {
       ...(suppliedStarter
         ? [
             {
-              path: 'index.html',
+              path: "index.html",
               content: [
-                '<!doctype html>',
+                "<!doctype html>",
                 '<html lang="en">',
                 '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TEJAURA</title><link rel="stylesheet" href="styles.css"></head>',
-                '<body><main><h1>TEJAURA</h1><p>Owner-supplied starter landing page.</p></main></body>',
-                '</html>',
-                '',
-              ].join('\n'),
+                "<body><main><h1>TEJAURA</h1><p>Owner-supplied starter landing page.</p></main></body>",
+                "</html>",
+                "",
+              ].join("\n"),
             },
             {
-              path: 'styles.css',
-              content: 'body { margin: 0; font-family: system-ui, sans-serif; background: #0e1012; color: #ece8e0; }\nmain { max-width: 64rem; margin: 0 auto; padding: 4rem 1.5rem; }\n',
+              path: "styles.css",
+              content:
+                "body { margin: 0; font-family: system-ui, sans-serif; background: #0e1012; color: #ece8e0; }\nmain { max-width: 64rem; margin: 0 auto; padding: 4rem 1.5rem; }\n",
             },
           ]
         : []),
       {
-        path: 'test/site.test.mjs',
+        path: "test/site.test.mjs",
         content: [
           "import test from 'node:test';",
           "import assert from 'node:assert/strict';",
@@ -203,31 +204,32 @@ async function main(): Promise<void> {
           "  assert.match(fs.readFileSync('index.html', 'utf8'), /TEJAURA/);",
           "  assert.equal(fs.existsSync('styles.css'), true);",
           "});",
-          '',
-        ].join('\n'),
+          "",
+        ].join("\n"),
       },
     ];
-    const compiled = await request(baseUrl, '/api/missions/compile', {
-      method: 'POST',
+    const compiled = await request(baseUrl, "/api/missions/compile", {
+      method: "POST",
       csrf: true,
       cookie,
       body: JSON.stringify({
-        instruction:
-          suppliedStarter
-            ? 'Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test.'
-            : 'Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.',
+        instruction: suppliedStarter
+          ? "Verify and harden the owner-supplied static landing page for TEJAURA. Keep index.html and styles.css, preserve the accessible structure, and run the supplied test."
+          : "Build a static accessible landing page for TEJAURA with a hero, three feature cards and a contact section. Create index.html and styles.css. Run the supplied test.",
         project_id: projectId,
-        environment: 'local',
+        environment: "local",
         require_plan_approval: true,
         use_local_model: useModel,
         engineering_model: useModel,
         workspace_files: workspaceFiles,
-        test_command: 'node --test',
+        test_command: "node --test",
         idempotency_key: `phase32-hq-${Date.now()}`,
       }),
     });
     if (compiled.status !== 201) {
-      throw new Error(`Mission compile failed: ${compiled.status} ${JSON.stringify(compiled.data)}`);
+      throw new Error(
+        `Mission compile failed: ${compiled.status} ${JSON.stringify(compiled.data)}`,
+      );
     }
     const mission = dataOf(compiled).mission as Json;
     const missionId = String(mission.mission_id);
@@ -239,18 +241,21 @@ async function main(): Promise<void> {
       steps: steps.map((step) => ({ key: step.key, agent_id: step.agent_id, action: step.action })),
       clarification_questions: compiled.data.clarification_questions ?? [],
     };
-    if (mission.status === 'needs_clarification') {
-      throw new Error('Compiled mission unexpectedly needs clarification');
+    if (mission.status === "needs_clarification") {
+      throw new Error("Compiled mission unexpectedly needs clarification");
     }
     const version = Number(mission.version);
     const approval = await request(
       baseUrl,
       `/api/missions/${encodeURIComponent(missionId)}/plan/approve`,
       {
-        method: 'POST',
+        method: "POST",
         csrf: true,
         cookie,
-        body: JSON.stringify({ expected_version: version, note: 'Owner approves the bounded static site mission.' }),
+        body: JSON.stringify({
+          expected_version: version,
+          note: "Owner approves the bounded static site mission.",
+        }),
       },
     );
     if (approval.status !== 200) {
@@ -258,7 +263,7 @@ async function main(): Promise<void> {
     }
     const approvedVersion = Number((dataOf(approval).mission as Json).version);
     const started = await request(baseUrl, `/api/missions/${encodeURIComponent(missionId)}/start`, {
-      method: 'POST',
+      method: "POST",
       csrf: true,
       cookie,
       body: JSON.stringify({ expected_version: approvedVersion }),
@@ -270,23 +275,23 @@ async function main(): Promise<void> {
       start_status: started.status,
       delegation_project_id: started.data.delegation_project_id,
     };
-    const deadline = Date.now() + Number(process.env.TEJAURA_PHASE32_HQ_DEADLINE_MS ?? (useModel ? '900000' : '180000'));
+    const deadline =
+      Date.now() +
+      Number(process.env.TEJAURA_PHASE32_HQ_DEADLINE_MS ?? (useModel ? "900000" : "180000"));
     let ticks = 0;
     while (Date.now() < deadline) {
       await bundle.missionRuntime.tick();
       ticks += 1;
-      const current = bundle.missionStore.getMission(missionId, 'owner_primary');
-      if (!current) throw new Error('Mission disappeared');
-      if (['completed', 'failed', 'cancelled'].includes(current.status)) break;
+      const current = bundle.missionStore.getMission(missionId, "owner_primary");
+      if (!current) throw new Error("Mission disappeared");
+      if (["completed", "failed", "cancelled"].includes(current.status)) break;
       await new Promise((resolve) => setTimeout(resolve, 750));
     }
-    const finalMission = bundle.missionStore.getMission(missionId, 'owner_primary');
+    const finalMission = bundle.missionStore.getMission(missionId, "owner_primary");
     const finalSteps = bundle.missionStore.getMissionSteps(missionId);
-    const report = await request(
-      baseUrl,
-      `/api/missions/${encodeURIComponent(missionId)}/report`,
-      { cookie },
-    );
+    const report = await request(baseUrl, `/api/missions/${encodeURIComponent(missionId)}/report`, {
+      cookie,
+    });
     const reportBody = dataOf(report).report as Json | undefined;
     const delegationTasks = bundle.delegationEngine.listTasks({
       projectId: String(started.data.delegation_project_id),
@@ -309,13 +314,13 @@ async function main(): Promise<void> {
         })),
       };
     });
-    const engineeringTask = delegationTasks.find((task) => task.agent_id === 'engineering');
+    const engineeringTask = delegationTasks.find((task) => task.agent_id === "engineering");
     const engineeringOutput = (engineeringTask?.output ?? null) as Json | null;
     const engineeringMetadata = (engineeringOutput?.metadata ?? null) as Json | null;
     const sandboxResult = (engineeringMetadata?.sandbox_result ?? null) as Json | null;
     const changedFiles = Array.isArray(sandboxResult?.changed_files)
       ? (sandboxResult.changed_files as unknown[]).filter(
-          (item): item is string => typeof item === 'string',
+          (item): item is string => typeof item === "string",
         )
       : [];
     const modelAssisted = engineeringOutput?.model_assisted === true;
@@ -323,7 +328,7 @@ async function main(): Promise<void> {
     const engineeringGeneratedFiles =
       useModel &&
       modelAssisted &&
-      ['index.html', 'styles.css'].every((file) => changedFiles.includes(file));
+      ["index.html", "styles.css"].every((file) => changedFiles.includes(file));
     evidence.engineering = {
       task_id: engineeringTask?.task_id ?? null,
       status: engineeringTask?.status ?? null,
@@ -334,10 +339,10 @@ async function main(): Promise<void> {
     };
     evidence.engineering_generated_files = engineeringGeneratedFiles;
     const checks = {
-      mission_completed: finalMission?.status === 'completed',
+      mission_completed: finalMission?.status === "completed",
       all_steps_completed:
-        finalSteps.length > 0 && finalSteps.every((step) => step.status === 'succeeded'),
-      report_available: report.status === 200 && typeof reportBody?.markdown === 'string',
+        finalSteps.length > 0 && finalSteps.every((step) => step.status === "succeeded"),
+      report_available: report.status === 200 && typeof reportBody?.markdown === "string",
       ...(useModel
         ? {
             model_inference_recorded: modelAssisted && modelPlan !== null,
@@ -345,8 +350,9 @@ async function main(): Promise<void> {
           }
         : { no_model_worker: true }),
       no_external_transmission: true,
-      sandbox_not_simulated:
-        String(bundle.sandboxAdapter.isolationLevel).toLowerCase().includes('container'),
+      sandbox_not_simulated: String(bundle.sandboxAdapter.isolationLevel)
+        .toLowerCase()
+        .includes("container"),
     };
     evidence.execution = {
       ...(evidence.execution as Json),
@@ -366,9 +372,14 @@ async function main(): Promise<void> {
     evidence.checks = checks;
     evidence.completed = Object.values(checks).every(Boolean);
     if (!evidence.completed) {
-      throw new Error(`Owner HQ acceptance checks failed: ${Object.entries(checks).filter(([, value]) => !value).map(([key]) => key).join(', ')}`);
+      throw new Error(
+        `Owner HQ acceptance checks failed: ${Object.entries(checks)
+          .filter(([, value]) => !value)
+          .map(([key]) => key)
+          .join(", ")}`,
+      );
     }
-    evidence.status = 'REAL PASS';
+    evidence.status = "REAL PASS";
   } catch (error) {
     evidence.error = error instanceof Error ? error.message : String(error);
   } finally {
@@ -378,8 +389,19 @@ async function main(): Promise<void> {
     bundle.close();
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
-  console.log(JSON.stringify({ status: evidence.status, checks: evidence.checks, evidence: outputPath, error: evidence.error }, null, 2));
-  if (evidence.status !== 'REAL PASS') process.exitCode = 1;
+  console.log(
+    JSON.stringify(
+      {
+        status: evidence.status,
+        checks: evidence.checks,
+        evidence: outputPath,
+        error: evidence.error,
+      },
+      null,
+      2,
+    ),
+  );
+  if (evidence.status !== "REAL PASS") process.exitCode = 1;
 }
 
 main().catch((error) => {

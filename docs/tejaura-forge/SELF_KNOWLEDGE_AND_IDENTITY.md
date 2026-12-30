@@ -55,13 +55,13 @@ The service inspects real runtime objects:
 
 Status rules:
 
-| Status | Meaning |
-| --- | --- |
-| `VERIFIED OPERATIONAL` | Wired and covered by an executed test or runtime lookup. |
-| `PARTIALLY OPERATIONAL` | Real path exists with a named scope limit. |
-| `IMPLEMENTED BUT NOT VERIFIED` | Code exists but no executed evidence is recorded. |
-| `NOT IMPLEMENTED` | No path exists. |
-| `BLOCKED` | A dependency or owner decision prevents use. |
+| Status                         | Meaning                                                  |
+| ------------------------------ | -------------------------------------------------------- |
+| `VERIFIED OPERATIONAL`         | Wired and covered by an executed test or runtime lookup. |
+| `PARTIALLY OPERATIONAL`        | Real path exists with a named scope limit.               |
+| `IMPLEMENTED BUT NOT VERIFIED` | Code exists but no executed evidence is recorded.        |
+| `NOT IMPLEMENTED`              | No path exists.                                          |
+| `BLOCKED`                      | A dependency or owner decision prevents use.             |
 
 `file_media` and `document_ingestion` are `NOT IMPLEMENTED`. PDF, office document,
 image/OCR, audio transcription, and video understanding are not represented as
@@ -101,15 +101,15 @@ must not be mixed into this entry.
 All routes require the authenticated owner; mutations also require
 `X-TEJAURA-CSRF: 1`.
 
-| Route | Purpose |
-| --- | --- |
-| `GET /api/v1/self-knowledge/overview` | Full self-knowledge overview. |
-| `POST /api/v1/self-knowledge/verify` | Record and return a hashed snapshot. |
-| `GET /api/v1/self-knowledge/identity` | Identity version summaries and active record. |
-| `GET /api/v1/self-knowledge/constitution` | Constitution version summaries. |
-| `GET /api/v1/self-knowledge/:documentType/active` | Active summary plus full Markdown. |
-| `POST /api/v1/self-knowledge/:documentType/drafts` | Create an owner draft. |
-| `POST /api/v1/self-knowledge/:documentType/:version/activate` | Activate a draft. |
+| Route                                                         | Purpose                                       |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| `GET /api/v1/self-knowledge/overview`                         | Full self-knowledge overview.                 |
+| `POST /api/v1/self-knowledge/verify`                          | Record and return a hashed snapshot.          |
+| `GET /api/v1/self-knowledge/identity`                         | Identity version summaries and active record. |
+| `GET /api/v1/self-knowledge/constitution`                     | Constitution version summaries.               |
+| `GET /api/v1/self-knowledge/:documentType/active`             | Active summary plus full Markdown.            |
+| `POST /api/v1/self-knowledge/:documentType/drafts`            | Create an owner draft.                        |
+| `POST /api/v1/self-knowledge/:documentType/:version/activate` | Activate a draft.                             |
 
 If an audit write fails, a mutation returns `AUDIT_WRITE_FAILED` instead of
 reporting success. The persisted row is not rolled back because the audit sink is
@@ -135,17 +135,17 @@ labels, and table headers.
 
 Executed on 2026-12-25:
 
-| Command | Result |
-| --- | --- |
-| `npx tsc --noEmit` | exit 0 |
-| `npm test` | 769 tests, 769 pass, 0 fail, 0 skipped |
-| `npx tsx --test control-plane/tests/self-knowledge.test.ts control-plane/tests/m1-migrations.test.ts` | 6 tests, 6 pass |
-| `npx tsx --test control-plane/tests/ui-render.test.ts` | 8 tests, 8 pass |
-| `npm run build` | exit 0 |
-| `npm run lint` | exit 0 |
-| `npx playwright test -c playwright.control-plane.config.ts` | 32 tests, 32 pass |
-| `npm run test:e2e:preview` | 110 tests, 110 pass |
-| `npm run verify:launch-readiness` | `REAL PASS`, `qwen2.5:7b`, 4/4 steps, isolated container |
+| Command                                                                                               | Result                                                   |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `npx tsc --noEmit`                                                                                    | exit 0                                                   |
+| `npm test`                                                                                            | 769 tests, 769 pass, 0 fail, 0 skipped                   |
+| `npx tsx --test control-plane/tests/self-knowledge.test.ts control-plane/tests/m1-migrations.test.ts` | 6 tests, 6 pass                                          |
+| `npx tsx --test control-plane/tests/ui-render.test.ts`                                                | 8 tests, 8 pass                                          |
+| `npm run build`                                                                                       | exit 0                                                   |
+| `npm run lint`                                                                                        | exit 0                                                   |
+| `npx playwright test -c playwright.control-plane.config.ts`                                           | 32 tests, 32 pass                                        |
+| `npm run test:e2e:preview`                                                                            | 110 tests, 110 pass                                      |
+| `npm run verify:launch-readiness`                                                                     | `REAL PASS`, `qwen2.5:7b`, 4/4 steps, isolated container |
 
 The integration test asserts owner-only reads, honest `NOT IMPLEMENTED` file
 support, snapshot hash shape, draft immutability, owner activation, context

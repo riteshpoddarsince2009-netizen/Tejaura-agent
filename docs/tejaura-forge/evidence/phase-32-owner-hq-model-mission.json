@@ -250,11 +250,7 @@
             "gid": 10001,
             "hostname": "35f2a7836575",
             "sandbox_marker": "1",
-            "changed_files": [
-              "test/site.test.mjs",
-              "index.html",
-              "styles.css"
-            ],
+            "changed_files": ["test/site.test.mjs", "index.html", "styles.css"],
             "test_evidence": {
               "executed": true,
               "command": "node --test",
@@ -312,10 +308,7 @@
           "model_plan": {
             "source": "model_codegen",
             "summary": "Model generated implementation files for the objective.",
-            "files": [
-              "index.html",
-              "styles.css"
-            ]
+            "files": ["index.html", "styles.css"]
           },
           "model_provenance": {
             "kind": "real_local_model",
@@ -325,17 +318,12 @@
             "model_name": "qwen2.5:7b",
             "latency_ms": 64634,
             "data_class": "B",
-            "data_class_reasons": [
-              "no private-data markers detected"
-            ],
+            "data_class_reasons": ["no private-data markers detected"],
             "provider_scope": "local",
             "external_transmission": false,
             "error_code": null
           },
-          "model_generated_files": [
-            "index.html",
-            "styles.css"
-          ],
+          "model_generated_files": ["index.html", "styles.css"],
           "repository_context": {
             "status": "unavailable",
             "code": "ROOT_NOT_ALLOWED",
@@ -503,13 +491,8 @@
                 "Specification is implementation-ready.",
                 "Accessibility requirements are explicit."
               ],
-              "required_permissions": [
-                "design:write"
-              ],
-              "selected_tools": [
-                "design_spec_writer",
-                "design_consistency_reviewer"
-              ],
+              "required_permissions": ["design:write"],
+              "selected_tools": ["design_spec_writer", "design_consistency_reviewer"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -567,11 +550,7 @@
                 "exec:run:sandbox",
                 "fs:write:output"
               ],
-              "selected_tools": [
-                "repo_inspector",
-                "sandbox_file_writer",
-                "sandbox_test_runner"
-              ],
+              "selected_tools": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -607,9 +586,7 @@
               "test_command": "node --test",
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design"
-            ]
+            "depends_on_keys": ["design"]
           },
           {
             "key": "qa",
@@ -633,9 +610,7 @@
                 "Unsupported completion claims are rejected.",
                 "Critical or high findings block mission completion."
               ],
-              "required_permissions": [
-                "review:write"
-              ],
+              "required_permissions": ["review:write"],
               "selected_tools": [
                 "qa_acceptance_checker",
                 "qa_output_reviewer",
@@ -667,10 +642,7 @@
               "live_test": false,
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design",
-              "engineering"
-            ]
+            "depends_on_keys": ["design", "engineering"]
           }
         ],
         "model_assisted": false,
@@ -731,11 +703,7 @@
     "status": "COMPLETED",
     "model_assisted": true,
     "model_plan_present": true,
-    "changed_files": [
-      "test/site.test.mjs",
-      "index.html",
-      "styles.css"
-    ],
+    "changed_files": ["test/site.test.mjs", "index.html", "styles.css"],
     "generated_required_files": true
   },
   "checks": {

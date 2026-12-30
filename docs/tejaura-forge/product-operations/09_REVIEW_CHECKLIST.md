@@ -107,19 +107,19 @@
 
 ## 11. Approval record
 
-| Decision | Owner | Date | Notes |
-|---|---|---|---|
-| Architecture approved | | | |
-| Team model approved | | | |
-| Scheduling approved | | | |
-| Monitoring approved | | | |
-| Permissions approved | | | |
-| Data/API approved | | | |
-| UI direction approved | | | |
-| PO-1 authorised | | | |
-| PO-2 authorised | | | |
-| PO-3 authorised | | | |
-| PO-4 authorised | | | |
-| PO-5 authorised | | | |
+| Decision              | Owner | Date | Notes |
+| --------------------- | ----- | ---- | ----- |
+| Architecture approved |       |      |       |
+| Team model approved   |       |      |       |
+| Scheduling approved   |       |      |       |
+| Monitoring approved   |       |      |       |
+| Permissions approved  |       |      |       |
+| Data/API approved     |       |      |       |
+| UI direction approved |       |      |       |
+| PO-1 authorised       |       |      |       |
+| PO-2 authorised       |       |      |       |
+| PO-3 authorised       |       |      |       |
+| PO-4 authorised       |       |      |       |
+| PO-5 authorised       |       |      |       |
 
 No row is pre-filled. Approval is not implied by this document.

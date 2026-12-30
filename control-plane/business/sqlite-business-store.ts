@@ -1,19 +1,19 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   BusinessBriefContent,
   BusinessBriefRecord,
   BusinessBriefStatus,
   BusinessBriefStore,
   BusinessProductRecord,
-} from './business-types.ts';
+} from "./business-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Business database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Business database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -23,10 +23,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the business database in a web-served directory.');
+    throw new Error("Refusing to place the business database in a web-served directory.");
   }
   return resolved;
 }
@@ -34,26 +34,26 @@ function assertSafeDbPath(dbPath: string): string {
 function parseContent(value: string): BusinessBriefContent {
   const parsed = JSON.parse(value) as Partial<BusinessBriefContent>;
   return {
-    positioning: String(parsed.positioning ?? ''),
-    offer: String(parsed.offer ?? ''),
-    pricing: String(parsed.pricing ?? ''),
-    ideal_customer: String(parsed.ideal_customer ?? ''),
-    differentiators: String(parsed.differentiators ?? ''),
-    tone_rules: String(parsed.tone_rules ?? ''),
+    positioning: String(parsed.positioning ?? ""),
+    offer: String(parsed.offer ?? ""),
+    pricing: String(parsed.pricing ?? ""),
+    ideal_customer: String(parsed.ideal_customer ?? ""),
+    differentiators: String(parsed.differentiators ?? ""),
+    tone_rules: String(parsed.tone_rules ?? ""),
     banned_claims: Array.isArray(parsed.banned_claims)
-      ? parsed.banned_claims.filter((item): item is string => typeof item === 'string')
+      ? parsed.banned_claims.filter((item): item is string => typeof item === "string")
       : [],
     channels: Array.isArray(parsed.channels)
-      ? parsed.channels.filter((item): item is string => typeof item === 'string')
+      ? parsed.channels.filter((item): item is string => typeof item === "string")
       : [],
-    posting_cadence: String(parsed.posting_cadence ?? ''),
+    posting_cadence: String(parsed.posting_cadence ?? ""),
     kpi_targets: Array.isArray(parsed.kpi_targets)
-      ? parsed.kpi_targets.filter((item): item is string => typeof item === 'string')
+      ? parsed.kpi_targets.filter((item): item is string => typeof item === "string")
       : [],
-    escalation_rules: String(parsed.escalation_rules ?? ''),
-    refund_policy: String(parsed.refund_policy ?? ''),
-    shipping_policy: String(parsed.shipping_policy ?? ''),
-    legal_policy: String(parsed.legal_policy ?? ''),
+    escalation_rules: String(parsed.escalation_rules ?? ""),
+    refund_policy: String(parsed.refund_policy ?? ""),
+    shipping_policy: String(parsed.shipping_policy ?? ""),
+    legal_policy: String(parsed.legal_policy ?? ""),
   };
 }
 
@@ -78,7 +78,7 @@ function rowToProduct(row: Record<string, unknown>): BusinessProductRecord {
     owner_id: String(row.owner_id),
     name: String(row.name),
     description: String(row.description),
-    status: row.status as BusinessProductRecord['status'],
+    status: row.status as BusinessProductRecord["status"],
     version: Number(row.version),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -138,7 +138,7 @@ export class SqliteBusinessStore implements BusinessBriefStore {
 
   getBrief(briefId: string, ownerId: string): BusinessBriefRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM business_briefs WHERE brief_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM business_briefs WHERE brief_id = ? AND owner_id = ?")
       .get(briefId, ownerId) as Record<string, unknown> | undefined;
     return row ? rowToBrief(row) : null;
   }
@@ -168,22 +168,20 @@ export class SqliteBusinessStore implements BusinessBriefStore {
 
   listBriefs(ownerId: string, productId?: string | null, limit = 50): BusinessBriefRecord[] {
     const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 200);
-    const rows = (
-      productId === undefined
-        ? this.db
-            .prepare(
-              `SELECT * FROM business_briefs
+    const rows = (productId === undefined
+      ? this.db
+          .prepare(
+            `SELECT * FROM business_briefs
                WHERE owner_id = ? ORDER BY version DESC LIMIT ?`,
-            )
-            .all(ownerId, safeLimit)
-        : this.db
-            .prepare(
-              `SELECT * FROM business_briefs
+          )
+          .all(ownerId, safeLimit)
+      : this.db
+          .prepare(
+            `SELECT * FROM business_briefs
                WHERE owner_id = ? AND COALESCE(product_id, '') = COALESCE(?, '')
                ORDER BY version DESC LIMIT ?`,
-            )
-            .all(ownerId, productId, safeLimit)
-    ) as unknown as Record<string, unknown>[];
+          )
+          .all(ownerId, productId, safeLimit)) as unknown as Record<string, unknown>[];
     return rows.map(rowToBrief);
   }
 
@@ -247,7 +245,7 @@ export class SqliteBusinessStore implements BusinessBriefStore {
     const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 200);
     const rows = this.db
       .prepare(
-        'SELECT * FROM business_products WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM business_products WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, safeLimit) as unknown as Record<string, unknown>[];
     return rows.map(rowToProduct);

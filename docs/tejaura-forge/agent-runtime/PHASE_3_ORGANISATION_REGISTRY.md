@@ -9,19 +9,19 @@
 
 ## Scope delivered
 
-| Item | Status | Evidence |
-|---|---|---|
-| 9 department definitions | `REAL PASS` | `agents/organisation-catalogue.ts`; migration 50; 7 targeted tests |
-| 61 departmental agents + separate CEO | `REAL PASS` | 62 unique records; validation rejects missing/duplicate/unknown records |
-| Canonical agent contract | `REAL PASS` | `agents/organisation-types.ts`; `organisation_agents` |
-| Legacy alias bridge | `REAL PASS` | `organisation_agent_aliases`; `engineering` -> `full_stack_developer`, `ceo_strategy` -> `ceo`, etc. |
-| Owner-only lifecycle status | `REAL PASS` | `PATCH /api/v1/organisation/agents/:agentId/status`; audited; agents denied |
-| CEO routing plan | `REAL PASS` | deterministic department classification, DAG order, blockers, persisted plan |
-| CEO routing execution | `REAL FAIL` / blocked | chiefs are `workforce_only`; no canonical chief is wired to `DelegationEngine` yet |
-| Local model execution | `BLOCKED BY ENVIRONMENT` | `local-models.json` is still empty |
-| Memory ACL enforcement | `NOT TESTED` | contract field exists; ContextService enforcement is a later phase |
-| Communication allowlists | `NOT TESTED` | contract/design only; no message transport in this phase |
-| Signed capability passport | `NOT TESTED` | structured contract exists; cryptographic signing is a later phase |
+| Item                                  | Status                   | Evidence                                                                                             |
+| ------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| 9 department definitions              | `REAL PASS`              | `agents/organisation-catalogue.ts`; migration 50; 7 targeted tests                                   |
+| 61 departmental agents + separate CEO | `REAL PASS`              | 62 unique records; validation rejects missing/duplicate/unknown records                              |
+| Canonical agent contract              | `REAL PASS`              | `agents/organisation-types.ts`; `organisation_agents`                                                |
+| Legacy alias bridge                   | `REAL PASS`              | `organisation_agent_aliases`; `engineering` -> `full_stack_developer`, `ceo_strategy` -> `ceo`, etc. |
+| Owner-only lifecycle status           | `REAL PASS`              | `PATCH /api/v1/organisation/agents/:agentId/status`; audited; agents denied                          |
+| CEO routing plan                      | `REAL PASS`              | deterministic department classification, DAG order, blockers, persisted plan                         |
+| CEO routing execution                 | `REAL FAIL` / blocked    | chiefs are `workforce_only`; no canonical chief is wired to `DelegationEngine` yet                   |
+| Local model execution                 | `BLOCKED BY ENVIRONMENT` | `local-models.json` is still empty                                                                   |
+| Memory ACL enforcement                | `NOT TESTED`             | contract field exists; ContextService enforcement is a later phase                                   |
+| Communication allowlists              | `NOT TESTED`             | contract/design only; no message transport in this phase                                             |
+| Signed capability passport            | `NOT TESTED`             | structured contract exists; cryptographic signing is a later phase                                   |
 
 ## Catalogue
 
@@ -40,18 +40,18 @@
 
 Department counts:
 
-| Department | Agents |
-|---|---:|
-| Intelligence & Strategy | 7 |
-| Engineering & Development | 8 |
-| Design & Experience | 6 |
-| Product & Innovation | 6 |
-| Marketing & Growth | 7 |
-| Business & Operations | 7 |
-| Finance & Administration | 6 |
-| Cybersecurity, Ethical Hacking & Governance | 7 |
-| Customer Intelligence & Support | 7 |
-| **Total** | **61** |
+| Department                                  | Agents |
+| ------------------------------------------- | -----: |
+| Intelligence & Strategy                     |      7 |
+| Engineering & Development                   |      8 |
+| Design & Experience                         |      6 |
+| Product & Innovation                        |      6 |
+| Marketing & Growth                          |      7 |
+| Business & Operations                       |      7 |
+| Finance & Administration                    |      6 |
+| Cybersecurity, Ethical Hacking & Governance |      7 |
+| Customer Intelligence & Support             |      7 |
+| **Total**                                   | **61** |
 
 ## Runtime bindings
 
@@ -118,17 +118,17 @@ Owner-authenticated routes:
 
 Executed on 2026-11-22:
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | `REAL PASS` (exit 0) |
-| `npx tsx --test control-plane/tests/organisation-registry.test.ts` | `REAL PASS` (7/7) |
-| `npx tsx --test control-plane/tests/m1-migrations.test.ts` | `REAL PASS` (3/3) |
-| `npm test` | `REAL PASS` for available suite: 575 tests, 564 pass, 0 fail, 11 Docker skips |
-| `npm run build` | `REAL PASS` |
-| `npm run test:backup` | `REAL PASS` |
-| Live 61-agent execution | `REAL FAIL` / blocked: no chief execution binding and no local model |
-| Memory ACL runtime enforcement | `NOT TESTED` |
-| Inter-agent message allowlists | `NOT TESTED` |
+| Check                                                              | Result                                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                                 | `REAL PASS` (exit 0)                                                          |
+| `npx tsx --test control-plane/tests/organisation-registry.test.ts` | `REAL PASS` (7/7)                                                             |
+| `npx tsx --test control-plane/tests/m1-migrations.test.ts`         | `REAL PASS` (3/3)                                                             |
+| `npm test`                                                         | `REAL PASS` for available suite: 575 tests, 564 pass, 0 fail, 11 Docker skips |
+| `npm run build`                                                    | `REAL PASS`                                                                   |
+| `npm run test:backup`                                              | `REAL PASS`                                                                   |
+| Live 61-agent execution                                            | `REAL FAIL` / blocked: no chief execution binding and no local model          |
+| Memory ACL runtime enforcement                                     | `NOT TESTED`                                                                  |
+| Inter-agent message allowlists                                     | `NOT TESTED`                                                                  |
 
 Machine-readable evidence: `docs/tejaura-forge/evidence/phase-3-organisation-registry.json`.
 

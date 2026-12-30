@@ -1,4 +1,4 @@
-export { ManagementService } from './management-service.ts';
+export { ManagementService } from "./management-service.ts";
 export type {
   ManagementActorContext,
   ManagementError,
@@ -7,4 +7,4 @@ export type {
   ManagementServiceOptions,
   ManagementSystemConfig,
   UnifiedLogEntry,
-} from './management-service.ts';
+} from "./management-service.ts";

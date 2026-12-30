@@ -84,16 +84,16 @@ owner-authenticated Autonomous Core routes.
 
 All routes require an owner session.
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/v1/autonomous/tasks` | List tasks |
-| `POST` | `/api/v1/autonomous/tasks` | Create a draft task |
-| `GET` | `/api/v1/autonomous/tasks/:id` | Task, events, checkpoints, mission summary |
-| `GET` | `/api/v1/autonomous/tasks/:id/events` | Append-only event list |
-| `POST` | `/api/v1/autonomous/tasks/:id/start` | Research, plan, and start or request approval |
-| `POST` | `/api/v1/autonomous/tasks/:id/approve` | Owner plan approval and launch |
-| `POST` | `/api/v1/autonomous/tasks/:id/cancel` | Cancel the task and mission |
-| `POST` | `/api/v1/autonomous/recover` | Reconcile active tasks |
+| Method | Route                                  | Purpose                                       |
+| ------ | -------------------------------------- | --------------------------------------------- |
+| `GET`  | `/api/v1/autonomous/tasks`             | List tasks                                    |
+| `POST` | `/api/v1/autonomous/tasks`             | Create a draft task                           |
+| `GET`  | `/api/v1/autonomous/tasks/:id`         | Task, events, checkpoints, mission summary    |
+| `GET`  | `/api/v1/autonomous/tasks/:id/events`  | Append-only event list                        |
+| `POST` | `/api/v1/autonomous/tasks/:id/start`   | Research, plan, and start or request approval |
+| `POST` | `/api/v1/autonomous/tasks/:id/approve` | Owner plan approval and launch                |
+| `POST` | `/api/v1/autonomous/tasks/:id/cancel`  | Cancel the task and mission                   |
+| `POST` | `/api/v1/autonomous/recover`           | Reconcile active tasks                        |
 
 Create body:
 
@@ -104,7 +104,7 @@ Create body:
   "research_query": "local-first software",
   "research_urls": ["https://example.com/source"],
   "constraints": ["Cite every claim"],
-  "workspace_files": [{"path": "src/app.ts", "content": "..."}],
+  "workspace_files": [{ "path": "src/app.ts", "content": "..." }],
   "test_command": "npm test",
   "use_local_model": false,
   "engineering_model": false,
@@ -150,16 +150,16 @@ new tables.
 
 ## Verification results
 
-| Check | Command | Result |
-|---|---|---|
-| TypeScript | `npx tsc --noEmit` | pass, exit 0 |
-| Lint | `npm run lint` | pass, exit 0 |
-| Full tests | `npm test` | 828 tests, 828 pass, 0 fail, 0 skipped with Docker 29.10.2 and `node:22-alpine` (817 pass, 11 Docker skips without Docker) |
-| Build | `npm run build` | pass, exit 0 |
-| Core tests | `npx tsx --test control-plane/tests/autonomous-core.test.ts` | 9/9 pass |
-| Live research | `npm run verify:autonomous-core` | completed, QA `pass` |
-| Live search | Wikipedia through guarded fetcher | 2 real results |
-| Control-plane E2E | `npm run test:e2e:control-plane` | 38 passed, including Autonomous Core evidence rendering |
+| Check             | Command                                                      | Result                                                                                                                     |
+| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript        | `npx tsc --noEmit`                                           | pass, exit 0                                                                                                               |
+| Lint              | `npm run lint`                                               | pass, exit 0                                                                                                               |
+| Full tests        | `npm test`                                                   | 828 tests, 828 pass, 0 fail, 0 skipped with Docker 29.10.2 and `node:22-alpine` (817 pass, 11 Docker skips without Docker) |
+| Build             | `npm run build`                                              | pass, exit 0                                                                                                               |
+| Core tests        | `npx tsx --test control-plane/tests/autonomous-core.test.ts` | 9/9 pass                                                                                                                   |
+| Live research     | `npm run verify:autonomous-core`                             | completed, QA `pass`                                                                                                       |
+| Live search       | Wikipedia through guarded fetcher                            | 2 real results                                                                                                             |
+| Control-plane E2E | `npm run test:e2e:control-plane`                             | 38 passed, including Autonomous Core evidence rendering                                                                    |
 
 ## Live evidence
 

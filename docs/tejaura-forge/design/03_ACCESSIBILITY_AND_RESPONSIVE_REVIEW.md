@@ -16,19 +16,19 @@ AI Provider Connections, Approval Inbox, and the six Phase 2.5A workspaces.
 
 ## 1. What was tested
 
-| Check | Method | Result |
-|---|---|---|
-| Automated WCAG 2.2 A/AA rules | axe-core via Playwright, six desktop screens | 0 violations |
-| Automated WCAG 2.2 A/AA rules | axe-core via Playwright, mobile Mission Canvas | 0 violations |
-| Horizontal overflow at 390px | Playwright `scrollWidth` check | 390px = viewport width, no overflow |
-| Console/runtime errors | Playwright console and pageerror capture | 0 errors |
-| Screen switching and mobile nav | Playwright interaction | working |
-| Theme switching | Playwright interaction | working |
-| Evidence sheet | Playwright interaction | opens, closes, inert when closed |
-| Reduced motion | CSS `prefers-reduced-motion` rule | non-essential transitions disabled |
-| Automated WCAG 2.2 A/AA rules | axe-core via Playwright, seven desktop routes + 390px mobile + workbench | 0 violations |
-| Backend boundary | Contract test scanning `src/forge` | no backend or streaming API usage |
-| Browser regression | `npm run test:e2e:preview` | 91 tests, 91 pass |
+| Check                           | Method                                                                   | Result                              |
+| ------------------------------- | ------------------------------------------------------------------------ | ----------------------------------- |
+| Automated WCAG 2.2 A/AA rules   | axe-core via Playwright, six desktop screens                             | 0 violations                        |
+| Automated WCAG 2.2 A/AA rules   | axe-core via Playwright, mobile Mission Canvas                           | 0 violations                        |
+| Horizontal overflow at 390px    | Playwright `scrollWidth` check                                           | 390px = viewport width, no overflow |
+| Console/runtime errors          | Playwright console and pageerror capture                                 | 0 errors                            |
+| Screen switching and mobile nav | Playwright interaction                                                   | working                             |
+| Theme switching                 | Playwright interaction                                                   | working                             |
+| Evidence sheet                  | Playwright interaction                                                   | opens, closes, inert when closed    |
+| Reduced motion                  | CSS `prefers-reduced-motion` rule                                        | non-essential transitions disabled  |
+| Automated WCAG 2.2 A/AA rules   | axe-core via Playwright, seven desktop routes + 390px mobile + workbench | 0 violations                        |
+| Backend boundary                | Contract test scanning `src/forge`                                       | no backend or streaming API usage   |
+| Browser regression              | `npm run test:e2e:preview`                                               | 91 tests, 91 pass                   |
 
 Command used for the automated pass:
 
@@ -46,10 +46,10 @@ using the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`.
 The first pass failed contrast on tertiary metadata. The tokens were changed rather than
 weakening the type scale.
 
-| Token | Before | After | Reason |
-|---|---|---|---|
-| Light `--tj-ink-3` | `#8A8478` | `#6B665C` | 3.53:1 → 5.42:1 on surface |
-| Light `--tj-ember` | `#B4532A` | `#A84A24` | 4.00:1 → 4.58:1 on ember-soft |
+| Token                    | Before    | After     | Reason                          |
+| ------------------------ | --------- | --------- | ------------------------------- |
+| Light `--tj-ink-3`       | `#8A8478` | `#6B665C` | 3.53:1 → 5.42:1 on surface      |
+| Light `--tj-ember`       | `#B4532A` | `#A84A24` | 4.00:1 → 4.58:1 on ember-soft   |
 | Light `--tj-ember-hover` | `#963F1D` | `#963F1D` | unchanged; 5.56:1 on ember-soft |
 
 The light palette now keeps all small text at or above 4.5:1 on its intended surface.
@@ -62,17 +62,17 @@ use the ember token on paper or use ink-2.
 
 ## 3. Keyboard and focus
 
-| Requirement | Implementation |
-|---|---|
-| Skip link | “Skip to main content” is the first focusable element |
-| Visible focus | 2px focus ring with 2px offset on all interactive elements |
-| Focus order | Rail → contextual index → topbar → canvas → workstream → composer |
-| Menus and sheets | `Esc` closes the evidence sheet; focus returns to the trigger |
-| Hidden sheet | `inert` while closed, so its close button is not tabbable |
-| Code diff | Scrollable diff is keyboard-focusable with a region label |
-| Mobile nav | 44px minimum targets; bottom bar is reachable with one thumb |
-| Icon-only controls | Every icon button has an accessible name |
-| Owner settings | Accessible name includes the visible initials (“Owner settings for RP”) |
+| Requirement        | Implementation                                                          |
+| ------------------ | ----------------------------------------------------------------------- |
+| Skip link          | “Skip to main content” is the first focusable element                   |
+| Visible focus      | 2px focus ring with 2px offset on all interactive elements              |
+| Focus order        | Rail → contextual index → topbar → canvas → workstream → composer       |
+| Menus and sheets   | `Esc` closes the evidence sheet; focus returns to the trigger           |
+| Hidden sheet       | `inert` while closed, so its close button is not tabbable               |
+| Code diff          | Scrollable diff is keyboard-focusable with a region label               |
+| Mobile nav         | 44px minimum targets; bottom bar is reachable with one thumb            |
+| Icon-only controls | Every icon button has an accessible name                                |
+| Owner settings     | Accessible name includes the visible initials (“Owner settings for RP”) |
 
 ---
 
@@ -92,12 +92,12 @@ use the ember token on paper or use ink-2.
 
 ## 5. Responsive behaviour
 
-| Width | Behaviour | Evidence |
-|---|---|---|
-| 1440px | Rail + contextual index + canvas + workstream | `workspace-desktop-light.png` |
-| 1024px | Contextual index narrows; workstream moves below canvas | CSS breakpoint |
-| 820px | Rail and index hide; bottom command bar appears | CSS breakpoint |
-| 390px | Single column; compact topbar; bottom nav; no overflow | `workspace-390-responsive.png` |
+| Width  | Behaviour                                               | Evidence                       |
+| ------ | ------------------------------------------------------- | ------------------------------ |
+| 1440px | Rail + contextual index + canvas + workstream           | `workspace-desktop-light.png`  |
+| 1024px | Contextual index narrows; workstream moves below canvas | CSS breakpoint                 |
+| 820px  | Rail and index hide; bottom command bar appears         | CSS breakpoint                 |
+| 390px  | Single column; compact topbar; bottom nav; no overflow  | `workspace-390-responsive.png` |
 
 ### 5.1 Mobile composition
 
@@ -161,18 +161,18 @@ Before production implementation:
 
 ## 9. Phase 2.5A running prototype evidence
 
-| Check | Result |
-|---|---|
-| axe WCAG 2.2 AA, six desktop workspaces | 0 violations |
-| axe WCAG 2.2 AA, 390px Command workspace | 0 violations |
-| axe WCAG 2.2 AA, construction workbench (desktop and mobile) | 0 violations |
-| 390px horizontal overflow | `scrollWidth = 390`, no overflow |
-| Console and page errors | 0 |
-| One `h1` per workspace | Pass |
-| Target size (WCAG 2.2) | Pass after raising small controls to 24px minimum |
-| Keyboard command palette | `Ctrl+K` / `Cmd+K`; `Escape` closes |
-| Evidence and approvals sheets | Open, close, labelled, focus moved to close control |
-| Mobile context drawer | Opens, closes, backdrop present |
+| Check                                                        | Result                                              |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| axe WCAG 2.2 AA, six desktop workspaces                      | 0 violations                                        |
+| axe WCAG 2.2 AA, 390px Command workspace                     | 0 violations                                        |
+| axe WCAG 2.2 AA, construction workbench (desktop and mobile) | 0 violations                                        |
+| 390px horizontal overflow                                    | `scrollWidth = 390`, no overflow                    |
+| Console and page errors                                      | 0                                                   |
+| One `h1` per workspace                                       | Pass                                                |
+| Target size (WCAG 2.2)                                       | Pass after raising small controls to 24px minimum   |
+| Keyboard command palette                                     | `Ctrl+K` / `Cmd+K`; `Escape` closes                 |
+| Evidence and approvals sheets                                | Open, close, labelled, focus moved to close control |
+| Mobile context drawer                                        | Opens, closes, backdrop present                     |
 
 The Phase 2.5A checks are reproducible with:
 

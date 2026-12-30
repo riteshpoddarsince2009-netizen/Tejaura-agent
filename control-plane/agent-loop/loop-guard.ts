@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
 export interface AgentLoopGuardOptions {
   enabled?: boolean;
@@ -18,7 +18,7 @@ const DEFAULT_PING_PONG_WINDOW = 6;
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
-  if (value !== null && typeof value === 'object') {
+  if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return Object.keys(record)
       .sort()
@@ -40,9 +40,9 @@ function stableStringify(value: unknown): string {
 
 function callHash(toolName: string, args: Record<string, unknown>): string {
   return crypto
-    .createHash('sha256')
+    .createHash("sha256")
     .update(`${toolName}:${stableStringify(args)}`)
-    .digest('hex')
+    .digest("hex")
     .slice(0, 16);
 }
 
@@ -77,7 +77,7 @@ export class AgentLoopGuard {
 
   check(toolName: string, args: Record<string, unknown>): AgentLoopGuardVerdict {
     if (!this.enabled) {
-      return { blocked: false, warned: false, reason: '' };
+      return { blocked: false, warned: false, reason: "" };
     }
 
     const hash = callHash(toolName, args);
@@ -92,17 +92,11 @@ export class AgentLoopGuard {
     }
 
     this.callSequence.push(hash);
-    if (
-      this.callSequence.length >= this.pingPongWindow &&
-      this.isPingPong()
-    ) {
-      return this.verdict(
-        'Repetitive tool-calling pattern detected (ping-pong).',
-        'ping_pong',
-      );
+    if (this.callSequence.length >= this.pingPongWindow && this.isPingPong()) {
+      return this.verdict("Repetitive tool-calling pattern detected (ping-pong).", "ping_pong");
     }
 
-    return { blocked: false, warned: false, reason: '' };
+    return { blocked: false, warned: false, reason: "" };
   }
 
   reset(): void {

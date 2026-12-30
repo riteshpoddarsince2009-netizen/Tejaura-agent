@@ -1,8 +1,13 @@
-import { formatByExtension } from './file-formats.ts';
-import type { FileExtraction, FileSection } from './file-types.ts';
-import { extractPdf } from './extractors/pdf-extractor.ts';
-import { extractDocx, extractPptx, extractXlsx } from './extractors/ooxml-extractor.ts';
-import { extractCsv, extractJson, extractPlainText, extractXml } from './extractors/text-extractors.ts';
+import { formatByExtension } from "./file-formats.ts";
+import type { FileExtraction, FileSection } from "./file-types.ts";
+import { extractPdf } from "./extractors/pdf-extractor.ts";
+import { extractDocx, extractPptx, extractXlsx } from "./extractors/ooxml-extractor.ts";
+import {
+  extractCsv,
+  extractJson,
+  extractPlainText,
+  extractXml,
+} from "./extractors/text-extractors.ts";
 import {
   extractAacMetadata,
   extractFlacMetadata,
@@ -15,9 +20,12 @@ import {
   extractWavMetadata,
   extractWebmMetadata,
   extractWebpMetadata,
-} from './media-metadata.ts';
+} from "./media-metadata.ts";
 
-function joinSections(sections: FileSection[], maxChars: number): { text: string; truncated: boolean } {
+function joinSections(
+  sections: FileSection[],
+  maxChars: number,
+): { text: string; truncated: boolean } {
   const parts: string[] = [];
   let chars = 0;
   for (const section of sections) {
@@ -29,12 +37,12 @@ function joinSections(sections: FileSection[], maxChars: number): { text: string
     parts.push(`${header}${body}`);
     chars += header.length + body.length;
   }
-  return { text: parts.join('\n\n'), truncated: chars >= maxChars };
+  return { text: parts.join("\n\n"), truncated: chars >= maxChars };
 }
 
 function result(
   mime: string,
-  kind: FileExtraction['kind'],
+  kind: FileExtraction["kind"],
   metadata: Record<string, unknown>,
   sections: FileSection[],
   warnings: string[],
@@ -59,93 +67,162 @@ export async function extractFile(input: {
   maxChars: number;
 }): Promise<FileExtraction> {
   const definition = formatByExtension(input.extension);
-  if (!definition) throw new Error('FORMAT_UNSUPPORTED');
+  if (!definition) throw new Error("FORMAT_UNSUPPORTED");
   const format = input.format;
-  if (format === 'TXT' || format === 'MD') {
+  if (format === "TXT" || format === "MD") {
     const extracted = extractPlainText(input.bytes, format);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'CSV') {
+  if (format === "CSV") {
     const extracted = extractCsv(input.bytes);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'JSON') {
+  if (format === "JSON") {
     const extracted = extractJson(input.bytes);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'XML') {
+  if (format === "XML") {
     const extracted = extractXml(input.bytes, input.maxChars);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'PDF') {
+  if (format === "PDF") {
     const extracted = await extractPdf(input.bytes, input.maxChars);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'DOCX') {
+  if (format === "DOCX") {
     const extracted = extractDocx(input.bytes, input.maxChars);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'XLSX') {
+  if (format === "XLSX") {
     const extracted = extractXlsx(input.bytes, input.maxChars);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'PPTX') {
+  if (format === "PPTX") {
     const extracted = extractPptx(input.bytes, input.maxChars);
-    return result(definition.mime_types[0]!, definition.kind, extracted.metadata, extracted.sections, extracted.warnings, input.maxChars);
+    return result(
+      definition.mime_types[0]!,
+      definition.kind,
+      extracted.metadata,
+      extracted.sections,
+      extracted.warnings,
+      input.maxChars,
+    );
   }
-  if (format === 'PNG' || format === 'JPEG' || format === 'GIF' || format === 'WEBP') {
+  if (format === "PNG" || format === "JPEG" || format === "GIF" || format === "WEBP") {
     const metadata =
-      format === 'PNG'
+      format === "PNG"
         ? extractPngMetadata(input.bytes)
-        : format === 'JPEG'
+        : format === "JPEG"
           ? extractJpegMetadata(input.bytes)
-          : format === 'GIF'
+          : format === "GIF"
             ? extractGifMetadata(input.bytes)
             : extractWebpMetadata(input.bytes);
     return result(
       definition.mime_types[0]!,
-      'image',
+      "image",
       metadata.metadata,
       [],
-      [...metadata.warnings, 'OCR and image understanding are unavailable unless a local OCR engine is configured.'],
+      [
+        ...metadata.warnings,
+        "OCR and image understanding are unavailable unless a local OCR engine is configured.",
+      ],
       input.maxChars,
     );
   }
-  if (format === 'MP3' || format === 'WAV' || format === 'M4A' || format === 'AAC' || format === 'OGG' || format === 'FLAC') {
+  if (
+    format === "MP3" ||
+    format === "WAV" ||
+    format === "M4A" ||
+    format === "AAC" ||
+    format === "OGG" ||
+    format === "FLAC"
+  ) {
     const metadata =
-      format === 'MP3'
+      format === "MP3"
         ? extractMp3Metadata(input.bytes)
-        : format === 'WAV'
+        : format === "WAV"
           ? extractWavMetadata(input.bytes)
-          : format === 'M4A'
+          : format === "M4A"
             ? extractMp4Metadata(input.bytes)
-            : format === 'AAC'
+            : format === "AAC"
               ? extractAacMetadata(input.bytes)
-              : format === 'OGG'
+              : format === "OGG"
                 ? extractOggMetadata(input.bytes)
                 : extractFlacMetadata(input.bytes);
     return result(
       definition.mime_types[0]!,
-      'audio',
+      "audio",
       metadata.metadata,
       [],
-      [...metadata.warnings, 'Audio transcription requires a verified local STT worker and is not automatic.'],
+      [
+        ...metadata.warnings,
+        "Audio transcription requires a verified local STT worker and is not automatic.",
+      ],
       input.maxChars,
     );
   }
-  if (format === 'MP4' || format === 'MOV' || format === 'WEBM' || format === 'MKV') {
+  if (format === "MP4" || format === "MOV" || format === "WEBM" || format === "MKV") {
     const metadata =
-      format === 'MP4' || format === 'MOV'
+      format === "MP4" || format === "MOV"
         ? extractMp4Metadata(input.bytes)
         : extractWebmMetadata(input.bytes, format);
     return result(
       definition.mime_types[0]!,
-      'video',
+      "video",
       metadata.metadata,
       [],
-      [...metadata.warnings, 'Video ingestion is metadata-only in this build.'],
+      [...metadata.warnings, "Video ingestion is metadata-only in this build."],
       input.maxChars,
     );
   }
-  throw new Error('FORMAT_UNSUPPORTED');
+  throw new Error("FORMAT_UNSUPPORTED");
 }

@@ -1,8 +1,5 @@
-export { ModelRouter } from './model-router.ts';
-export type {
-  ModelPerformanceTieBreaker,
-  ObservedModelHealthProvider,
-} from './model-router.ts';
+export { ModelRouter } from "./model-router.ts";
+export type { ModelPerformanceTieBreaker, ObservedModelHealthProvider } from "./model-router.ts";
 export type {
   RejectedCandidate,
   RoutedInferenceResult,
@@ -11,4 +8,4 @@ export type {
   RoutingDecisionTrace,
   RoutingFactor,
   RoutingRequest,
-} from './router-types.ts';
+} from "./router-types.ts";

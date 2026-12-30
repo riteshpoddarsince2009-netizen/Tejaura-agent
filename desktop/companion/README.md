@@ -36,23 +36,23 @@ pending approval count, and the emergency-stop hotkey. The hotkey is
 
 All fifteen tools are risk-classed in the control plane Tool Gateway and in the desktop service.
 
-| Tool | Risk | Approval | On-screen confirm |
-| --- | --- | --- | --- |
-| `desktop_open_app` | medium | yes | no |
-| `desktop_window_manage` | medium | yes | no |
-| `desktop_clipboard_read` | low | no | no |
-| `desktop_clipboard_write` | medium | yes | no |
-| `desktop_file_read` | low | no | no |
-| `desktop_file_write` | medium | yes | yes |
-| `desktop_screenshot` | low | no | no |
-| `desktop_media_control` | low | no | no |
-| `desktop_volume` | low | no | no |
-| `desktop_brightness` | medium | yes | no |
-| `desktop_timer` | low | no | no |
-| `desktop_reminder` | medium | yes | no |
-| `desktop_terminal` | high | yes | yes |
-| `desktop_input_control` | destructive | yes | yes |
-| `desktop_gesture` | medium | yes | no |
+| Tool                      | Risk        | Approval | On-screen confirm |
+| ------------------------- | ----------- | -------- | ----------------- |
+| `desktop_open_app`        | medium      | yes      | no                |
+| `desktop_window_manage`   | medium      | yes      | no                |
+| `desktop_clipboard_read`  | low         | no       | no                |
+| `desktop_clipboard_write` | medium      | yes      | no                |
+| `desktop_file_read`       | low         | no       | no                |
+| `desktop_file_write`      | medium      | yes      | yes               |
+| `desktop_screenshot`      | low         | no       | no                |
+| `desktop_media_control`   | low         | no       | no                |
+| `desktop_volume`          | low         | no       | no                |
+| `desktop_brightness`      | medium      | yes      | no                |
+| `desktop_timer`           | low         | no       | no                |
+| `desktop_reminder`        | medium      | yes      | no                |
+| `desktop_terminal`        | high        | yes      | yes               |
+| `desktop_input_control`   | destructive | yes      | yes               |
+| `desktop_gesture`         | medium      | yes      | no                |
 
 Read-only tools run automatically. Write and destructive tools need owner approval. Irreversible
 tools also need the on-screen confirmation returned by the paired client. Input control requires an

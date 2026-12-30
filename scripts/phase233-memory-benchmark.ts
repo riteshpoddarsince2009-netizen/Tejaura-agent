@@ -1,19 +1,16 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-import { runMemoryBenchmark } from '../control-plane/benchmark/memory-benchmark-runner.ts';
-import { SqliteBenchmarkStore } from '../control-plane/benchmark/sqlite-benchmark-store.ts';
+import { runMemoryBenchmark } from "../control-plane/benchmark/memory-benchmark-runner.ts";
+import { SqliteBenchmarkStore } from "../control-plane/benchmark/sqlite-benchmark-store.ts";
 
 async function main(): Promise<void> {
-  const artifactsDir = path.resolve(
-    process.env.TEJAURA_BENCH_ARTIFACTS ?? 'artifacts/benchmarks',
-  );
+  const artifactsDir = path.resolve(process.env.TEJAURA_BENCH_ARTIFACTS ?? "artifacts/benchmarks");
   const benchmarkDbPath = path.resolve(
-    process.env.TEJAURA_BENCH_DB ?? path.join(artifactsDir, 'benchmark.db'),
+    process.env.TEJAURA_BENCH_DB ?? path.join(artifactsDir, "benchmark.db"),
   );
   const memoryDbPath = path.resolve(
-    process.env.TEJAURA_MEMORY_BENCH_DB ??
-      path.join(artifactsDir, 'memory', 'phase-23-3.db'),
+    process.env.TEJAURA_MEMORY_BENCH_DB ?? path.join(artifactsDir, "memory", "phase-23-3.db"),
   );
   fs.mkdirSync(path.dirname(memoryDbPath), { recursive: true });
   fs.mkdirSync(artifactsDir, { recursive: true });
@@ -35,12 +32,12 @@ async function main(): Promise<void> {
     verificationStore.close();
   }
 
-  const evidencePath = path.join(artifactsDir, 'memory', 'phase-23-3.json');
+  const evidencePath = path.join(artifactsDir, "memory", "phase-23-3.json");
   fs.writeFileSync(
     evidencePath,
     `${JSON.stringify(
       {
-        status: result.metrics.all_passed ? 'REAL PASS' : 'REAL FAIL',
+        status: result.metrics.all_passed ? "REAL PASS" : "REAL FAIL",
         run_id: result.run.run_id,
         metrics: result.metrics,
         cases: result.cases,
@@ -60,7 +57,7 @@ async function main(): Promise<void> {
   process.stdout.write(
     `${JSON.stringify(
       {
-        status: result.metrics.all_passed ? 'MEMORY BENCHMARK PASS' : 'MEMORY BENCHMARK FAIL',
+        status: result.metrics.all_passed ? "MEMORY BENCHMARK PASS" : "MEMORY BENCHMARK FAIL",
         run_id: result.run.run_id,
         evidence_path: evidencePath,
         run_dir: result.runDir,
@@ -83,9 +80,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.stack ?? error.message : String(error);
+  const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
   process.stderr.write(
-    `${JSON.stringify({ status: 'MEMORY BENCHMARK FAILED', error: message }, null, 2)}\n`,
+    `${JSON.stringify({ status: "MEMORY BENCHMARK FAILED", error: message }, null, 2)}\n`,
   );
   process.exitCode = 1;
 });

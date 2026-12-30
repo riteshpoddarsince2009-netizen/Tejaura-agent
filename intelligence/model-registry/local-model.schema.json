@@ -98,11 +98,7 @@
         "model_repository": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "repo_id",
-            "revision",
-            "source"
-          ],
+          "required": ["repo_id", "revision", "source"],
           "properties": {
             "repo_id": {
               "type": "string",
@@ -116,20 +112,12 @@
             },
             "source": {
               "type": "string",
-              "enum": [
-                "modelscope",
-                "huggingface",
-                "local_mirror",
-                "owner_archive"
-              ]
+              "enum": ["modelscope", "huggingface", "local_mirror", "owner_archive"]
             }
           }
         },
         "local_model_path": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "minLength": 1,
           "maxLength": 512,
           "not": {
@@ -138,40 +126,21 @@
           }
         },
         "controlled_runtime_endpoint": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "format": "uri",
           "maxLength": 512
         },
         "runtime_type": {
           "type": "string",
-          "enum": [
-            "airllm",
-            "ollama",
-            "llama_cpp",
-            "vllm",
-            "sglang",
-            "openai_compatible_local"
-          ]
+          "enum": ["airllm", "ollama", "llama_cpp", "vllm", "sglang", "openai_compatible_local"]
         },
         "compatibility_status": {
           "type": "string",
-          "enum": [
-            "verified",
-            "untested",
-            "unsupported"
-          ]
+          "enum": ["verified", "untested", "unsupported"]
         },
         "modality": {
           "type": "string",
-          "enum": [
-            "text",
-            "multimodal_vision",
-            "image_generation",
-            "audio"
-          ]
+          "enum": ["text", "multimodal_vision", "image_generation", "audio"]
         },
         "capabilities": {
           "type": "array",
@@ -194,12 +163,7 @@
         "hardware_requirements": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "min_ram_mb",
-            "min_vram_mb",
-            "min_storage_mb",
-            "requires_gpu"
-          ],
+          "required": ["min_ram_mb", "min_vram_mb", "min_storage_mb", "requires_gpu"],
           "properties": {
             "min_ram_mb": {
               "type": "integer",
@@ -240,21 +204,12 @@
         },
         "availability": {
           "type": "string",
-          "enum": [
-            "available",
-            "loading",
-            "unavailable",
-            "offline",
-            "error"
-          ]
+          "enum": ["available", "loading", "unavailable", "offline", "error"]
         },
         "license": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "name",
-            "open_weight"
-          ],
+          "required": ["name", "open_weight"],
           "properties": {
             "name": {
               "type": "string",
@@ -286,14 +241,7 @@
         },
         "format": {
           "type": "string",
-          "enum": [
-            "safetensors",
-            "gguf",
-            "airllm-sharded",
-            "mlx",
-            "onnx",
-            "custom"
-          ]
+          "enum": ["safetensors", "gguf", "airllm-sharded", "mlx", "onnx", "custom"]
         },
         "node_id": {
           "type": "string",
@@ -304,10 +252,7 @@
         "capability_profile": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "declared",
-            "verified"
-          ],
+          "required": ["declared", "verified"],
           "properties": {
             "declared": {
               "$ref": "#/$defs/capabilityDeclaration"
@@ -327,9 +272,7 @@
       },
       "anyOf": [
         {
-          "required": [
-            "local_model_path"
-          ],
+          "required": ["local_model_path"],
           "properties": {
             "local_model_path": {
               "type": "string"
@@ -337,9 +280,7 @@
           }
         },
         {
-          "required": [
-            "controlled_runtime_endpoint"
-          ],
+          "required": ["controlled_runtime_endpoint"],
           "properties": {
             "controlled_runtime_endpoint": {
               "type": "string"
@@ -399,21 +340,11 @@
     },
     "capabilityLevel": {
       "type": "string",
-      "enum": [
-        "basic",
-        "standard",
-        "advanced",
-        "expert"
-      ]
+      "enum": ["basic", "standard", "advanced", "expert"]
     },
     "modelModality": {
       "type": "string",
-      "enum": [
-        "text",
-        "multimodal_vision",
-        "image_generation",
-        "audio"
-      ]
+      "enum": ["text", "multimodal_vision", "image_generation", "audio"]
     },
     "capabilityDeclaration": {
       "type": "object",
@@ -589,12 +520,7 @@
         },
         "verification_method": {
           "type": "string",
-          "enum": [
-            "owner_registry",
-            "runtime_probe",
-            "benchmark",
-            "adapter_capability_probe"
-          ]
+          "enum": ["owner_registry", "runtime_probe", "benchmark", "adapter_capability_probe"]
         },
         "verified_by": {
           "type": "string",
@@ -613,11 +539,7 @@
         "latency": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "p50_ms",
-            "p95_ms",
-            "sample_size"
-          ],
+          "required": ["p50_ms", "p95_ms", "sample_size"],
           "properties": {
             "p50_ms": {
               "anyOf": [
@@ -650,12 +572,7 @@
         "reliability": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "success_rate",
-            "timeout_rate",
-            "error_rate",
-            "sample_size"
-          ],
+          "required": ["success_rate", "timeout_rate", "error_rate", "sample_size"],
           "properties": {
             "success_rate": {
               "anyOf": [

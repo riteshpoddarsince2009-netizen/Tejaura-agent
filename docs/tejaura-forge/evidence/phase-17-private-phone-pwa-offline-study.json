@@ -27,12 +27,7 @@
       "command": "npm run build",
       "result": "pass",
       "exit_code": 0,
-      "dist_assets": [
-        "manifest.webmanifest",
-        "sw.js",
-        "icons/icon-192.png",
-        "icons/icon-512.png"
-      ]
+      "dist_assets": ["manifest.webmanifest", "sw.js", "icons/icon-192.png", "icons/icon-512.png"]
     }
   ],
   "controls": [

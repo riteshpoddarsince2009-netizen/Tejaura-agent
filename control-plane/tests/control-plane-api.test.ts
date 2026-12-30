@@ -1,20 +1,20 @@
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
-import path from 'node:path';
-import { after, describe, it } from 'node:test';
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, describe, it } from "node:test";
 
-import { generateTotpCode } from '../../core/auth/index.ts';
-import securityConfigDefault from '../../core/security/security-config.example.json' with { type: 'json' };
-import type { SecurityConfig } from '../../core/security/index.ts';
-import { createControlPlaneApp } from '../server/create-control-plane-app.ts';
+import { generateTotpCode } from "../../core/auth/index.ts";
+import securityConfigDefault from "../../core/security/security-config.example.json" with { type: "json" };
+import type { SecurityConfig } from "../../core/security/index.ts";
+import { createControlPlaneApp } from "../server/create-control-plane-app.ts";
 
-const SYNTHETIC_MASTER_KEY = 'synthetic-control-plane-master-key-do-not-reuse-32';
-const SYNTHETIC_WORKER_TOKEN = 'synthetic-airllm-worker-token-secret-value';
-const OWNER_PASS = 'TejauraOwnerPass!987654';
+const SYNTHETIC_MASTER_KEY = "synthetic-control-plane-master-key-do-not-reuse-32";
+const SYNTHETIC_WORKER_TOKEN = "synthetic-airllm-worker-token-secret-value";
+const OWNER_PASS = "TejauraOwnerPass!987654";
 
-function makeClock(startIso = '2026-11-20T14:00:00.000Z') {
+function makeClock(startIso = "2026-11-20T14:00:00.000Z") {
   let ms = new Date(startIso).getTime();
   return {
     now: () => new Date(ms),
@@ -25,15 +25,15 @@ function makeClock(startIso = '2026-11-20T14:00:00.000Z') {
 }
 
 function extractCookiePair(setCookieHeaders: string[]): string {
-  const first = setCookieHeaders[0] ?? '';
-  return first.split(';')[0] ?? '';
+  const first = setCookieHeaders[0] ?? "";
+  return first.split(";")[0] ?? "";
 }
 
 async function startServerHarness(options: {
-  environment: 'development' | 'production';
+  environment: "development" | "production";
   clock: () => Date;
 }) {
-  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-stage3-api-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-stage3-api-"));
   const prevToken = process.env.TEJAURA_AIRLLM_WORKER_TOKEN;
   process.env.TEJAURA_AIRLLM_WORKER_TOKEN = SYNTHETIC_WORKER_TOKEN;
 
@@ -54,14 +54,14 @@ async function startServerHarness(options: {
     environment: options.environment,
     clock: options.clock,
     externalHandlers: {
-      'external:api_call': async ({ task, markExternalEffectDispatched }) => {
+      "external:api_call": async ({ task, markExternalEffectDispatched }) => {
         if (task.input.simulate_failure === true) {
           markExternalEffectDispatched();
           return {
             ok: false,
             error: {
-              code: 'EXTERNAL_CALL_FAILED',
-              message: 'Simulated downstream webhook timeout.',
+              code: "EXTERNAL_CALL_FAILED",
+              message: "Simulated downstream webhook timeout.",
               retryable: true,
             },
           };
@@ -76,10 +76,10 @@ async function startServerHarness(options: {
   });
 
   const server = http.createServer(bundle.app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const addr = server.address();
-  if (!addr || typeof addr === 'string') {
-    throw new Error('Failed to bind control plane test HTTP server');
+  if (!addr || typeof addr === "string") {
+    throw new Error("Failed to bind control plane test HTTP server");
   }
   const baseUrl = `http://127.0.0.1:${addr.port}`;
 
@@ -102,7 +102,7 @@ async function startServerHarness(options: {
   };
 }
 
-describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secret Isolation', () => {
+describe("Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secret Isolation", () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   after(async () => {
@@ -112,43 +112,42 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     }
   });
 
-  it('rejects unauthenticated requests, enforces HTTPS in production, blocks missing/mismatched CSRF, and caps payloads at 64KB', async () => {
+  it("rejects unauthenticated requests, enforces HTTPS in production, blocks missing/mismatched CSRF, and caps payloads at 64KB", async () => {
     const clock = makeClock();
     const prodSrv = await startServerHarness({
-      environment: 'production',
+      environment: "production",
       clock: clock.now,
     });
     cleanups.push(prodSrv.close);
 
     // 1. Unauthenticated overview request fails closed
     const unauthRes = await fetch(`${prodSrv.baseUrl}/api/system/overview`, {
-      headers: { 'x-forwarded-proto': 'https' },
+      headers: { "x-forwarded-proto": "https" },
     });
     assert.equal(unauthRes.status, 401);
 
     // 1b. Operational intelligence is owner-only and fails closed.
     const opsUnauth = await fetch(`${prodSrv.baseUrl}/api/operations/intelligence`, {
-      headers: { 'x-forwarded-proto': 'https' },
+      headers: { "x-forwarded-proto": "https" },
     });
     assert.equal(opsUnauth.status, 401);
 
-    const autonomousUnauth = await fetch(
-      `${prodSrv.baseUrl}/api/v1/autonomous/tasks`,
-      { headers: { 'x-forwarded-proto': 'https' } },
-    );
+    const autonomousUnauth = await fetch(`${prodSrv.baseUrl}/api/v1/autonomous/tasks`, {
+      headers: { "x-forwarded-proto": "https" },
+    });
     assert.equal(autonomousUnauth.status, 401);
 
     // 2. Plain HTTP without forwarded HTTPS is rejected with 426 in production
     const plainHttpSetup = await fetch(`${prodSrv.baseUrl}/api/auth/setup`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'X-TEJAURA-CSRF': '1',
+        "Content-Type": "application/json",
+        "X-TEJAURA-CSRF": "1",
       },
       body: JSON.stringify({
-        owner_id: 'owner_ritesh',
-        username: 'ritesh',
-        email: 'owner@example.com',
+        owner_id: "owner_ritesh",
+        username: "ritesh",
+        email: "owner@example.com",
         password: OWNER_PASS,
       }),
     });
@@ -156,73 +155,73 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
 
     // 3. State-changing request without CSRF header returns 403
     const missingCsrf = await fetch(`${prodSrv.baseUrl}/api/auth/setup`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-forwarded-proto': 'https',
+        "Content-Type": "application/json",
+        "x-forwarded-proto": "https",
       },
       body: JSON.stringify({}),
     });
     assert.equal(missingCsrf.status, 403);
     const missingCsrfJson = (await missingCsrf.json()) as { code: string };
-    assert.equal(missingCsrfJson.code, 'CSRF_HEADER_REQUIRED');
+    assert.equal(missingCsrfJson.code, "CSRF_HEADER_REQUIRED");
 
     // 4. State-changing request with cross-site Origin returns 403
     const badOrigin = await fetch(`${prodSrv.baseUrl}/api/auth/setup`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-forwarded-proto': 'https',
-        'X-TEJAURA-CSRF': '1',
-        Origin: 'https://evil.example.net',
+        "Content-Type": "application/json",
+        "x-forwarded-proto": "https",
+        "X-TEJAURA-CSRF": "1",
+        Origin: "https://evil.example.net",
       },
       body: JSON.stringify({}),
     });
     assert.equal(badOrigin.status, 403);
     const badOriginJson = (await badOrigin.json()) as { code: string };
-    assert.equal(badOriginJson.code, 'CSRF_ORIGIN_MISMATCH');
+    assert.equal(badOriginJson.code, "CSRF_ORIGIN_MISMATCH");
 
     // 5. Payload larger than 64KB fails closed with 413
     const oversized = await fetch(`${prodSrv.baseUrl}/api/auth/login`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-forwarded-proto': 'https',
-        'X-TEJAURA-CSRF': '1',
+        "Content-Type": "application/json",
+        "x-forwarded-proto": "https",
+        "X-TEJAURA-CSRF": "1",
       },
-      body: JSON.stringify({ identifier: 'a', password: 'x'.repeat(70_000) }),
+      body: JSON.stringify({ identifier: "a", password: "x".repeat(70_000) }),
     });
     assert.equal(oversized.status, 413);
   });
 
-  it('completes owner setup, secure cookie login, MFA enrollment, task/approval/schedule/audit flows, session expiry, and never leaks secrets', async () => {
+  it("completes owner setup, secure cookie login, MFA enrollment, task/approval/schedule/audit flows, session expiry, and never leaks secrets", async () => {
     const clock = makeClock();
     const srv = await startServerHarness({
-      environment: 'production',
+      environment: "production",
       clock: clock.now,
     });
     cleanups.push(srv.close);
 
     const httpsHeaders = (cookie?: string, csrf = false): Record<string, string> => {
       const h: Record<string, string> = {
-        'x-forwarded-proto': 'https',
+        "x-forwarded-proto": "https",
       };
       if (cookie) h.Cookie = cookie;
       if (csrf) {
-        h['Content-Type'] = 'application/json';
-        h['X-TEJAURA-CSRF'] = '1';
+        h["Content-Type"] = "application/json";
+        h["X-TEJAURA-CSRF"] = "1";
       }
       return h;
     };
 
     // 1. Setup custom owner ID + verify one-time recovery codes returned
     const setupRes = await fetch(`${srv.baseUrl}/api/auth/setup`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(undefined, true),
       body: JSON.stringify({
-        owner_id: 'owner_ritesh',
-        username: 'ritesh_owner',
-        email: 'ritesh@example.com',
+        owner_id: "owner_ritesh",
+        username: "ritesh_owner",
+        email: "ritesh@example.com",
         password: OWNER_PASS,
       }),
     });
@@ -232,15 +231,15 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       owner_id: string;
       recovery_codes: string[];
     };
-    assert.equal(setupJson.owner_id, 'owner_ritesh');
+    assert.equal(setupJson.owner_id, "owner_ritesh");
     assert.ok(setupJson.recovery_codes.length >= 6);
 
     // 2. Login and verify HttpOnly, Secure, SameSite=Strict cookie attributes
     const loginRes = await fetch(`${srv.baseUrl}/api/auth/login`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(undefined, true),
       body: JSON.stringify({
-        identifier: 'ritesh_owner',
+        identifier: "ritesh_owner",
         password: OWNER_PASS,
       }),
     });
@@ -258,21 +257,30 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     });
     assert.equal(capabilityRes.status, 200);
     const deniedUpload = await fetch(`${srv.baseUrl}/api/v1/files?filename=denied.json`, {
-      method: 'POST',
-      headers: { 'x-forwarded-proto': 'https', 'Content-Type': 'application/json', 'X-TEJAURA-CSRF': '1' },
+      method: "POST",
+      headers: {
+        "x-forwarded-proto": "https",
+        "Content-Type": "application/json",
+        "X-TEJAURA-CSRF": "1",
+      },
       body: Buffer.from('{"denied":true}'),
     });
     assert.equal(deniedUpload.status, 401);
-    const uploadBytes = Buffer.from('{"owner":"primary","phase":26,"proof":"real ingestion"}', 'utf8');
+    const uploadBytes = Buffer.from(
+      '{"owner":"primary","phase":26,"proof":"real ingestion"}',
+      "utf8",
+    );
     const uploadRes = await fetch(`${srv.baseUrl}/api/v1/files?filename=phase26.json`, {
-      method: 'POST',
+      method: "POST",
       headers: {
         ...httpsHeaders(cookie, true),
       },
       body: uploadBytes,
     });
     assert.equal(uploadRes.status, 201);
-    const uploadJson = (await uploadRes.json()) as { data: { file: { file_id: string; size_bytes: number } } };
+    const uploadJson = (await uploadRes.json()) as {
+      data: { file: { file_id: string; size_bytes: number } };
+    };
     assert.equal(uploadJson.data.file.size_bytes, uploadBytes.length);
     let fileDetail: { status: string; text_excerpt: string; source_count: number } | null = null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -280,12 +288,16 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
         headers: httpsHeaders(cookie),
       });
       assert.equal(detailRes.status, 200);
-      fileDetail = ((await detailRes.json()) as { data: { status: string; text_excerpt: string; source_count: number } }).data;
-      if (fileDetail.status === 'ready' || fileDetail.status === 'failed') break;
+      fileDetail = (
+        (await detailRes.json()) as {
+          data: { status: string; text_excerpt: string; source_count: number };
+        }
+      ).data;
+      if (fileDetail.status === "ready" || fileDetail.status === "failed") break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    assert.equal(fileDetail?.status, 'ready');
-    assert.match(fileDetail?.text_excerpt ?? '', /real ingestion/);
+    assert.equal(fileDetail?.status, "ready");
+    assert.match(fileDetail?.text_excerpt ?? "", /real ingestion/);
     assert.ok((fileDetail?.source_count ?? 0) > 0);
     const searchRes = await fetch(`${srv.baseUrl}/api/v1/files/search?q=ingestion`, {
       headers: httpsHeaders(cookie),
@@ -293,11 +305,14 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.equal(searchRes.status, 200);
     const searchJson = (await searchRes.json()) as { data: Array<{ file_id: string }> };
     assert.ok(searchJson.data.some((row) => row.file_id === uploadJson.data.file.file_id));
-    const fileBlobRes = await fetch(`${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}/content`, {
-      headers: { ...httpsHeaders(cookie), Range: 'bytes=0-9' },
-    });
+    const fileBlobRes = await fetch(
+      `${srv.baseUrl}/api/v1/files/${uploadJson.data.file.file_id}/content`,
+      {
+        headers: { ...httpsHeaders(cookie), Range: "bytes=0-9" },
+      },
+    );
     assert.equal(fileBlobRes.status, 206);
-    assert.equal(fileBlobRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(fileBlobRes.headers.get("x-content-type-options"), "nosniff");
     assert.equal((await fileBlobRes.text()).length, 10);
 
     // 3. System Overview exposes metadata ONLY and zero secret values
@@ -317,8 +332,8 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       system_governance: { governance: { humanOwnerControl: boolean } };
       secrets_inventory: Array<{ key: string; present: boolean }>;
     };
-    assert.equal(overviewJson.owner.owner_id, 'owner_ritesh');
-    assert.equal(overviewJson.worker.primary_runtime, 'airllm');
+    assert.equal(overviewJson.owner.owner_id, "owner_ritesh");
+    assert.equal(overviewJson.worker.primary_runtime, "airllm");
     assert.equal(overviewJson.worker.paid_api_fallback_enabled, false);
     assert.equal(overviewJson.system_governance.governance.humanOwnerControl, true);
 
@@ -329,10 +344,14 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     const opsJson = (await opsRes.json()) as {
       data: { summary: { status: string }; deployment_readiness: { production_decision: string } };
     };
-    assert.ok(['healthy', 'attention', 'degraded', 'critical', 'unknown'].includes(opsJson.data.summary.status));
-    assert.equal(opsJson.data.deployment_readiness.production_decision, 'NO-GO');
+    assert.ok(
+      ["healthy", "attention", "degraded", "critical", "unknown"].includes(
+        opsJson.data.summary.status,
+      ),
+    );
+    assert.equal(opsJson.data.deployment_readiness.production_decision, "NO-GO");
     const opsEvalRes = await fetch(`${srv.baseUrl}/api/operations/intelligence/evaluate`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
       body: JSON.stringify({}),
     });
@@ -343,22 +362,22 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.equal(tracesRes.status, 200);
     assert.ok(
       overviewJson.secrets_inventory.some(
-        (s) => s.key === 'TEJAURA_AIRLLM_WORKER_TOKEN' && s.present === true,
+        (s) => s.key === "TEJAURA_AIRLLM_WORKER_TOKEN" && s.present === true,
       ),
     );
 
     // 4. Create L3 supervised task -> enters Approval Inbox
     const createL3Res = await fetch(`${srv.baseUrl}/api/tasks`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
       body: JSON.stringify({
-        title: 'Call supervised external API',
-        description: 'Run webhook integration check.',
-        action: 'external:api_call',
-        resource_id: 'webhook:staging',
-        environment: 'staging',
-        autonomy_level: 'L3',
-        declared_scopes: ['net:egress:approved'],
+        title: "Call supervised external API",
+        description: "Run webhook integration check.",
+        action: "external:api_call",
+        resource_id: "webhook:staging",
+        environment: "staging",
+        autonomy_level: "L3",
+        declared_scopes: ["net:egress:approved"],
         priority: 85,
         idempotent_action: false,
         max_retries: 1,
@@ -372,18 +391,18 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       task: { id: string; status: string };
       approval_id: string;
     };
-    assert.equal(createL3Json.task.status, 'waiting_for_approval');
+    assert.equal(createL3Json.task.status, "waiting_for_approval");
     assert.ok(createL3Json.approval_id);
 
     // 5. Approve via Approval Inbox with custom owner ID & verified reason
     const decideRes = await fetch(
       `${srv.baseUrl}/api/approvals/${encodeURIComponent(createL3Json.approval_id)}/decide`,
       {
-        method: 'POST',
+        method: "POST",
         headers: httpsHeaders(cookie, true),
         body: JSON.stringify({
-          decision: 'approved',
-          reason: 'Verified staging webhook target',
+          decision: "approved",
+          reason: "Verified staging webhook target",
         }),
       },
     );
@@ -392,11 +411,11 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       ok: true;
       task: { status: string };
     };
-    assert.equal(decideJson.task.status, 'queued');
+    assert.equal(decideJson.task.status, "queued");
 
     // 6. Run worker tick -> executes simulated failing non-idempotent task -> locks automatic retry
     const tickRes = await fetch(`${srv.baseUrl}/api/worker/tick`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
       body: JSON.stringify({}),
     });
@@ -405,7 +424,7 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       report: { executed_task_id: string; executed_status: string };
     };
     assert.equal(tickJson.report.executed_task_id, createL3Json.task.id);
-    assert.equal(tickJson.report.executed_status, 'failed');
+    assert.equal(tickJson.report.executed_status, "failed");
 
     const detailRes = await fetch(
       `${srv.baseUrl}/api/tasks/${encodeURIComponent(createL3Json.task.id)}`,
@@ -417,14 +436,14 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       attempts: Array<{ external_effect_dispatched: boolean; error_code: string | null }>;
     };
     assert.equal(detailJson.task.idempotent_action, false);
-    assert.equal(detailJson.task.error?.code, 'NON_IDEMPOTENT_EXECUTION_FAILED');
+    assert.equal(detailJson.task.error?.code, "NON_IDEMPOTENT_EXECUTION_FAILED");
     assert.equal(detailJson.attempts[0]?.external_effect_dispatched, true);
 
     // Retrying without confirmation returns 409 NON_IDEMPOTENT_CONFIRMATION_REQUIRED
     const blockedRetry = await fetch(
       `${srv.baseUrl}/api/tasks/${encodeURIComponent(createL3Json.task.id)}/retry`,
       {
-        method: 'POST',
+        method: "POST",
         headers: httpsHeaders(cookie, true),
         body: JSON.stringify({ confirm_non_idempotent_retry: false }),
       },
@@ -433,21 +452,21 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
 
     // 7. Create & toggle a schedule
     const createSched = await fetch(`${srv.baseUrl}/api/schedules`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
       body: JSON.stringify({
-        name: 'System Read Check',
-        description: 'Read governance state every minute.',
+        name: "System Read Check",
+        description: "Read governance state every minute.",
         interval_seconds: 60,
         task_template: {
-          type: 'governance.read',
-          title: 'Governance Read',
-          description: 'Read registered models',
-          action: 'governance:read',
-          resource_id: 'system:inventory',
-          environment: 'local',
-          autonomy_level: 'L0',
-          declared_scopes: ['governance:read'],
+          type: "governance.read",
+          title: "Governance Read",
+          description: "Read registered models",
+          action: "governance:read",
+          resource_id: "system:inventory",
+          environment: "local",
+          autonomy_level: "L0",
+          declared_scopes: ["governance:read"],
           priority: 50,
           idempotent_action: true,
           max_retries: 0,
@@ -461,7 +480,7 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     const toggleSched = await fetch(
       `${srv.baseUrl}/api/schedules/${encodeURIComponent(schedJson.schedule.id)}/toggle`,
       {
-        method: 'POST',
+        method: "POST",
         headers: httpsHeaders(cookie, true),
         body: JSON.stringify({ enabled: false }),
       },
@@ -471,24 +490,21 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.equal(toggleJson.schedule.enabled, false);
 
     // 7b. Autonomous core intake is owner-authenticated and persisted.
-    const autonomousCreate = await fetch(
-      `${srv.baseUrl}/api/v1/autonomous/tasks`,
-      {
-        method: 'POST',
-        headers: httpsHeaders(cookie, true),
-        body: JSON.stringify({
-          objective:
-            'Research local-first AI governance models and produce an evidence-backed brief.',
-        }),
-      },
-    );
+    const autonomousCreate = await fetch(`${srv.baseUrl}/api/v1/autonomous/tasks`, {
+      method: "POST",
+      headers: httpsHeaders(cookie, true),
+      body: JSON.stringify({
+        objective:
+          "Research local-first AI governance models and produce an evidence-backed brief.",
+      }),
+    });
     assert.equal(autonomousCreate.status, 200);
     const autonomousJson = (await autonomousCreate.json()) as {
       ok: boolean;
       data: { task_id: string; status: string };
     };
     assert.equal(autonomousJson.ok, true);
-    assert.equal(autonomousJson.data.status, 'draft');
+    assert.equal(autonomousJson.data.status, "draft");
     const autonomousRead = await fetch(
       `${srv.baseUrl}/api/v1/autonomous/tasks/${encodeURIComponent(autonomousJson.data.task_id)}`,
       { headers: httpsHeaders(cookie) },
@@ -498,11 +514,7 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
       data: { task: { task_id: string }; events: Array<{ event_type: string }> };
     };
     assert.equal(autonomousDetail.data.task.task_id, autonomousJson.data.task_id);
-    assert.ok(
-      autonomousDetail.data.events.some(
-        (event) => event.event_type === 'task.created',
-      ),
-    );
+    assert.ok(autonomousDetail.data.events.some((event) => event.event_type === "task.created"));
 
     // 8. Audit trail records actions cleanly without secrets
     const auditRes = await fetch(`${srv.baseUrl}/api/audit`, {
@@ -515,9 +527,9 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
 
     // 9. Enroll MFA, logout, and verify login now requires TOTP code & old session cookie fails
     const mfaRes = await fetch(`${srv.baseUrl}/api/auth/mfa/enroll`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
-      body: JSON.stringify({ label: 'Pixel Owner Phone' }),
+      body: JSON.stringify({ label: "Pixel Owner Phone" }),
     });
     assert.equal(mfaRes.status, 201);
     const mfaJson = (await mfaRes.json()) as {
@@ -526,7 +538,7 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.ok(mfaJson.provisioning_secret.length > 8);
 
     const logoutRes = await fetch(`${srv.baseUrl}/api/auth/logout`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(cookie, true),
       body: JSON.stringify({}),
     });
@@ -541,10 +553,10 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     // Login with enrolled MFA TOTP succeeds when code provided
     const totp = generateTotpCode(mfaJson.provisioning_secret, clock.now().getTime());
     const mfaLoginRes = await fetch(`${srv.baseUrl}/api/auth/login`, {
-      method: 'POST',
+      method: "POST",
       headers: httpsHeaders(undefined, true),
       body: JSON.stringify({
-        identifier: 'ritesh_owner',
+        identifier: "ritesh_owner",
         password: OWNER_PASS,
         mfa_code: totp,
       }),

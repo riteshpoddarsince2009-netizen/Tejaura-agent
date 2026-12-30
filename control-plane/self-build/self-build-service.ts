@@ -1,9 +1,9 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import { renderBuildBrief, validateBuildBrief } from './build-brief.ts';
-import { HumanTriggeredBuilderClient } from './builder-client.ts';
-import { SqliteSelfBuildStore } from './sqlite-self-build-store.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { renderBuildBrief, validateBuildBrief } from "./build-brief.ts";
+import { HumanTriggeredBuilderClient } from "./builder-client.ts";
+import { SqliteSelfBuildStore } from "./sqlite-self-build-store.ts";
 import type {
   BuildBriefInput,
   BuildBriefRecord,
@@ -13,7 +13,7 @@ import type {
   SelfBuildKillSwitch,
   SelfBuildOutcome,
   SelfBuildStore,
-} from './self-build-types.ts';
+} from "./self-build-types.ts";
 
 export interface SelfBuildServiceOptions {
   store?: SelfBuildStore;
@@ -43,21 +43,20 @@ export class SelfBuildService {
     } else if (options.dbPath) {
       this.store = new SqliteSelfBuildStore({ dbPath: options.dbPath });
     } else {
-      throw new Error('SelfBuildService requires a store or dbPath.');
+      throw new Error("SelfBuildService requires a store or dbPath.");
     }
     this.auditLogger = options.auditLogger;
     this.builderClient = options.builderClient ?? new HumanTriggeredBuilderClient();
     this.killSwitch = options.killSwitch;
     this.allowExternalBuilder =
-      options.allowExternalBuilder ??
-      process.env.TEJAURA_SELF_BUILD_ALLOW_EXTERNAL_BUILDER === '1';
+      options.allowExternalBuilder ?? process.env.TEJAURA_SELF_BUILD_ALLOW_EXTERNAL_BUILDER === "1";
     this.dailyLimit = Math.max(1, Math.min(50, options.dailyLimit ?? 3));
     this.maxBudgetUsd = Math.max(0, options.maxBudgetUsd ?? 25);
     this.clock = options.clock ?? (() => new Date());
   }
 
   status(): {
-    mode: BuilderClient['mode'];
+    mode: BuilderClient["mode"];
     provider_id: string;
     external_builder_allowed: boolean;
     daily_limit: number;
@@ -78,20 +77,17 @@ export class SelfBuildService {
   ): SelfBuildOutcome<{ brief: BuildBriefRecord }> {
     const validated = validateBuildBrief(input);
     if (!validated.ok) return validated;
-    if (
-      validated.data.budget_usd !== undefined &&
-      validated.data.budget_usd > this.maxBudgetUsd
-    ) {
+    if (validated.data.budget_usd !== undefined && validated.data.budget_usd > this.maxBudgetUsd) {
       return {
         ok: false,
-        code: 'BUILD_BUDGET_EXCEEDED',
+        code: "BUILD_BUDGET_EXCEEDED",
         error: `budget_usd exceeds the configured limit of ${this.maxBudgetUsd}.`,
       };
     }
     if (this.countBriefsToday(ctx.owner_id) >= this.dailyLimit) {
       return {
         ok: false,
-        code: 'BUILD_DAILY_LIMIT_REACHED',
+        code: "BUILD_DAILY_LIMIT_REACHED",
         error: `The daily build brief limit of ${this.dailyLimit} has been reached.`,
       };
     }
@@ -101,19 +97,19 @@ export class SelfBuildService {
       owner_id: ctx.owner_id,
       project_id: validated.data.project_id ?? null,
       problem: validated.data.problem,
-      capability_gap: validated.data.capability_gap ?? '',
+      capability_gap: validated.data.capability_gap ?? "",
       evidence_refs: validated.data.evidence_refs,
       acceptance_tests: validated.data.acceptance_tests,
       files_likely_touched: validated.data.files_likely_touched,
       rollback_plan: validated.data.rollback_plan,
       budget_usd: validated.data.budget_usd ?? null,
-      status: 'draft',
+      status: "draft",
       created_at: now,
       updated_at: now,
       version: 1,
     };
     this.store.createBrief(brief);
-    this.audit(ctx, 'self_build.brief.created', 'success', brief.brief_id, {
+    this.audit(ctx, "self_build.brief.created", "success", brief.brief_id, {
       acceptance_tests: brief.acceptance_tests.length,
     });
     return { ok: true, data: { brief } };
@@ -126,7 +122,7 @@ export class SelfBuildService {
   getBrief(ctx: SelfBuildContext, briefId: string): SelfBuildOutcome<{ brief: BuildBriefRecord }> {
     const brief = this.store.getBrief(briefId, ctx.owner_id);
     if (!brief) {
-      return { ok: false, code: 'BUILD_BRIEF_NOT_FOUND', error: 'Build brief not found.' };
+      return { ok: false, code: "BUILD_BRIEF_NOT_FOUND", error: "Build brief not found." };
     }
     return { ok: true, data: { brief } };
   }
@@ -141,51 +137,51 @@ export class SelfBuildService {
     ctx: SelfBuildContext,
     briefId: string,
   ): Promise<SelfBuildOutcome<{ job: SelfBuildJobRecord }>> {
-    if (ctx.actor.type !== 'owner') {
+    if (ctx.actor.type !== "owner") {
       return {
         ok: false,
-        code: 'OWNER_ONLY',
-        error: 'Only the owner can submit a build brief.',
+        code: "OWNER_ONLY",
+        error: "Only the owner can submit a build brief.",
       };
     }
     if (this.killSwitch?.isPaused()) {
       return {
         ok: false,
-        code: 'OPERATIONS_PAUSED',
-        error: 'The kill switch is paused.',
+        code: "OPERATIONS_PAUSED",
+        error: "The kill switch is paused.",
       };
     }
     const brief = this.store.getBrief(briefId, ctx.owner_id);
     if (!brief) {
-      return { ok: false, code: 'BUILD_BRIEF_NOT_FOUND', error: 'Build brief not found.' };
+      return { ok: false, code: "BUILD_BRIEF_NOT_FOUND", error: "Build brief not found." };
     }
-    if (brief.status !== 'draft') {
+    if (brief.status !== "draft") {
       return {
         ok: false,
-        code: 'BUILD_BRIEF_NOT_DRAFT',
-        error: 'Only a draft build brief can be submitted.',
+        code: "BUILD_BRIEF_NOT_DRAFT",
+        error: "Only a draft build brief can be submitted.",
       };
     }
-    if (this.builderClient.mode === 'external' && !this.allowExternalBuilder) {
+    if (this.builderClient.mode === "external" && !this.allowExternalBuilder) {
       return {
         ok: false,
-        code: 'EXTERNAL_BUILDER_NOT_AUTHORIZED',
+        code: "EXTERNAL_BUILDER_NOT_AUTHORIZED",
         error:
-          'External builder use requires explicit owner authorization. Use human-triggered or local mode.',
+          "External builder use requires explicit owner authorization. Use human-triggered or local mode.",
       };
     }
     if (this.countJobsToday(ctx.owner_id) >= this.dailyLimit) {
       return {
         ok: false,
-        code: 'BUILD_DAILY_LIMIT_REACHED',
+        code: "BUILD_DAILY_LIMIT_REACHED",
         error: `The daily build limit of ${this.dailyLimit} has been reached.`,
       };
     }
     if (this.store.countActiveJobs(ctx.owner_id) > 0) {
       return {
         ok: false,
-        code: 'BUILD_ALREADY_IN_FLIGHT',
-        error: 'Another build is already in flight.',
+        code: "BUILD_ALREADY_IN_FLIGHT",
+        error: "Another build is already in flight.",
       };
     }
 
@@ -201,9 +197,9 @@ export class SelfBuildService {
       owner_id: ctx.owner_id,
       mode: this.builderClient.mode,
       provider_id: this.builderClient.providerId,
-      status: result.ok ? result.status : 'failed',
+      status: result.ok ? result.status : "failed",
       external_ref: result.external_ref ?? null,
-      detail: result.ok ? (result.detail ?? '') : (result.error ?? 'Builder submission failed.'),
+      detail: result.ok ? (result.detail ?? "") : (result.error ?? "Builder submission failed."),
       created_at: now,
       updated_at: now,
     };
@@ -212,10 +208,10 @@ export class SelfBuildService {
       this.store.updateBriefStatus({
         briefId: brief.brief_id,
         ownerId: ctx.owner_id,
-        status: 'submitted',
+        status: "submitted",
         updatedAt: now,
       });
-      this.audit(ctx, 'self_build.job.submitted', 'success', job.job_id, {
+      this.audit(ctx, "self_build.job.submitted", "success", job.job_id, {
         brief_id: brief.brief_id,
         mode: job.mode,
         provider_id: job.provider_id,
@@ -223,15 +219,15 @@ export class SelfBuildService {
       });
       return { ok: true, data: { job } };
     }
-    this.audit(ctx, 'self_build.job.submitted', 'failure', job.job_id, {
+    this.audit(ctx, "self_build.job.submitted", "failure", job.job_id, {
       brief_id: brief.brief_id,
       mode: job.mode,
-      code: result.code ?? 'BUILDER_REQUEST_FAILED',
+      code: result.code ?? "BUILDER_REQUEST_FAILED",
     });
     return {
       ok: false,
-      code: result.code ?? 'BUILDER_REQUEST_FAILED',
-      error: result.error ?? 'Builder submission failed.',
+      code: result.code ?? "BUILDER_REQUEST_FAILED",
+      error: result.error ?? "Builder submission failed.",
     };
   }
 
@@ -242,41 +238,41 @@ export class SelfBuildService {
   getJob(ctx: SelfBuildContext, jobId: string): SelfBuildOutcome<{ job: SelfBuildJobRecord }> {
     const job = this.store.getJob(jobId, ctx.owner_id);
     if (!job) {
-      return { ok: false, code: 'BUILD_JOB_NOT_FOUND', error: 'Build job not found.' };
+      return { ok: false, code: "BUILD_JOB_NOT_FOUND", error: "Build job not found." };
     }
     return { ok: true, data: { job } };
   }
 
   cancelJob(ctx: SelfBuildContext, jobId: string): SelfBuildOutcome<{ job: SelfBuildJobRecord }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'OWNER_ONLY', error: 'Only the owner can cancel a build job.' };
+    if (ctx.actor.type !== "owner") {
+      return { ok: false, code: "OWNER_ONLY", error: "Only the owner can cancel a build job." };
     }
     const job = this.store.getJob(jobId, ctx.owner_id);
     if (!job) {
-      return { ok: false, code: 'BUILD_JOB_NOT_FOUND', error: 'Build job not found.' };
+      return { ok: false, code: "BUILD_JOB_NOT_FOUND", error: "Build job not found." };
     }
-    if (!['queued', 'in_progress', 'blocked'].includes(job.status)) {
+    if (!["queued", "in_progress", "blocked"].includes(job.status)) {
       return {
         ok: false,
-        code: 'BUILD_JOB_NOT_ACTIVE',
-        error: 'Only an active build job can be cancelled.',
+        code: "BUILD_JOB_NOT_ACTIVE",
+        error: "Only an active build job can be cancelled.",
       };
     }
     const now = this.clock().toISOString();
     const updated = this.store.updateJobStatus({
       jobId,
       ownerId: ctx.owner_id,
-      status: 'cancelled',
-      detail: 'Cancelled by the owner.',
+      status: "cancelled",
+      detail: "Cancelled by the owner.",
       updatedAt: now,
     });
     this.store.updateBriefStatus({
       briefId: job.brief_id,
       ownerId: ctx.owner_id,
-      status: 'cancelled',
+      status: "cancelled",
       updatedAt: now,
     });
-    this.audit(ctx, 'self_build.job.cancelled', 'success', jobId, { brief_id: job.brief_id });
+    this.audit(ctx, "self_build.job.cancelled", "success", jobId, { brief_id: job.brief_id });
     return { ok: true, data: { job: updated! } };
   }
 
@@ -287,43 +283,43 @@ export class SelfBuildService {
   ): SelfBuildOutcome<{ job: SelfBuildJobRecord }> {
     const job = this.store.getJob(jobId, ctx.owner_id);
     if (!job) {
-      return { ok: false, code: 'BUILD_JOB_NOT_FOUND', error: 'Build job not found.' };
+      return { ok: false, code: "BUILD_JOB_NOT_FOUND", error: "Build job not found." };
     }
     const tests = Array.isArray(input.test_evidence)
-      ? input.test_evidence.filter((entry) => typeof entry === 'string' && entry.trim())
+      ? input.test_evidence.filter((entry) => typeof entry === "string" && entry.trim())
       : [];
     if (tests.length === 0) {
       return {
         ok: false,
-        code: 'TESTS_REQUIRED',
-        error: 'Sandbox test evidence is required before completion.',
+        code: "TESTS_REQUIRED",
+        error: "Sandbox test evidence is required before completion.",
       };
     }
     const reviews = Array.isArray(input.review_evidence)
-      ? input.review_evidence.filter((entry) => typeof entry === 'string' && entry.trim())
+      ? input.review_evidence.filter((entry) => typeof entry === "string" && entry.trim())
       : [];
     if (reviews.length === 0) {
       return {
         ok: false,
-        code: 'INDEPENDENT_REVIEW_REQUIRED',
-        error: 'Independent review evidence is required before completion.',
+        code: "INDEPENDENT_REVIEW_REQUIRED",
+        error: "Independent review evidence is required before completion.",
       };
     }
     const now = this.clock().toISOString();
     const updated = this.store.updateJobStatus({
       jobId,
       ownerId: ctx.owner_id,
-      status: 'completed',
-      detail: 'Sandbox tests and independent review recorded; owner merge still required.',
+      status: "completed",
+      detail: "Sandbox tests and independent review recorded; owner merge still required.",
       updatedAt: now,
     });
     this.store.updateBriefStatus({
       briefId: job.brief_id,
       ownerId: ctx.owner_id,
-      status: 'completed',
+      status: "completed",
       updatedAt: now,
     });
-    this.audit(ctx, 'self_build.job.completed', 'success', jobId, {
+    this.audit(ctx, "self_build.job.completed", "success", jobId, {
       brief_id: job.brief_id,
       test_evidence: tests.length,
       review_evidence: reviews.length,
@@ -334,8 +330,8 @@ export class SelfBuildService {
   approveJob(): SelfBuildOutcome<never> {
     return {
       ok: false,
-      code: 'OWNER_MERGE_REQUIRED',
-      error: 'The owner must review and merge through the Phase 11 governance pipeline.',
+      code: "OWNER_MERGE_REQUIRED",
+      error: "The owner must review and merge through the Phase 11 governance pipeline.",
     };
   }
 
@@ -377,15 +373,13 @@ export class SelfBuildService {
     return this.submitBrief(ctx, briefId);
   }
 
-  getStatus(): ReturnType<SelfBuildService['status']> {
+  getStatus(): ReturnType<SelfBuildService["status"]> {
     return this.status();
   }
 
   private countBriefsToday(ownerId: string): number {
     const since = this.startOfUtcDay();
-    return this.store
-      .listBriefs(ownerId, 200)
-      .filter((brief) => brief.created_at >= since).length;
+    return this.store.listBriefs(ownerId, 200).filter((brief) => brief.created_at >= since).length;
   }
 
   private countJobsToday(ownerId: string): number {
@@ -402,7 +396,7 @@ export class SelfBuildService {
   private audit(
     ctx: SelfBuildContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied',
+    outcome: "success" | "failure" | "denied",
     resourceId: string,
     metadata: Record<string, unknown>,
   ): void {
@@ -410,9 +404,9 @@ export class SelfBuildService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'self_build',
+      resource_type: "self_build",
       resource_id: resourceId,
-      action: 'self_build:submit',
+      action: "self_build:submit",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

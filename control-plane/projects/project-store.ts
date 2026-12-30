@@ -4,27 +4,21 @@ import type {
   ProjectEvidenceRecord,
   ProjectRecord,
   ProjectStatus,
-} from './project-types.ts';
+} from "./project-types.ts";
 
 export interface ProjectStore {
   close(): void;
   createProject(record: ProjectRecord): ProjectRecord;
   getProject(projectId: string, ownerId: string): ProjectRecord | null;
   getProjectBySlug(ownerId: string, slug: string): ProjectRecord | null;
-  getProjectByManagedId(
-    ownerId: string,
-    managedProjectId: string,
-  ): ProjectRecord | null;
-  getProjectByDelegationId(
-    ownerId: string,
-    delegationProjectId: string,
-  ): ProjectRecord | null;
+  getProjectByManagedId(ownerId: string, managedProjectId: string): ProjectRecord | null;
+  getProjectByDelegationId(ownerId: string, delegationProjectId: string): ProjectRecord | null;
   linkDelegationProject(params: {
     projectId: string;
     ownerId: string;
     delegationProjectId: string;
     linkedAt: string;
-  }): { ok: true } | { ok: false; code: 'LINK_CONFLICT' };
+  }): { ok: true } | { ok: false; code: "LINK_CONFLICT" };
   listDelegationProjectIds(projectId: string, ownerId: string): string[];
   listProjects(params: {
     ownerId: string;
@@ -41,7 +35,7 @@ export interface ProjectStore {
       name?: string;
       description?: string;
       status?: ProjectStatus;
-      environment?: ProjectRecord['environment'];
+      environment?: ProjectRecord["environment"];
       workspace_path?: string | null;
       managed_project_id?: string | null;
       delegation_project_id?: string | null;
@@ -49,7 +43,7 @@ export interface ProjectStore {
     updatedAt: string;
   }):
     | { ok: true; project: ProjectRecord }
-    | { ok: false; code: 'NOT_FOUND' | 'VERSION_CONFLICT'; currentVersion?: number };
+    | { ok: false; code: "NOT_FOUND" | "VERSION_CONFLICT"; currentVersion?: number };
   createEvidence(record: ProjectEvidenceRecord): ProjectEvidenceRecord;
   getEvidence(evidenceId: string, ownerId: string): ProjectEvidenceRecord | null;
   supersedeEvidence(params: {
@@ -64,10 +58,6 @@ export interface ProjectStore {
   getDecision(decisionId: string, ownerId: string): ProjectDecisionRecord | null;
   listDecisions(projectId: string, ownerId: string): ProjectDecisionRecord[];
   appendActivity(record: ProjectActivityRecord): ProjectActivityRecord;
-  listActivity(
-    projectId: string,
-    ownerId: string,
-    limit?: number,
-  ): ProjectActivityRecord[];
+  listActivity(projectId: string, ownerId: string, limit?: number): ProjectActivityRecord[];
   runInTransaction<T>(fn: () => T): T;
 }

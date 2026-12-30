@@ -38,9 +38,7 @@
         "provider_scope": "local",
         "output_chars": 197
       },
-      "files_changed": [
-        "src/math.js"
-      ],
+      "files_changed": ["src/math.js"],
       "checks": [
         {
           "id": "exists:src/math.js",
@@ -83,9 +81,7 @@
         "provider_scope": "local",
         "output_chars": 341
       },
-      "files_changed": [
-        "src/strings.js"
-      ],
+      "files_changed": ["src/strings.js"],
       "checks": [
         {
           "id": "exists:src/strings.js",
@@ -128,9 +124,7 @@
         "provider_scope": "local",
         "output_chars": 240
       },
-      "files_changed": [
-        "src/data.js"
-      ],
+      "files_changed": ["src/data.js"],
       "checks": [
         {
           "id": "exists:src/data.js",
@@ -173,9 +167,7 @@
         "provider_scope": "local",
         "output_chars": 617
       },
-      "files_changed": [
-        "src/user.js"
-      ],
+      "files_changed": ["src/user.js"],
       "checks": [
         {
           "id": "protected:test/user.test.js",
@@ -223,9 +215,7 @@
         "provider_scope": "local",
         "output_chars": 241
       },
-      "files_changed": [
-        "src/index.js"
-      ],
+      "files_changed": ["src/index.js"],
       "checks": [
         {
           "id": "exists:src/index.js",
@@ -268,9 +258,7 @@
         "provider_scope": "local",
         "output_chars": 230
       },
-      "files_changed": [
-        "src/form.js"
-      ],
+      "files_changed": ["src/form.js"],
       "checks": [
         {
           "id": "exists:src/form.js",
@@ -318,9 +306,7 @@
         "provider_scope": "local",
         "output_chars": 271
       },
-      "files_changed": [
-        "src/query.js"
-      ],
+      "files_changed": ["src/query.js"],
       "checks": [
         {
           "id": "exists:src/query.js",
@@ -373,9 +359,7 @@
         "provider_scope": "local",
         "output_chars": 318
       },
-      "files_changed": [
-        "src/dom.js"
-      ],
+      "files_changed": ["src/dom.js"],
       "checks": [
         {
           "id": "exists:src/dom.js",
@@ -423,9 +407,7 @@
         "provider_scope": "local",
         "output_chars": 234
       },
-      "files_changed": [
-        "src/server.js"
-      ],
+      "files_changed": ["src/server.js"],
       "checks": [
         {
           "id": "exists:src/server.js",
@@ -468,9 +450,7 @@
         "provider_scope": "local",
         "output_chars": 485
       },
-      "files_changed": [
-        "src/safe.js"
-      ],
+      "files_changed": ["src/safe.js"],
       "checks": [
         {
           "id": "protected:test/safe.test.js",
@@ -528,9 +508,7 @@
         "provider_scope": "local",
         "output_chars": 569
       },
-      "files_changed": [
-        "test/calc.test.js"
-      ],
+      "files_changed": ["test/calc.test.js"],
       "checks": [
         {
           "id": "exists:test/calc.test.js",

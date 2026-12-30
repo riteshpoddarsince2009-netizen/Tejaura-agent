@@ -1,15 +1,15 @@
 export type ToolCategory =
-  | 'filesystem'
-  | 'governance'
-  | 'intelligence'
-  | 'network'
-  | 'deployment'
-  | 'billing'
-  | 'publishing'
-  | 'system'
-  | 'utility';
+  | "filesystem"
+  | "governance"
+  | "intelligence"
+  | "network"
+  | "deployment"
+  | "billing"
+  | "publishing"
+  | "system"
+  | "utility";
 
-export type ToolRiskLevel = 'low' | 'medium' | 'high' | 'critical';
+export type ToolRiskLevel = "low" | "medium" | "high" | "critical";
 
 export interface Tool {
   id: string;

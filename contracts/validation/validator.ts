@@ -1,31 +1,22 @@
-import Ajv2020Module from 'ajv/dist/2020.js';
-import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import addFormatsModule from 'ajv-formats';
+import Ajv2020Module from "ajv/dist/2020.js";
+import type { AnySchema, ErrorObject, ValidateFunction } from "ajv";
+import addFormatsModule from "ajv-formats";
 
-import agentSchema from '../schemas/agent.schema.json' with { type: 'json' };
-import approvalSchema from '../schemas/approval.schema.json' with { type: 'json' };
-import auditEventSchema from '../schemas/audit-event.schema.json' with { type: 'json' };
-import taskSchema from '../schemas/task.schema.json' with { type: 'json' };
-import toolSchema from '../schemas/tool.schema.json' with { type: 'json' };
+import agentSchema from "../schemas/agent.schema.json" with { type: "json" };
+import approvalSchema from "../schemas/approval.schema.json" with { type: "json" };
+import auditEventSchema from "../schemas/audit-event.schema.json" with { type: "json" };
+import taskSchema from "../schemas/task.schema.json" with { type: "json" };
+import toolSchema from "../schemas/tool.schema.json" with { type: "json" };
 
-import type {
-  Agent,
-  Approval,
-  AuditEvent,
-  ContractKind,
-  Task,
-  Tool,
-} from '../types/index.ts';
+import type { Agent, Approval, AuditEvent, ContractKind, Task, Tool } from "../types/index.ts";
 
 type Ajv2020Constructor = typeof Ajv2020Module;
 type AddFormatsFn = typeof addFormatsModule;
 
 const Ajv2020 =
-  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ??
-  Ajv2020Module;
+  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ?? Ajv2020Module;
 const addFormats =
-  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ??
-  addFormatsModule;
+  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ?? addFormatsModule;
 
 export interface ContractMap {
   task: Task;
@@ -80,32 +71,27 @@ const DEFAULT_SCHEMAS: ContractSchemas = {
   audit_event: auditEventSchema,
 };
 
-function formatAjvErrors(
-  errors: ErrorObject[] | null | undefined,
-): ContractValidationError[] {
+function formatAjvErrors(errors: ErrorObject[] | null | undefined): ContractValidationError[] {
   if (!errors || errors.length === 0) {
     return [
       {
-        path: '$',
-        keyword: 'validation_failed',
-        message: 'Contract validation failed.',
+        path: "$",
+        keyword: "validation_failed",
+        message: "Contract validation failed.",
       },
     ];
   }
 
   return errors.map((err) => {
-    const instancePath = err.instancePath ? `$${err.instancePath}` : '$';
-    let message = err.message ?? 'Invalid value';
+    const instancePath = err.instancePath ? `$${err.instancePath}` : "$";
+    let message = err.message ?? "Invalid value";
 
     if (
-      err.keyword === 'additionalProperties' &&
-      typeof err.params?.additionalProperty === 'string'
+      err.keyword === "additionalProperties" &&
+      typeof err.params?.additionalProperty === "string"
     ) {
       message = `Unexpected property "${err.params.additionalProperty}" is not allowed`;
-    } else if (
-      err.keyword === 'required' &&
-      typeof err.params?.missingProperty === 'string'
-    ) {
+    } else if (err.keyword === "required" && typeof err.params?.missingProperty === "string") {
       message = `Missing required property "${err.params.missingProperty}"`;
     }
 
@@ -118,11 +104,7 @@ function formatAjvErrors(
   });
 }
 
-function failClosed<T>(
-  path: string,
-  keyword: string,
-  message: string,
-): ValidationResult<T> {
+function failClosed<T>(path: string, keyword: string, message: string): ValidationResult<T> {
   return {
     valid: false,
     data: null,
@@ -131,7 +113,7 @@ function failClosed<T>(
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const SECRET_KEY_PATTERN =
@@ -143,7 +125,7 @@ function findSecretLikeKeyPaths(
   visited = new Set<object>(),
   depth = 0,
 ): ContractValidationError[] {
-  if (depth > 32 || value === null || typeof value !== 'object') {
+  if (depth > 32 || value === null || typeof value !== "object") {
     return [];
   }
 
@@ -151,8 +133,8 @@ function findSecretLikeKeyPaths(
     return [
       {
         path: basePath,
-        keyword: 'circular_reference',
-        message: 'Circular references are not permitted in contract payloads.',
+        keyword: "circular_reference",
+        message: "Circular references are not permitted in contract payloads.",
       },
     ];
   }
@@ -162,14 +144,7 @@ function findSecretLikeKeyPaths(
 
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i += 1) {
-      errors.push(
-        ...findSecretLikeKeyPaths(
-          value[i],
-          `${basePath}/${i}`,
-          visited,
-          depth + 1,
-        ),
-      );
+      errors.push(...findSecretLikeKeyPaths(value[i], `${basePath}/${i}`, visited, depth + 1));
     }
     return errors;
   }
@@ -179,13 +154,11 @@ function findSecretLikeKeyPaths(
     if (SECRET_KEY_PATTERN.test(key)) {
       errors.push({
         path: keyPath,
-        keyword: 'secret_field_forbidden',
+        keyword: "secret_field_forbidden",
         message: `Secret-like property "${key}" is not allowed in contract payloads.`,
       });
     }
-    errors.push(
-      ...findSecretLikeKeyPaths(nested, keyPath, visited, depth + 1),
-    );
+    errors.push(...findSecretLikeKeyPaths(nested, keyPath, visited, depth + 1));
   }
 
   return errors;
@@ -197,26 +170,22 @@ function validateGovernanceInvariants<K extends ContractKind>(
 ): ContractValidationError[] {
   const errors: ContractValidationError[] = [];
 
-  if (kind === 'task') {
+  if (kind === "task") {
     const task = value as Task;
-    errors.push(...findSecretLikeKeyPaths(task.input, '$/input'));
+    errors.push(...findSecretLikeKeyPaths(task.input, "$/input"));
     if (task.result !== null) {
-      errors.push(...findSecretLikeKeyPaths(task.result, '$/result'));
+      errors.push(...findSecretLikeKeyPaths(task.result, "$/result"));
     }
-  } else if (kind === 'audit_event') {
+  } else if (kind === "audit_event") {
     const event = value as AuditEvent;
-    errors.push(...findSecretLikeKeyPaths(event.metadata, '$/metadata'));
-  } else if (kind === 'approval') {
+    errors.push(...findSecretLikeKeyPaths(event.metadata, "$/metadata"));
+  } else if (kind === "approval") {
     const approval = value as Approval;
-    if (
-      approval.reviewed_by !== null &&
-      approval.reviewed_by === approval.requested_by
-    ) {
+    if (approval.reviewed_by !== null && approval.reviewed_by === approval.requested_by) {
       errors.push({
-        path: '$/reviewed_by',
-        keyword: 'self_approval_forbidden',
-        message:
-          'Self-approval is forbidden: reviewed_by cannot match requested_by.',
+        path: "$/reviewed_by",
+        keyword: "self_approval_forbidden",
+        message: "Self-approval is forbidden: reviewed_by cannot match requested_by.",
       });
     }
   }
@@ -227,9 +196,7 @@ function validateGovernanceInvariants<K extends ContractKind>(
 export function createContractValidator(
   schemas: ContractSchemas = DEFAULT_SCHEMAS,
 ): ContractValidator {
-  let compiledValidators:
-    | Record<ContractKind, ValidateFunction<unknown>>
-    | null = null;
+  let compiledValidators: Record<ContractKind, ValidateFunction<unknown>> | null = null;
   let initializationError: string | null = null;
 
   try {
@@ -256,7 +223,7 @@ export function createContractValidator(
     initializationError =
       err instanceof Error
         ? `Failed to compile contract schemas: ${err.message}`
-        : 'Failed to compile contract schemas due to an unknown error.';
+        : "Failed to compile contract schemas due to an unknown error.";
     compiledValidators = null;
   }
 
@@ -266,27 +233,23 @@ export function createContractValidator(
   ): ValidationResult<ContractMap[K]> {
     if (initializationError || !compiledValidators) {
       return failClosed(
-        '$schema',
-        'schema_compilation',
-        initializationError ?? 'Contract validator is not initialized.',
+        "$schema",
+        "schema_compilation",
+        initializationError ?? "Contract validator is not initialized.",
       );
     }
 
     const validator = compiledValidators[kind];
     if (!validator) {
       return failClosed(
-        '$',
-        'unknown_contract_kind',
+        "$",
+        "unknown_contract_kind",
         `Unsupported contract kind "${String(kind)}".`,
       );
     }
 
     if (!isPlainObject(input)) {
-      return failClosed(
-        '$',
-        'type',
-        'Contract input must be a non-null JSON object.',
-      );
+      return failClosed("$", "type", "Contract input must be a non-null JSON object.");
     }
 
     try {
@@ -316,11 +279,11 @@ export function createContractValidator(
       };
     } catch (err) {
       return failClosed(
-        '$',
-        'validation_exception',
+        "$",
+        "validation_exception",
         err instanceof Error
           ? `Validation failed unexpectedly: ${err.message}`
-          : 'Validation failed unexpectedly.',
+          : "Validation failed unexpectedly.",
       );
     }
   }
@@ -329,8 +292,8 @@ export function createContractValidator(
     kind: K,
     rawJson: string,
   ): ValidationResult<ContractMap[K]> {
-    if (typeof rawJson !== 'string') {
-      return failClosed('$', 'json_parse', 'Raw JSON input must be a string.');
+    if (typeof rawJson !== "string") {
+      return failClosed("$", "json_parse", "Raw JSON input must be a string.");
     }
 
     let parsed: unknown;
@@ -338,11 +301,9 @@ export function createContractValidator(
       parsed = JSON.parse(rawJson);
     } catch (err) {
       return failClosed(
-        '$',
-        'json_parse',
-        err instanceof Error
-          ? `Malformed JSON input: ${err.message}`
-          : 'Malformed JSON input.',
+        "$",
+        "json_parse",
+        err instanceof Error ? `Malformed JSON input: ${err.message}` : "Malformed JSON input.",
       );
     }
 
@@ -350,12 +311,11 @@ export function createContractValidator(
   }
 
   return {
-    validateTask: (input: unknown) => validateContract('task', input),
-    validateAgent: (input: unknown) => validateContract('agent', input),
-    validateTool: (input: unknown) => validateContract('tool', input),
-    validateApproval: (input: unknown) => validateContract('approval', input),
-    validateAuditEvent: (input: unknown) =>
-      validateContract('audit_event', input),
+    validateTask: (input: unknown) => validateContract("task", input),
+    validateAgent: (input: unknown) => validateContract("agent", input),
+    validateTool: (input: unknown) => validateContract("tool", input),
+    validateApproval: (input: unknown) => validateContract("approval", input),
+    validateAuditEvent: (input: unknown) => validateContract("audit_event", input),
     validateContract,
     parseAndValidateContract,
   };
@@ -369,5 +329,4 @@ export const validateTool = defaultValidator.validateTool;
 export const validateApproval = defaultValidator.validateApproval;
 export const validateAuditEvent = defaultValidator.validateAuditEvent;
 export const validateContract = defaultValidator.validateContract;
-export const parseAndValidateContract =
-  defaultValidator.parseAndValidateContract;
+export const parseAndValidateContract = defaultValidator.parseAndValidateContract;

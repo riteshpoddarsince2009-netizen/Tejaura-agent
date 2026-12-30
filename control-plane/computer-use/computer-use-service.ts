@@ -1,10 +1,10 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import { UnavailableComputerUseAdapter } from './computer-use-adapters.ts';
-import { SqliteComputerUseStore } from './sqlite-computer-use-store.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { UnavailableComputerUseAdapter } from "./computer-use-adapters.ts";
+import { SqliteComputerUseStore } from "./sqlite-computer-use-store.ts";
 import {
   COMPUTER_USE_ACTION_KINDS,
   type ComputerUseActionInput,
@@ -17,17 +17,18 @@ import {
   type ComputerUseRecordingEvent,
   type ComputerUseSessionRecord,
   type ComputerUseStore,
-} from './computer-use-types.ts';
+} from "./computer-use-types.ts";
 
 const MAX_ACTIVE_SESSIONS = 2;
 const MAX_TEXT_LENGTH = 10_000;
 
 function isFiniteCoordinate(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100_000;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100_000;
 }
 
 function actionKind(value: unknown): ComputerUseActionKind | null {
-  return typeof value === 'string' && (COMPUTER_USE_ACTION_KINDS as readonly string[]).includes(value)
+  return typeof value === "string" &&
+    (COMPUTER_USE_ACTION_KINDS as readonly string[]).includes(value)
     ? (value as ComputerUseActionKind)
     : null;
 }
@@ -54,13 +55,13 @@ export class ComputerUseService {
     } else if (options.dbPath) {
       this.store = new SqliteComputerUseStore({ dbPath: options.dbPath });
     } else {
-      throw new Error('ComputerUseService requires a store or dbPath.');
+      throw new Error("ComputerUseService requires a store or dbPath.");
     }
     this.adapter = options.adapter ?? new UnavailableComputerUseAdapter();
     this.auditLogger = options.auditLogger;
     this.approvalVerifier = options.approvalVerifier ?? null;
     this.recordingDir =
-      options.recordingDir ?? path.join(process.cwd(), '.tejaura-state', 'computer-use-recordings');
+      options.recordingDir ?? path.join(process.cwd(), ".tejaura-state", "computer-use-recordings");
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -91,44 +92,45 @@ export class ComputerUseService {
       recording: { path: string };
     }>
   > {
-    const display = (input.display ?? process.env.DISPLAY ?? '').trim();
+    const display = (input.display ?? process.env.DISPLAY ?? "").trim();
     if (!display) {
       return {
         ok: false,
-        code: 'DISPLAY_UNAVAILABLE',
-        error: 'No display is available for a computer-use session.',
+        code: "DISPLAY_UNAVAILABLE",
+        error: "No display is available for a computer-use session.",
       };
     }
-    if (this.adapter.isolation === 'unavailable') {
+    if (this.adapter.isolation === "unavailable") {
       return {
         ok: false,
-        code: 'COMPUTER_USE_NOT_CONFIGURED',
-        error: 'No computer-use adapter is configured.',
+        code: "COMPUTER_USE_NOT_CONFIGURED",
+        error: "No computer-use adapter is configured.",
       };
     }
     if (!(await this.adapter.isDisplayAvailable(display))) {
       return {
         ok: false,
-        code: 'DISPLAY_UNAVAILABLE',
-        error: 'The configured display is not reachable.',
+        code: "DISPLAY_UNAVAILABLE",
+        error: "The configured display is not reachable.",
       };
     }
     const active = this.store
       .listSessions(ctx.owner_id, 200)
-      .filter((session) => session.status === 'active');
+      .filter((session) => session.status === "active");
     if (active.length >= MAX_ACTIVE_SESSIONS) {
       return {
         ok: false,
-        code: 'SESSION_LIMIT_REACHED',
+        code: "SESSION_LIMIT_REACHED",
         error: `At most ${MAX_ACTIVE_SESSIONS} computer-use sessions may be active.`,
       };
     }
 
     const now = this.clock().toISOString();
     const sessionId = `cu_session_${crypto.randomUUID()}`;
-    const label = typeof input.label === 'string' && input.label.trim()
-      ? input.label.trim().slice(0, 120)
-      : 'Computer-use session';
+    const label =
+      typeof input.label === "string" && input.label.trim()
+        ? input.label.trim().slice(0, 120)
+        : "Computer-use session";
     let recordingPath: string;
     try {
       fs.mkdirSync(this.recordingDir, { recursive: true, mode: 0o700 });
@@ -137,7 +139,7 @@ export class ComputerUseService {
         recordingPath,
         `${JSON.stringify({
           at: now,
-          event: 'session.started',
+          event: "session.started",
           session_id: sessionId,
           owner_id: ctx.owner_id,
           display,
@@ -148,8 +150,8 @@ export class ComputerUseService {
     } catch {
       return {
         ok: false,
-        code: 'RECORDING_UNAVAILABLE',
-        error: 'The session recording could not be created.',
+        code: "RECORDING_UNAVAILABLE",
+        error: "The session recording could not be created.",
       };
     }
 
@@ -160,13 +162,13 @@ export class ComputerUseService {
       label,
       display,
       provider_id: this.adapter.providerId,
-      status: 'active',
+      status: "active",
       recording_path: recordingPath,
       created_at: now,
       updated_at: now,
       stopped_at: null,
     });
-    this.audit(ctx, 'computer_use.session.started', 'success', {
+    this.audit(ctx, "computer_use.session.started", "success", {
       session_id: sessionId,
       display,
       provider_id: this.adapter.providerId,
@@ -180,7 +182,7 @@ export class ComputerUseService {
   createSession(
     ctx: ComputerUseContext,
     input: { display?: string; label?: string } = {},
-  ): ReturnType<ComputerUseService['startSession']> {
+  ): ReturnType<ComputerUseService["startSession"]> {
     return this.startSession(ctx, input);
   }
 
@@ -225,12 +227,12 @@ export class ComputerUseService {
   ): ComputerUseOutcome<{ session: ComputerUseSessionRecord }> {
     const session = this.store.getSession(sessionId, ctx.owner_id);
     if (!session || !this.canAccessSession(ctx, session)) return this.notFoundSession();
-    if (session.status === 'stopped') return { ok: true, data: { session } };
+    if (session.status === "stopped") return { ok: true, data: { session } };
     const now = this.clock().toISOString();
     const updated = this.store.updateSessionStatus({
       sessionId,
       ownerId: ctx.owner_id,
-      status: 'stopped',
+      status: "stopped",
       updatedAt: now,
       stoppedAt: now,
     });
@@ -238,13 +240,13 @@ export class ComputerUseService {
     this.appendRecording(updated, {
       at: now,
       session_id: sessionId,
-      action_id: 'session',
-      kind: 'wait',
-      status: 'executed',
-      detail: 'session.stopped',
+      action_id: "session",
+      kind: "wait",
+      status: "executed",
+      detail: "session.stopped",
       screenshot_path: null,
     });
-    this.audit(ctx, 'computer_use.session.stopped', 'success', { session_id: sessionId });
+    this.audit(ctx, "computer_use.session.stopped", "success", { session_id: sessionId });
     return { ok: true, data: { session: updated } };
   }
 
@@ -252,7 +254,7 @@ export class ComputerUseService {
     ctx: ComputerUseContext,
     sessionId: string,
     input: ComputerUseActionInput,
-  ): ReturnType<ComputerUseService['performAction']> {
+  ): ReturnType<ComputerUseService["performAction"]> {
     return this.performAction(ctx, sessionId, input);
   }
 
@@ -268,21 +270,27 @@ export class ComputerUseService {
   > {
     const session = this.store.getSession(sessionId, ctx.owner_id);
     if (!session || !this.canAccessSession(ctx, session)) return this.notFoundSession();
-    if (session.status !== 'active') {
-      return { ok: false, code: 'SESSION_NOT_ACTIVE', error: 'The computer-use session is stopped.' };
+    if (session.status !== "active") {
+      return {
+        ok: false,
+        code: "SESSION_NOT_ACTIVE",
+        error: "The computer-use session is stopped.",
+      };
     }
     const kind = actionKind(input.kind ?? input.type);
     if (!kind) {
-      return { ok: false, code: 'INVALID_ACTION', error: 'Unsupported computer-use action.' };
+      return { ok: false, code: "INVALID_ACTION", error: "Unsupported computer-use action." };
     }
     const validation = this.validateAction(kind, input);
     if (!validation.ok) return validation;
     const destructive =
       input.destructive === true ||
       input.approval_required === true ||
-      (kind === 'click' || kind === 'double_click') &&
-        typeof input.target === 'string' &&
-        /\b(delete|remove|destroy|pay|purchase|send|publish|confirm|submit|transfer|withdraw)\b/i.test(input.target);
+      ((kind === "click" || kind === "double_click") &&
+        typeof input.target === "string" &&
+        /\b(delete|remove|destroy|pay|purchase|send|publish|confirm|submit|transfer|withdraw)\b/i.test(
+          input.target,
+        ));
 
     const now = this.clock().toISOString();
     const actionId = `cu_action_${crypto.randomUUID()}`;
@@ -294,13 +302,13 @@ export class ComputerUseService {
       x: input.x ?? null,
       y: input.y ?? null,
       button: input.button ?? null,
-      text: input.text ? '[redacted]' : null,
+      text: input.text ? "[redacted]" : null,
       key: input.key ?? null,
       scroll_amount: input.scroll_amount ?? null,
       destructive,
       approval_id: input.approval_id ?? null,
-      status: 'pending',
-      detail: '',
+      status: "pending",
+      detail: "",
       screenshot_path: null,
       created_at: now,
       executed_at: null,
@@ -309,22 +317,23 @@ export class ComputerUseService {
     if (destructive) {
       const approvalError = this.checkApproval(ctx, sessionId, input.approval_id);
       if (approvalError) {
-        const denied = this.store.updateAction({
-          actionId,
-          ownerId: ctx.owner_id,
-          status: 'denied',
-          detail: approvalError.code,
-        }) ?? pending;
+        const denied =
+          this.store.updateAction({
+            actionId,
+            ownerId: ctx.owner_id,
+            status: "denied",
+            detail: approvalError.code,
+          }) ?? pending;
         this.appendRecording(session, {
           at: now,
           session_id: sessionId,
           action_id: actionId,
           kind,
-          status: 'denied',
+          status: "denied",
           detail: approvalError.code,
           screenshot_path: null,
         });
-        this.audit(ctx, 'computer_use.action.denied', 'denied', {
+        this.audit(ctx, "computer_use.action.denied", "denied", {
           session_id: sessionId,
           action_id: actionId,
           code: approvalError.code,
@@ -338,24 +347,25 @@ export class ComputerUseService {
       const screenshot = await this.adapter.captureScreenshot(session.display);
       const screenshotPath = this.saveScreenshot(sessionId, actionId, screenshot);
       const executedAt = this.clock().toISOString();
-      const executed = this.store.updateAction({
-        actionId,
-        ownerId: ctx.owner_id,
-        status: 'executed',
-        detail: JSON.stringify(result),
-        screenshotPath,
-        executedAt,
-      }) ?? pending;
+      const executed =
+        this.store.updateAction({
+          actionId,
+          ownerId: ctx.owner_id,
+          status: "executed",
+          detail: JSON.stringify(result),
+          screenshotPath,
+          executedAt,
+        }) ?? pending;
       this.appendRecording(session, {
         at: executedAt,
         session_id: sessionId,
         action_id: actionId,
         kind,
-        status: 'executed',
+        status: "executed",
         detail: JSON.stringify(result),
         screenshot_path: screenshotPath,
       });
-      this.audit(ctx, 'computer_use.action.executed', 'success', {
+      this.audit(ctx, "computer_use.action.executed", "success", {
         session_id: sessionId,
         action_id: actionId,
         kind,
@@ -374,29 +384,30 @@ export class ComputerUseService {
         },
       };
     } catch (err) {
-      const detail = err instanceof Error ? err.message : 'Computer-use action failed.';
-      const failed = this.store.updateAction({
-        actionId,
-        ownerId: ctx.owner_id,
-        status: 'failed',
-        detail,
-      }) ?? pending;
+      const detail = err instanceof Error ? err.message : "Computer-use action failed.";
+      const failed =
+        this.store.updateAction({
+          actionId,
+          ownerId: ctx.owner_id,
+          status: "failed",
+          detail,
+        }) ?? pending;
       this.appendRecording(session, {
         at: this.clock().toISOString(),
         session_id: sessionId,
         action_id: actionId,
         kind,
-        status: 'failed',
+        status: "failed",
         detail,
         screenshot_path: null,
       });
-      this.audit(ctx, 'computer_use.action.failed', 'failure', {
+      this.audit(ctx, "computer_use.action.failed", "failure", {
         session_id: sessionId,
         action_id: actionId,
         kind,
         detail: detail.slice(0, 300),
       });
-      return { ok: false, code: 'ACTION_FAILED', error: detail };
+      return { ok: false, code: "ACTION_FAILED", error: detail };
     }
   }
 
@@ -404,36 +415,40 @@ export class ComputerUseService {
     kind: ComputerUseActionKind,
     input: ComputerUseActionInput,
   ): { ok: true } | { ok: false; code: string; error: string } {
-    if (kind === 'click' || kind === 'double_click' || kind === 'move') {
+    if (kind === "click" || kind === "double_click" || kind === "move") {
       if (!isFiniteCoordinate(input.x) || !isFiniteCoordinate(input.y)) {
-        return { ok: false, code: 'INVALID_ACTION', error: 'x and y coordinates are required.' };
+        return { ok: false, code: "INVALID_ACTION", error: "x and y coordinates are required." };
       }
     }
-    if (kind === 'scroll') {
+    if (kind === "scroll") {
       if (!isFiniteCoordinate(input.x) || !isFiniteCoordinate(input.y)) {
-        return { ok: false, code: 'INVALID_ACTION', error: 'x and y coordinates are required.' };
+        return { ok: false, code: "INVALID_ACTION", error: "x and y coordinates are required." };
       }
       if (
-        typeof input.scroll_amount !== 'number' ||
+        typeof input.scroll_amount !== "number" ||
         !Number.isFinite(input.scroll_amount) ||
         input.scroll_amount === 0 ||
         Math.abs(input.scroll_amount) > 50
       ) {
-        return { ok: false, code: 'INVALID_ACTION', error: 'scroll_amount must be between -50 and 50.' };
-      }
-    }
-    if (kind === 'type') {
-      if (typeof input.text !== 'string' || !input.text || input.text.length > MAX_TEXT_LENGTH) {
         return {
           ok: false,
-          code: 'INVALID_ACTION',
+          code: "INVALID_ACTION",
+          error: "scroll_amount must be between -50 and 50.",
+        };
+      }
+    }
+    if (kind === "type") {
+      if (typeof input.text !== "string" || !input.text || input.text.length > MAX_TEXT_LENGTH) {
+        return {
+          ok: false,
+          code: "INVALID_ACTION",
           error: `text must be 1-${MAX_TEXT_LENGTH} characters.`,
         };
       }
     }
-    if (kind === 'key') {
-      if (typeof input.key !== 'string' || !input.key.trim() || input.key.length > 100) {
-        return { ok: false, code: 'INVALID_ACTION', error: 'key must be 1-100 characters.' };
+    if (kind === "key") {
+      if (typeof input.key !== "string" || !input.key.trim() || input.key.length > 100) {
+        return { ok: false, code: "INVALID_ACTION", error: "key must be 1-100 characters." };
       }
     }
     return { ok: true };
@@ -446,14 +461,14 @@ export class ComputerUseService {
   ): { code: string; error: string } | null {
     if (!approvalId) {
       return {
-        code: 'APPROVAL_REQUIRED',
-        error: 'A destructive click requires an approved single-use owner approval.',
+        code: "APPROVAL_REQUIRED",
+        error: "A destructive click requires an approved single-use owner approval.",
       };
     }
     if (!this.approvalVerifier) {
       return {
-        code: 'APPROVAL_VERIFICATION_UNAVAILABLE',
-        error: 'Approval verification is not configured; the action was denied.',
+        code: "APPROVAL_VERIFICATION_UNAVAILABLE",
+        error: "Approval verification is not configured; the action was denied.",
       };
     }
     const verified = this.approvalVerifier.verify({
@@ -471,32 +486,34 @@ export class ComputerUseService {
     input: ComputerUseActionInput,
   ): Promise<Record<string, unknown>> {
     switch (kind) {
-      case 'screenshot':
+      case "screenshot":
         return { screenshot: true };
-      case 'click':
-      case 'double_click':
+      case "click":
+      case "double_click":
         return this.adapter.click({
           display,
           x: input.x!,
           y: input.y!,
-          button: input.button ?? 'left',
-          count: kind === 'double_click' ? 2 : 1,
+          button: input.button ?? "left",
+          count: kind === "double_click" ? 2 : 1,
         });
-      case 'type':
+      case "type":
         return this.adapter.typeText({ display, text: input.text! });
-      case 'key':
+      case "key":
         return this.adapter.pressKey({ display, key: input.key! });
-      case 'scroll':
+      case "scroll":
         return this.adapter.scroll({
           display,
           x: input.x!,
           y: input.y!,
           amount: input.scroll_amount!,
         });
-      case 'move':
+      case "move":
         return this.adapter.move({ display, x: input.x!, y: input.y! });
-      case 'wait':
-        await new Promise((resolve) => setTimeout(resolve, Math.min(1_000, input.scroll_amount ?? 0)));
+      case "wait":
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(1_000, input.scroll_amount ?? 0)),
+        );
         return { waited: true };
     }
   }
@@ -506,10 +523,10 @@ export class ComputerUseService {
     actionId: string,
     screenshot: { image_base64: string; mime_type: string },
   ): string {
-    const extension = screenshot.mime_type === 'image/jpeg' ? 'jpg' : 'png';
+    const extension = screenshot.mime_type === "image/jpeg" ? "jpg" : "png";
     const filePath = path.join(this.recordingDir, sessionId, `${actionId}.${extension}`);
     fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(filePath, Buffer.from(screenshot.image_base64, 'base64'), { mode: 0o600 });
+    fs.writeFileSync(filePath, Buffer.from(screenshot.image_base64, "base64"), { mode: 0o600 });
     return filePath;
   }
 
@@ -525,30 +542,27 @@ export class ComputerUseService {
     }
   }
 
-  private canAccessSession(
-    ctx: ComputerUseContext,
-    session: ComputerUseSessionRecord,
-  ): boolean {
-    return ctx.actor.type === 'owner' || session.created_by === ctx.actor.id;
+  private canAccessSession(ctx: ComputerUseContext, session: ComputerUseSessionRecord): boolean {
+    return ctx.actor.type === "owner" || session.created_by === ctx.actor.id;
   }
 
   private notFoundSession(): { ok: false; code: string; error: string } {
-    return { ok: false, code: 'SESSION_NOT_FOUND', error: 'Computer-use session was not found.' };
+    return { ok: false, code: "SESSION_NOT_FOUND", error: "Computer-use session was not found." };
   }
 
   private audit(
     ctx: ComputerUseContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied',
+    outcome: "success" | "failure" | "denied",
     metadata: Record<string, unknown>,
   ): void {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'computer_use',
-      resource_id: String(metadata.session_id ?? 'computer_use'),
-      action: 'computer_use:act',
+      resource_type: "computer_use",
+      resource_id: String(metadata.session_id ?? "computer_use"),
+      action: "computer_use:act",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

@@ -1,9 +1,9 @@
 function parseField(field: string, min: number, max: number): Set<number> | null {
   const values = new Set<number>();
-  for (const part of field.split(',')) {
+  for (const part of field.split(",")) {
     const trimmed = part.trim();
     if (!trimmed) return null;
-    if (trimmed === '*') {
+    if (trimmed === "*") {
       for (let value = min; value <= max; value += 1) values.add(value);
       continue;
     }
@@ -18,7 +18,7 @@ function parseField(field: string, min: number, max: number): Set<number> | null
     if (rangeMatch) {
       const start = Number(rangeMatch[1]);
       const end = Number(rangeMatch[2]);
-      const step = Number(rangeMatch[3] ?? '1');
+      const step = Number(rangeMatch[3] ?? "1");
       if (start < min || end > max || start > end || step <= 0) return null;
       for (let value = start; value <= end; value += step) values.add(value);
       continue;
@@ -57,7 +57,7 @@ export function cronMatches(expression: string, date: Date): boolean {
   if (!month.has(date.getUTCMonth() + 1)) return false;
   const dayMatches = dom.has(date.getUTCDate());
   const weekdayMatches = dow.has(date.getUTCDay());
-  if (fields[2] !== '*' && fields[4] !== '*') {
+  if (fields[2] !== "*" && fields[4] !== "*") {
     return dayMatches || weekdayMatches;
   }
   return dayMatches && weekdayMatches;

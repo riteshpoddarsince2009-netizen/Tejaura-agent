@@ -1,12 +1,12 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ConnectionHealth,
   ConnectionRecord,
   ConnectionStatus,
   ConnectionStore,
-} from './connection-types.ts';
+} from "./connection-types.ts";
 
 function toRecord(row: Record<string, unknown>): ConnectionRecord {
   return {
@@ -23,8 +23,7 @@ function toRecord(row: Record<string, unknown>): ConnectionRecord {
     version: Number(row.version),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
-    last_validated_at:
-      row.last_validated_at === null ? null : String(row.last_validated_at),
+    last_validated_at: row.last_validated_at === null ? null : String(row.last_validated_at),
   };
 }
 
@@ -32,8 +31,8 @@ export class SqliteConnectionStore implements ConnectionStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Connection store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Connection store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -129,9 +128,7 @@ export class SqliteConnectionStore implements ConnectionStore {
         JSON.stringify(input.scopes ?? current.scopes),
         input.endpoint === undefined ? current.endpoint : input.endpoint,
         input.ownerNotes === undefined ? current.owner_notes : input.ownerNotes,
-        input.lastValidatedAt === undefined
-          ? current.last_validated_at
-          : input.lastValidatedAt,
+        input.lastValidatedAt === undefined ? current.last_validated_at : input.lastValidatedAt,
         input.updatedAt,
         input.connectionId,
         input.ownerId,

@@ -55,15 +55,15 @@ Advanced fields are collapsed under “Optional model metadata” and “Owner n
 
 ## 2. Page header
 
-| Element | Copy |
-|---|---|
-| Eyebrow | Intelligence workspace · provider-independent |
-| H1 | AI Connections |
-| Description | Connect providers, verify credentials, discover models, and keep every key in the Secret Vault. |
-| Status strip | CONNECTIONS 4 · MODELS 7 · VAULT 4 · ROUTING Preview only |
-| Primary action | Add connection |
-| Secondary action | Open Secret Vault |
-| Quiet action | Refresh discovery |
+| Element          | Copy                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| Eyebrow          | Intelligence workspace · provider-independent                                                   |
+| H1               | AI Connections                                                                                  |
+| Description      | Connect providers, verify credentials, discover models, and keep every key in the Secret Vault. |
+| Status strip     | CONNECTIONS 4 · MODELS 7 · VAULT 4 · ROUTING Preview only                                       |
+| Primary action   | Add connection                                                                                  |
+| Secondary action | Open Secret Vault                                                                               |
+| Quiet action     | Refresh discovery                                                                               |
 
 The header never says “All systems healthy” when a connection is unvalidated or degraded.
 
@@ -96,16 +96,16 @@ Groq — evaluation       Needs validation
 
 The selected connection detail shows:
 
-| Block | Content |
-|---|---|
-| Identity | Provider, connection name, endpoint, created date, owner notes |
-| Credential | Vault reference name, masked value, last rotated, “Value never leaves the server” |
+| Block             | Content                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Identity          | Provider, connection name, endpoint, created date, owner notes                       |
+| Credential        | Vault reference name, masked value, last rotated, “Value never leaves the server”    |
 | Validation stages | Credential · Provider identity · Model discovery · Capability check · Response probe |
-| Health | Current health, last validated, latency, redacted error if any |
-| Capabilities | Discovered capabilities, owner-provided capabilities, unknown |
-| Models | Link to filtered model registry |
-| Usage | “Provider usage not connected” or provider-reported usage if available |
-| Actions | Test connection, Run response test, Rotate secret, Disable, Delete |
+| Health            | Current health, last validated, latency, redacted error if any                       |
+| Capabilities      | Discovered capabilities, owner-provided capabilities, unknown                        |
+| Models            | Link to filtered model registry                                                      |
+| Usage             | “Provider usage not connected” or provider-reported usage if available               |
+| Actions           | Test connection, Run response test, Rotate secret, Disable, Delete                   |
 
 Validation stage states:
 
@@ -134,14 +134,14 @@ not store the model output as a message.
 
 ### 3.4 Empty, loading, error
 
-| State | UI |
-|---|---|
-| Empty | “No connections yet.” Add connection. |
-| Loading | Skeleton cards with a text status, not a spinner-only state. |
-| Validation running | “Checking credential…” with a stop/retry control. |
-| Invalid credential | “Credential rejected” + provider code; no key echo. |
-| Rate limited | “Provider rate limit; try after the retry window.” |
-| Unreachable | “Provider did not respond.” Retry is manual. |
+| State                 | UI                                                                        |
+| --------------------- | ------------------------------------------------------------------------- |
+| Empty                 | “No connections yet.” Add connection.                                     |
+| Loading               | Skeleton cards with a text status, not a spinner-only state.              |
+| Validation running    | “Checking credential…” with a stop/retry control.                         |
+| Invalid credential    | “Credential rejected” + provider code; no key echo.                       |
+| Rate limited          | “Provider rate limit; try after the retry window.”                        |
+| Unreachable           | “Provider did not respond.” Retry is manual.                              |
 | Discovery unsupported | “This provider does not expose a model list. Add model details manually.” |
 
 ---
@@ -216,17 +216,17 @@ no provider request made.”
 
 A table on desktop, stacked rows on mobile.
 
-| Column | Content |
-|---|---|
-| Model | Display name and provider model ID |
-| Provider | Connection name and provider |
-| Provenance | Discovered / Owner-provided / Unknown |
-| Capabilities | Verified capabilities, with owner-provided marked |
-| Context | Number or “Unknown” |
-| Size / parameters | Value or “Unknown” |
-| Health | Healthy / Degraded / Offline / Unknown |
-| Last validated | Timestamp or “Never” |
-| Preference | Owner preference or “None” |
+| Column            | Content                                           |
+| ----------------- | ------------------------------------------------- |
+| Model             | Display name and provider model ID                |
+| Provider          | Connection name and provider                      |
+| Provenance        | Discovered / Owner-provided / Unknown             |
+| Capabilities      | Verified capabilities, with owner-provided marked |
+| Context           | Number or “Unknown”                               |
+| Size / parameters | Value or “Unknown”                                |
+| Health            | Healthy / Degraded / Offline / Unknown            |
+| Last validated    | Timestamp or “Never”                              |
+| Preference        | Owner preference or “None”                        |
 
 ### 5.2 Provenance badges
 
@@ -377,15 +377,15 @@ The real UI in AC5 replaces sample data with the API and keeps the same honest s
 
 Captured from the running forge prototype:
 
-| View | File |
-|---|---|
-| Connections, desktop | [`screenshots/connections-desktop-light.png`](screenshots/connections-desktop-light.png) |
-| Model registry, desktop | [`screenshots/connections-models-desktop.png`](screenshots/connections-models-desktop.png) |
-| Secret Vault, desktop | [`screenshots/connections-vault-desktop.png`](screenshots/connections-vault-desktop.png) |
-| Routing preview, desktop | [`screenshots/connections-routing-desktop.png`](screenshots/connections-routing-desktop.png) |
-| Add connection sheet | [`screenshots/connections-add-sheet.png`](screenshots/connections-add-sheet.png) |
-| Connections, dark theme | [`screenshots/connections-desktop-dark.png`](screenshots/connections-desktop-dark.png) |
-| Connections, mobile | [`screenshots/connections-mobile-light.png`](screenshots/connections-mobile-light.png) |
-| Connection detail, mobile | [`screenshots/connections-mobile-detail.png`](screenshots/connections-mobile-detail.png) |
+| View                      | File                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| Connections, desktop      | [`screenshots/connections-desktop-light.png`](screenshots/connections-desktop-light.png)     |
+| Model registry, desktop   | [`screenshots/connections-models-desktop.png`](screenshots/connections-models-desktop.png)   |
+| Secret Vault, desktop     | [`screenshots/connections-vault-desktop.png`](screenshots/connections-vault-desktop.png)     |
+| Routing preview, desktop  | [`screenshots/connections-routing-desktop.png`](screenshots/connections-routing-desktop.png) |
+| Add connection sheet      | [`screenshots/connections-add-sheet.png`](screenshots/connections-add-sheet.png)             |
+| Connections, dark theme   | [`screenshots/connections-desktop-dark.png`](screenshots/connections-desktop-dark.png)       |
+| Connections, mobile       | [`screenshots/connections-mobile-light.png`](screenshots/connections-mobile-light.png)       |
+| Connection detail, mobile | [`screenshots/connections-mobile-detail.png`](screenshots/connections-mobile-detail.png)     |
 
 The screenshots are review evidence, not a production UI.

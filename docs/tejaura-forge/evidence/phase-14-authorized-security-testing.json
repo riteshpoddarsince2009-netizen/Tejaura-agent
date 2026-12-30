@@ -49,11 +49,7 @@
     "GET /api/security/engagements/:id/findings",
     "POST /api/security/engagements/:id/run"
   ],
-  "tables": [
-    "security_engagements",
-    "security_scans",
-    "security_findings"
-  ],
+  "tables": ["security_engagements", "security_scans", "security_findings"],
   "limitations": [
     "the default scanner fails closed until an authorized scanner is injected",
     "the service validates scope and rate limits; it does not ship exploit payloads",

@@ -1,7 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type { DeviceRecord, DeviceStore } from './device-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { DeviceRecord, DeviceStore } from "./device-types.ts";
 
 function toDevice(row: Record<string, unknown>): DeviceRecord {
   return {
@@ -9,7 +9,7 @@ function toDevice(row: Record<string, unknown>): DeviceRecord {
     owner_id: String(row.owner_id),
     device_name: String(row.device_name),
     public_key: String(row.public_key),
-    status: row.status as DeviceRecord['status'],
+    status: row.status as DeviceRecord["status"],
     session_id: row.session_id === null ? null : String(row.session_id),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -22,8 +22,8 @@ export class SqliteDeviceStore implements DeviceStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Device store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Device store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -92,11 +92,7 @@ export class SqliteDeviceStore implements DeviceStore {
     };
   }
 
-  consumePairingCode(input: {
-    codeHash: string;
-    ownerId: string;
-    consumedAt: string;
-  }): boolean {
+  consumePairingCode(input: { codeHash: string; ownerId: string; consumedAt: string }): boolean {
     const result = this.db
       .prepare(
         `UPDATE device_pairing_codes SET consumed_at = ?
@@ -131,23 +127,20 @@ export class SqliteDeviceStore implements DeviceStore {
 
   getDevice(deviceId: string, ownerId: string): DeviceRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM devices WHERE device_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM devices WHERE device_id = ? AND owner_id = ?")
       .get(deviceId, ownerId) as Record<string, unknown> | undefined;
     return row ? toDevice(row) : null;
   }
 
   getDeviceById(deviceId: string): DeviceRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM devices WHERE device_id = ?')
-      .get(deviceId) as Record<string, unknown> | undefined;
+    const row = this.db.prepare("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as
+      Record<string, unknown> | undefined;
     return row ? toDevice(row) : null;
   }
 
   listDevices(ownerId: string, limit = 50): DeviceRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM devices WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
-      )
+      .prepare("SELECT * FROM devices WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, Math.max(1, Math.min(200, limit))) as Record<string, unknown>[];
     return rows.map(toDevice);
   }
@@ -166,7 +159,7 @@ export class SqliteDeviceStore implements DeviceStore {
 
   touchDevice(deviceId: string, seenAt: string): void {
     this.db
-      .prepare('UPDATE devices SET last_seen_at = ? WHERE device_id = ?')
+      .prepare("UPDATE devices SET last_seen_at = ? WHERE device_id = ?")
       .run(seenAt, deviceId);
   }
 }

@@ -1,12 +1,7 @@
-export const METRIC_QUALITIES = [
-  'measured',
-  'estimated',
-  'unknown',
-  'not-connected',
-] as const;
+export const METRIC_QUALITIES = ["measured", "estimated", "unknown", "not-connected"] as const;
 export type MetricQuality = (typeof METRIC_QUALITIES)[number];
 
-export const METRIC_DIRECTIONS = ['up', 'down', 'flat'] as const;
+export const METRIC_DIRECTIONS = ["up", "down", "flat"] as const;
 export type MetricDirection = (typeof METRIC_DIRECTIONS)[number];
 
 export interface MetricDefinitionRecord {

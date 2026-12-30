@@ -1,12 +1,12 @@
-import type { AuditLogger } from '../audit/index.ts';
-import { authorizeRbac, type RbacPrincipal } from '../rbac/index.ts';
+import type { AuditLogger } from "../audit/index.ts";
+import { authorizeRbac, type RbacPrincipal } from "../rbac/index.ts";
 import {
   constantTimeEqualStrings,
   decryptAes256Gcm,
   deriveAes256Key,
   encryptAes256Gcm,
-} from '../security/index.ts';
-import type { EnvSecretProvider } from './env-secret-provider.ts';
+} from "../security/index.ts";
+import type { EnvSecretProvider } from "./env-secret-provider.ts";
 import {
   AIRLLM_WORKER_TOKEN_ENV_VAR,
   type EncryptedVaultBackend,
@@ -14,15 +14,15 @@ import {
   type SecretOperationResult,
   type SecretScope,
   type StoredSecretEntry,
-} from './secret-types.ts';
-import { InMemoryEncryptedVaultBackend } from './vault-backends.ts';
+} from "./secret-types.ts";
+import { InMemoryEncryptedVaultBackend } from "./vault-backends.ts";
 
 const SECRET_KEY_PATTERN = /^[A-Z][A-Z0-9_]{2,127}$/;
 const VALID_SCOPES = new Set<SecretScope>([
-  'worker_runtime',
-  'external_credential',
-  'encryption_key',
-  'owner_credential',
+  "worker_runtime",
+  "external_credential",
+  "encryption_key",
+  "owner_credential",
 ]);
 const MAX_SECRET_VALUE_LENGTH = 8192;
 
@@ -46,12 +46,8 @@ export class SecretsManager {
   private readonly encryptionKey: Buffer;
 
   constructor(options: SecretsManagerOptions) {
-    this.encryptionKey = deriveAes256Key(
-      options.masterKeyMaterial,
-      'tejaura-secrets-vault-v1',
-    );
-    this.vaultBackend =
-      options.vaultBackend ?? new InMemoryEncryptedVaultBackend();
+    this.encryptionKey = deriveAes256Key(options.masterKeyMaterial, "tejaura-secrets-vault-v1");
+    this.vaultBackend = options.vaultBackend ?? new InMemoryEncryptedVaultBackend();
     this.envProvider = options.envProvider;
     this.auditLogger = options.auditLogger;
     this.clock = options.clock ?? (() => new Date());
@@ -67,7 +63,7 @@ export class SecretsManager {
   }): SecretOperationResult<string> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'worker:airllm:token',
+      permission: "worker:airllm:token",
       resource_id: `secret:${AIRLLM_WORKER_TOKEN_ENV_VAR}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -76,10 +72,10 @@ export class SecretsManager {
       this.auditAccess(
         params.principal,
         AIRLLM_WORKER_TOKEN_ENV_VAR,
-        'read',
-        'denied',
+        "read",
+        "denied",
         params.correlation_id,
-        'secret.access_denied',
+        "secret.access_denied",
         authz.reason_code,
       );
       return {
@@ -94,15 +90,15 @@ export class SecretsManager {
       this.auditAccess(
         params.principal,
         AIRLLM_WORKER_TOKEN_ENV_VAR,
-        'read',
-        'failure',
+        "read",
+        "failure",
         params.correlation_id,
-        'secret.accessed',
-        'AIRLLM_WORKER_TOKEN_NOT_CONFIGURED',
+        "secret.accessed",
+        "AIRLLM_WORKER_TOKEN_NOT_CONFIGURED",
       );
       return {
         ok: false,
-        code: 'AIRLLM_WORKER_TOKEN_NOT_CONFIGURED',
+        code: "AIRLLM_WORKER_TOKEN_NOT_CONFIGURED",
         error: `Environment variable ${AIRLLM_WORKER_TOKEN_ENV_VAR} is not configured.`,
       };
     }
@@ -110,15 +106,15 @@ export class SecretsManager {
     const audit = this.auditAccess(
       params.principal,
       AIRLLM_WORKER_TOKEN_ENV_VAR,
-      'read',
-      'success',
+      "read",
+      "success",
       params.correlation_id,
-      'secret.accessed',
+      "secret.accessed",
     );
     if (!audit.ok) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
+        code: "AUDIT_STORAGE_FAILURE",
         error: `Secret read aborted because audit logging failed: ${audit.error}`,
       };
     }
@@ -133,7 +129,7 @@ export class SecretsManager {
   }): SecretOperationResult<string> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'secrets:read',
+      permission: "secrets:read",
       resource_id: `secret:${params.key}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -142,10 +138,10 @@ export class SecretsManager {
       this.auditAccess(
         params.principal,
         params.key,
-        'read',
-        'denied',
+        "read",
+        "denied",
         params.correlation_id,
-        'secret.access_denied',
+        "secret.access_denied",
         authz.reason_code,
       );
       return { ok: false, code: authz.reason_code, error: authz.reason };
@@ -156,31 +152,27 @@ export class SecretsManager {
     if (!entry) {
       return {
         ok: false,
-        code: 'SECRET_NOT_FOUND',
+        code: "SECRET_NOT_FOUND",
         error: `Secret "${params.key}" was not found.`,
       };
     }
 
     let value: string;
     try {
-      value = decryptAes256Gcm(
-        entry.envelope,
-        this.encryptionKey,
-        aadFor(entry.key, entry.scope),
-      );
+      value = decryptAes256Gcm(entry.envelope, this.encryptionKey, aadFor(entry.key, entry.scope));
     } catch {
       this.auditAccess(
         params.principal,
         params.key,
-        'read',
-        'failure',
+        "read",
+        "failure",
         params.correlation_id,
-        'secret.accessed',
-        'SECRET_DECRYPTION_FAILED',
+        "secret.accessed",
+        "SECRET_DECRYPTION_FAILED",
       );
       return {
         ok: false,
-        code: 'SECRET_DECRYPTION_FAILED',
+        code: "SECRET_DECRYPTION_FAILED",
         error: `Secret "${params.key}" could not be decrypted.`,
       };
     }
@@ -188,15 +180,15 @@ export class SecretsManager {
     const audit = this.auditAccess(
       params.principal,
       params.key,
-      'read',
-      'success',
+      "read",
+      "success",
       params.correlation_id,
-      'secret.accessed',
+      "secret.accessed",
     );
     if (!audit.ok) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
+        code: "AUDIT_STORAGE_FAILURE",
         error: `Secret read aborted because audit logging failed: ${audit.error}`,
       };
     }
@@ -213,7 +205,7 @@ export class SecretsManager {
   }): SecretOperationResult<SecretMetadata> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'secrets:write',
+      permission: "secrets:write",
       resource_id: `secret:${params.key}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -222,10 +214,10 @@ export class SecretsManager {
       this.auditAccess(
         params.principal,
         params.key,
-        'write',
-        'denied',
+        "write",
+        "denied",
         params.correlation_id,
-        'secret.access_denied',
+        "secret.access_denied",
         authz.reason_code,
       );
       return { ok: false, code: authz.reason_code, error: authz.reason };
@@ -234,28 +226,28 @@ export class SecretsManager {
     if (!SECRET_KEY_PATTERN.test(params.key)) {
       return {
         ok: false,
-        code: 'INVALID_SECRET_KEY',
+        code: "INVALID_SECRET_KEY",
         error:
-          'Secret keys must be uppercase environment-style identifiers (A-Z, 0-9, underscore).',
+          "Secret keys must be uppercase environment-style identifiers (A-Z, 0-9, underscore).",
       };
     }
 
     if (!VALID_SCOPES.has(params.scope)) {
       return {
         ok: false,
-        code: 'INVALID_SECRET_SCOPE',
+        code: "INVALID_SECRET_SCOPE",
         error: `Unsupported secret scope "${String(params.scope)}".`,
       };
     }
 
     if (
-      typeof params.value !== 'string' ||
+      typeof params.value !== "string" ||
       params.value.length === 0 ||
       params.value.length > MAX_SECRET_VALUE_LENGTH
     ) {
       return {
         ok: false,
-        code: 'INVALID_SECRET_VALUE',
+        code: "INVALID_SECRET_VALUE",
         error: `Secret value must be between 1 and ${MAX_SECRET_VALUE_LENGTH} characters.`,
       };
     }
@@ -284,10 +276,10 @@ export class SecretsManager {
     const audit = this.auditAccess(
       params.principal,
       params.key,
-      previous ? 'rotate' : 'write',
-      'success',
+      previous ? "rotate" : "write",
+      "success",
       params.correlation_id,
-      previous ? 'secret.rotated' : 'secret.stored',
+      previous ? "secret.rotated" : "secret.stored",
       undefined,
       { scope: params.scope },
     );
@@ -301,7 +293,7 @@ export class SecretsManager {
       }
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
+        code: "AUDIT_STORAGE_FAILURE",
         error: `Secret write rolled back because audit logging failed: ${audit.error}`,
       };
     }
@@ -310,7 +302,7 @@ export class SecretsManager {
       ok: true,
       value: {
         key: entry.key,
-        source: 'vault',
+        source: "vault",
         scope: entry.scope,
         present: true,
         created_at: entry.created_at,
@@ -326,7 +318,7 @@ export class SecretsManager {
   }): SecretOperationResult<{ key: string; deleted: boolean }> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'secrets:rotate',
+      permission: "secrets:rotate",
       resource_id: `secret:${params.key}`,
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
@@ -335,10 +327,10 @@ export class SecretsManager {
       this.auditAccess(
         params.principal,
         params.key,
-        'delete',
-        'denied',
+        "delete",
+        "denied",
         params.correlation_id,
-        'secret.access_denied',
+        "secret.access_denied",
         authz.reason_code,
       );
       return { ok: false, code: authz.reason_code, error: authz.reason };
@@ -348,7 +340,7 @@ export class SecretsManager {
     if (!entries[params.key]) {
       return {
         ok: false,
-        code: 'SECRET_NOT_FOUND',
+        code: "SECRET_NOT_FOUND",
         error: `Secret "${params.key}" was not found.`,
       };
     }
@@ -360,16 +352,16 @@ export class SecretsManager {
     const audit = this.auditAccess(
       params.principal,
       params.key,
-      'delete',
-      'success',
+      "delete",
+      "success",
       params.correlation_id,
-      'secret.deleted',
+      "secret.deleted",
     );
     if (!audit.ok) {
       this.vaultBackend.save(entries);
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
+        code: "AUDIT_STORAGE_FAILURE",
         error: `Secret deletion rolled back because audit logging failed: ${audit.error}`,
       };
     }
@@ -383,8 +375,8 @@ export class SecretsManager {
   }): SecretOperationResult<SecretMetadata[]> {
     const authz = authorizeRbac({
       principal: params.principal,
-      permission: 'secrets:inventory',
-      resource_id: 'secret:inventory',
+      permission: "secrets:inventory",
+      resource_id: "secret:inventory",
       correlation_id: params.correlation_id,
       auditLogger: this.auditLogger,
     });
@@ -395,7 +387,7 @@ export class SecretsManager {
     const entries = this.vaultBackend.load();
     const metadata: SecretMetadata[] = Object.values(entries).map((entry) => ({
       key: entry.key,
-      source: 'vault',
+      source: "vault",
       scope: entry.scope,
       present: true,
       created_at: entry.created_at,
@@ -404,8 +396,8 @@ export class SecretsManager {
 
     metadata.push({
       key: AIRLLM_WORKER_TOKEN_ENV_VAR,
-      source: 'env',
-      scope: 'worker_runtime',
+      source: "env",
+      scope: "worker_runtime",
       present: this.envProvider?.has(AIRLLM_WORKER_TOKEN_ENV_VAR) ?? false,
     });
 
@@ -419,15 +411,11 @@ export class SecretsManager {
     if (!token) {
       return { ok: true };
     }
-    if (
-      typeof password === 'string' &&
-      constantTimeEqualStrings(password, token)
-    ) {
+    if (typeof password === "string" && constantTimeEqualStrings(password, token)) {
       return {
         ok: false,
-        code: 'WORKER_TOKEN_PASSWORD_CONFLICT',
-        error:
-          'Owner password must never be identical to the internal AirLLM worker token.',
+        code: "WORKER_TOKEN_PASSWORD_CONFLICT",
+        error: "Owner password must never be identical to the internal AirLLM worker token.",
       };
     }
     return { ok: true };
@@ -437,14 +425,14 @@ export class SecretsManager {
     principal: RbacPrincipal,
     key: string,
     action: string,
-    outcome: 'success' | 'failure' | 'denied',
+    outcome: "success" | "failure" | "denied",
     correlationId: string,
     eventType:
-      | 'secret.accessed'
-      | 'secret.stored'
-      | 'secret.rotated'
-      | 'secret.deleted'
-      | 'secret.access_denied',
+      | "secret.accessed"
+      | "secret.stored"
+      | "secret.rotated"
+      | "secret.deleted"
+      | "secret.access_denied",
     reasonCode?: string,
     metadata?: Record<string, unknown>,
   ): { ok: true } | { ok: false; error: string } {

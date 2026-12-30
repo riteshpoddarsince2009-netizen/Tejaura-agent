@@ -1,13 +1,13 @@
-export const BUILDER_MODES = ['human_triggered', 'local', 'external'] as const;
+export const BUILDER_MODES = ["human_triggered", "local", "external"] as const;
 export type BuilderMode = (typeof BUILDER_MODES)[number];
 
 export const SELF_BUILD_JOB_STATUSES = [
-  'queued',
-  'in_progress',
-  'blocked',
-  'completed',
-  'failed',
-  'cancelled',
+  "queued",
+  "in_progress",
+  "blocked",
+  "completed",
+  "failed",
+  "cancelled",
 ] as const;
 export type SelfBuildJobStatus = (typeof SELF_BUILD_JOB_STATUSES)[number];
 
@@ -33,7 +33,7 @@ export interface BuildBriefRecord {
   files_likely_touched: string[];
   rollback_plan: string;
   budget_usd: number | null;
-  status: 'draft' | 'submitted' | 'completed' | 'cancelled';
+  status: "draft" | "submitted" | "completed" | "cancelled";
   created_at: string;
   updated_at: string;
   version: number;
@@ -81,7 +81,7 @@ export interface SelfBuildStore {
   updateBriefStatus(input: {
     briefId: string;
     ownerId: string;
-    status: BuildBriefRecord['status'];
+    status: BuildBriefRecord["status"];
     updatedAt: string;
   }): BuildBriefRecord | null;
   createJob(record: SelfBuildJobRecord): SelfBuildJobRecord;
@@ -100,14 +100,13 @@ export interface SelfBuildStore {
 }
 
 export interface SelfBuildContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
 
 export type SelfBuildOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface SelfBuildKillSwitch {
   isPaused(): boolean;

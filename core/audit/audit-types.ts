@@ -3,11 +3,9 @@ import type {
   AuditEvent,
   AuditOutcome,
   AuditResourceType,
-} from '../../contracts/types/index.ts';
+} from "../../contracts/types/index.ts";
 
-export type AuditStorageWriteResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type AuditStorageWriteResult = { ok: true } | { ok: false; error: string };
 
 export interface AuditStorage {
   appendLine: (jsonLine: string) => AuditStorageWriteResult;

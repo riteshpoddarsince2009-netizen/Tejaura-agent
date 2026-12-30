@@ -1,4 +1,4 @@
-import type { ConnectionHealth } from './connection-types.ts';
+import type { ConnectionHealth } from "./connection-types.ts";
 
 export interface HealthProbeInput {
   endpoint: string;
@@ -24,21 +24,21 @@ export class HttpHealthProber implements HealthProber {
   async probe(input: HealthProbeInput): Promise<HealthProbeResult> {
     try {
       const response = await this.fetchImpl(input.endpoint, {
-        method: 'GET',
+        method: "GET",
         headers: input.token ? { authorization: `Bearer ${input.token}` } : {},
       });
       if (response.status === 401 || response.status === 403) {
-        return { health: 'invalid', detail: `Credential rejected with status ${response.status}.` };
+        return { health: "invalid", detail: `Credential rejected with status ${response.status}.` };
       }
       if (response.status >= 500) {
-        return { health: 'unreachable', detail: `Endpoint returned status ${response.status}.` };
+        return { health: "unreachable", detail: `Endpoint returned status ${response.status}.` };
       }
       if (!response.ok) {
-        return { health: 'degraded', detail: `Endpoint returned status ${response.status}.` };
+        return { health: "degraded", detail: `Endpoint returned status ${response.status}.` };
       }
-      return { health: 'healthy', detail: 'Endpoint responded successfully.' };
+      return { health: "healthy", detail: "Endpoint responded successfully." };
     } catch {
-      return { health: 'unreachable', detail: 'Endpoint did not respond.' };
+      return { health: "unreachable", detail: "Endpoint did not respond." };
     }
   }
 }

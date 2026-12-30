@@ -8,17 +8,17 @@
 
 ## 1. What was built
 
-| Phase | Capability | Implementation |
-|---|---|---|
-| 2 | Deterministic signal analysis | `control-plane/evolution/evolution-analysis-service.ts` |
-| 2 | Cited findings with confidence and affected capability | `evolution_findings` records |
-| 2 | Gated Context lessons | `ContextService.remember` only at confidence >= 0.8 and sample size >= 3 |
-| 2 | Proposals with benefit, risk, cost, experiment, and rollback plans | `evolution_proposals` records |
-| 3 | Versioned benchmark case registry | `evolution_benchmark_cases` records |
-| 3 | Baseline/candidate runner | `control-plane/evolution/evolution-experiment-service.ts` |
-| 3 | Real isolation adapter | `control-plane/evolution/container-experiment-adapter.ts` |
-| 3 | Per-case results, metrics, guardrails, and artifact hashes | `evolution_experiment_results`, `evolution_experiments`, SHA-256 artifact |
-| 3 | Rejection of failed or regressing candidates | deterministic evaluation in the experiment service |
+| Phase | Capability                                                         | Implementation                                                            |
+| ----- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| 2     | Deterministic signal analysis                                      | `control-plane/evolution/evolution-analysis-service.ts`                   |
+| 2     | Cited findings with confidence and affected capability             | `evolution_findings` records                                              |
+| 2     | Gated Context lessons                                              | `ContextService.remember` only at confidence >= 0.8 and sample size >= 3  |
+| 2     | Proposals with benefit, risk, cost, experiment, and rollback plans | `evolution_proposals` records                                             |
+| 3     | Versioned benchmark case registry                                  | `evolution_benchmark_cases` records                                       |
+| 3     | Baseline/candidate runner                                          | `control-plane/evolution/evolution-experiment-service.ts`                 |
+| 3     | Real isolation adapter                                             | `control-plane/evolution/container-experiment-adapter.ts`                 |
+| 3     | Per-case results, metrics, guardrails, and artifact hashes         | `evolution_experiment_results`, `evolution_experiments`, SHA-256 artifact |
+| 3     | Rejection of failed or regressing candidates                       | deterministic evaluation in the experiment service                        |
 
 The flow is:
 
@@ -37,12 +37,12 @@ applies a production change.
 
 `EvolutionAnalysisService.analyze` reads open signals for the owner and applies fixed rules:
 
-| Signal metric | Finding rule | Affected capability |
-|---|---|---|
-| `agent_failure_rate` | `Agent execution failures: <agent>` | `agent:<agent>` |
-| `tool_denial_rate` | `Tool denial pattern: <tool>` | `tool:<tool>` |
-| `mission_step_failure_count` | `Mission step failures: <agent>` | `mission_agent:<agent>` |
-| `model_error_count` | `Model errors: <code>` | `model:<code>` |
+| Signal metric                | Finding rule                        | Affected capability     |
+| ---------------------------- | ----------------------------------- | ----------------------- |
+| `agent_failure_rate`         | `Agent execution failures: <agent>` | `agent:<agent>`         |
+| `tool_denial_rate`           | `Tool denial pattern: <tool>`       | `tool:<tool>`           |
+| `mission_step_failure_count` | `Mission step failures: <agent>`    | `mission_agent:<agent>` |
+| `model_error_count`          | `Model errors: <code>`              | `model:<code>`          |
 
 Confidence is derived from severity and sample size:
 
@@ -129,11 +129,11 @@ is written under `<stateDir>/evolution/experiments/<experiment_id>.json` with mo
 
 Proposal status after the run:
 
-| Experiment result | Proposal status |
-|---|---|
-| `passed` | `evaluated` |
-| `failed` | `rejected` |
-| `rejected` | `rejected` |
+| Experiment result              | Proposal status              |
+| ------------------------------ | ---------------------------- |
+| `passed`                       | `evaluated`                  |
+| `failed`                       | `rejected`                   |
+| `rejected`                     | `rejected`                   |
 | sandbox infrastructure failure | back to `proposed` for retry |
 
 No path sets `approved`, `applied`, or `monitoring`.
@@ -166,19 +166,19 @@ without Docker. It is not an isolation boundary and must never be wired into pro
 All routes require an authenticated owner session. Reads use `governance:read`; writes use
 `governance:write`.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/api/evolution/analyze` | Analyze open signals into findings |
-| `GET` | `/api/evolution/findings` | List findings, optional `status` and `limit` |
-| `GET` | `/api/evolution/findings/:id` | Read one finding |
-| `GET` | `/api/evolution/proposals` | List proposals, optional `status` and `limit` |
-| `GET` | `/api/evolution/proposals/:id` | Read one proposal |
-| `POST` | `/api/evolution/proposals` | Create a proposal from `finding_id` |
-| `GET` | `/api/evolution/benchmark-cases` | List active cases, optional `task_type` |
-| `POST` | `/api/evolution/benchmark-cases` | Register a benchmark case |
-| `GET` | `/api/evolution/experiments` | List experiments |
-| `GET` | `/api/evolution/experiments/:id` | Read an experiment and its per-case results |
-| `POST` | `/api/evolution/proposals/:id/experiment` | Run a sandbox experiment |
+| Method | Path                                      | Purpose                                       |
+| ------ | ----------------------------------------- | --------------------------------------------- |
+| `POST` | `/api/evolution/analyze`                  | Analyze open signals into findings            |
+| `GET`  | `/api/evolution/findings`                 | List findings, optional `status` and `limit`  |
+| `GET`  | `/api/evolution/findings/:id`             | Read one finding                              |
+| `GET`  | `/api/evolution/proposals`                | List proposals, optional `status` and `limit` |
+| `GET`  | `/api/evolution/proposals/:id`            | Read one proposal                             |
+| `POST` | `/api/evolution/proposals`                | Create a proposal from `finding_id`           |
+| `GET`  | `/api/evolution/benchmark-cases`          | List active cases, optional `task_type`       |
+| `POST` | `/api/evolution/benchmark-cases`          | Register a benchmark case                     |
+| `GET`  | `/api/evolution/experiments`              | List experiments                              |
+| `GET`  | `/api/evolution/experiments/:id`          | Read an experiment and its per-case results   |
+| `POST` | `/api/evolution/proposals/:id/experiment` | Run a sandbox experiment                      |
 
 Error mapping:
 

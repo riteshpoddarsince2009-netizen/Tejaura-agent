@@ -52,30 +52,20 @@
         "clarification_questions": [
           "Is there a deadline, or may the CEO schedule the work without one?"
         ],
-        "missing_information": [
-          "DEADLINE"
-        ],
+        "missing_information": ["DEADLINE"],
         "risk_flags": [],
         "approval_checkpoints": [],
         "department_rationales": [
           {
             "department_id": "customer_intelligence_support",
             "rationale": "The objective explicitly matches Customer Intelligence & Support responsibilities.",
-            "capabilities": [
-              "customer_leadership",
-              "experience_governance",
-              "support_quality"
-            ],
+            "capabilities": ["customer_leadership", "experience_governance", "support_quality"],
             "chief_agent_id": "chief_customer_officer",
             "chief_ready": true,
             "blockers": []
           }
         ],
-        "parallel_groups": [
-          [
-            "customer_intelligence_support"
-          ]
-        ],
+        "parallel_groups": [["customer_intelligence_support"]],
         "capability_gaps": [],
         "model_assistance": {
           "status": "not_configured",
@@ -89,9 +79,7 @@
           "error_code": "CEO_MODEL_ANALYZER_NOT_CONFIGURED"
         }
       },
-      "department_ids": [
-        "customer_intelligence_support"
-      ]
+      "department_ids": ["customer_intelligence_support"]
     },
     "routing_plan": {
       "plan_id": "orgplan_3ef01c93-37fb-417d-a67d-da5fc925834a",
@@ -104,11 +92,7 @@
         "Is there a deadline, or may the CEO schedule the work without one?"
       ],
       "estimated_tasks": 4,
-      "parallel_groups": [
-        [
-          "customer_intelligence_support"
-        ]
-      ],
+      "parallel_groups": [["customer_intelligence_support"]],
       "assignments": [
         {
           "department_id": "customer_intelligence_support",

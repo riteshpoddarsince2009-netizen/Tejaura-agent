@@ -6,17 +6,17 @@ This package defines the target organisation, contracts and boundaries required 
 
 ## 0. Decision record
 
-| Decision | Value |
-|---|---|
-| Target organisation | 9 departments, 61 departmental agents, plus a separate CEO |
-| Current catalogue | 61 roles including the CEO, across 9 different departments |
-| Canonical source | One new agent registry; existing catalogues become adapters/aliases |
-| CEO position | Separate `ceo` record above the 61; not counted in the 61 |
-| Department chiefs | The first role in each of the 9 departments |
+| Decision                | Value                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| Target organisation     | 9 departments, 61 departmental agents, plus a separate CEO                     |
+| Current catalogue       | 61 roles including the CEO, across 9 different departments                     |
+| Canonical source        | One new agent registry; existing catalogues become adapters/aliases            |
+| CEO position            | Separate `ceo` record above the 61; not counted in the 61                      |
+| Department chiefs       | The first role in each of the 9 departments                                    |
 | Implementation approach | Additive registry + runtime bindings; no big-bang rename and no 61 empty files |
-| Missing roles | Visible as `unimplemented`; never presented as running |
-| Owner authority | L4 only; agents remain capped at L3 |
-| Paid APIs | Forbidden; local-first only |
+| Missing roles           | Visible as `unimplemented`; never presented as running                         |
+| Owner authority         | L4 only; agents remain capped at L3                                            |
+| Paid APIs               | Forbidden; local-first only                                                    |
 
 ### Why this is not a rename-only exercise
 
@@ -46,17 +46,17 @@ The CEO is the only agent that reports directly to the owner. Department chiefs 
 
 Each department is a logical boundary, not a permanently running process. A department may have zero active agents. Activation is on demand and capability-bound.
 
-| Department ID | Name | Chief | Agents | Mission |
-|---|---|---|---:|---|
-| `intelligence_strategy` | Intelligence & Strategy | `chief_intelligence_officer` | 7 | Strategic intelligence, market research, opportunity discovery, competitive analysis, business intelligence and continuous learning. |
-| `engineering_development` | Engineering & Development | `chief_technology_officer` | 8 | Software architecture, backend/frontend/full-stack engineering, AI/ML integration, DevOps and infrastructure. |
-| `design_experience` | Design & Experience | `chief_design_officer` | 6 | UI/UX, visual systems, brand identity, design research and design quality. |
-| `product_innovation` | Product & Innovation | `chief_product_officer` | 6 | Product planning, product research, innovation discovery, feature prioritisation and roadmap management. |
-| `marketing_growth` | Marketing & Growth | `chief_marketing_officer` | 7 | SEO, content strategy, social strategy, growth, conversion optimisation and brand marketing. |
-| `business_operations` | Business & Operations | `chief_operating_officer` | 7 | Business development, automation, workflow management, project coordination, revenue strategy and partnerships. |
-| `finance_administration` | Finance & Administration | `chief_financial_officer` | 6 | Financial analysis, budgeting, revenue tracking, accounting, reporting and administration. |
-| `security_governance` | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | 7 | Authorised security testing, application security, defence, audit, compliance and risk management. |
-| `customer_intelligence_support` | Customer Intelligence & Support | `chief_customer_officer` | 7 | Support, customer experience, customer research, feedback analysis, knowledge management and success. |
+| Department ID                   | Name                                        | Chief                        | Agents | Mission                                                                                                                              |
+| ------------------------------- | ------------------------------------------- | ---------------------------- | -----: | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `intelligence_strategy`         | Intelligence & Strategy                     | `chief_intelligence_officer` |      7 | Strategic intelligence, market research, opportunity discovery, competitive analysis, business intelligence and continuous learning. |
+| `engineering_development`       | Engineering & Development                   | `chief_technology_officer`   |      8 | Software architecture, backend/frontend/full-stack engineering, AI/ML integration, DevOps and infrastructure.                        |
+| `design_experience`             | Design & Experience                         | `chief_design_officer`       |      6 | UI/UX, visual systems, brand identity, design research and design quality.                                                           |
+| `product_innovation`            | Product & Innovation                        | `chief_product_officer`      |      6 | Product planning, product research, innovation discovery, feature prioritisation and roadmap management.                             |
+| `marketing_growth`              | Marketing & Growth                          | `chief_marketing_officer`    |      7 | SEO, content strategy, social strategy, growth, conversion optimisation and brand marketing.                                         |
+| `business_operations`           | Business & Operations                       | `chief_operating_officer`    |      7 | Business development, automation, workflow management, project coordination, revenue strategy and partnerships.                      |
+| `finance_administration`        | Finance & Administration                    | `chief_financial_officer`    |      6 | Financial analysis, budgeting, revenue tracking, accounting, reporting and administration.                                           |
+| `security_governance`           | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     |      7 | Authorised security testing, application security, defence, audit, compliance and risk management.                                   |
+| `customer_intelligence_support` | Customer Intelligence & Support             | `chief_customer_officer`     |      7 | Support, customer experience, customer research, feedback analysis, knowledge management and success.                                |
 
 ### 2.1 Department interface
 
@@ -95,7 +95,7 @@ interface DepartmentReport {
   assignment_id: string;
   department_id: DepartmentId;
   chief_agent_id: AgentId;
-  status: 'finished' | 'partial' | 'blocked' | 'failed';
+  status: "finished" | "partial" | "blocked" | "failed";
   outputs: EvidenceRef[];
   child_task_ids: string[];
   unresolved_findings: FindingRef[];
@@ -115,7 +115,7 @@ Every one of the 61 departmental agents and the separate CEO uses one contract. 
 interface AgentContract {
   agent_id: AgentId;
   name: string;
-  department_id: DepartmentId | 'office_of_the_ceo';
+  department_id: DepartmentId | "office_of_the_ceo";
   role: string;
   mission: string;
   system_instructions: string;
@@ -133,18 +133,18 @@ interface AgentContract {
   tool_grants: Array<{
     tool_id: ToolId;
     scopes: PermissionScope[];
-    environment: 'sandbox' | 'local' | 'staging' | 'production';
+    environment: "sandbox" | "local" | "staging" | "production";
     max_calls_per_task: number;
     requires_approval: boolean;
   }>;
   permission_scope: {
-    max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+    max_autonomy: "L0" | "L1" | "L2" | "L3";
     allowed_actions: ActionId[];
     forbidden_actions: ActionId[];
     environments: Environment[];
   };
   memory_access: MemoryAccessLevel;
-  reports_to: AgentId | 'owner';
+  reports_to: AgentId | "owner";
   runtime_binding: RuntimeBinding;
   input_schema: string;
   output_schema: string;
@@ -155,9 +155,19 @@ interface AgentContract {
   error_history: AgentErrorRef[];
 }
 
-type MemoryAccessLevel = 'none' | 'task' | 'project' | 'department' | 'company' | 'owner';
-type RuntimeBinding = 'mission_handler' | 'agent_loop' | 'security_division' | 'workforce_only' | 'unimplemented';
-type AgentLifecycleStatus = 'registered' | 'configured' | 'available' | 'running' | 'executing' | 'finished' | 'failed' | 'blocked' | 'retired';
+type MemoryAccessLevel = "none" | "task" | "project" | "department" | "company" | "owner";
+type RuntimeBinding =
+  "mission_handler" | "agent_loop" | "security_division" | "workforce_only" | "unimplemented";
+type AgentLifecycleStatus =
+  | "registered"
+  | "configured"
+  | "available"
+  | "running"
+  | "executing"
+  | "finished"
+  | "failed"
+  | "blocked"
+  | "retired";
 ```
 
 ### 3.1 System instruction template
@@ -180,13 +190,13 @@ The exact wording is part of the agent version. Changing it creates a new versio
 
 ### 3.2 Runtime bindings
 
-| Binding | Execution engine | Use |
-|---|---|---|
-| `mission_handler` | `DelegationEngine` deterministic handler | Existing bounded mission roles |
-| `agent_loop` | `ReactAgentLoop` + `RouterAgentBrain` + `ToolGateway` | Model/tool-using knowledge and analysis roles |
-| `security_division` | `SecurityDivisionService` | Red, blue and auditor roles |
-| `workforce_only` | Workforce registry/assignments only | Chiefs until department routing is implemented |
-| `unimplemented` | None | Honest state for a role that is not built |
+| Binding             | Execution engine                                      | Use                                            |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| `mission_handler`   | `DelegationEngine` deterministic handler              | Existing bounded mission roles                 |
+| `agent_loop`        | `ReactAgentLoop` + `RouterAgentBrain` + `ToolGateway` | Model/tool-using knowledge and analysis roles  |
+| `security_division` | `SecurityDivisionService`                             | Red, blue and auditor roles                    |
+| `workforce_only`    | Workforce registry/assignments only                   | Chiefs until department routing is implemented |
+| `unimplemented`     | None                                                  | Honest state for a role that is not built      |
 
 An `unimplemented` role cannot receive execution tasks. It may appear in the registry and receive owner assignments only if the assignment is explicitly labelled as non-executing.
 
@@ -194,17 +204,17 @@ An `unimplemented` role cannot receive execution tasks. It may appear in the reg
 
 The same vocabulary is used by the registry, API, UI and audit.
 
-| Status | Meaning |
-|---|---|
-| `registered` | Definition exists; nothing is configured or running. |
-| `configured` | Model/tool/runtime bindings are declared and valid. |
-| `available` | Required model, tools and runtime are reachable and policy preflight passes. |
-| `running` | Agent process/loop is active but not executing a task. |
-| `executing` | Agent holds a task lease and is producing output. |
-| `finished` | Task or run ended with accepted output. |
-| `failed` | Task or run ended with an error. |
-| `blocked` | A required model, tool, runtime, approval or dependency is unavailable. |
-| `retired` | Owner removed the agent from service; history remains. |
+| Status       | Meaning                                                                      |
+| ------------ | ---------------------------------------------------------------------------- |
+| `registered` | Definition exists; nothing is configured or running.                         |
+| `configured` | Model/tool/runtime bindings are declared and valid.                          |
+| `available`  | Required model, tools and runtime are reachable and policy preflight passes. |
+| `running`    | Agent process/loop is active but not executing a task.                       |
+| `executing`  | Agent holds a task lease and is producing output.                            |
+| `finished`   | Task or run ended with accepted output.                                      |
+| `failed`     | Task or run ended with an error.                                             |
+| `blocked`    | A required model, tool, runtime, approval or dependency is unavailable.      |
+| `retired`    | Owner removed the agent from service; history remains.                       |
 
 A definition alone is `registered`, never `active`. The current UI's honest “catalogue of 61 roles, not 61 running agents” statement must remain true.
 
@@ -212,70 +222,70 @@ A definition alone is `registered`, never `active`. The current UI's honest “c
 
 `Target binding` is the intended execution adapter. `Phase` is the implementation phase. Current implementation status is in the Phase 1 audit.
 
-| # | Agent ID | Name | Department | Reports to | Target binding | Phase |
-|---:|---|---|---|---|---|---:|
-| 1 | `chief_intelligence_officer` | Chief Intelligence Officer | Intelligence & Strategy | `ceo` | `workforce_only` | 3 |
-| 2 | `strategic_planning` | Strategic Planning Agent | Intelligence & Strategy | `chief_intelligence_officer` | `agent_loop` | 5 |
-| 3 | `business_intelligence` | Business Intelligence Agent | Intelligence & Strategy | `chief_intelligence_officer` | `mission_handler` | 4 |
-| 4 | `opportunity_research` | Opportunity Research Agent | Intelligence & Strategy | `chief_intelligence_officer` | `agent_loop` | 5 |
-| 5 | `market_research` | Market Research Agent | Intelligence & Strategy | `chief_intelligence_officer` | `agent_loop` | 5 |
-| 6 | `competitive_analysis` | Competitive Analysis Agent | Intelligence & Strategy | `chief_intelligence_officer` | `agent_loop` | 5 |
-| 7 | `continuous_learning` | Continuous Learning & Intelligence Agent | Intelligence & Strategy | `chief_intelligence_officer` | `agent_loop` | 6 |
-| 8 | `chief_technology_officer` | Chief Technology Officer | Engineering & Development | `ceo` | `workforce_only` | 3 |
-| 9 | `software_architect` | Software Architect Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 5 |
-| 10 | `backend_engineer` | Backend Engineer Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 4 |
-| 11 | `frontend_engineer` | Frontend Engineer Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 4 |
-| 12 | `full_stack_developer` | Full-Stack Developer Agent | Engineering & Development | `chief_technology_officer` | `mission_handler` | 4 |
-| 13 | `ai_ml_engineer` | AI/ML Engineer Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 5 |
-| 14 | `devops_engineer` | DevOps Engineer Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 4 |
-| 15 | `infrastructure_engineer` | Infrastructure Engineer Agent | Engineering & Development | `chief_technology_officer` | `agent_loop` | 4 |
-| 16 | `chief_design_officer` | Chief Design Officer | Design & Experience | `ceo` | `workforce_only` | 3 |
-| 17 | `ui_designer` | UI Designer Agent | Design & Experience | `chief_design_officer` | `agent_loop` | 4 |
-| 18 | `ux_designer` | UX Designer Agent | Design & Experience | `chief_design_officer` | `mission_handler` | 4 |
-| 19 | `visual_designer` | Visual Designer Agent | Design & Experience | `chief_design_officer` | `agent_loop` | 5 |
-| 20 | `brand_identity` | Brand Identity Agent | Design & Experience | `chief_design_officer` | `agent_loop` | 5 |
-| 21 | `design_research` | Design Research Agent | Design & Experience | `chief_design_officer` | `agent_loop` | 5 |
-| 22 | `chief_product_officer` | Chief Product Officer | Product & Innovation | `ceo` | `workforce_only` | 3 |
-| 23 | `product_manager` | Product Manager Agent | Product & Innovation | `chief_product_officer` | `mission_handler` | 5 |
-| 24 | `product_research` | Product Research Agent | Product & Innovation | `chief_product_officer` | `agent_loop` | 5 |
-| 25 | `product_strategy` | Product Strategy Agent | Product & Innovation | `chief_product_officer` | `agent_loop` | 5 |
-| 26 | `innovation` | Innovation Agent | Product & Innovation | `chief_product_officer` | `agent_loop` | 5 |
-| 27 | `product_roadmap` | Product Roadmap Agent | Product & Innovation | `chief_product_officer` | `mission_handler` | 5 |
-| 28 | `chief_marketing_officer` | Chief Marketing Officer | Marketing & Growth | `ceo` | `workforce_only` | 3 |
-| 29 | `seo_specialist` | SEO Specialist Agent | Marketing & Growth | `chief_marketing_officer` | `mission_handler` | 4 |
-| 30 | `content_strategist` | Content Strategist Agent | Marketing & Growth | `chief_marketing_officer` | `agent_loop` | 4 |
-| 31 | `social_media_strategist` | Social Media Strategist Agent | Marketing & Growth | `chief_marketing_officer` | `mission_handler` | 4 |
-| 32 | `growth_marketing` | Growth Marketing Agent | Marketing & Growth | `chief_marketing_officer` | `agent_loop` | 5 |
-| 33 | `conversion_optimisation` | Conversion Optimisation Agent | Marketing & Growth | `chief_marketing_officer` | `agent_loop` | 5 |
-| 34 | `brand_marketing` | Brand Marketing Agent | Marketing & Growth | `chief_marketing_officer` | `agent_loop` | 5 |
-| 35 | `chief_operating_officer` | Chief Operating Officer | Business & Operations | `ceo` | `workforce_only` | 3 |
-| 36 | `business_development` | Business Development Agent | Business & Operations | `chief_operating_officer` | `agent_loop` | 4 |
-| 37 | `business_automation` | Business Automation Agent | Business & Operations | `chief_operating_officer` | `mission_handler` | 5 |
-| 38 | `workflow_manager` | Workflow Manager Agent | Business & Operations | `chief_operating_officer` | `mission_handler` | 5 |
-| 39 | `project_manager` | Project Manager Agent | Business & Operations | `chief_operating_officer` | `mission_handler` | 5 |
-| 40 | `revenue_strategy` | Revenue Strategy Agent | Business & Operations | `chief_operating_officer` | `agent_loop` | 5 |
-| 41 | `partnership_research` | Partnership Research Agent | Business & Operations | `chief_operating_officer` | `agent_loop` | 4 |
-| 42 | `chief_financial_officer` | Chief Financial Officer | Finance & Administration | `ceo` | `workforce_only` | 3 |
-| 43 | `financial_analyst` | Financial Analyst Agent | Finance & Administration | `chief_financial_officer` | `agent_loop` | 5 |
-| 44 | `budget_management` | Budget Management Agent | Finance & Administration | `chief_financial_officer` | `agent_loop` | 5 |
-| 45 | `revenue_analyst` | Revenue Analyst Agent | Finance & Administration | `chief_financial_officer` | `agent_loop` | 5 |
-| 46 | `accounting` | Accounting Agent | Finance & Administration | `chief_financial_officer` | `agent_loop` | 5 |
-| 47 | `administration` | Administration Agent | Finance & Administration | `chief_financial_officer` | `agent_loop` | 5 |
-| 48 | `chief_security_officer` | Chief Security Officer | Cybersecurity, Ethical Hacking & Governance | `ceo` | `workforce_only` | 3 |
-| 49 | `red_team_ethical_hacker` | Red Team & Ethical Hacker Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `security_division` | 4 |
-| 50 | `blue_team_defence` | Blue Team & Defence Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `security_division` | 4 |
-| 51 | `application_security` | Application Security Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `mission_handler` | 4 |
-| 52 | `security_auditor` | Security Auditor Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `security_division` | 4 |
-| 53 | `compliance` | Compliance Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `agent_loop` | 5 |
-| 54 | `risk_management` | Risk Management Agent | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer` | `agent_loop` | 5 |
-| 55 | `chief_customer_officer` | Chief Customer Officer | Customer Intelligence & Support | `ceo` | `workforce_only` | 3 |
-| 56 | `customer_support` | Customer Support Agent | Customer Intelligence & Support | `chief_customer_officer` | `mission_handler` | 4 |
-| 57 | `customer_experience` | Customer Experience Agent | Customer Intelligence & Support | `chief_customer_officer` | `agent_loop` | 5 |
-| 58 | `customer_research` | Customer Research Agent | Customer Intelligence & Support | `chief_customer_officer` | `agent_loop` | 5 |
-| 59 | `feedback_analysis` | Feedback Analysis Agent | Customer Intelligence & Support | `chief_customer_officer` | `agent_loop` | 5 |
-| 60 | `knowledge_management` | Knowledge Management Agent | Customer Intelligence & Support | `chief_customer_officer` | `agent_loop` | 6 |
-| 61 | `customer_success` | Customer Success Agent | Customer Intelligence & Support | `chief_customer_officer` | `agent_loop` | 5 |
-| — | `ceo` | Chief Executive Officer | Office of the CEO | `owner` | `mission_handler` | 3 |
+|   # | Agent ID                     | Name                                     | Department                                  | Reports to                   | Target binding      | Phase |
+| --: | ---------------------------- | ---------------------------------------- | ------------------------------------------- | ---------------------------- | ------------------- | ----: |
+|   1 | `chief_intelligence_officer` | Chief Intelligence Officer               | Intelligence & Strategy                     | `ceo`                        | `workforce_only`    |     3 |
+|   2 | `strategic_planning`         | Strategic Planning Agent                 | Intelligence & Strategy                     | `chief_intelligence_officer` | `agent_loop`        |     5 |
+|   3 | `business_intelligence`      | Business Intelligence Agent              | Intelligence & Strategy                     | `chief_intelligence_officer` | `mission_handler`   |     4 |
+|   4 | `opportunity_research`       | Opportunity Research Agent               | Intelligence & Strategy                     | `chief_intelligence_officer` | `agent_loop`        |     5 |
+|   5 | `market_research`            | Market Research Agent                    | Intelligence & Strategy                     | `chief_intelligence_officer` | `agent_loop`        |     5 |
+|   6 | `competitive_analysis`       | Competitive Analysis Agent               | Intelligence & Strategy                     | `chief_intelligence_officer` | `agent_loop`        |     5 |
+|   7 | `continuous_learning`        | Continuous Learning & Intelligence Agent | Intelligence & Strategy                     | `chief_intelligence_officer` | `agent_loop`        |     6 |
+|   8 | `chief_technology_officer`   | Chief Technology Officer                 | Engineering & Development                   | `ceo`                        | `workforce_only`    |     3 |
+|   9 | `software_architect`         | Software Architect Agent                 | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     5 |
+|  10 | `backend_engineer`           | Backend Engineer Agent                   | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     4 |
+|  11 | `frontend_engineer`          | Frontend Engineer Agent                  | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     4 |
+|  12 | `full_stack_developer`       | Full-Stack Developer Agent               | Engineering & Development                   | `chief_technology_officer`   | `mission_handler`   |     4 |
+|  13 | `ai_ml_engineer`             | AI/ML Engineer Agent                     | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     5 |
+|  14 | `devops_engineer`            | DevOps Engineer Agent                    | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     4 |
+|  15 | `infrastructure_engineer`    | Infrastructure Engineer Agent            | Engineering & Development                   | `chief_technology_officer`   | `agent_loop`        |     4 |
+|  16 | `chief_design_officer`       | Chief Design Officer                     | Design & Experience                         | `ceo`                        | `workforce_only`    |     3 |
+|  17 | `ui_designer`                | UI Designer Agent                        | Design & Experience                         | `chief_design_officer`       | `agent_loop`        |     4 |
+|  18 | `ux_designer`                | UX Designer Agent                        | Design & Experience                         | `chief_design_officer`       | `mission_handler`   |     4 |
+|  19 | `visual_designer`            | Visual Designer Agent                    | Design & Experience                         | `chief_design_officer`       | `agent_loop`        |     5 |
+|  20 | `brand_identity`             | Brand Identity Agent                     | Design & Experience                         | `chief_design_officer`       | `agent_loop`        |     5 |
+|  21 | `design_research`            | Design Research Agent                    | Design & Experience                         | `chief_design_officer`       | `agent_loop`        |     5 |
+|  22 | `chief_product_officer`      | Chief Product Officer                    | Product & Innovation                        | `ceo`                        | `workforce_only`    |     3 |
+|  23 | `product_manager`            | Product Manager Agent                    | Product & Innovation                        | `chief_product_officer`      | `mission_handler`   |     5 |
+|  24 | `product_research`           | Product Research Agent                   | Product & Innovation                        | `chief_product_officer`      | `agent_loop`        |     5 |
+|  25 | `product_strategy`           | Product Strategy Agent                   | Product & Innovation                        | `chief_product_officer`      | `agent_loop`        |     5 |
+|  26 | `innovation`                 | Innovation Agent                         | Product & Innovation                        | `chief_product_officer`      | `agent_loop`        |     5 |
+|  27 | `product_roadmap`            | Product Roadmap Agent                    | Product & Innovation                        | `chief_product_officer`      | `mission_handler`   |     5 |
+|  28 | `chief_marketing_officer`    | Chief Marketing Officer                  | Marketing & Growth                          | `ceo`                        | `workforce_only`    |     3 |
+|  29 | `seo_specialist`             | SEO Specialist Agent                     | Marketing & Growth                          | `chief_marketing_officer`    | `mission_handler`   |     4 |
+|  30 | `content_strategist`         | Content Strategist Agent                 | Marketing & Growth                          | `chief_marketing_officer`    | `agent_loop`        |     4 |
+|  31 | `social_media_strategist`    | Social Media Strategist Agent            | Marketing & Growth                          | `chief_marketing_officer`    | `mission_handler`   |     4 |
+|  32 | `growth_marketing`           | Growth Marketing Agent                   | Marketing & Growth                          | `chief_marketing_officer`    | `agent_loop`        |     5 |
+|  33 | `conversion_optimisation`    | Conversion Optimisation Agent            | Marketing & Growth                          | `chief_marketing_officer`    | `agent_loop`        |     5 |
+|  34 | `brand_marketing`            | Brand Marketing Agent                    | Marketing & Growth                          | `chief_marketing_officer`    | `agent_loop`        |     5 |
+|  35 | `chief_operating_officer`    | Chief Operating Officer                  | Business & Operations                       | `ceo`                        | `workforce_only`    |     3 |
+|  36 | `business_development`       | Business Development Agent               | Business & Operations                       | `chief_operating_officer`    | `agent_loop`        |     4 |
+|  37 | `business_automation`        | Business Automation Agent                | Business & Operations                       | `chief_operating_officer`    | `mission_handler`   |     5 |
+|  38 | `workflow_manager`           | Workflow Manager Agent                   | Business & Operations                       | `chief_operating_officer`    | `mission_handler`   |     5 |
+|  39 | `project_manager`            | Project Manager Agent                    | Business & Operations                       | `chief_operating_officer`    | `mission_handler`   |     5 |
+|  40 | `revenue_strategy`           | Revenue Strategy Agent                   | Business & Operations                       | `chief_operating_officer`    | `agent_loop`        |     5 |
+|  41 | `partnership_research`       | Partnership Research Agent               | Business & Operations                       | `chief_operating_officer`    | `agent_loop`        |     4 |
+|  42 | `chief_financial_officer`    | Chief Financial Officer                  | Finance & Administration                    | `ceo`                        | `workforce_only`    |     3 |
+|  43 | `financial_analyst`          | Financial Analyst Agent                  | Finance & Administration                    | `chief_financial_officer`    | `agent_loop`        |     5 |
+|  44 | `budget_management`          | Budget Management Agent                  | Finance & Administration                    | `chief_financial_officer`    | `agent_loop`        |     5 |
+|  45 | `revenue_analyst`            | Revenue Analyst Agent                    | Finance & Administration                    | `chief_financial_officer`    | `agent_loop`        |     5 |
+|  46 | `accounting`                 | Accounting Agent                         | Finance & Administration                    | `chief_financial_officer`    | `agent_loop`        |     5 |
+|  47 | `administration`             | Administration Agent                     | Finance & Administration                    | `chief_financial_officer`    | `agent_loop`        |     5 |
+|  48 | `chief_security_officer`     | Chief Security Officer                   | Cybersecurity, Ethical Hacking & Governance | `ceo`                        | `workforce_only`    |     3 |
+|  49 | `red_team_ethical_hacker`    | Red Team & Ethical Hacker Agent          | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `security_division` |     4 |
+|  50 | `blue_team_defence`          | Blue Team & Defence Agent                | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `security_division` |     4 |
+|  51 | `application_security`       | Application Security Agent               | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `mission_handler`   |     4 |
+|  52 | `security_auditor`           | Security Auditor Agent                   | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `security_division` |     4 |
+|  53 | `compliance`                 | Compliance Agent                         | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `agent_loop`        |     5 |
+|  54 | `risk_management`            | Risk Management Agent                    | Cybersecurity, Ethical Hacking & Governance | `chief_security_officer`     | `agent_loop`        |     5 |
+|  55 | `chief_customer_officer`     | Chief Customer Officer                   | Customer Intelligence & Support             | `ceo`                        | `workforce_only`    |     3 |
+|  56 | `customer_support`           | Customer Support Agent                   | Customer Intelligence & Support             | `chief_customer_officer`     | `mission_handler`   |     4 |
+|  57 | `customer_experience`        | Customer Experience Agent                | Customer Intelligence & Support             | `chief_customer_officer`     | `agent_loop`        |     5 |
+|  58 | `customer_research`          | Customer Research Agent                  | Customer Intelligence & Support             | `chief_customer_officer`     | `agent_loop`        |     5 |
+|  59 | `feedback_analysis`          | Feedback Analysis Agent                  | Customer Intelligence & Support             | `chief_customer_officer`     | `agent_loop`        |     5 |
+|  60 | `knowledge_management`       | Knowledge Management Agent               | Customer Intelligence & Support             | `chief_customer_officer`     | `agent_loop`        |     6 |
+|  61 | `customer_success`           | Customer Success Agent                   | Customer Intelligence & Support             | `chief_customer_officer`     | `agent_loop`        |     5 |
+|   — | `ceo`                        | Chief Executive Officer                  | Office of the CEO                           | `owner`                      | `mission_handler`   |     3 |
 
 **Count check:** 61 departmental agents in the table, plus `ceo` as a separate record. The CEO is not counted in the 61.
 
@@ -360,7 +370,7 @@ interface AgentMessage {
   task_id: string | null;
   from_agent_id: AgentId;
   to_agent_id: AgentId;
-  type: 'request' | 'result' | 'review' | 'escalation' | 'decision' | 'conflict';
+  type: "request" | "result" | "review" | "escalation" | "decision" | "conflict";
   payload: Record<string, unknown>;
   correlation_id: string;
   created_at: string;
@@ -380,14 +390,14 @@ Rules:
 
 ### 9.1 Access levels
 
-| Level | Read | Write |
-|---|---|---|
-| `none` | No memory retrieval | No memory writes |
-| `task` | Current task context | Task-scoped observations |
-| `project` | Project and task context | Project/task observations |
-| `department` | Department, project and task context | Department observations |
-| `company` | Company, business and project context | Company-scoped observations |
-| `owner` | All non-restricted memory; restricted only with owner authority | Owner/rules memory only by owner |
+| Level        | Read                                                            | Write                            |
+| ------------ | --------------------------------------------------------------- | -------------------------------- |
+| `none`       | No memory retrieval                                             | No memory writes                 |
+| `task`       | Current task context                                            | Task-scoped observations         |
+| `project`    | Project and task context                                        | Project/task observations        |
+| `department` | Department, project and task context                            | Department observations          |
+| `company`    | Company, business and project context                           | Company-scoped observations      |
+| `owner`      | All non-restricted memory; restricted only with owner authority | Owner/rules memory only by owner |
 
 Existing `ContextService` scopes, sensitivity classes, verification states, TTLs, consolidation and projection are reused. The missing piece is an explicit per-agent access level and enforcement before retrieval.
 
@@ -438,19 +448,19 @@ The production scanner remains fail-closed until an authorized scanner is config
 
 ## 11. Security and permission boundaries
 
-| Boundary | Rule |
-|---|---|
-| Owner authority | L4 only; agents capped at L3. |
-| Default policy | Deny unknown actions, tools, providers and environments. |
-| Self-permission | Agents cannot grant or widen their own permissions. |
-| Self-approval | Agents cannot approve their own work or review their own output. |
-| Production deploy | Owner approval plus assurance evidence and artifact hash. |
-| Payments | Explicit owner approval. |
-| External publishing | Explicit owner approval; draft-only by default. |
-| Security testing | Explicit scope authorization, ownership proof, time window and rate limit. |
-| Secrets | Never in prompts, messages, memory or logs; use the vault and redaction. |
-| Data classes | Class C/D stay local; class D is blocked even locally where policy requires. |
-| Audit | Every material action writes an audit event; audit failure denies the action. |
+| Boundary            | Rule                                                                          |
+| ------------------- | ----------------------------------------------------------------------------- |
+| Owner authority     | L4 only; agents capped at L3.                                                 |
+| Default policy      | Deny unknown actions, tools, providers and environments.                      |
+| Self-permission     | Agents cannot grant or widen their own permissions.                           |
+| Self-approval       | Agents cannot approve their own work or review their own output.              |
+| Production deploy   | Owner approval plus assurance evidence and artifact hash.                     |
+| Payments            | Explicit owner approval.                                                      |
+| External publishing | Explicit owner approval; draft-only by default.                               |
+| Security testing    | Explicit scope authorization, ownership proof, time window and rate limit.    |
+| Secrets             | Never in prompts, messages, memory or logs; use the vault and redaction.      |
+| Data classes        | Class C/D stay local; class D is blocked even locally where policy requires.  |
+| Audit               | Every material action writes an audit event; audit failure denies the action. |
 
 ### 11.1 Permission resolution order
 
@@ -469,23 +479,23 @@ Any failed step denies. There is no “continue with warning” path for a sensi
 
 The dashboard must aggregate from real stores, not definitions.
 
-| Field | Source |
-|---|---|
-| Registered agents | Canonical registry |
-| Configured agents | Registry bindings + validation |
-| Available agents | Model/tool/runtime health probes |
-| Running agents | Active agent loop/run records |
-| Executing agents | Task leases in `executing` state |
-| Finished/failed/blocked | Task/run terminal states |
-| Department status | Aggregated from member agents and active assignments |
-| Current missions | Mission store |
-| Agent performance | Task/run metrics + independent reviews |
-| Model usage | Router/provider usage records |
-| Resource consumption | Runtime/hardware metrics |
-| Security alerts | Security division and audit |
-| Learning activity | Evolution/skills/improvement |
-| Approvals | Approval service |
-| Execution logs | Audit, task events, agent runs |
+| Field                   | Source                                               |
+| ----------------------- | ---------------------------------------------------- |
+| Registered agents       | Canonical registry                                   |
+| Configured agents       | Registry bindings + validation                       |
+| Available agents        | Model/tool/runtime health probes                     |
+| Running agents          | Active agent loop/run records                        |
+| Executing agents        | Task leases in `executing` state                     |
+| Finished/failed/blocked | Task/run terminal states                             |
+| Department status       | Aggregated from member agents and active assignments |
+| Current missions        | Mission store                                        |
+| Agent performance       | Task/run metrics + independent reviews               |
+| Model usage             | Router/provider usage records                        |
+| Resource consumption    | Runtime/hardware metrics                             |
+| Security alerts         | Security division and audit                          |
+| Learning activity       | Evolution/skills/improvement                         |
+| Approvals               | Approval service                                     |
+| Execution logs          | Audit, task events, agent runs                       |
 
 A role with only a definition is `registered`. It must never be counted as active.
 
@@ -517,23 +527,23 @@ Additive only. No destructive rename and no table replacement.
 
 ## 14. Test plan
 
-| Test | Required proof |
-|---|---|
-| Registry contract | 9 departments, 61 agents + CEO, unique IDs, valid reporting, no L4 |
-| Agent contract | Every agent has instructions, model policy, tool grants, permissions, memory access, runtime binding, version |
-| Department routing | CEO selects the correct chief for each mission type |
-| DAG | Dependencies, priority, cancellation, failure propagation |
-| Communication | Allowlisted edges, independent review, conflict escalation, audit |
-| Memory ACL | Agent cannot read/write outside its level or project |
-| Missing prerequisites | Missing model/tool/runtime returns `blocked`, not fake success |
-| Tool gateway | Agent allowlist, policy, approval, schema and audit |
-| Model router | Verified local models only; no paid fallback |
-| Learning | Proposal, experiment, independent review, owner approval, monitor, rollback |
-| Security learning | CVE/OWASP ingestion is approved; no unauthorized scan |
-| Support | Customer support mission runs end to end |
-| Dashboard | Every lifecycle state is distinct and sourced from real records |
-| End-to-end | Owner → CEO → chief → specialist → QA/security → CEO → owner |
-| Regression | Existing Stage 4.6, M2, workforce and security suites remain green |
+| Test                  | Required proof                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Registry contract     | 9 departments, 61 agents + CEO, unique IDs, valid reporting, no L4                                            |
+| Agent contract        | Every agent has instructions, model policy, tool grants, permissions, memory access, runtime binding, version |
+| Department routing    | CEO selects the correct chief for each mission type                                                           |
+| DAG                   | Dependencies, priority, cancellation, failure propagation                                                     |
+| Communication         | Allowlisted edges, independent review, conflict escalation, audit                                             |
+| Memory ACL            | Agent cannot read/write outside its level or project                                                          |
+| Missing prerequisites | Missing model/tool/runtime returns `blocked`, not fake success                                                |
+| Tool gateway          | Agent allowlist, policy, approval, schema and audit                                                           |
+| Model router          | Verified local models only; no paid fallback                                                                  |
+| Learning              | Proposal, experiment, independent review, owner approval, monitor, rollback                                   |
+| Security learning     | CVE/OWASP ingestion is approved; no unauthorized scan                                                         |
+| Support               | Customer support mission runs end to end                                                                      |
+| Dashboard             | Every lifecycle state is distinct and sourced from real records                                               |
+| End-to-end            | Owner → CEO → chief → specialist → QA/security → CEO → owner                                                  |
+| Regression            | Existing Stage 4.6, M2, workforce and security suites remain green                                            |
 
 ## 15. Phase 3 entry criteria
 
@@ -547,16 +557,16 @@ Additive only. No destructive rename and no table replacement.
 
 ## 16. Honest status
 
-| Item | Status |
-|---|---|
-| Phase 2 architecture | `REAL PASS` as a design package; not runtime-proven |
-| 9-department / 61-agent organisation | `REAL FAIL` in the current runtime |
-| Separate CEO | `REAL FAIL` in the current runtime |
-| Canonical agent contract | Design only; `NOT TESTED` |
-| Runtime bindings | Design only; `NOT TESTED` |
-| Memory access levels | Design only; `NOT TESTED` |
-| Learning and security learning | Design only; `NOT TESTED` |
-| Monitoring lifecycle | Design only; `NOT TESTED` |
-| Live model / Docker / scanner | `BLOCKED BY ENVIRONMENT` or `NOT TESTED` |
+| Item                                 | Status                                              |
+| ------------------------------------ | --------------------------------------------------- |
+| Phase 2 architecture                 | `REAL PASS` as a design package; not runtime-proven |
+| 9-department / 61-agent organisation | `REAL FAIL` in the current runtime                  |
+| Separate CEO                         | `REAL FAIL` in the current runtime                  |
+| Canonical agent contract             | Design only; `NOT TESTED`                           |
+| Runtime bindings                     | Design only; `NOT TESTED`                           |
+| Memory access levels                 | Design only; `NOT TESTED`                           |
+| Learning and security learning       | Design only; `NOT TESTED`                           |
+| Monitoring lifecycle                 | Design only; `NOT TESTED`                           |
+| Live model / Docker / scanner        | `BLOCKED BY ENVIRONMENT` or `NOT TESTED`            |
 
 No implementation has begun. Phase 3 must not start until the owner approves the decisions in section 15.

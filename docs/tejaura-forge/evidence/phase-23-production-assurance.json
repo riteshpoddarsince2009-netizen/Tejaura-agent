@@ -6,10 +6,7 @@
   "migration": {
     "version": 47,
     "name": "047_production_assurance",
-    "tables": [
-      "assurance_releases",
-      "assurance_evidence"
-    ]
+    "tables": ["assurance_releases", "assurance_evidence"]
   },
   "routes": [
     "GET /api/v1/assurance/releases",

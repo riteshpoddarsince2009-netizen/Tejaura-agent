@@ -42,12 +42,12 @@ Why an extension instead of a second product table:
 
 ### 1.2 Product type mapping
 
-| Existing `project_type` | Operations interpretation |
-|---|---|
-| `website` | Public site, content, SEO, uptime, accessibility |
-| `web_app` | Application, release cadence, regression, UX, support |
-| `api_service` | API uptime, latency, error budget, dependency health, security |
-| `automation` | Scheduled execution, failure rate, data integrity, runbook |
+| Existing `project_type` | Operations interpretation                                      |
+| ----------------------- | -------------------------------------------------------------- |
+| `website`               | Public site, content, SEO, uptime, accessibility               |
+| `web_app`               | Application, release cadence, regression, UX, support          |
+| `api_service`           | API uptime, latency, error budget, dependency health, security |
+| `automation`            | Scheduled execution, failure rate, data integrity, runbook     |
 
 If a product needs a type outside this set, add it additively with a migration and update
 the contract, policy catalog, and UI. Do not overload an existing type.
@@ -60,15 +60,15 @@ build → test → release → monitor → maintain → improve → review → b
 
 A stage change requires evidence:
 
-| Transition | Evidence |
-|---|---|
-| build → test | Build tasks complete, test plan exists |
-| test → release | Regression, security, accessibility, and performance checks recorded |
-| release → monitor | Release approval, deployment record, rollback plan |
-| monitor → maintain | Monitoring connected or an explicit manual-review schedule |
-| maintain → improve | Maintenance backlog reviewed, no unresolved critical incident |
-| improve → review | Change evidence and before/after metrics recorded |
-| review → build | Owner decision recorded |
+| Transition         | Evidence                                                             |
+| ------------------ | -------------------------------------------------------------------- |
+| build → test       | Build tasks complete, test plan exists                               |
+| test → release     | Regression, security, accessibility, and performance checks recorded |
+| release → monitor  | Release approval, deployment record, rollback plan                   |
+| monitor → maintain | Monitoring connected or an explicit manual-review schedule           |
+| maintain → improve | Maintenance backlog reviewed, no unresolved critical incident        |
+| improve → review   | Change evidence and before/after metrics recorded                    |
+| review → build     | Owner decision recorded                                              |
 
 A product can be paused or retired. Retirement requires a data-retention and secret-rotation
 decision; it is never a silent delete.
@@ -119,22 +119,22 @@ department, role, permitted autonomy, tools, models, health, and status.
 
 ### 2.3 Role catalog
 
-| Role key | Responsibility | Default autonomy | Typical approval gate |
-|---|---|---|---|
-| `product_manager` | Roadmap, priorities, product decisions | L1 | Major scope or architecture change |
-| `operations_manager` | Daily operations and coordination | L2 | Cross-product action |
-| `project_planner` | Schedules, milestones, dependencies | L1 | Schedule affecting production |
-| `task_coordinator` | Assignment and follow-up | L2 | Reassignment across products |
-| `frontend_engineer` | Frontend maintenance and improvements | L2 | Production deploy |
-| `backend_engineer` | APIs, databases, backend maintenance | L2 | Destructive DB or production deploy |
-| `devops_sre` | Deployment, infrastructure, uptime, reliability | L2 | Production deploy or paid infrastructure |
-| `qa_engineer` | Regression and release verification | L2 | None for test execution; release gate is owner |
-| `security_engineer` | Security monitoring and vulnerability management | L2 | Security policy or credential change |
-| `ui_ux_designer` | Usability and interface improvements | L1 | None for drafts; publish requires owner |
-| `seo_growth` | Search performance and growth | L1 | External publishing or paid campaign |
-| `content_manager` | Content updates | L1 | Public publishing |
-| `customer_support` | Customer issues and feedback | L1 | Refund, account, or data action |
-| `analytics_specialist` | Performance reports and insights | L1 | None for read-only reporting |
+| Role key               | Responsibility                                   | Default autonomy | Typical approval gate                          |
+| ---------------------- | ------------------------------------------------ | ---------------- | ---------------------------------------------- |
+| `product_manager`      | Roadmap, priorities, product decisions           | L1               | Major scope or architecture change             |
+| `operations_manager`   | Daily operations and coordination                | L2               | Cross-product action                           |
+| `project_planner`      | Schedules, milestones, dependencies              | L1               | Schedule affecting production                  |
+| `task_coordinator`     | Assignment and follow-up                         | L2               | Reassignment across products                   |
+| `frontend_engineer`    | Frontend maintenance and improvements            | L2               | Production deploy                              |
+| `backend_engineer`     | APIs, databases, backend maintenance             | L2               | Destructive DB or production deploy            |
+| `devops_sre`           | Deployment, infrastructure, uptime, reliability  | L2               | Production deploy or paid infrastructure       |
+| `qa_engineer`          | Regression and release verification              | L2               | None for test execution; release gate is owner |
+| `security_engineer`    | Security monitoring and vulnerability management | L2               | Security policy or credential change           |
+| `ui_ux_designer`       | Usability and interface improvements             | L1               | None for drafts; publish requires owner        |
+| `seo_growth`           | Search performance and growth                    | L1               | External publishing or paid campaign           |
+| `content_manager`      | Content updates                                  | L1               | Public publishing                              |
+| `customer_support`     | Customer issues and feedback                     | L1               | Refund, account, or data action                |
+| `analytics_specialist` | Performance reports and insights                 | L1               | None for read-only reporting                   |
 
 Roles may be combined. Responsibilities must remain explicit in the membership record.
 A combined role does not inherit the union of every permission by default; the permission
@@ -146,11 +146,11 @@ envelope is granted explicitly.
 
 ### 3.1 Tiers
 
-| Tier | Team size | Use when |
-|---|---|---|
-| `lite` | 2–3 roles | Static site, small automation, low criticality |
-| `standard` | 4–6 roles | Active web app or API with regular maintenance |
-| `high` | 7–10 roles | Multi-service product, high criticality, or regulated surface |
+| Tier       | Team size  | Use when                                                      |
+| ---------- | ---------- | ------------------------------------------------------------- |
+| `lite`     | 2–3 roles  | Static site, small automation, low criticality                |
+| `standard` | 4–6 roles  | Active web app or API with regular maintenance                |
+| `high`     | 7–10 roles | Multi-service product, high criticality, or regulated surface |
 
 ### 3.2 Role selection rules
 
@@ -187,16 +187,16 @@ permission envelope.
 
 Each product team has isolated:
 
-| Resource | Isolation rule |
-|---|---|
-| Project context and memory | Scoped by `product_id`; no cross-product retrieval by default |
-| Task queue | Every task carries `product_id` and `team_id`; central view is read-only |
-| Schedule | Every schedule carries `product_id` and `team_id` |
-| Operational records | Incidents, health samples, maintenance history, reports scoped by product |
-| Access permissions | `product:<id>:<scope>`; no wildcard |
-| Configuration | Product-specific settings; shared config is read-only |
-| Deployment environments | Product environment allowlist; no implicit production access |
-| Reports and analytics | Product-scoped; central aggregation is read-only |
+| Resource                   | Isolation rule                                                            |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Project context and memory | Scoped by `product_id`; no cross-product retrieval by default             |
+| Task queue                 | Every task carries `product_id` and `team_id`; central view is read-only  |
+| Schedule                   | Every schedule carries `product_id` and `team_id`                         |
+| Operational records        | Incidents, health samples, maintenance history, reports scoped by product |
+| Access permissions         | `product:<id>:<scope>`; no wildcard                                       |
+| Configuration              | Product-specific settings; shared config is read-only                     |
+| Deployment environments    | Product environment allowlist; no implicit production access              |
+| Reports and analytics      | Product-scoped; central aggregation is read-only                          |
 
 ### 4.1 Cross-product access
 

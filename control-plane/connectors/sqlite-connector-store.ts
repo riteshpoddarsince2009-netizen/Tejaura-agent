@@ -1,15 +1,11 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  ConnectorBindingRecord,
-  ConnectorKind,
-  ConnectorStore,
-} from './connector-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { ConnectorBindingRecord, ConnectorKind, ConnectorStore } from "./connector-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Connector store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Connector store requires a safe database path.");
   }
   return dbPath;
 }
@@ -20,7 +16,7 @@ function toBinding(row: Record<string, unknown>): ConnectorBindingRecord {
     owner_id: String(row.owner_id),
     connector: row.connector as ConnectorKind,
     external_chat_id: String(row.external_chat_id),
-    status: row.status as ConnectorBindingRecord['status'],
+    status: row.status as ConnectorBindingRecord["status"],
     binding_code_hash: row.binding_code_hash === null ? null : String(row.binding_code_hash),
     binding_code_used: Number(row.binding_code_used) === 1,
     created_at: String(row.created_at),
@@ -70,14 +66,14 @@ export class SqliteConnectorStore implements ConnectorStore {
 
   getBinding(connector: ConnectorKind, externalChatId: string): ConnectorBindingRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM connector_bindings WHERE connector = ? AND external_chat_id = ?')
+      .prepare("SELECT * FROM connector_bindings WHERE connector = ? AND external_chat_id = ?")
       .get(connector, externalChatId) as Record<string, unknown> | undefined;
     return row ? toBinding(row) : null;
   }
 
   listBindings(ownerId: string): ConnectorBindingRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM connector_bindings WHERE owner_id = ? ORDER BY created_at DESC')
+      .prepare("SELECT * FROM connector_bindings WHERE owner_id = ? ORDER BY created_at DESC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toBinding);
   }

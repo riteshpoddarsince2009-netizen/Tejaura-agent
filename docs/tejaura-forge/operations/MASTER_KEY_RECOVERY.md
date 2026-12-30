@@ -16,7 +16,7 @@ permissions and host controls, not by this key.
 ## Prevention
 
 1. Back up the key separately from the state archive. Use `npm run
-   backup:state -- --with-key` only when the resulting archive is stored
+backup:state -- --with-key` only when the resulting archive is stored
    offline or encrypted.
 2. Record a key fingerprint in the owner runbook, never the key itself:
 

@@ -6,13 +6,13 @@ Status: implemented and drilled on 2026-12-20.
 
 The backup captures the state directory, not the source tree:
 
-| File | Why |
-|---|---|
+| File                       | Why                                                                         |
+| -------------------------- | --------------------------------------------------------------------------- |
 | `tejaura-control-plane.db` | missions, conversations, approvals, audit-linked records, all SQLite stores |
-| `audit.jsonl` | append-only audit trail |
-| `identity.enc.json` | owner identity and authentication state |
-| `secrets.vault.json` | encrypted connector and provider secrets, when present |
-| `dev-master.key` | only with `--with-key`; required to decrypt identity and vault |
+| `audit.jsonl`              | append-only audit trail                                                     |
+| `identity.enc.json`        | owner identity and authentication state                                     |
+| `secrets.vault.json`       | encrypted connector and provider secrets, when present                      |
+| `dev-master.key`           | only with `--with-key`; required to decrypt identity and vault              |
 
 The SQLite file is copied with SQLite's online backup API, so a running database
 is captured consistently. Other files are copied as-is.

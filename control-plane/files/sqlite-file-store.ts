@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   FileAnalysisRecord,
   FileChunkRecord,
@@ -8,7 +8,7 @@ import type {
   FileSourceReference,
   IngestedFileDetail,
   IngestedFileRecord,
-} from './file-types.ts';
+} from "./file-types.ts";
 
 interface FileRow {
   file_id: string;
@@ -17,14 +17,14 @@ interface FileRow {
   safe_name: string;
   extension: string;
   format: string;
-  kind: IngestedFileRecord['kind'];
+  kind: IngestedFileRecord["kind"];
   declared_mime: string | null;
   detected_mime: string;
   size_bytes: number;
   sha256: string;
   storage_rel_path: string;
-  status: IngestedFileRecord['status'];
-  stage: IngestedFileRecord['stage'];
+  status: IngestedFileRecord["status"];
+  stage: IngestedFileRecord["stage"];
   error_code: string | null;
   error_message: string | null;
   metadata_json: string;
@@ -43,8 +43,8 @@ interface EventRow {
   event_id: string;
   file_id: string;
   owner_id: string;
-  stage: FileEventRecord['stage'];
-  status: FileEventRecord['status'];
+  stage: FileEventRecord["stage"];
+  status: FileEventRecord["status"];
   code: string | null;
   message: string | null;
   detail_json: string;
@@ -54,13 +54,13 @@ interface EventRow {
 interface AnalysisRow {
   analysis_id: string;
   owner_id: string;
-  kind: FileAnalysisRecord['kind'];
+  kind: FileAnalysisRecord["kind"];
   file_ids_json: string;
   prompt: string | null;
   output: string;
   model_id: string | null;
   runtime_type: string | null;
-  status: FileAnalysisRecord['status'];
+  status: FileAnalysisRecord["status"];
   error_code: string | null;
   error_message: string | null;
   created_at: string;
@@ -81,7 +81,7 @@ interface SearchRow {
 function parseJson(value: string): Record<string, unknown> {
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -137,7 +137,8 @@ function mapAnalysis(row: AnalysisRow): FileAnalysisRecord {
   let fileIds: string[] = [];
   try {
     const parsed = JSON.parse(row.file_ids_json) as unknown;
-    if (Array.isArray(parsed)) fileIds = parsed.filter((value): value is string => typeof value === 'string');
+    if (Array.isArray(parsed))
+      fileIds = parsed.filter((value): value is string => typeof value === "string");
   } catch {
     fileIds = [];
   }
@@ -155,14 +156,14 @@ function mapAnalysis(row: AnalysisRow): FileAnalysisRecord {
     error_message: row.error_message,
     created_at: row.created_at,
     citations: Array.isArray(safeJson(row.citations_json))
-      ? (safeJson(row.citations_json) as FileAnalysisRecord['citations']).filter(
-          (citation) => citation && typeof citation.citation_id === 'string',
+      ? (safeJson(row.citations_json) as FileAnalysisRecord["citations"]).filter(
+          (citation) => citation && typeof citation.citation_id === "string",
         )
       : [],
     grounding: {
-      supported: stringsFrom(safeJson(row.grounding_json), 'supported'),
-      inferred: stringsFrom(safeJson(row.grounding_json), 'inferred'),
-      not_found: stringsFrom(safeJson(row.grounding_json), 'not_found'),
+      supported: stringsFrom(safeJson(row.grounding_json), "supported"),
+      inferred: stringsFrom(safeJson(row.grounding_json), "inferred"),
+      not_found: stringsFrom(safeJson(row.grounding_json), "not_found"),
     },
   };
 }
@@ -177,10 +178,10 @@ function safeJson(value: string | null): unknown {
 }
 
 function stringsFrom(value: unknown, key: string): string[] {
-  if (!value || typeof value !== 'object') return [];
+  if (!value || typeof value !== "object") return [];
   const candidate = (value as Record<string, unknown>)[key];
   return Array.isArray(candidate)
-    ? candidate.filter((entry): entry is string => typeof entry === 'string')
+    ? candidate.filter((entry): entry is string => typeof entry === "string")
     : [];
 }
 
@@ -190,7 +191,7 @@ function ftsQuery(raw: string): string | null {
     ?.map((term) => term.slice(0, 64))
     .slice(0, 8);
   if (!terms || terms.length === 0) return null;
-  return terms.map((term) => `"${term.replace(/"/g, '')}"*`).join(' OR ');
+  return terms.map((term) => `"${term.replace(/"/g, "")}"*`).join(" OR ");
 }
 
 export class SqliteFileStore {
@@ -198,10 +199,10 @@ export class SqliteFileStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(options.dbPath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -256,17 +257,17 @@ export class SqliteFileStore {
     patch: Partial<
       Pick<
         IngestedFileRecord,
-        | 'status'
-        | 'stage'
-        | 'error_code'
-        | 'error_message'
-        | 'metadata'
-        | 'text_chars'
-        | 'text_truncated'
-        | 'summary'
-        | 'processed_at'
-        | 'deleted_at'
-        | 'malware_scan_status'
+        | "status"
+        | "stage"
+        | "error_code"
+        | "error_message"
+        | "metadata"
+        | "text_chars"
+        | "text_truncated"
+        | "summary"
+        | "processed_at"
+        | "deleted_at"
+        | "malware_scan_status"
       >
     > & { text_content?: string },
     updatedAt: string,
@@ -306,7 +307,7 @@ export class SqliteFileStore {
     const row = this.db
       .prepare(
         `SELECT * FROM ingested_files WHERE file_id = ? AND owner_id = ?${
-          includeDeleted ? '' : " AND status != 'deleted'"
+          includeDeleted ? "" : " AND status != 'deleted'"
         }`,
       )
       .get(fileId, ownerId) as unknown as FileRow | undefined;
@@ -315,11 +316,13 @@ export class SqliteFileStore {
 
   getDetail(fileId: string, ownerId: string): IngestedFileDetail | null {
     const row = this.db
-      .prepare("SELECT * FROM ingested_files WHERE file_id = ? AND owner_id = ? AND status != 'deleted'")
+      .prepare(
+        "SELECT * FROM ingested_files WHERE file_id = ? AND owner_id = ? AND status != 'deleted'",
+      )
       .get(fileId, ownerId) as unknown as FileRow | undefined;
     if (!row) return null;
     const sourceCount = this.db
-      .prepare('SELECT COUNT(*) AS cnt FROM file_chunks WHERE file_id = ? AND owner_id = ?')
+      .prepare("SELECT COUNT(*) AS cnt FROM file_chunks WHERE file_id = ? AND owner_id = ?")
       .get(fileId, ownerId) as { cnt: number };
     return {
       ...mapFile(row),
@@ -330,7 +333,9 @@ export class SqliteFileStore {
 
   getText(fileId: string, ownerId: string): string | null {
     const row = this.db
-      .prepare("SELECT text_content FROM ingested_files WHERE file_id = ? AND owner_id = ? AND status != 'deleted'")
+      .prepare(
+        "SELECT text_content FROM ingested_files WHERE file_id = ? AND owner_id = ? AND status != 'deleted'",
+      )
       .get(fileId, ownerId) as { text_content: string } | undefined;
     return row?.text_content ?? null;
   }
@@ -360,23 +365,31 @@ export class SqliteFileStore {
 
   listRecoverable(): IngestedFileRecord[] {
     const rows = this.db
-      .prepare("SELECT * FROM ingested_files WHERE status IN ('pending', 'processing') ORDER BY created_at ASC")
+      .prepare(
+        "SELECT * FROM ingested_files WHERE status IN ('pending', 'processing') ORDER BY created_at ASC",
+      )
       .all() as unknown as FileRow[];
     return rows.map(mapFile);
   }
 
   markProcessingInterrupted(): number {
     const result = this.db
-      .prepare("UPDATE ingested_files SET status = 'pending', stage = 'uploaded' WHERE status = 'processing'")
+      .prepare(
+        "UPDATE ingested_files SET status = 'pending', stage = 'uploaded' WHERE status = 'processing'",
+      )
       .run();
     return Number(result.changes ?? 0);
   }
 
   replaceChunks(fileId: string, ownerId: string, chunks: FileChunkRecord[]): void {
-    this.db.exec('BEGIN');
+    this.db.exec("BEGIN");
     try {
-      this.db.prepare('DELETE FROM file_chunks_fts WHERE file_id = ? AND owner_id = ?').run(fileId, ownerId);
-      this.db.prepare('DELETE FROM file_chunks WHERE file_id = ? AND owner_id = ?').run(fileId, ownerId);
+      this.db
+        .prepare("DELETE FROM file_chunks_fts WHERE file_id = ? AND owner_id = ?")
+        .run(fileId, ownerId);
+      this.db
+        .prepare("DELETE FROM file_chunks WHERE file_id = ? AND owner_id = ?")
+        .run(fileId, ownerId);
       const insert = this.db.prepare(
         `INSERT INTO file_chunks
           (file_id, owner_id, chunk_index, section_label, content, char_count, created_at)
@@ -404,21 +417,25 @@ export class SqliteFileStore {
           chunk.content,
         );
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw error;
     }
   }
 
   deleteFileData(fileId: string, ownerId: string): void {
-    this.db.exec('BEGIN');
+    this.db.exec("BEGIN");
     try {
-      this.db.prepare('DELETE FROM file_chunks_fts WHERE file_id = ? AND owner_id = ?').run(fileId, ownerId);
-      this.db.prepare('DELETE FROM file_chunks WHERE file_id = ? AND owner_id = ?').run(fileId, ownerId);
-      this.db.exec('COMMIT');
+      this.db
+        .prepare("DELETE FROM file_chunks_fts WHERE file_id = ? AND owner_id = ?")
+        .run(fileId, ownerId);
+      this.db
+        .prepare("DELETE FROM file_chunks WHERE file_id = ? AND owner_id = ?")
+        .run(fileId, ownerId);
+      this.db.exec("COMMIT");
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw error;
     }
   }
@@ -437,7 +454,7 @@ export class SqliteFileStore {
     const expression = ftsQuery(query);
     if (!expression) return [];
     const capped = Math.min(Math.max(limit, 1), 20);
-    const scoped = fileId ? 'AND c.file_id = ?' : '';
+    const scoped = fileId ? "AND c.file_id = ?" : "";
     let rows: SearchRow[] = [];
     try {
       rows = this.db
@@ -464,7 +481,7 @@ export class SqliteFileStore {
       rows = [];
     }
     if (rows.length === 0) {
-      const like = `%${query.slice(0, 120).replace(/[%_]/g, '')}%`;
+      const like = `%${query.slice(0, 120).replace(/[%_]/g, "")}%`;
       rows = this.db
         .prepare(
           `SELECT c.file_id, c.owner_id, c.chunk_index, c.section_label, c.content,
@@ -511,7 +528,9 @@ export class SqliteFileStore {
 
   listEvents(fileId: string, ownerId: string): FileEventRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM file_events WHERE file_id = ? AND owner_id = ? ORDER BY created_at ASC')
+      .prepare(
+        "SELECT * FROM file_events WHERE file_id = ? AND owner_id = ? ORDER BY created_at ASC",
+      )
       .all(fileId, ownerId) as unknown as EventRow[];
     return rows.map(mapEvent);
   }
@@ -544,21 +563,23 @@ export class SqliteFileStore {
 
   getAnalysis(analysisId: string, ownerId: string): FileAnalysisRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM file_analyses WHERE analysis_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM file_analyses WHERE analysis_id = ? AND owner_id = ?")
       .get(analysisId, ownerId) as unknown as AnalysisRow | undefined;
     return row ? mapAnalysis(row) : null;
   }
 
   listAnalyses(ownerId: string, limit = 30): FileAnalysisRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM file_analyses WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM file_analyses WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, Math.min(Math.max(limit, 1), 100)) as unknown as AnalysisRow[];
     return rows.map(mapAnalysis);
   }
 
   countOwnerFiles(ownerId: string): number {
     const row = this.db
-      .prepare("SELECT COUNT(*) AS cnt FROM ingested_files WHERE owner_id = ? AND status != 'deleted'")
+      .prepare(
+        "SELECT COUNT(*) AS cnt FROM ingested_files WHERE owner_id = ? AND status != 'deleted'",
+      )
       .get(ownerId) as { cnt: number };
     return row.cnt;
   }

@@ -23,11 +23,15 @@
         --warn-soft: rgba(138, 90, 18, 0.11);
         --shadow: 0 18px 50px rgba(31, 29, 25, 0.08);
         --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-        --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --sans:
+          "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
         --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
 
       body {
         margin: 0;
@@ -40,8 +44,13 @@
         line-height: 1.55;
       }
 
-      a { color: var(--ember); text-underline-offset: 0.18em; }
-      a:hover { color: var(--ink); }
+      a {
+        color: var(--ember);
+        text-underline-offset: 0.18em;
+      }
+      a:hover {
+        color: var(--ink);
+      }
 
       .page {
         width: min(1180px, calc(100% - 40px));
@@ -133,7 +142,10 @@
         border-color: var(--line);
       }
 
-      .button:hover { color: inherit; opacity: 0.88; }
+      .button:hover {
+        color: inherit;
+        opacity: 0.88;
+      }
 
       .summary-grid {
         display: grid;
@@ -166,9 +178,13 @@
         line-height: 1.35;
       }
 
-      .metric.alert strong { color: var(--ember); }
+      .metric.alert strong {
+        color: var(--ember);
+      }
 
-      section { margin-top: 42px; }
+      section {
+        margin-top: 42px;
+      }
 
       h2 {
         font-family: var(--serif);
@@ -211,7 +227,10 @@
         font-size: 14px;
       }
 
-      ul.clean li:first-child { border-top: 0; padding-top: 0; }
+      ul.clean li:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
 
       .tag {
         display: inline-block;
@@ -224,12 +243,28 @@
         vertical-align: 1px;
       }
 
-      .tag.open { color: var(--ember); background: var(--ember-soft); }
-      .tag.partial { color: var(--warn); background: var(--warn-soft); }
-      .tag.missing { color: var(--ember); background: var(--ember-soft); }
-      .tag.verified { color: var(--verdigris); background: var(--verdigris-soft); }
+      .tag.open {
+        color: var(--ember);
+        background: var(--ember-soft);
+      }
+      .tag.partial {
+        color: var(--warn);
+        background: var(--warn-soft);
+      }
+      .tag.missing {
+        color: var(--ember);
+        background: var(--ember-soft);
+      }
+      .tag.verified {
+        color: var(--verdigris);
+        background: var(--verdigris-soft);
+      }
 
-      .table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--paper-raised); }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        background: var(--paper-raised);
+      }
 
       table {
         width: 100%;
@@ -238,7 +273,8 @@
         font-size: 13px;
       }
 
-      th, td {
+      th,
+      td {
         text-align: left;
         vertical-align: top;
         padding: 13px 14px;
@@ -254,7 +290,9 @@
         font-weight: 500;
       }
 
-      tr:last-child td { border-bottom: 0; }
+      tr:last-child td {
+        border-bottom: 0;
+      }
 
       code {
         font-family: var(--mono);
@@ -279,7 +317,10 @@
         padding: 10px 12px;
       }
 
-      .flow b { color: var(--ember); font-weight: 400; }
+      .flow b {
+        color: var(--ember);
+        font-weight: 400;
+      }
 
       .decision-list {
         display: grid;
@@ -325,21 +366,43 @@
       }
 
       @media (max-width: 920px) {
-        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .two-col, .decision-list { grid-template-columns: 1fr; }
+        .summary-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .two-col,
+        .decision-list {
+          grid-template-columns: 1fr;
+        }
       }
 
       @media (max-width: 700px) {
-        .table-wrap { overflow: visible; border: 0; background: transparent; }
-        .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap th, .table-wrap td { display: block; min-width: 0; }
-        .table-wrap thead { display: none; }
+        .table-wrap {
+          overflow: visible;
+          border: 0;
+          background: transparent;
+        }
+        .table-wrap table,
+        .table-wrap thead,
+        .table-wrap tbody,
+        .table-wrap tr,
+        .table-wrap th,
+        .table-wrap td {
+          display: block;
+          min-width: 0;
+        }
+        .table-wrap thead {
+          display: none;
+        }
         .table-wrap tr {
           border: 1px solid var(--line);
           background: var(--paper-raised);
           margin-bottom: 12px;
           padding: 6px 0;
         }
-        .table-wrap td { border: 0; padding: 10px 14px; }
+        .table-wrap td {
+          border: 0;
+          padding: 10px 14px;
+        }
         .table-wrap td::before {
           display: block;
           font-family: var(--mono);
@@ -349,19 +412,41 @@
           color: var(--muted);
           margin-bottom: 4px;
         }
-        .table-wrap td:nth-child(1)::before { content: "ID"; }
-        .table-wrap td:nth-child(2)::before { content: "Finding"; }
-        .table-wrap td:nth-child(3)::before { content: "Current reality"; }
-        .table-wrap td:nth-child(4)::before { content: "Gate"; }
+        .table-wrap td:nth-child(1)::before {
+          content: "ID";
+        }
+        .table-wrap td:nth-child(2)::before {
+          content: "Finding";
+        }
+        .table-wrap td:nth-child(3)::before {
+          content: "Current reality";
+        }
+        .table-wrap td:nth-child(4)::before {
+          content: "Gate";
+        }
       }
 
       @media (max-width: 560px) {
-        .page { width: min(100% - 24px, 1180px); padding-top: 18px; }
-        .summary-grid { grid-template-columns: 1fr 1fr; }
-        .metric { min-height: 96px; padding: 16px 14px; }
-        .metric strong { font-size: 30px; }
-        .metric.alert { grid-column: span 2; }
-        h1 { font-size: 42px; }
+        .page {
+          width: min(100% - 24px, 1180px);
+          padding-top: 18px;
+        }
+        .summary-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .metric {
+          min-height: 96px;
+          padding: 16px 14px;
+        }
+        .metric strong {
+          font-size: 30px;
+        }
+        .metric.alert {
+          grid-column: span 2;
+        }
+        h1 {
+          font-size: 42px;
+        }
       }
 
       @media (prefers-color-scheme: dark) {
@@ -379,9 +464,19 @@
           --warn-soft: rgba(224, 180, 106, 0.12);
           --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
         }
-        .button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-        .button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
-        code { background: rgba(242, 237, 227, 0.08); }
+        .button {
+          background: var(--ink);
+          color: var(--paper);
+          border-color: var(--ink);
+        }
+        .button.secondary {
+          background: transparent;
+          color: var(--ink);
+          border-color: var(--line);
+        }
+        code {
+          background: rgba(242, 237, 227, 0.08);
+        }
       }
     </style>
   </head>
@@ -395,9 +490,9 @@
         </div>
         <h1>Build the core before the product UI.</h1>
         <p class="lede">
-          Phase A inspected the repository, the existing governance and execution kernel, the
-          local prototypes, PR #5, the unresolved H1–H6 findings, and the dependency order for
-          Phases B–H. This page is a review artifact, not a product UI redesign.
+          Phase A inspected the repository, the existing governance and execution kernel, the local
+          prototypes, PR #5, the unresolved H1–H6 findings, and the dependency order for Phases B–H.
+          This page is a review artifact, not a product UI redesign.
         </p>
         <div class="actions">
           <a class="button" href="/">Open control plane</a>
@@ -411,30 +506,68 @@
         <div class="metric"><strong>10</strong><span>Deterministic department agents</span></div>
         <div class="metric"><strong>130</strong><span>Unit tests; 122 pass, 8 skipped</span></div>
         <div class="metric"><strong>107</strong><span>Playwright tests passing</span></div>
-        <div class="metric alert"><strong>1</strong><span>Critical dependency advisory to fix</span></div>
+        <div class="metric alert">
+          <strong>1</strong><span>Critical dependency advisory to fix</span>
+        </div>
       </section>
 
       <section class="two-col" aria-label="What exists and what is missing">
         <div class="panel">
           <h3>What is genuinely real</h3>
           <ul class="clean">
-            <li><span class="tag verified">Verified</span>Owner auth, sessions, MFA/passkey modules, recovery, rate limiting</li>
-            <li><span class="tag verified">Verified</span>Default-deny RBAC, approvals, audit, AES-256-GCM Secret Vault</li>
-            <li><span class="tag verified">Verified</span>SQLite orchestrator with leases, retries, cancellation, recovery</li>
-            <li><span class="tag verified">Verified</span>Delegation DAG, watchdog, consolidation, owner approval routing</li>
-            <li><span class="tag verified">Verified</span>Docker sandbox controls; network disabled; non-root; read-only</li>
-            <li><span class="tag verified">Verified</span>Local model router and AirLLM worker protocol</li>
+            <li>
+              <span class="tag verified">Verified</span>Owner auth, sessions, MFA/passkey modules,
+              recovery, rate limiting
+            </li>
+            <li>
+              <span class="tag verified">Verified</span>Default-deny RBAC, approvals, audit,
+              AES-256-GCM Secret Vault
+            </li>
+            <li>
+              <span class="tag verified">Verified</span>SQLite orchestrator with leases, retries,
+              cancellation, recovery
+            </li>
+            <li>
+              <span class="tag verified">Verified</span>Delegation DAG, watchdog, consolidation,
+              owner approval routing
+            </li>
+            <li>
+              <span class="tag verified">Verified</span>Docker sandbox controls; network disabled;
+              non-root; read-only
+            </li>
+            <li>
+              <span class="tag verified">Verified</span>Local model router and AirLLM worker
+              protocol
+            </li>
           </ul>
         </div>
         <div class="panel">
           <h3>What is not built yet</h3>
           <ul class="clean">
-            <li><span class="tag missing">Missing</span>Mission Compiler, general CEO orchestration, context/memory manager</li>
-            <li><span class="tag missing">Missing</span>Durable outbox, checkpoints, separate worker service, event triggers</li>
-            <li><span class="tag missing">Missing</span>Agent/tool/capability registry and safe acquisition pipeline</li>
-            <li><span class="tag missing">Missing</span>Emergency stop, budget authority, artifact store, browser worker</li>
-            <li><span class="tag missing">Missing</span>Self-improvement experiments, benchmarks, independent review, rollback</li>
-            <li><span class="tag missing">Missing</span>Real live construction, business operations runtime, external connectors</li>
+            <li>
+              <span class="tag missing">Missing</span>Mission Compiler, general CEO orchestration,
+              context/memory manager
+            </li>
+            <li>
+              <span class="tag missing">Missing</span>Durable outbox, checkpoints, separate worker
+              service, event triggers
+            </li>
+            <li>
+              <span class="tag missing">Missing</span>Agent/tool/capability registry and safe
+              acquisition pipeline
+            </li>
+            <li>
+              <span class="tag missing">Missing</span>Emergency stop, budget authority, artifact
+              store, browser worker
+            </li>
+            <li>
+              <span class="tag missing">Missing</span>Self-improvement experiments, benchmarks,
+              independent review, rollback
+            </li>
+            <li>
+              <span class="tag missing">Missing</span>Real live construction, business operations
+              runtime, external connectors
+            </li>
           </ul>
         </div>
       </section>
@@ -455,26 +588,38 @@
               <tr>
                 <td><strong>H1</strong></td>
                 <td>GET stream starts inference but is described as read-only.</td>
-                <td>No conversation/message routes exist; defect is in the planned Phase 2.4 contract.</td>
-                <td><span class="tag open">Open</span>POST starts work; GET only attaches/replays.</td>
+                <td>
+                  No conversation/message routes exist; defect is in the planned Phase 2.4 contract.
+                </td>
+                <td>
+                  <span class="tag open">Open</span>POST starts work; GET only attaches/replays.
+                </td>
               </tr>
               <tr>
                 <td><strong>H2</strong></td>
                 <td>Assistant-message persistence contradicts the pending placeholder.</td>
                 <td>No conversation/message persistence exists.</td>
-                <td><span class="tag open">Open</span>One durable lifecycle; exactly one terminal transition.</td>
+                <td>
+                  <span class="tag open">Open</span>One durable lifecycle; exactly one terminal
+                  transition.
+                </td>
               </tr>
               <tr>
                 <td><strong>H3</strong></td>
                 <td>Version, subject type, and subject ID are not wired into records or SQL.</td>
                 <td>Approvals have no version/subject; migration 7 is design only.</td>
-                <td><span class="tag open">Open</span>Persist/hydrate; stale If-Match returns 409.</td>
+                <td>
+                  <span class="tag open">Open</span>Persist/hydrate; stale If-Match returns 409.
+                </td>
               </tr>
               <tr>
                 <td><strong>H4</strong></td>
                 <td>Decision reason has no storage; request reason is overwritten.</td>
                 <td>Approvals table has one reason column.</td>
-                <td><span class="tag open">Open</span>Store request and decision reasons independently.</td>
+                <td>
+                  <span class="tag open">Open</span>Store request and decision reasons
+                  independently.
+                </td>
               </tr>
               <tr>
                 <td><strong>H5</strong></td>
@@ -496,12 +641,9 @@
       <section aria-labelledby="order">
         <h2 id="order">Dependency order</h2>
         <div class="flow" aria-label="Phase dependency order">
-          <span>A · Audit</span><b>→</b>
-          <span>Governance fixes</span><b>→</b>
-          <span>B · Runtime</span><b>→</b>
-          <span>C · Intelligence</span><b>→</b>
-          <span>D · Capabilities</span><b>→</b>
-          <span>E / F · Improve + Construct</span><b>→</b>
+          <span>A · Audit</span><b>→</b> <span>Governance fixes</span><b>→</b>
+          <span>B · Runtime</span><b>→</b> <span>C · Intelligence</span><b>→</b>
+          <span>D · Capabilities</span><b>→</b> <span>E / F · Improve + Construct</span><b>→</b>
           <span>G · Operations</span><b>→</b>
           <span>H · Integrations</span>
         </div>
@@ -541,12 +683,30 @@
       <section aria-labelledby="decisions">
         <h2 id="decisions">Owner decisions required</h2>
         <div class="decision-list">
-          <div><strong>01 · Acceptance</strong>Accept or reject the Phase A architecture and dependency map.</div>
-          <div><strong>02 · H1–H6</strong>Approve the remediation sequence and the M2 conversation slice.</div>
-          <div><strong>03 · Runtime</strong>Choose single-host SQLite with outbox, or PostgreSQL from day one.</div>
-          <div><strong>04 · Supply chain</strong>Choose npm or Bun; fix the critical cross-spawn advisory.</div>
-          <div><strong>05 · Authority</strong>Confirm durable owner-only stop and budget authority in Phase B.</div>
-          <div><strong>06 · PR #5</strong>Keep it unmerged as design/documentation; do not treat it as production approval.</div>
+          <div>
+            <strong>01 · Acceptance</strong>Accept or reject the Phase A architecture and dependency
+            map.
+          </div>
+          <div>
+            <strong>02 · H1–H6</strong>Approve the remediation sequence and the M2 conversation
+            slice.
+          </div>
+          <div>
+            <strong>03 · Runtime</strong>Choose single-host SQLite with outbox, or PostgreSQL from
+            day one.
+          </div>
+          <div>
+            <strong>04 · Supply chain</strong>Choose npm or Bun; fix the critical cross-spawn
+            advisory.
+          </div>
+          <div>
+            <strong>05 · Authority</strong>Confirm durable owner-only stop and budget authority in
+            Phase B.
+          </div>
+          <div>
+            <strong>06 · PR #5</strong>Keep it unmerged as design/documentation; do not treat it as
+            production approval.
+          </div>
         </div>
       </section>
 

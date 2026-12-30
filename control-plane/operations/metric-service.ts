@@ -1,82 +1,82 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
 import type {
   MetricDefinitionRecord,
   MetricQuality,
   MetricSampleRecord,
   MetricStore,
-} from './metric-types.ts';
+} from "./metric-types.ts";
 
 export const DEFAULT_METRIC_DEFINITIONS: Array<
-  Omit<MetricDefinitionRecord, 'metric_id' | 'owner_id' | 'created_at' | 'updated_at'>
+  Omit<MetricDefinitionRecord, "metric_id" | "owner_id" | "created_at" | "updated_at">
 > = [
   {
-    key: 'revenue',
-    name: 'Revenue',
-    unit: 'currency_minor_unit',
-    description: 'Owner-confirmed revenue for the metric window.',
-    source: 'manual',
-    window: '30d',
-    direction: 'up',
+    key: "revenue",
+    name: "Revenue",
+    unit: "currency_minor_unit",
+    description: "Owner-confirmed revenue for the metric window.",
+    source: "manual",
+    window: "30d",
+    direction: "up",
   },
   {
-    key: 'cost',
-    name: 'Operating cost',
-    unit: 'currency_minor_unit',
-    description: 'Owner-confirmed operating cost for the metric window.',
-    source: 'manual',
-    window: '30d',
-    direction: 'down',
+    key: "cost",
+    name: "Operating cost",
+    unit: "currency_minor_unit",
+    description: "Owner-confirmed operating cost for the metric window.",
+    source: "manual",
+    window: "30d",
+    direction: "down",
   },
   {
-    key: 'content_shipped',
-    name: 'Content shipped',
-    unit: 'count',
-    description: 'Published content items in the metric window.',
-    source: 'platform',
-    window: '7d',
-    direction: 'up',
+    key: "content_shipped",
+    name: "Content shipped",
+    unit: "count",
+    description: "Published content items in the metric window.",
+    source: "platform",
+    window: "7d",
+    direction: "up",
   },
   {
-    key: 'qualified_leads',
-    name: 'Qualified leads',
-    unit: 'count',
-    description: 'Leads the owner has qualified in the metric window.',
-    source: 'manual',
-    window: '30d',
-    direction: 'up',
+    key: "qualified_leads",
+    name: "Qualified leads",
+    unit: "count",
+    description: "Leads the owner has qualified in the metric window.",
+    source: "manual",
+    window: "30d",
+    direction: "up",
   },
   {
-    key: 'support_response_minutes',
-    name: 'Support first response',
-    unit: 'minutes',
-    description: 'Median first-response time for support threads.',
-    source: 'platform',
-    window: '7d',
-    direction: 'down',
+    key: "support_response_minutes",
+    name: "Support first response",
+    unit: "minutes",
+    description: "Median first-response time for support threads.",
+    source: "platform",
+    window: "7d",
+    direction: "down",
   },
   {
-    key: 'approval_turnaround_minutes',
-    name: 'Approval turnaround',
-    unit: 'minutes',
-    description: 'Median time from approval request to owner decision.',
-    source: 'platform',
-    window: '7d',
-    direction: 'down',
+    key: "approval_turnaround_minutes",
+    name: "Approval turnaround",
+    unit: "minutes",
+    description: "Median time from approval request to owner decision.",
+    source: "platform",
+    window: "7d",
+    direction: "down",
   },
   {
-    key: 'uptime_percent',
-    name: 'Service uptime',
-    unit: 'percent',
-    description: 'Measured uptime for owner-facing services.',
-    source: 'platform',
-    window: '7d',
-    direction: 'up',
+    key: "uptime_percent",
+    name: "Service uptime",
+    unit: "percent",
+    description: "Measured uptime for owner-facing services.",
+    source: "platform",
+    window: "7d",
+    direction: "up",
   },
 ];
 
 export interface MetricContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
@@ -86,7 +86,7 @@ export interface MetricSummaryItem {
   latest: MetricSampleRecord | null;
   previous: MetricSampleRecord | null;
   delta: number | null;
-  status: 'measured' | 'estimated' | 'unknown' | 'not-connected';
+  status: "measured" | "estimated" | "unknown" | "not-connected";
 }
 
 export class MetricService {
@@ -121,17 +121,23 @@ export class MetricService {
       description: string;
       source: string;
       window: string;
-      direction: 'up' | 'down' | 'flat';
+      direction: "up" | "down" | "flat";
     },
-  ):
-    | { ok: true; definition: MetricDefinitionRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; definition: MetricDefinitionRecord } | { ok: false; code: string; error: string } {
     const key = input.key.trim().toLowerCase();
     if (!/^[a-z][a-z0-9_]{1,63}$/.test(key)) {
-      return { ok: false, code: 'INVALID_METRIC_KEY', error: 'Metric key must be a lowercase slug.' };
+      return {
+        ok: false,
+        code: "INVALID_METRIC_KEY",
+        error: "Metric key must be a lowercase slug.",
+      };
     }
     if (!input.unit.trim() || !input.window.trim() || !input.source.trim()) {
-      return { ok: false, code: 'INVALID_METRIC_DEFINITION', error: 'Unit, window, and source are required.' };
+      return {
+        ok: false,
+        code: "INVALID_METRIC_DEFINITION",
+        error: "Unit, window, and source are required.",
+      };
     }
     const now = this.clock().toISOString();
     const definition = this.store.upsertDefinition({
@@ -160,25 +166,30 @@ export class MetricService {
       quality: MetricQuality;
       recorded_at?: string;
     },
-  ):
-    | { ok: true; sample: MetricSampleRecord }
-    | { ok: false; code: string; error: string } {
+  ): { ok: true; sample: MetricSampleRecord } | { ok: false; code: string; error: string } {
     this.ensureDefaults(ctx.owner_id);
     const definition = this.store.getDefinition(ctx.owner_id, input.key);
     if (!definition) {
-      return { ok: false, code: 'UNKNOWN_METRIC', error: `Metric "${input.key}" is not defined.` };
+      return { ok: false, code: "UNKNOWN_METRIC", error: `Metric "${input.key}" is not defined.` };
     }
     if (!Number.isFinite(input.value)) {
-      return { ok: false, code: 'INVALID_METRIC_VALUE', error: 'Metric value must be finite.' };
+      return { ok: false, code: "INVALID_METRIC_VALUE", error: "Metric value must be finite." };
     }
     if (!input.source.trim()) {
-      return { ok: false, code: 'SOURCE_REQUIRED', error: 'Every metric sample needs a named source.' };
-    }
-    if (input.quality === 'measured' && /^(unknown|not-connected|none|placeholder)$/i.test(input.source.trim())) {
       return {
         ok: false,
-        code: 'MEASURED_REQUIRES_SOURCE',
-        error: 'Measured metrics require a real named source.',
+        code: "SOURCE_REQUIRED",
+        error: "Every metric sample needs a named source.",
+      };
+    }
+    if (
+      input.quality === "measured" &&
+      /^(unknown|not-connected|none|placeholder)$/i.test(input.source.trim())
+    ) {
+      return {
+        ok: false,
+        code: "MEASURED_REQUIRES_SOURCE",
+        error: "Measured metrics require a real named source.",
       };
     }
     const now = this.clock().toISOString();
@@ -196,12 +207,12 @@ export class MetricService {
     return { ok: true, sample };
   }
 
-  recordNotConnected(ctx: MetricContext, key: string, source = 'not-connected') {
+  recordNotConnected(ctx: MetricContext, key: string, source = "not-connected") {
     return this.record(ctx, {
       key,
       value: 0,
       source,
-      quality: 'not-connected',
+      quality: "not-connected",
     });
   }
 
@@ -220,14 +231,19 @@ export class MetricService {
         latest,
         previous,
         delta: latest && previous ? latest.value - previous.value : null,
-        status: latest?.quality ?? 'unknown',
+        status: latest?.quality ?? "unknown",
       };
     });
   }
 
   missingMetrics(ownerId: string): string[] {
     return this.summary(ownerId)
-      .filter((item) => !item.latest || item.latest.quality === 'not-connected' || item.latest.quality === 'unknown')
+      .filter(
+        (item) =>
+          !item.latest ||
+          item.latest.quality === "not-connected" ||
+          item.latest.quality === "unknown",
+      )
       .map((item) => item.definition.key);
   }
 }

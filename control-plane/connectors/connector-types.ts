@@ -1,4 +1,4 @@
-export const CONNECTORS = ['telegram', 'discord', 'voice'] as const;
+export const CONNECTORS = ["telegram", "discord", "voice"] as const;
 export type ConnectorKind = (typeof CONNECTORS)[number];
 
 export interface ConnectorBindingRecord {
@@ -6,7 +6,7 @@ export interface ConnectorBindingRecord {
   owner_id: string;
   connector: ConnectorKind;
   external_chat_id: string;
-  status: 'active' | 'revoked';
+  status: "active" | "revoked";
   binding_code_hash: string | null;
   binding_code_used: boolean;
   created_at: string;
@@ -18,7 +18,11 @@ export interface ConnectorStore {
   createBinding(binding: ConnectorBindingRecord): ConnectorBindingRecord;
   getBinding(connector: ConnectorKind, externalChatId: string): ConnectorBindingRecord | null;
   listBindings(ownerId: string): ConnectorBindingRecord[];
-  revokeBinding(connector: ConnectorKind, externalChatId: string, updatedAt: string): ConnectorBindingRecord | null;
+  revokeBinding(
+    connector: ConnectorKind,
+    externalChatId: string,
+    updatedAt: string,
+  ): ConnectorBindingRecord | null;
 }
 
 export interface ConnectorDispatchInput {
@@ -31,7 +35,7 @@ export interface ConnectorDispatchInput {
 
 export interface ConnectorDispatchResult {
   reply: string;
-  status: 'ok' | 'needs_owner_input' | 'approval_required' | 'denied' | 'error';
+  status: "ok" | "needs_owner_input" | "approval_required" | "denied" | "error";
   run_id?: string;
   approval_id?: string;
 }

@@ -1,18 +1,14 @@
-import { renderBuildBrief } from './build-brief.ts';
-import type {
-  BuilderClient,
-  BuilderSubmitInput,
-  BuilderSubmitResult,
-} from './self-build-types.ts';
+import { renderBuildBrief } from "./build-brief.ts";
+import type { BuilderClient, BuilderSubmitInput, BuilderSubmitResult } from "./self-build-types.ts";
 
 export class HumanTriggeredBuilderClient implements BuilderClient {
-  readonly mode = 'human_triggered' as const;
-  readonly providerId = 'human_triggered_builder_v1';
+  readonly mode = "human_triggered" as const;
+  readonly providerId = "human_triggered_builder_v1";
 
   async submit(input: BuilderSubmitInput): Promise<BuilderSubmitResult> {
     return {
       ok: true,
-      status: 'blocked',
+      status: "blocked",
       external_ref: null,
       detail: `Owner action required: review build brief ${input.brief.brief_id} and start the builder manually.`,
     };
@@ -20,29 +16,29 @@ export class HumanTriggeredBuilderClient implements BuilderClient {
 }
 
 export class LocalBuilderClient implements BuilderClient {
-  readonly mode = 'local' as const;
-  readonly providerId = 'local_builder_v1';
+  readonly mode = "local" as const;
+  readonly providerId = "local_builder_v1";
 
   async submit(input: BuilderSubmitInput): Promise<BuilderSubmitResult> {
     return {
       ok: true,
-      status: 'queued',
+      status: "queued",
       external_ref: `local_builder:${input.brief.brief_id}`,
-      detail: 'Queued for the local builder.',
+      detail: "Queued for the local builder.",
     };
   }
 }
 
 export class UnavailableBuilderClient implements BuilderClient {
-  readonly mode = 'external' as const;
-  readonly providerId = 'external_builder_unavailable';
+  readonly mode = "external" as const;
+  readonly providerId = "external_builder_unavailable";
 
   async submit(): Promise<BuilderSubmitResult> {
     return {
       ok: false,
-      status: 'failed',
-      code: 'BUILDER_NOT_CONFIGURED',
-      error: 'No builder client is configured.',
+      status: "failed",
+      code: "BUILDER_NOT_CONFIGURED",
+      error: "No builder client is configured.",
     };
   }
 }
@@ -55,8 +51,8 @@ export interface ExternalBuilderClientOptions {
 }
 
 export class ExternalBuilderClient implements BuilderClient {
-  readonly mode = 'external' as const;
-  readonly providerId = 'external_builder_v1';
+  readonly mode = "external" as const;
+  readonly providerId = "external_builder_v1";
   private readonly options: ExternalBuilderClientOptions;
 
   constructor(options: ExternalBuilderClientOptions) {
@@ -68,26 +64,26 @@ export class ExternalBuilderClient implements BuilderClient {
     if (!token) {
       return {
         ok: false,
-        status: 'failed',
-        code: 'BUILDER_TOKEN_UNAVAILABLE',
-        error: 'The builder token is not available in the vault.',
+        status: "failed",
+        code: "BUILDER_TOKEN_UNAVAILABLE",
+        error: "The builder token is not available in the vault.",
       };
     }
     const endpoint = this.options.endpoint;
     if (!endpoint) {
       return {
         ok: false,
-        status: 'failed',
-        code: 'BUILDER_ENDPOINT_NOT_CONFIGURED',
-        error: 'The builder endpoint is not configured.',
+        status: "failed",
+        code: "BUILDER_ENDPOINT_NOT_CONFIGURED",
+        error: "The builder endpoint is not configured.",
       };
     }
     try {
       const response = await (this.options.fetchImpl ?? fetch)(endpoint, {
-        method: 'POST',
+        method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
-          'content-type': 'application/json',
+          "content-type": "application/json",
         },
         body: JSON.stringify({
           repo: this.options.repo,
@@ -101,24 +97,24 @@ export class ExternalBuilderClient implements BuilderClient {
       if (!response.ok) {
         return {
           ok: false,
-          status: 'failed',
-          code: 'BUILDER_REQUEST_FAILED',
+          status: "failed",
+          code: "BUILDER_REQUEST_FAILED",
           error: `The builder request failed with status ${response.status}.`,
         };
       }
       const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       return {
         ok: true,
-        status: 'queued',
-        external_ref: typeof body.id === 'string' ? body.id : null,
-        detail: 'Submitted to the external builder.',
+        status: "queued",
+        external_ref: typeof body.id === "string" ? body.id : null,
+        detail: "Submitted to the external builder.",
       };
     } catch {
       return {
         ok: false,
-        status: 'failed',
-        code: 'BUILDER_REQUEST_FAILED',
-        error: 'The builder request failed.',
+        status: "failed",
+        code: "BUILDER_REQUEST_FAILED",
+        error: "The builder request failed.",
       };
     }
   }
@@ -132,8 +128,8 @@ export interface GitHubIssueBuilderClientOptions {
 }
 
 export class GitHubIssueBuilderClient implements BuilderClient {
-  readonly mode = 'external' as const;
-  readonly providerId = 'github_issue_builder_v1';
+  readonly mode = "external" as const;
+  readonly providerId = "github_issue_builder_v1";
   private readonly options: GitHubIssueBuilderClientOptions;
 
   constructor(options: GitHubIssueBuilderClientOptions) {
@@ -145,21 +141,20 @@ export class GitHubIssueBuilderClient implements BuilderClient {
     if (!token) {
       return {
         ok: false,
-        status: 'failed',
-        code: 'BUILDER_TOKEN_UNAVAILABLE',
-        error: 'The builder token is not available in the vault.',
+        status: "failed",
+        code: "BUILDER_TOKEN_UNAVAILABLE",
+        error: "The builder token is not available in the vault.",
       };
     }
     const endpoint =
-      this.options.endpoint ??
-      `https://api.github.com/repos/${this.options.repo}/issues`;
+      this.options.endpoint ?? `https://api.github.com/repos/${this.options.repo}/issues`;
     try {
       const response = await (this.options.fetchImpl ?? fetch)(endpoint, {
-        method: 'POST',
+        method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
-          accept: 'application/vnd.github+json',
-          'content-type': 'application/json',
+          accept: "application/vnd.github+json",
+          "content-type": "application/json",
         },
         body: JSON.stringify({
           title: `Build brief ${input.brief.brief_id}`,
@@ -169,25 +164,24 @@ export class GitHubIssueBuilderClient implements BuilderClient {
       if (!response.ok) {
         return {
           ok: false,
-          status: 'failed',
-          code: 'BUILDER_REQUEST_FAILED',
+          status: "failed",
+          code: "BUILDER_REQUEST_FAILED",
           error: `The GitHub issue request failed with status ${response.status}.`,
         };
       }
       const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       return {
         ok: true,
-        status: 'queued',
-        external_ref:
-          typeof body.number === 'number' ? `issue:${body.number}` : null,
-        detail: 'Opened a GitHub issue for the build brief.',
+        status: "queued",
+        external_ref: typeof body.number === "number" ? `issue:${body.number}` : null,
+        detail: "Opened a GitHub issue for the build brief.",
       };
     } catch {
       return {
         ok: false,
-        status: 'failed',
-        code: 'BUILDER_REQUEST_FAILED',
-        error: 'The GitHub issue request failed.',
+        status: "failed",
+        code: "BUILDER_REQUEST_FAILED",
+        error: "The GitHub issue request failed.",
       };
     }
   }

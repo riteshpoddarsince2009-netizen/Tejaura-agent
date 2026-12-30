@@ -1,6 +1,6 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export type PackRiskLevel = 'low' | 'medium' | 'high';
+export type PackRiskLevel = "low" | "medium" | "high";
 
 export interface DomainPackTool {
   tool_id: string;
@@ -40,7 +40,7 @@ export interface DomainPackManifest {
   migrations: string[];
 }
 
-export type DomainPackInstallStatus = 'installed' | 'enabled' | 'disabled' | 'uninstalled';
+export type DomainPackInstallStatus = "installed" | "enabled" | "disabled" | "uninstalled";
 
 export interface DomainPackRecord {
   pack_id: string;
@@ -85,10 +85,7 @@ export interface DomainContext {
   correlation_id: string;
 }
 
-export type DomainOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type DomainOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export type DomainPackValidation =
-  | { valid: true; data: DomainPackManifest }
-  | { valid: false; code: string; error: string };
+  { valid: true; data: DomainPackManifest } | { valid: false; code: string; error: string };

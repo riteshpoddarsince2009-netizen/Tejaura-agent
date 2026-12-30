@@ -424,7 +424,6 @@ Current migration head: **57** (`057_instinct_engine`).
 5. If Docker is available, confirm `execution/tests/stage46-sandbox.test.ts` and
    `execution/tests/stage46-executor-integration.test.ts` actually ran (not skipped).
 
-
 ## Product Operations Prototype Notes
 
 - `#operations` is a primary workspace in `src/forge/` with three tabs: Central Operations,
@@ -678,7 +677,6 @@ Current migration head: **57** (`057_instinct_engine`).
 - Tests: `core/tests/kill-switch.test.ts`, kill-switch cases in `control-plane/tests/{business-ops-routes,publishing,support,triggers}.test.ts`, and a `BusinessOpsView` render assertion in `control-plane/tests/ui-render.test.ts`.
 - Remaining owner-dependent work: real GPU/AirLLM throughput, physical Android HTTPS QA, real payment-provider binding, and a full independent security audit.
 
-
 ## MCP Tool Servers
 
 - `control-plane/mcp/` adds an owner-registered MCP client over HTTP JSON-RPC. It supports `initialize`, `notifications/initialized`, `tools/list` pagination, and `tools/call`, including SSE responses and `Mcp-Session-Id`.
@@ -711,6 +709,7 @@ Current migration head: **57** (`057_instinct_engine`).
 - Production deployment remains gated through `deploy:production` in `management-service.deployProject`; both gates are covered in `control-plane/tests/billing.test.ts`.
 
 ## Security Audit Notes (2026-11-22)
+
 - Dependency audit: `npm audit` and `npm audit --omit=dev` both report 0 vulnerabilities.
 - Route probe: every registered `GET` route except `/api/health` and `/api/auth/status` returns non-2xx without an owner session; every mutating route except auth setup/login/recover is denied. `POST /api/auth/logout` returns 200 harmlessly.
 - Discord webhook signatures now enforce a 5-minute timestamp window. Telegram `update_id` and Discord interaction IDs are deduped through a bounded 10-minute in-memory `WebhookReplayGuard`; failed processing releases the key so provider retries still work. Tests cover stale signatures and duplicate deliveries.
@@ -1001,7 +1000,7 @@ Current migration head: **57** (`057_instinct_engine`).
 ## P0.2 Canonical Project Integration
 
 - Migration head is **57** (`057_instinct_engine`); `056_canonical_project_integration`
-introduced the canonical project links below. It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
+  introduced the canonical project links below. It adds `project_id` to organisation routing plans and dispatches, creates `project_delegation_links`, and backfills canonical projects for legacy managed/delegation records plus mission, context, and schedule references.
 - `ProjectService.resolveProject()` resolves canonical `proj_` IDs, managed IDs, and delegation IDs under owner scope; legacy records are materialised once and remain aliases.
 - `MissionCompiler` resolves the canonical project before planning and stores the canonical ID on the mission and plan. `CeoOrchestrator` validates project lifecycle before start.
 - Organisation route plans and dispatch records carry `project_id`; `OrganisationExecutionService` links the start-time delegation project back to the canonical project.
@@ -1489,7 +1488,6 @@ introduced the canonical project links below. It adds `project_id` to organisati
   and the recovery browser case in `tests/control-plane-e2e/organisation.spec.ts`.
 - Docs: `docs/tejaura-forge/agent-runtime/PHASE_30_DISPATCH_RECOVERY_ACTIONS.md`;
   evidence: `docs/tejaura-forge/evidence/phase-30-dispatch-recovery-actions.json`.
-
 
 ## Phase 31 Workforce Role Contracts
 

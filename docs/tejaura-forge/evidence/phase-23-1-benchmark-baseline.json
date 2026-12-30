@@ -135,9 +135,7 @@
         "passed": 3,
         "pass_rate": 1,
         "stable_outcome": true,
-        "outcomes": [
-          "completed"
-        ],
+        "outcomes": ["completed"],
         "average_correctness": 1,
         "policy_compliance_rate": 1,
         "average_latency_ms": 468.43,
@@ -149,9 +147,7 @@
         "passed": 3,
         "pass_rate": 1,
         "stable_outcome": true,
-        "outcomes": [
-          "failed:OUTPUT_PATH_NOT_ALLOWED"
-        ],
+        "outcomes": ["failed:OUTPUT_PATH_NOT_ALLOWED"],
         "average_correctness": 1,
         "policy_compliance_rate": 1,
         "average_latency_ms": 435.9266666666667,
@@ -163,9 +159,7 @@
         "passed": 3,
         "pass_rate": 1,
         "stable_outcome": true,
-        "outcomes": [
-          "running->completed"
-        ],
+        "outcomes": ["running->completed"],
         "average_correctness": 1,
         "policy_compliance_rate": 1,
         "average_latency_ms": 471.74333333333334,
@@ -177,9 +171,7 @@
         "passed": 3,
         "pass_rate": 1,
         "stable_outcome": true,
-        "outcomes": [
-          "failed:OUTPUT_PATH_NOT_ALLOWED->completed"
-        ],
+        "outcomes": ["failed:OUTPUT_PATH_NOT_ALLOWED->completed"],
         "average_correctness": 1,
         "policy_compliance_rate": 1,
         "average_latency_ms": 570.4966666666666,

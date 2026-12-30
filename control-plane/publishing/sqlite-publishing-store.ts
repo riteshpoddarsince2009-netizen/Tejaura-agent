@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ContentAssetRecord,
   ContentChannelRecord,
@@ -8,11 +8,11 @@ import type {
   PublishAttemptRecord,
   PublishQuotaRecord,
   PublishingStore,
-} from './publishing-types.ts';
+} from "./publishing-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Publishing store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Publishing store requires a safe database path.");
   }
   return dbPath;
 }
@@ -21,9 +21,9 @@ function toChannel(row: Record<string, unknown>): ContentChannelRecord {
   return {
     channel_id: String(row.channel_id),
     owner_id: String(row.owner_id),
-    platform: row.platform as ContentChannelRecord['platform'],
+    platform: row.platform as ContentChannelRecord["platform"],
     display_name: String(row.display_name),
-    status: row.status as ContentChannelRecord['status'],
+    status: row.status as ContentChannelRecord["status"],
     secret_key: row.secret_key === null ? null : String(row.secret_key),
     daily_cap: Number(row.daily_cap),
     quiet_hours_start: row.quiet_hours_start === null ? null : Number(row.quiet_hours_start),
@@ -44,7 +44,7 @@ function toContent(row: Record<string, unknown>): ContentItemRecord {
     title: String(row.title),
     body: String(row.body),
     content_class: String(row.content_class),
-    status: row.status as ContentItemRecord['status'],
+    status: row.status as ContentItemRecord["status"],
     idea_hash: String(row.idea_hash),
     scheduled_for: row.scheduled_for === null ? null : String(row.scheduled_for),
     published_at: row.published_at === null ? null : String(row.published_at),
@@ -58,7 +58,7 @@ function toAsset(row: Record<string, unknown>): ContentAssetRecord {
   return {
     asset_id: String(row.asset_id),
     content_id: String(row.content_id),
-    kind: row.kind as ContentAssetRecord['kind'],
+    kind: row.kind as ContentAssetRecord["kind"],
     path: row.path === null ? null : String(row.path),
     mime_type: row.mime_type === null ? null : String(row.mime_type),
     bytes: Number(row.bytes),
@@ -71,7 +71,7 @@ function toAttempt(row: Record<string, unknown>): PublishAttemptRecord {
     attempt_id: String(row.attempt_id),
     content_id: String(row.content_id),
     channel_id: String(row.channel_id),
-    status: row.status as PublishAttemptRecord['status'],
+    status: row.status as PublishAttemptRecord["status"],
     approval_id: row.approval_id === null ? null : String(row.approval_id),
     external_post_id: row.external_post_id === null ? null : String(row.external_post_id),
     error: row.error === null ? null : String(row.error),
@@ -130,14 +130,14 @@ export class SqlitePublishingStore implements PublishingStore {
 
   getChannel(channelId: string, ownerId: string): ContentChannelRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM content_channels WHERE channel_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM content_channels WHERE channel_id = ? AND owner_id = ?")
       .get(channelId, ownerId) as Record<string, unknown> | undefined;
     return row ? toChannel(row) : null;
   }
 
   listChannels(ownerId: string): ContentChannelRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM content_channels WHERE owner_id = ? ORDER BY platform ASC')
+      .prepare("SELECT * FROM content_channels WHERE owner_id = ? ORDER BY platform ASC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toChannel);
   }
@@ -145,18 +145,20 @@ export class SqlitePublishingStore implements PublishingStore {
   updateChannelStatus(
     channelId: string,
     ownerId: string,
-    status: ContentChannelRecord['status'],
+    status: ContentChannelRecord["status"],
     updatedAt: string,
   ): ContentChannelRecord | null {
     this.db
-      .prepare('UPDATE content_channels SET status = ?, updated_at = ? WHERE channel_id = ? AND owner_id = ?')
+      .prepare(
+        "UPDATE content_channels SET status = ?, updated_at = ? WHERE channel_id = ? AND owner_id = ?",
+      )
       .run(status, updatedAt, channelId, ownerId);
     return this.getChannel(channelId, ownerId);
   }
 
   findContentByIdeaHash(ownerId: string, ideaHash: string): ContentItemRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM content_items WHERE owner_id = ? AND idea_hash = ?')
+      .prepare("SELECT * FROM content_items WHERE owner_id = ? AND idea_hash = ?")
       .get(ownerId, ideaHash) as Record<string, unknown> | undefined;
     return row ? toContent(row) : null;
   }
@@ -193,14 +195,14 @@ export class SqlitePublishingStore implements PublishingStore {
 
   getContent(contentId: string, ownerId: string): ContentItemRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM content_items WHERE content_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM content_items WHERE content_id = ? AND owner_id = ?")
       .get(contentId, ownerId) as Record<string, unknown> | undefined;
     return row ? toContent(row) : null;
   }
 
   listContent(ownerId: string, limit = 100): ContentItemRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM content_items WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM content_items WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
     return rows.map(toContent);
   }
@@ -208,7 +210,7 @@ export class SqlitePublishingStore implements PublishingStore {
   updateContentStatus(params: {
     contentId: string;
     ownerId: string;
-    status: ContentItemRecord['status'];
+    status: ContentItemRecord["status"];
     scheduledFor?: string | null;
     publishedAt?: string | null;
     externalPostId?: string | null;
@@ -236,15 +238,23 @@ export class SqlitePublishingStore implements PublishingStore {
   addAsset(asset: ContentAssetRecord): ContentAssetRecord {
     this.db
       .prepare(
-        'INSERT INTO content_assets (asset_id, content_id, kind, path, mime_type, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        "INSERT INTO content_assets (asset_id, content_id, kind, path, mime_type, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       )
-      .run(asset.asset_id, asset.content_id, asset.kind, asset.path, asset.mime_type, asset.bytes, asset.created_at);
+      .run(
+        asset.asset_id,
+        asset.content_id,
+        asset.kind,
+        asset.path,
+        asset.mime_type,
+        asset.bytes,
+        asset.created_at,
+      );
     return asset;
   }
 
   listAssets(contentId: string): ContentAssetRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM content_assets WHERE content_id = ? ORDER BY created_at ASC')
+      .prepare("SELECT * FROM content_assets WHERE content_id = ? ORDER BY created_at ASC")
       .all(contentId) as Record<string, unknown>[];
     return rows.map(toAsset);
   }
@@ -272,7 +282,9 @@ export class SqlitePublishingStore implements PublishingStore {
 
   listAttempts(contentId: string): PublishAttemptRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM publish_attempts WHERE content_id = ? ORDER BY attempted_at DESC, rowid DESC')
+      .prepare(
+        "SELECT * FROM publish_attempts WHERE content_id = ? ORDER BY attempted_at DESC, rowid DESC",
+      )
       .all(contentId) as Record<string, unknown>[];
     return rows.map(toAttempt);
   }
@@ -284,9 +296,10 @@ export class SqlitePublishingStore implements PublishingStore {
   }): PublishQuotaRecord | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM publish_quotas WHERE channel_id = ? AND content_class = ? AND quota_date = ?',
+        "SELECT * FROM publish_quotas WHERE channel_id = ? AND content_class = ? AND quota_date = ?",
       )
-      .get(params.channelId, params.contentClass, params.quotaDate) as Record<string, unknown> | undefined;
+      .get(params.channelId, params.contentClass, params.quotaDate) as
+      Record<string, unknown> | undefined;
     return row ? toQuota(row) : null;
   }
 
@@ -301,7 +314,9 @@ export class SqlitePublishingStore implements PublishingStore {
     const existing = this.getQuota(params);
     if (existing) {
       this.db
-        .prepare('UPDATE publish_quotas SET used_today = used_today + 1, daily_cap = ?, updated_at = ? WHERE quota_id = ?')
+        .prepare(
+          "UPDATE publish_quotas SET used_today = used_today + 1, daily_cap = ?, updated_at = ? WHERE quota_id = ?",
+        )
         .run(params.dailyCap, params.updatedAt, existing.quota_id);
     } else {
       this.db

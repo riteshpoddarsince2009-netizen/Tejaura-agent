@@ -7,7 +7,7 @@ export {
   validateAuditEvent,
   validateContract,
   parseAndValidateContract,
-} from './validator.ts';
+} from "./validator.ts";
 
 export type {
   ContractMap,
@@ -15,4 +15,4 @@ export type {
   ContractValidationError,
   ContractValidator,
   ValidationResult,
-} from './validator.ts';
+} from "./validator.ts";

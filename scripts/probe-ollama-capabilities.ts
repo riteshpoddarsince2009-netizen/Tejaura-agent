@@ -1,17 +1,16 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-const endpoint = process.env.TEJAURA_OLLAMA_URL ?? 'http://127.0.0.1:11434';
-const model = process.env.TEJAURA_OLLAMA_MODEL ?? 'qwen2.5:7b';
+const endpoint = process.env.TEJAURA_OLLAMA_URL ?? "http://127.0.0.1:11434";
+const model = process.env.TEJAURA_OLLAMA_MODEL ?? "qwen2.5:7b";
 const outputPath =
-  process.env.TEJAURA_PROBE_OUTPUT ??
-  'docs/tejaura-forge/evidence/model-capability-probe.json';
+  process.env.TEJAURA_PROBE_OUTPUT ?? "docs/tejaura-forge/evidence/model-capability-probe.json";
 
 const cases = [
   {
-    task_category: 'summarization',
+    task_category: "summarization",
     prompt:
-      'Summarize in one sentence of at most 20 words: A local model runs on owner-controlled hardware, keeps sensitive data on the host, and never calls a paid external API.',
+      "Summarize in one sentence of at most 20 words: A local model runs on owner-controlled hardware, keeps sensitive data on the host, and never calls a paid external API.",
     max_tokens: 80,
     validate: (output: string) => {
       const words = output.trim().split(/\s+/).filter(Boolean);
@@ -19,13 +18,13 @@ const cases = [
     },
   },
   {
-    task_category: 'extraction',
+    task_category: "extraction",
     prompt:
       'Return only raw JSON (no markdown) with keys people (array of strings) and companies (array of strings), extracted from: "Ada Lovelace joined Analytical Engines Ltd in 1843."',
     max_tokens: 120,
     validate: (output: string) => {
-      const start = output.indexOf('{');
-      const end = output.lastIndexOf('}');
+      const start = output.indexOf("{");
+      const end = output.lastIndexOf("}");
       if (start === -1 || end <= start) return false;
       const parsed = JSON.parse(output.slice(start, end + 1)) as {
         people?: unknown;
@@ -33,29 +32,29 @@ const cases = [
       };
       return (
         Array.isArray(parsed.people) &&
-        parsed.people.some((entry) => String(entry).includes('Ada')) &&
+        parsed.people.some((entry) => String(entry).includes("Ada")) &&
         Array.isArray(parsed.companies) &&
-        parsed.companies.some((entry) => String(entry).includes('Analytical'))
+        parsed.companies.some((entry) => String(entry).includes("Analytical"))
       );
     },
   },
   {
-    task_category: 'classification',
+    task_category: "classification",
     prompt:
       'Classify the sentiment of "The local deployment was fast and reliable." Return only one word: positive, negative, or neutral.',
     max_tokens: 20,
     validate: (output: string) =>
-      ['positive', 'negative', 'neutral'].includes(output.trim().toLowerCase()),
+      ["positive", "negative", "neutral"].includes(output.trim().toLowerCase()),
   },
   {
-    task_category: 'research',
+    task_category: "research",
     prompt:
-      'List exactly three risks of running AI models only on local hardware. Return one risk per line, no numbering, no introduction.',
+      "List exactly three risks of running AI models only on local hardware. Return one risk per line, no numbering, no introduction.",
     max_tokens: 160,
     validate: (output: string) => {
       const lines = output
-        .split('\n')
-        .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim())
+        .split("\n")
+        .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").trim())
         .filter(Boolean);
       return lines.length === 3 && lines.every((line) => line.length >= 10);
     },
@@ -75,8 +74,8 @@ async function main(): Promise<void> {
   for (const entry of cases) {
     const started = Date.now();
     const response = await fetch(`${endpoint}/api/generate`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         model,
         prompt: entry.prompt,
@@ -89,7 +88,7 @@ async function main(): Promise<void> {
       throw new Error(`Ollama returned HTTP ${response.status} for ${entry.task_category}.`);
     }
     const payload = (await response.json()) as { response?: string };
-    const output = (payload.response ?? '').trim();
+    const output = (payload.response ?? "").trim();
     let passed = false;
     try {
       passed = output.length > 0 && entry.validate(output);

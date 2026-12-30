@@ -3,9 +3,7 @@
   "description": "Compare KPI movement against the prior week.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "week"
-    ],
+    "required": ["week"],
     "properties": {
       "week": {
         "type": "string"

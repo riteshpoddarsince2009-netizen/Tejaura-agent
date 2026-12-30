@@ -1,10 +1,10 @@
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
-import type { OrganisationHealthSnapshot } from '../../agents/organisation-types.ts';
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type { HealthService } from './health-service.ts';
-import type { MetricService } from './metric-service.ts';
+import type { OrganisationHealthSnapshot } from "../../agents/organisation-types.ts";
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { HealthService } from "./health-service.ts";
+import type { MetricService } from "./metric-service.ts";
 
 export interface DailyBriefRecord {
   brief_id: string;
@@ -24,8 +24,8 @@ export interface DailyBriefStore {
 }
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Daily brief store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Daily brief store requires a safe database path.");
   }
   return dbPath;
 }
@@ -80,14 +80,14 @@ export class SqliteDailyBriefStore implements DailyBriefStore {
 
   getBrief(ownerId: string, briefDate: string): DailyBriefRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM daily_briefs WHERE owner_id = ? AND brief_date = ?')
+      .prepare("SELECT * FROM daily_briefs WHERE owner_id = ? AND brief_date = ?")
       .get(ownerId, briefDate) as Record<string, unknown> | undefined;
     return row ? toBrief(row) : null;
   }
 
   listBriefs(ownerId: string, limit = 30): DailyBriefRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM daily_briefs WHERE owner_id = ? ORDER BY brief_date DESC LIMIT ?')
+      .prepare("SELECT * FROM daily_briefs WHERE owner_id = ? ORDER BY brief_date DESC LIMIT ?")
       .all(ownerId, Math.min(Math.max(limit, 1), 365)) as Record<string, unknown>[];
     return rows.map(toBrief);
   }
@@ -103,7 +103,12 @@ export class DailyBriefService {
     status: string;
     confirmed: number;
     suspected: number;
-    top_findings: Array<{ title: string; severity: string; classification: string; recommendation: string }>;
+    top_findings: Array<{
+      title: string;
+      severity: string;
+      classification: string;
+      recommendation: string;
+    }>;
   };
 
   constructor(options: {
@@ -118,9 +123,7 @@ export class DailyBriefService {
     this.clock = options.clock ?? (() => new Date());
   }
 
-  setOrganisationHealthProvider(
-    provider: (ownerId: string) => OrganisationHealthSnapshot,
-  ): void {
+  setOrganisationHealthProvider(provider: (ownerId: string) => OrganisationHealthSnapshot): void {
     this.organisationHealth = provider;
   }
 
@@ -129,7 +132,12 @@ export class DailyBriefService {
       status: string;
       confirmed: number;
       suspected: number;
-      top_findings: Array<{ title: string; severity: string; classification: string; recommendation: string }>;
+      top_findings: Array<{
+        title: string;
+        severity: string;
+        classification: string;
+        recommendation: string;
+      }>;
     },
   ): void {
     this.operationalFindings = provider;
@@ -138,10 +146,13 @@ export class DailyBriefService {
   generate(ownerId: string, briefDate?: string): DailyBriefRecord {
     const date = briefDate ?? this.clock().toISOString().slice(0, 10);
     const summary = this.metrics.summary(ownerId);
-    const measured = summary.filter((item) => item.latest?.quality === 'measured');
-    const estimated = summary.filter((item) => item.latest?.quality === 'estimated');
+    const measured = summary.filter((item) => item.latest?.quality === "measured");
+    const estimated = summary.filter((item) => item.latest?.quality === "estimated");
     const unavailable = summary.filter(
-      (item) => !item.latest || item.latest.quality === 'not-connected' || item.latest.quality === 'unknown',
+      (item) =>
+        !item.latest ||
+        item.latest.quality === "not-connected" ||
+        item.latest.quality === "unknown",
     );
     const health = this.health.snapshot(ownerId);
     const openIncidents = health.open_incidents;
@@ -152,11 +163,11 @@ export class DailyBriefService {
     decisions.push(
       measured.length > 0
         ? `Report ${measured.length} measured metric(s) with their source and window.`
-        : 'Report no business numbers today; no metric has a measured source.',
+        : "Report no business numbers today; no metric has a measured source.",
     );
     if (unavailable.length > 0) {
       decisions.push(
-        `Do not infer ${unavailable.map((item) => item.definition.key).join(', ')}; record them as not connected.`,
+        `Do not infer ${unavailable.map((item) => item.definition.key).join(", ")}; record them as not connected.`,
       );
     }
     if (openIncidents.length > 0) {
@@ -167,14 +178,14 @@ export class DailyBriefService {
         decisions.push(`Review ${operational.confirmed} confirmed operational finding(s).`);
       }
       if (operational.suspected > 0) {
-        decisions.push(`Check ${operational.suspected} suspected operational anomaly/anomalies before acting.`);
+        decisions.push(
+          `Check ${operational.suspected} suspected operational anomaly/anomalies before acting.`,
+        );
       }
     }
     if (organisationHealth) {
-      if (organisationHealth.status !== 'healthy') {
-        decisions.push(
-          `Review organisation runtime health: ${organisationHealth.status}.`,
-        );
+      if (organisationHealth.status !== "healthy") {
+        decisions.push(`Review organisation runtime health: ${organisationHealth.status}.`);
       }
       if (organisationHealth.dispatches.failed > 0) {
         decisions.push(
@@ -187,9 +198,7 @@ export class DailyBriefService {
         );
       }
       if (organisationHealth.chiefs.blocked > 0) {
-        decisions.push(
-          `Resolve ${organisationHealth.chiefs.blocked} blocked department chief(s).`,
-        );
+        decisions.push(`Resolve ${organisationHealth.chiefs.blocked} blocked department chief(s).`);
       }
     }
 
@@ -202,7 +211,7 @@ export class DailyBriefService {
     ];
     for (const item of summary) {
       lines.push(
-        `${item.definition.key}: ${item.latest ? `${item.latest.value} ${item.definition.unit}` : 'no sample'} (${item.status}, source=${item.latest?.source ?? 'none'}, window=${item.definition.window})`,
+        `${item.definition.key}: ${item.latest ? `${item.latest.value} ${item.definition.unit}` : "no sample"} (${item.status}, source=${item.latest?.source ?? "none"}, window=${item.definition.window})`,
       );
     }
     if (operational) {
@@ -232,7 +241,7 @@ export class DailyBriefService {
       brief_id: `brief_${crypto.randomUUID()}`,
       owner_id: ownerId,
       brief_date: date,
-      summary: lines.join('\n'),
+      summary: lines.join("\n"),
       decisions,
       missing_data: unavailable.map((item) => item.definition.key),
       created_at: this.clock().toISOString(),

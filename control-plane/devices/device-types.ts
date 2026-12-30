@@ -3,7 +3,7 @@ export interface DeviceRecord {
   owner_id: string;
   device_name: string;
   public_key: string;
-  status: 'active' | 'revoked';
+  status: "active" | "revoked";
   session_id: string | null;
   created_at: string;
   updated_at: string;
@@ -12,14 +12,12 @@ export interface DeviceRecord {
 }
 
 export interface DeviceContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
 
-export type DeviceOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type DeviceOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface DeviceStore {
   close(): void;
@@ -29,11 +27,7 @@ export interface DeviceStore {
     expires_at: string;
     created_at: string;
   }): void;
-  consumePairingCode(input: {
-    codeHash: string;
-    ownerId: string;
-    consumedAt: string;
-  }): boolean;
+  consumePairingCode(input: { codeHash: string; ownerId: string; consumedAt: string }): boolean;
   getPairingCode(
     codeHash: string,
     ownerId: string,

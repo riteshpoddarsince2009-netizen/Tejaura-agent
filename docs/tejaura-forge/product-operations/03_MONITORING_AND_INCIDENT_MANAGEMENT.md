@@ -17,31 +17,31 @@
 
 ## 2. Signal catalog
 
-| Signal | Source | Product scope | Evidence |
-|---|---|---|---|
-| Deployment status | `managed_projects.deployment_status`, deploy records | Per product | Deploy id, environment, result |
-| Health check | HTTP/TCP probe or platform health endpoint | Per product | Status code, latency, timestamp |
-| Error rate | Application logs or metrics integration | Per product | Window, count, threshold |
-| Latency | Metrics integration | Per product | p50/p95/p99, window |
-| Backup status | Backup job record | Per product / shared | Backup id, checksum, restore drill |
-| Security scan | Scanner integration | Per product | Scan id, findings, severity |
-| Dependency status | Package and runtime checks | Per product / shared | Version, advisory, compatibility |
-| Accessibility | Automated axe or manual review | Per product | Route, violations, reviewer |
-| Performance | Lighthouse or metrics | Per product | Score, sample, route |
-| Model runtime | `model_worker_heartbeats`, connection validation | Shared / product routing | Worker health, queue depth, last error |
-| Connection health | AI Connections validation record | Shared / product routing | Connection id, stage, timestamp |
-| Customer feedback | Support integration | Per product | Ticket id, theme, severity |
+| Signal            | Source                                               | Product scope            | Evidence                               |
+| ----------------- | ---------------------------------------------------- | ------------------------ | -------------------------------------- |
+| Deployment status | `managed_projects.deployment_status`, deploy records | Per product              | Deploy id, environment, result         |
+| Health check      | HTTP/TCP probe or platform health endpoint           | Per product              | Status code, latency, timestamp        |
+| Error rate        | Application logs or metrics integration              | Per product              | Window, count, threshold               |
+| Latency           | Metrics integration                                  | Per product              | p50/p95/p99, window                    |
+| Backup status     | Backup job record                                    | Per product / shared     | Backup id, checksum, restore drill     |
+| Security scan     | Scanner integration                                  | Per product              | Scan id, findings, severity            |
+| Dependency status | Package and runtime checks                           | Per product / shared     | Version, advisory, compatibility       |
+| Accessibility     | Automated axe or manual review                       | Per product              | Route, violations, reviewer            |
+| Performance       | Lighthouse or metrics                                | Per product              | Score, sample, route                   |
+| Model runtime     | `model_worker_heartbeats`, connection validation     | Shared / product routing | Worker health, queue depth, last error |
+| Connection health | AI Connections validation record                     | Shared / product routing | Connection id, stage, timestamp        |
+| Customer feedback | Support integration                                  | Per product              | Ticket id, theme, severity             |
 
 ### 2.1 Health states
 
-| State | Meaning |
-|---|---|
-| `healthy` | Latest real signal is within threshold |
-| `degraded` | Signal exists and is outside threshold, but service is available |
-| `incident` | An open incident affects the product |
-| `unknown` | No current signal or integration |
-| `not_connected` | No integration is configured |
-| `paused` | Monitoring intentionally paused by owner |
+| State           | Meaning                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `healthy`       | Latest real signal is within threshold                           |
+| `degraded`      | Signal exists and is outside threshold, but service is available |
+| `incident`      | An open incident affects the product                             |
+| `unknown`       | No current signal or integration                                 |
+| `not_connected` | No integration is configured                                     |
+| `paused`        | Monitoring intentionally paused by owner                         |
 
 The UI must not collapse `unknown` and `not_connected` into `healthy`.
 
@@ -75,24 +75,24 @@ detected → triaged → investigating → mitigated → resolved → verified �
                                               ↘ reopened
 ```
 
-| State | Required fields | Owner action |
-|---|---|---|
-| `detected` | product, severity, signal, first observed time, detector | None |
-| `triaged` | impact, affected surface, incident owner, priority | None unless critical |
-| `investigating` | hypotheses, evidence links, actions taken | None unless critical |
-| `mitigated` | mitigation, current customer impact, rollback state | Owner notified |
-| `resolved` | fix, deploy/change reference, residual risk | Owner notified |
-| `verified` | recovery check, monitoring window, evidence | Owner may accept |
-| `closed` | closure reason, preventive actions, review date | Owner sign-off for SEV1/SEV2 |
+| State           | Required fields                                          | Owner action                 |
+| --------------- | -------------------------------------------------------- | ---------------------------- |
+| `detected`      | product, severity, signal, first observed time, detector | None                         |
+| `triaged`       | impact, affected surface, incident owner, priority       | None unless critical         |
+| `investigating` | hypotheses, evidence links, actions taken                | None unless critical         |
+| `mitigated`     | mitigation, current customer impact, rollback state      | Owner notified               |
+| `resolved`      | fix, deploy/change reference, residual risk              | Owner notified               |
+| `verified`      | recovery check, monitoring window, evidence              | Owner may accept             |
+| `closed`        | closure reason, preventive actions, review date          | Owner sign-off for SEV1/SEV2 |
 
 ### 4.1 Severity
 
-| Severity | Definition | Escalation |
-|---|---|---|
-| SEV1 | Product unavailable, data loss, security breach, or critical owner impact | Immediate owner escalation |
-| SEV2 | Major feature unavailable or severe degradation | Owner escalation within the configured window |
-| SEV3 | Partial degradation or workaround available | Team operations manager; central summary |
-| SEV4 | Minor issue or cosmetic defect | Product backlog |
+| Severity | Definition                                                                | Escalation                                    |
+| -------- | ------------------------------------------------------------------------- | --------------------------------------------- |
+| SEV1     | Product unavailable, data loss, security breach, or critical owner impact | Immediate owner escalation                    |
+| SEV2     | Major feature unavailable or severe degradation                           | Owner escalation within the configured window |
+| SEV3     | Partial degradation or workaround available                               | Team operations manager; central summary      |
+| SEV4     | Minor issue or cosmetic defect                                            | Product backlog                               |
 
 Thresholds are configured per product and environment. A default is not a substitute for
 an owner decision.

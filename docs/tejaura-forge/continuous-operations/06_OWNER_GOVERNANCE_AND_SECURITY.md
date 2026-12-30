@@ -7,13 +7,13 @@ or policy action is implemented by this document.
 
 ## 1. Authority model
 
-| Level | Authority | Continuous-operations examples |
-|---|---|---|
-| L0 | Observe | Read health, queue depth, report |
-| L1 | Propose | Draft content, propose improvement, analyze SEO |
-| L2 | Bounded local | Sandbox experiment, reversible local configuration |
-| L3 | Supervised action | Staging deploy, approved external API call |
-| L4 | Owner only | Production deploy, public publish, payment, credential, governance |
+| Level | Authority         | Continuous-operations examples                                     |
+| ----- | ----------------- | ------------------------------------------------------------------ |
+| L0    | Observe           | Read health, queue depth, report                                   |
+| L1    | Propose           | Draft content, propose improvement, analyze SEO                    |
+| L2    | Bounded local     | Sandbox experiment, reversible local configuration                 |
+| L3    | Supervised action | Staging deploy, approved external API call                         |
+| L4    | Owner only        | Production deploy, public publish, payment, credential, governance |
 
 The system configuration currently caps unattended autonomy at L2. Continuous operations does
 not change that cap. Any increase is a separate owner decision with a policy migration and
@@ -48,22 +48,22 @@ The existing policy catalog already includes `agent:monitor`, `agent:seo_analyze
 
 Add only the actions that are not already covered:
 
-| Proposed action | Autonomy | Scope | Environments | Owner gate |
-|---|---|---|---|---|
-| `ops:read` | L0 | `ops:read` | sandbox, local, staging, production | No |
-| `ops:schedule:manage` | L2 | `ops:schedule:write` | local, staging | Owner for production schedules |
-| `ops:incident:manage` | L2 | `ops:incident:write` | local, staging | Owner for production impact |
-| `ops:experiment:run` | L2 | `ops:experiment:run` | sandbox | No external effect |
-| `ops:experiment:apply` | L3 | `ops:experiment:apply` | staging | Yes |
-| `ops:improvement:propose` | L1 | `ops:improvement:propose` | sandbox, local | No |
-| `ops:improvement:apply` | L3/L4 | `ops:improvement:apply` | staging/production | Yes / owner only |
-| `ops:worker:scale` | L3 | `ops:worker:scale` | local, staging, production | Yes for material cost |
-| `ops:pause` | L4 | `ops:pause` | all | Owner only |
-| `ops:publish:grant` | L4 | `ops:publish:grant` | production | Owner only |
-| `ops:connector:read` | L2 | `ops:connector:read` | local, staging | Per connector |
-| `ops:connector:write` | L3 | `ops:connector:write` | staging | Yes |
-| `ops:metric:define` | L2 | `ops:metric:define` | local, staging | No |
-| `ops:report:generate` | L1 | `ops:report:generate` | all | No |
+| Proposed action           | Autonomy | Scope                     | Environments                        | Owner gate                     |
+| ------------------------- | -------- | ------------------------- | ----------------------------------- | ------------------------------ |
+| `ops:read`                | L0       | `ops:read`                | sandbox, local, staging, production | No                             |
+| `ops:schedule:manage`     | L2       | `ops:schedule:write`      | local, staging                      | Owner for production schedules |
+| `ops:incident:manage`     | L2       | `ops:incident:write`      | local, staging                      | Owner for production impact    |
+| `ops:experiment:run`      | L2       | `ops:experiment:run`      | sandbox                             | No external effect             |
+| `ops:experiment:apply`    | L3       | `ops:experiment:apply`    | staging                             | Yes                            |
+| `ops:improvement:propose` | L1       | `ops:improvement:propose` | sandbox, local                      | No                             |
+| `ops:improvement:apply`   | L3/L4    | `ops:improvement:apply`   | staging/production                  | Yes / owner only               |
+| `ops:worker:scale`        | L3       | `ops:worker:scale`        | local, staging, production          | Yes for material cost          |
+| `ops:pause`               | L4       | `ops:pause`               | all                                 | Owner only                     |
+| `ops:publish:grant`       | L4       | `ops:publish:grant`       | production                          | Owner only                     |
+| `ops:connector:read`      | L2       | `ops:connector:read`      | local, staging                      | Per connector                  |
+| `ops:connector:write`     | L3       | `ops:connector:write`     | staging                             | Yes                            |
+| `ops:metric:define`       | L2       | `ops:metric:define`       | local, staging                      | No                             |
+| `ops:report:generate`     | L1       | `ops:report:generate`     | all                                 | No                             |
 
 Public publishing execution reuses the existing `publish:public` action with a valid grant or
 owner approval. Do not add a second publish-execution action. Deployment reuses

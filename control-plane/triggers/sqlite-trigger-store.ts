@@ -1,15 +1,11 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  TriggerDefinitionRecord,
-  TriggerFireRecord,
-  TriggerStore,
-} from './trigger-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { TriggerDefinitionRecord, TriggerFireRecord, TriggerStore } from "./trigger-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Trigger store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Trigger store requires a safe database path.");
   }
   return dbPath;
 }
@@ -27,7 +23,7 @@ function toTrigger(row: Record<string, unknown>): TriggerDefinitionRecord {
     trigger_id: String(row.trigger_id),
     owner_id: String(row.owner_id),
     name: String(row.name),
-    kind: row.kind as TriggerDefinitionRecord['kind'],
+    kind: row.kind as TriggerDefinitionRecord["kind"],
     cron_expression: row.cron_expression === null ? null : String(row.cron_expression),
     event_type: row.event_type === null ? null : String(row.event_type),
     filter: parseJson<Record<string, unknown>>(row.filter_json, {}),
@@ -102,21 +98,21 @@ export class SqliteTriggerStore implements TriggerStore {
 
   getTrigger(triggerId: string, ownerId: string): TriggerDefinitionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM trigger_definitions WHERE trigger_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM trigger_definitions WHERE trigger_id = ? AND owner_id = ?")
       .get(triggerId, ownerId) as Record<string, unknown> | undefined;
     return row ? toTrigger(row) : null;
   }
 
   listTriggers(ownerId: string): TriggerDefinitionRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM trigger_definitions WHERE owner_id = ? ORDER BY name ASC')
+      .prepare("SELECT * FROM trigger_definitions WHERE owner_id = ? ORDER BY name ASC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(toTrigger);
   }
 
   listEnabledTriggers(): TriggerDefinitionRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM trigger_definitions WHERE enabled = 1 ORDER BY name ASC')
+      .prepare("SELECT * FROM trigger_definitions WHERE enabled = 1 ORDER BY name ASC")
       .all() as Record<string, unknown>[];
     return rows.map(toTrigger);
   }
@@ -142,9 +138,7 @@ export class SqliteTriggerStore implements TriggerStore {
       .run(
         params.enabled === undefined ? (existing.enabled ? 1 : 0) : params.enabled ? 1 : 0,
         params.lastFiredAt === undefined ? existing.last_fired_at : params.lastFiredAt,
-        params.lastEvaluatedAt === undefined
-          ? existing.last_evaluated_at
-          : params.lastEvaluatedAt,
+        params.lastEvaluatedAt === undefined ? existing.last_evaluated_at : params.lastEvaluatedAt,
         params.lastMissedAt === undefined ? existing.last_missed_at : params.lastMissedAt,
         params.missedCount === undefined ? existing.missed_count : params.missedCount,
         params.updatedAt,
@@ -156,7 +150,7 @@ export class SqliteTriggerStore implements TriggerStore {
 
   getFire(triggerId: string, slotKey: string): TriggerFireRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM trigger_fires WHERE trigger_id = ? AND slot_key = ?')
+      .prepare("SELECT * FROM trigger_fires WHERE trigger_id = ? AND slot_key = ?")
       .get(triggerId, slotKey) as Record<string, unknown> | undefined;
     return row ? toFire(row) : null;
   }
@@ -164,7 +158,7 @@ export class SqliteTriggerStore implements TriggerStore {
   recordFire(fire: TriggerFireRecord): TriggerFireRecord {
     this.db
       .prepare(
-        'INSERT INTO trigger_fires (fire_id, trigger_id, slot_key, fired_at, outcome, detail) VALUES (?, ?, ?, ?, ?, ?)',
+        "INSERT INTO trigger_fires (fire_id, trigger_id, slot_key, fired_at, outcome, detail) VALUES (?, ?, ?, ?, ?, ?)",
       )
       .run(fire.fire_id, fire.trigger_id, fire.slot_key, fire.fired_at, fire.outcome, fire.detail);
     return fire;
@@ -172,7 +166,7 @@ export class SqliteTriggerStore implements TriggerStore {
 
   listFires(triggerId: string, limit = 50): TriggerFireRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM trigger_fires WHERE trigger_id = ? ORDER BY fired_at DESC LIMIT ?')
+      .prepare("SELECT * FROM trigger_fires WHERE trigger_id = ? ORDER BY fired_at DESC LIMIT ?")
       .all(triggerId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
     return rows.map(toFire);
   }

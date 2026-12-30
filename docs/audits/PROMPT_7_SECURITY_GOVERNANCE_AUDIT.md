@@ -101,13 +101,13 @@ and delegation tests. They are not counted as passes.
 
 ## 6. Verification evidence
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | Pass |
-| `npm test` | 174 pass, 0 fail, 10 skipped |
-| Mission reliability audit | 16 pass, 0 fail, 2 skipped |
-| `npm run build` | Pass |
-| `npm audit` (prod + dev) | 0 vulnerabilities |
+| Check                     | Result                       |
+| ------------------------- | ---------------------------- |
+| `npx tsc --noEmit`        | Pass                         |
+| `npm test`                | 174 pass, 0 fail, 10 skipped |
+| Mission reliability audit | 16 pass, 0 fail, 2 skipped   |
+| `npm run build`           | Pass                         |
+| `npm audit` (prod + dev)  | 0 vulnerabilities            |
 
 Skipped tests require Docker with `node:22-alpine`.
 

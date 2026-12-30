@@ -6,15 +6,15 @@ import type {
   RuntimeInferenceRequest,
   RuntimeInferenceResponse,
   RuntimeLoadUnloadResult,
-} from '../runtime-types.ts';
-import { normalizeBaseUrl, performSafeRuntimeHttpCall } from './http-helper.ts';
+} from "../runtime-types.ts";
+import { normalizeBaseUrl, performSafeRuntimeHttpCall } from "./http-helper.ts";
 import {
   parseOpenAiCompatibleModels,
   runOpenAiCompatibleChatInference,
-} from './openai-compatible-adapter.ts';
+} from "./openai-compatible-adapter.ts";
 
 export class SglangRuntimeAdapter implements RuntimeAdapter {
-  readonly runtime_type = 'sglang' as const;
+  readonly runtime_type = "sglang" as const;
   readonly support = {
     supports_discovery: true,
     supports_health_check: true,
@@ -31,7 +31,7 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeHealthResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/health`,
       timeoutMs,
       signal,
@@ -54,7 +54,7 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeDiscoveryResult> {
     const base = normalizeBaseUrl(endpoint);
     const v1Res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/v1/models`,
       timeoutMs,
       signal,
@@ -74,7 +74,7 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
     }
 
     const infoRes = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/get_model_info`,
       timeoutMs,
       signal,
@@ -87,16 +87,13 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
         runtime_type: this.runtime_type,
         endpoint: base,
         models: [],
-        error:
-          infoRes.error ??
-          v1Res.error ??
-          'Failed to discover models from SGLang runtime.',
+        error: infoRes.error ?? v1Res.error ?? "Failed to discover models from SGLang runtime.",
       };
     }
 
     const info = infoRes.json as { model_path?: unknown } | null;
     const models: DiscoveredModelInfo[] =
-      typeof info?.model_path === 'string' && info.model_path.length > 0
+      typeof info?.model_path === "string" && info.model_path.length > 0
         ? [
             {
               model_name: info.model_path,
@@ -115,35 +112,28 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
     };
   }
 
-  async loadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async loadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'load',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
+      action: "load",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
       message:
-        'SGLang HTTP server serves its launch model and does not support runtime HTTP model swapping.',
+        "SGLang HTTP server serves its launch model and does not support runtime HTTP model swapping.",
     };
   }
 
-  async unloadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async unloadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'unload',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
-      message:
-        'SGLang HTTP server does not support runtime HTTP model unloading.',
+      action: "unload",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
+      message: "SGLang HTTP server does not support runtime HTTP model unloading.",
     };
   }
 
@@ -151,10 +141,6 @@ export class SglangRuntimeAdapter implements RuntimeAdapter {
     endpoint: string,
     request: RuntimeInferenceRequest,
   ): Promise<RuntimeInferenceResponse> {
-    return runOpenAiCompatibleChatInference(
-      this.runtime_type,
-      endpoint,
-      request,
-    );
+    return runOpenAiCompatibleChatInference(this.runtime_type, endpoint, request);
   }
 }

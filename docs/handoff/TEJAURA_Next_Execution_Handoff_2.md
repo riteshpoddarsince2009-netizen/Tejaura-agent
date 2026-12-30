@@ -1,4 +1,5 @@
 # TEJAURA — Next Execution Handoff
+
 **Prepared:** 2026-12-23  
 **Target branch reviewed:** `control-panel-prototype`  
 **Reviewed head:** `3c21781bd37825ffe1ff61492b4eb8f68f1c226b`  
@@ -28,6 +29,7 @@
 ## 3. Execution order
 
 ### Workstream A — Close the Phase 2.4 contract blockers
+
 **Priority: P0; do this before extending chat/conversation APIs.**
 
 The independent Phase 2.4 review found six high-severity contract gaps. Resolve them before Phase 2.5:
@@ -42,9 +44,11 @@ The independent Phase 2.4 review found six high-severity contract gaps. Resolve 
 **Acceptance:** contract tests cover every state transition; stale writes return a defined conflict; idempotent retries return the original operation; approval reasons remain separately queryable; GET stream is read-only; migrations pass on both a fresh and an existing database.
 
 ### Workstream B — Complete API/Conversation integration
+
 **Priority: P1; depends on A.**
 
 Implement in small slices:
+
 1. Conversation and message routes with owner-scoped access.
 2. Create-run command with explicit mission scope and approval state.
 3. Read-only event stream with reconnect cursor, heartbeat, terminal event and bounded retention.
@@ -55,6 +59,7 @@ Implement in small slices:
 **Acceptance:** unauthenticated, cross-owner, stale-version, duplicate-idempotency and invalid-state requests all fail closed. Browser tests cover refresh, reconnect, cancellation, error and offline behavior.
 
 ### Workstream C — Model registry and router truthfulness
+
 **Priority: P1; can proceed in parallel with B only as isolated registry work.**
 
 - Define a strict model record: provider/runtime, model ID, source, license, weights format, quantization, required RAM/VRAM/disk, context limit, supported tasks, capabilities, checksum, status and test evidence.
@@ -67,6 +72,7 @@ Implement in small slices:
 **Acceptance:** tests prove that unverified, disabled, incompatible and paid models cannot be selected; offline workers produce explicit unavailable states; every routing decision is audited. Physical GPU/AirLLM remains blocked until a real target worker is available and measured.
 
 ### Workstream D — Tool Gateway and connector lifecycle
+
 **Priority: P1; depends on A and existing policy contracts.**
 
 - Make the gateway the only route for browser, GitHub, database, cloud, design and external API tools.
@@ -79,6 +85,7 @@ Implement in small slices:
 **Acceptance:** no grant/expired grant/wrong project/invalid arguments/blocked egress all deny; no credential appears in logs or responses; revocation prevents subsequent calls; all calls produce evidence and audit events.
 
 ### Workstream E — Workforce registry and real agent activation
+
 **Priority: P2; depends on B–D.**
 
 - Keep the 61-role catalogue as a role catalogue; do not mislabel it as 61 live agents.
@@ -90,6 +97,7 @@ Implement in small slices:
 **Acceptance:** one specialist completes a bounded real task with evidence; no self-grant; no cross-project memory; owner can pause/revoke; reviewer is independent of implementer.
 
 ### Workstream F — Runtime completeness
+
 **Priority: P2.**
 
 - Domain pack playbooks/KPIs/views: either implement their runtime behavior with tests, or explicitly freeze them as metadata-only and hide misleading “active” affordances.
@@ -99,6 +107,7 @@ Implement in small slices:
 - Complete Android APK build/sign/install/device QA and Electron packaging/OS QA only on suitable build hosts.
 
 ### Workstream G — Release security and operations
+
 **Priority: P0 for production; staging remains restricted until evidence is complete.**
 
 - Independent security review by a reviewer who did not implement the controls.
@@ -115,6 +124,7 @@ Implement in small slices:
 The current checked CI proves typecheck/unit/build and browser interaction/accessibility. It does not by itself prove the complete release matrix.
 
 Add separate jobs where runner capabilities permit:
+
 - dependency/SCA and secret scanning;
 - complete `test:qa` suite;
 - control-plane Playwright suite;
@@ -129,6 +139,7 @@ Keep hardware/GPU, Android physical device and independent human security review
 ## 5. Definition of done
 
 A work item is done only when:
+
 - code is committed to a non-main working branch;
 - typecheck, focused tests and relevant full tests pass;
 - browser/API behavior is tested where applicable;

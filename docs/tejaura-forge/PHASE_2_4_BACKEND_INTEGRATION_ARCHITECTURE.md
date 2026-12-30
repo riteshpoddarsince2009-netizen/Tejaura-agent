@@ -28,21 +28,21 @@ to replace the existing governance kernel.
 
 ### 1.1 What was inspected
 
-| Area | Evidence inspected |
-|---|---|
-| API | `control-plane/server/create-control-plane-app.ts` route declarations and middleware |
-| Auth | `core/auth/`, `core/security/`, `core/rbac/` |
-| Approvals | `core/approvals/approval-service.ts` |
-| Audit | `core/audit/audit-logger.ts`, `JsonlAuditStorage` |
-| Secrets | `core/secrets/secrets-manager.ts`, `vault-backends.ts` |
-| Persistence | `control-plane/db/migrations.ts`, `sqlite-store.ts` |
-| Orchestration | `control-plane/orchestrator/`, `control-plane/management/` |
-| Agents | `agents/delegation-engine.ts`, `agents/delegation-store.ts`, `agents/model-worker/` |
-| Models | `intelligence/router/`, `intelligence/lifecycle/`, `intelligence/runtime/` |
-| Production UI | `src/App.tsx`, `src/api/client.ts`, `src/components/` |
-| Prototype | `src/prototype/*`, `tests/e2e/*` |
-| CI | `.github/workflows/phase-2-3-qa.yml` |
-| Existing reports | `PHASE_2_2_INDEPENDENT_AUDIT.md`, `PHASE_2_3_AUTOMATED_QA.md` |
+| Area             | Evidence inspected                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| API              | `control-plane/server/create-control-plane-app.ts` route declarations and middleware |
+| Auth             | `core/auth/`, `core/security/`, `core/rbac/`                                         |
+| Approvals        | `core/approvals/approval-service.ts`                                                 |
+| Audit            | `core/audit/audit-logger.ts`, `JsonlAuditStorage`                                    |
+| Secrets          | `core/secrets/secrets-manager.ts`, `vault-backends.ts`                               |
+| Persistence      | `control-plane/db/migrations.ts`, `sqlite-store.ts`                                  |
+| Orchestration    | `control-plane/orchestrator/`, `control-plane/management/`                           |
+| Agents           | `agents/delegation-engine.ts`, `agents/delegation-store.ts`, `agents/model-worker/`  |
+| Models           | `intelligence/router/`, `intelligence/lifecycle/`, `intelligence/runtime/`           |
+| Production UI    | `src/App.tsx`, `src/api/client.ts`, `src/components/`                                |
+| Prototype        | `src/prototype/*`, `tests/e2e/*`                                                     |
+| CI               | `.github/workflows/phase-2-3-qa.yml`                                                 |
+| Existing reports | `PHASE_2_2_INDEPENDENT_AUDIT.md`, `PHASE_2_3_AUTOMATED_QA.md`                        |
 
 The inspection is code-level. It does not claim that every path was exercised at runtime in
 this phase. Where a route or service was not executed, this document says so.
@@ -62,15 +62,15 @@ and are recorded here so later work does not build on a false timeline:
 
 Verified repository and GitHub facts:
 
-| Fact | Value |
-|---|---|
-| Branch | `control-panel-prototype` |
-| HEAD | `8a595e40869502f9ca658b5602115f9275a678df` |
-| PR #5 | open, base `main`, not merged, mergeable `true` |
-| CI run at `589dc0a` | `48925991999`, success |
-| CI run at `8a595e4` | `48926187842`, success |
+| Fact                     | Value                                              |
+| ------------------------ | -------------------------------------------------- |
+| Branch                   | `control-panel-prototype`                          |
+| HEAD                     | `8a595e40869502f9ca658b5602115f9275a678df`         |
+| PR #5                    | open, base `main`, not merged, mergeable `true`    |
+| CI run at `589dc0a`      | `48925991999`, success                             |
+| CI run at `8a595e4`      | `48926187842`, success                             |
 | Full unit suite at audit | 128 tests / 31 suites, 120 pass, 8 skipped, 0 fail |
-| Browser suite | 72 passed in both dev and production preview |
+| Browser suite            | 72 passed in both dev and production preview       |
 
 The new Phase 2.4 documents use repository timestamps where they are available and label the
 environment clock where it differs. They do not change the old reports.
@@ -109,49 +109,49 @@ outbox, and no separate API gateway.
 
 ### 2.2 Verified backend capabilities
 
-| Capability | Verified state | Notes |
-|---|---|---|
-| Owner setup/login/logout/recovery | **VERIFIED** | Argon2id, session cookies, recovery codes, MFA TOTP |
-| Session and MFA management | **VERIFIED** | Profile, password change, session revoke, MFA enroll/toggle/remove |
-| Transport enforcement | **VERIFIED** | HTTPS required outside loopback dev; 426 on failure |
-| RBAC | **VERIFIED** | `owner`, `operator_readonly`, `agent_restricted`, `worker_service` |
-| CSRF | **VERIFIED (with caveat)** | `X-TEJAURA-CSRF: 1` plus Origin/Referer host check; see security doc |
-| API rate limit | **VERIFIED** | In-memory sliding window, 180 requests/minute/IP by default |
-| Policy evaluation | **VERIFIED** | Closed action catalog; fail-closed |
-| Approvals | **VERIFIED** | Owner-bound, non-self, single-use, expiry, exact resource/scope binding |
-| Audit | **VERIFIED (local)** | Append-only JSONL, secret redaction, confined directory |
-| Secrets | **VERIFIED (internal)** | Encrypted vault, environment provider, metadata-only inventory |
-| SQLite persistence | **VERIFIED** | WAL, foreign keys, additive migrations 1-4 |
-| Tasks | **VERIFIED** | Create/list/detail/cancel/retry; leases and recovery |
-| Schedules | **VERIFIED** | Create/list/toggle |
-| Managed agents | **VERIFIED** | CRUD-ish create/update/status/history |
-| Managed models/workers | **VERIFIED** | Registry, enable/role, verify install, probe, worker approval |
-| Managed projects | **VERIFIED** | Create/update/deploy/delete; deployment approval |
-| Delegation | **VERIFIED** | Objective creation, DAG, queue, cancel, alerts, recovery |
-| Execution jobs | **VERIFIED** | List/detail/cancel; logs |
-| Audit/log queries | **VERIFIED (bounded)** | Last 100 audit events; system log projection |
-| Backups | **VERIFIED (management snapshot)** | SHA-256 checked JSON snapshot; not full DB |
+| Capability                        | Verified state                     | Notes                                                                   |
+| --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| Owner setup/login/logout/recovery | **VERIFIED**                       | Argon2id, session cookies, recovery codes, MFA TOTP                     |
+| Session and MFA management        | **VERIFIED**                       | Profile, password change, session revoke, MFA enroll/toggle/remove      |
+| Transport enforcement             | **VERIFIED**                       | HTTPS required outside loopback dev; 426 on failure                     |
+| RBAC                              | **VERIFIED**                       | `owner`, `operator_readonly`, `agent_restricted`, `worker_service`      |
+| CSRF                              | **VERIFIED (with caveat)**         | `X-TEJAURA-CSRF: 1` plus Origin/Referer host check; see security doc    |
+| API rate limit                    | **VERIFIED**                       | In-memory sliding window, 180 requests/minute/IP by default             |
+| Policy evaluation                 | **VERIFIED**                       | Closed action catalog; fail-closed                                      |
+| Approvals                         | **VERIFIED**                       | Owner-bound, non-self, single-use, expiry, exact resource/scope binding |
+| Audit                             | **VERIFIED (local)**               | Append-only JSONL, secret redaction, confined directory                 |
+| Secrets                           | **VERIFIED (internal)**            | Encrypted vault, environment provider, metadata-only inventory          |
+| SQLite persistence                | **VERIFIED**                       | WAL, foreign keys, additive migrations 1-4                              |
+| Tasks                             | **VERIFIED**                       | Create/list/detail/cancel/retry; leases and recovery                    |
+| Schedules                         | **VERIFIED**                       | Create/list/toggle                                                      |
+| Managed agents                    | **VERIFIED**                       | CRUD-ish create/update/status/history                                   |
+| Managed models/workers            | **VERIFIED**                       | Registry, enable/role, verify install, probe, worker approval           |
+| Managed projects                  | **VERIFIED**                       | Create/update/deploy/delete; deployment approval                        |
+| Delegation                        | **VERIFIED**                       | Objective creation, DAG, queue, cancel, alerts, recovery                |
+| Execution jobs                    | **VERIFIED**                       | List/detail/cancel; logs                                                |
+| Audit/log queries                 | **VERIFIED (bounded)**             | Last 100 audit events; system log projection                            |
+| Backups                           | **VERIFIED (management snapshot)** | SHA-256 checked JSON snapshot; not full DB                              |
 
 ### 2.3 What does not exist
 
-| Missing capability | Consequence for the prototype |
-|---|---|
-| Conversation and message tables | Chat history is local React state only |
-| Conversation/message API | No server persistence, no multi-device continuity |
-| SSE or streaming endpoint | Assistant text is a fixed local sample |
-| Message citations and action references | Sample cards have no durable IDs |
-| Project evidence, decisions, activity tables | Project detail is sample data |
-| Project/objective linkage | `managed_projects` and `delegation_projects` are separate |
-| Secret-vault HTTP API | Vault preview cannot create, rotate, or list real records |
-| Unified work-item API | Tasks, execution jobs, and delegation tasks have separate routes |
-| API versioning/OpenAPI | New clients must follow hand-written TypeScript types |
-| Durable outbox/event bus | Audit and state changes are direct writes |
-| Multi-owner scoping | Single owner assumed; most tables have no `owner_id` |
-| Emergency stop | No durable owner-controlled stop path |
-| Budget authority | No budget/reservation tables |
-| Tool gateway | Sandbox policy exists; general tool broker does not |
-| CSP/HSTS | Not set by the Express app; deployment must add them |
-| Type drift | The legacy `SecretInventoryItem.source` type says `environment`/`encrypted_vault`, while the backend returns `env`/`vault`; the new contract must use backend values and map explicitly |
+| Missing capability                           | Consequence for the prototype                                                                                                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversation and message tables              | Chat history is local React state only                                                                                                                                                  |
+| Conversation/message API                     | No server persistence, no multi-device continuity                                                                                                                                       |
+| SSE or streaming endpoint                    | Assistant text is a fixed local sample                                                                                                                                                  |
+| Message citations and action references      | Sample cards have no durable IDs                                                                                                                                                        |
+| Project evidence, decisions, activity tables | Project detail is sample data                                                                                                                                                           |
+| Project/objective linkage                    | `managed_projects` and `delegation_projects` are separate                                                                                                                               |
+| Secret-vault HTTP API                        | Vault preview cannot create, rotate, or list real records                                                                                                                               |
+| Unified work-item API                        | Tasks, execution jobs, and delegation tasks have separate routes                                                                                                                        |
+| API versioning/OpenAPI                       | New clients must follow hand-written TypeScript types                                                                                                                                   |
+| Durable outbox/event bus                     | Audit and state changes are direct writes                                                                                                                                               |
+| Multi-owner scoping                          | Single owner assumed; most tables have no `owner_id`                                                                                                                                    |
+| Emergency stop                               | No durable owner-controlled stop path                                                                                                                                                   |
+| Budget authority                             | No budget/reservation tables                                                                                                                                                            |
+| Tool gateway                                 | Sandbox policy exists; general tool broker does not                                                                                                                                     |
+| CSP/HSTS                                     | Not set by the Express app; deployment must add them                                                                                                                                    |
+| Type drift                                   | The legacy `SecretInventoryItem.source` type says `environment`/`encrypted_vault`, while the backend returns `env`/`vault`; the new contract must use backend values and map explicitly |
 
 ---
 
@@ -219,14 +219,14 @@ flowchart LR
 
 ### 4.2 New service boundaries
 
-| Component | Responsibility | Must not do |
-|---|---|---|
-| **Conversation service** | Store conversations/messages, title/search/archive, attach citations and action refs | Approve, execute, or mutate project/agent/model records |
-| **Chat orchestrator** | Build bounded prompt, route to an allowed local model, stream result, record routing metadata | Invent approvals, bypass policy, call tools directly |
-| **Work-item projection** | Normalize orchestrated tasks, execution jobs, delegation tasks, and project approvals into one read model | Replace the underlying task stores |
-| **Project read model** | Add evidence, decisions, activity, and linked objectives | Merge managed projects with delegation objectives silently |
-| **Secret metadata service** | List/create/rotate metadata and secret references | Return raw secret values to the browser by default |
-| **Audit query projection** | Query audit and task/execution events with filters | Rewrite or delete audit records |
+| Component                   | Responsibility                                                                                            | Must not do                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Conversation service**    | Store conversations/messages, title/search/archive, attach citations and action refs                      | Approve, execute, or mutate project/agent/model records    |
+| **Chat orchestrator**       | Build bounded prompt, route to an allowed local model, stream result, record routing metadata             | Invent approvals, bypass policy, call tools directly       |
+| **Work-item projection**    | Normalize orchestrated tasks, execution jobs, delegation tasks, and project approvals into one read model | Replace the underlying task stores                         |
+| **Project read model**      | Add evidence, decisions, activity, and linked objectives                                                  | Merge managed projects with delegation objectives silently |
+| **Secret metadata service** | List/create/rotate metadata and secret references                                                         | Return raw secret values to the browser by default         |
+| **Audit query projection**  | Query audit and task/execution events with filters                                                        | Rewrite or delete audit records                            |
 
 ### 4.3 Why a modular monolith remains correct
 
@@ -252,18 +252,18 @@ or a managed backup/replication requirement.
 The prototype has nine user-facing areas. The table below is the integration contract between
 the UX and the backend.
 
-| Prototype area | Current prototype behavior | Verified backend | Required addition | Status |
-|---|---|---|---|---|
-| **Chat home** | Local empty state, suggestions insert text | None | Conversation create/list, model routing | **NOT IMPLEMENTED** |
-| **Chat history** | Local sample conversations, rename/archive/delete, search | None | Conversation table, owner-scoped search, soft delete | **NOT IMPLEMENTED** |
-| **Chat thread** | Fixed local assistant response, stop timer | No message API | Message table, SSE stream, stop, citations, action refs | **NOT IMPLEMENTED** |
-| **Project History** | Sample projects, filters, evidence progress | `managed_projects` + `delegation_projects` | Read model, evidence/decision/activity tables, explicit link | **PARTIAL** |
-| **Project detail** | Evidence, tasks, decisions, activity, agents | Project CRUD/deploy; task stores separate | Project read model; optional objective link | **PARTIAL** |
-| **AI & Agents — agents** | Sample roster, capabilities, assigned tasks | `managed_agents`, `agent_execution_jobs` | Capability/current-task read model; no fake health | **PARTIAL** |
-| **AI & Agents — models** | Category placeholders, no connection | Model registry, workers, probes, lifecycle | Category/capability mapping, routing preview | **PARTIAL** |
-| **Approvals** | Inert sample cards | `GET /api/approvals`, `POST /api/approvals/:id/decide` | Detail endpoint, subject typing, pending count, no inline approve | **PARTIAL** |
-| **Secret Vault** | Masked sample records | Encrypted vault + metadata inventory | HTTP metadata surface; no reveal by default | **NOT IMPLEMENTED** |
-| **Settings / security** | Local preferences, production link | Auth/profile/session/MFA endpoints | Wire owner identity; keep prototype prefs local or persist separately | **PARTIAL** |
+| Prototype area           | Current prototype behavior                                | Verified backend                                       | Required addition                                                     | Status              |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- | ------------------- |
+| **Chat home**            | Local empty state, suggestions insert text                | None                                                   | Conversation create/list, model routing                               | **NOT IMPLEMENTED** |
+| **Chat history**         | Local sample conversations, rename/archive/delete, search | None                                                   | Conversation table, owner-scoped search, soft delete                  | **NOT IMPLEMENTED** |
+| **Chat thread**          | Fixed local assistant response, stop timer                | No message API                                         | Message table, SSE stream, stop, citations, action refs               | **NOT IMPLEMENTED** |
+| **Project History**      | Sample projects, filters, evidence progress               | `managed_projects` + `delegation_projects`             | Read model, evidence/decision/activity tables, explicit link          | **PARTIAL**         |
+| **Project detail**       | Evidence, tasks, decisions, activity, agents              | Project CRUD/deploy; task stores separate              | Project read model; optional objective link                           | **PARTIAL**         |
+| **AI & Agents — agents** | Sample roster, capabilities, assigned tasks               | `managed_agents`, `agent_execution_jobs`               | Capability/current-task read model; no fake health                    | **PARTIAL**         |
+| **AI & Agents — models** | Category placeholders, no connection                      | Model registry, workers, probes, lifecycle             | Category/capability mapping, routing preview                          | **PARTIAL**         |
+| **Approvals**            | Inert sample cards                                        | `GET /api/approvals`, `POST /api/approvals/:id/decide` | Detail endpoint, subject typing, pending count, no inline approve     | **PARTIAL**         |
+| **Secret Vault**         | Masked sample records                                     | Encrypted vault + metadata inventory                   | HTTP metadata surface; no reveal by default                           | **NOT IMPLEMENTED** |
+| **Settings / security**  | Local preferences, production link                        | Auth/profile/session/MFA endpoints                     | Wire owner identity; keep prototype prefs local or persist separately | **PARTIAL**         |
 
 ### 5.1 Chat is a new domain, not a new authority
 
@@ -272,11 +272,11 @@ message proposes an action, the server creates a typed `action_ref`:
 
 ```ts
 type ActionRef =
-  | { kind: 'approval'; id: string }
-  | { kind: 'task'; id: string }
-  | { kind: 'project'; id: string }
-  | { kind: 'mission_draft'; id: string }
-  | { kind: 'delegation_task'; id: string };
+  | { kind: "approval"; id: string }
+  | { kind: "task"; id: string }
+  | { kind: "project"; id: string }
+  | { kind: "mission_draft"; id: string }
+  | { kind: "delegation_task"; id: string };
 ```
 
 The UI renders the reference as a card. Clicking it opens the existing owner surface
@@ -312,14 +312,14 @@ The prototype's model categories (reasoning, coding, retrieval, vision, operatio
 evaluation) are not columns in `managed_models`. The backend has `modality`, `capabilities`,
 `runtime_type`, `compatibility_status`, and `availability`. The integration should map:
 
-| Prototype label | Backend source |
-|---|---|
-| Reasoning | `capabilities` includes `reasoning` |
-| Coding | `capabilities` includes `code` |
-| Embedding + retrieval | `capabilities` includes `embeddings` |
-| Vision | `modality` is `vision`/multimodal and a verified execution path exists |
-| Operations | `capabilities` includes `chat`/`tool_calling` |
-| Evaluation | model role / evaluation metadata, not a runtime model by itself |
+| Prototype label       | Backend source                                                         |
+| --------------------- | ---------------------------------------------------------------------- |
+| Reasoning             | `capabilities` includes `reasoning`                                    |
+| Coding                | `capabilities` includes `code`                                         |
+| Embedding + retrieval | `capabilities` includes `embeddings`                                   |
+| Vision                | `modality` is `vision`/multimodal and a verified execution path exists |
+| Operations            | `capabilities` includes `chat`/`tool_calling`                          |
+| Evaluation            | model role / evaluation metadata, not a runtime model by itself        |
 
 A category with no registered, enabled, verified model must show **Not connected**, not a
 placeholder that looks live.
@@ -447,13 +447,13 @@ architecture level:
 
 ### 7.2 Status model
 
-| Layer | States |
-|---|---|
-| Conversation | `active`, `archived`, soft-deleted |
-| User message | `pending`, `sent`, `failed` |
-| Assistant message | `pending`, `streaming`, `complete`, `failed`, `stopped` |
-| Stream | `connecting`, `open`, `reconnecting`, `closed` |
-| Action ref | `pending`, `approved`, `rejected`, `expired`, `executed`, `failed` |
+| Layer             | States                                                             |
+| ----------------- | ------------------------------------------------------------------ |
+| Conversation      | `active`, `archived`, soft-deleted                                 |
+| User message      | `pending`, `sent`, `failed`                                        |
+| Assistant message | `pending`, `streaming`, `complete`, `failed`, `stopped`            |
+| Stream            | `connecting`, `open`, `reconnecting`, `closed`                     |
+| Action ref        | `pending`, `approved`, `rejected`, `expired`, `executed`, `failed` |
 
 The UI may optimistically show a pending user message. The server response is authoritative.
 A failed send keeps the user text and offers Retry. A stopped stream keeps partial text and
@@ -541,16 +541,16 @@ The UI contract does not depend on token-level streaming.
 
 ### 8.5 Degraded mode
 
-| Condition | Behavior |
-|---|---|
-| No registered model | `MODEL_UNAVAILABLE`, no fabricated answer |
-| Model disabled | `MODEL_DISABLED`, offer settings link |
-| Model unverified | `MODEL_NOT_VERIFIED`, no invocation |
-| Worker offline | `WORKER_OFFLINE`, offer retry/queue |
-| Circuit open | `CIRCUIT_OPEN`, show cooldown |
-| Queue full | `QUEUE_FULL`, retain message as failed/retryable |
-| Timeout | `MODEL_TIMEOUT`, retain partial text if any |
-| Policy denied | `POLICY_DENIED`, do not call the model |
+| Condition           | Behavior                                         |
+| ------------------- | ------------------------------------------------ |
+| No registered model | `MODEL_UNAVAILABLE`, no fabricated answer        |
+| Model disabled      | `MODEL_DISABLED`, offer settings link            |
+| Model unverified    | `MODEL_NOT_VERIFIED`, no invocation              |
+| Worker offline      | `WORKER_OFFLINE`, offer retry/queue              |
+| Circuit open        | `CIRCUIT_OPEN`, show cooldown                    |
+| Queue full          | `QUEUE_FULL`, retain message as failed/retryable |
+| Timeout             | `MODEL_TIMEOUT`, retain partial text if any      |
+| Policy denied       | `POLICY_DENIED`, do not call the model           |
 
 ---
 
@@ -558,11 +558,11 @@ The UI contract does not depend on token-level streaming.
 
 ### 9.1 Three existing task families
 
-| Family | Store | Route family | Use |
-|---|---|---|---|
-| Orchestrated task | `tasks` | `/api/tasks` | Generic owner-requested work |
-| Agent execution job | `agent_execution_jobs` | `/api/execution/jobs` | Sandboxed agent execution |
-| Delegation task | `delegation_tasks` | `/api/stage46/tasks` | Multi-agent objective DAG |
+| Family              | Store                  | Route family          | Use                          |
+| ------------------- | ---------------------- | --------------------- | ---------------------------- |
+| Orchestrated task   | `tasks`                | `/api/tasks`          | Generic owner-requested work |
+| Agent execution job | `agent_execution_jobs` | `/api/execution/jobs` | Sandboxed agent execution    |
+| Delegation task     | `delegation_tasks`     | `/api/stage46/tasks`  | Multi-agent objective DAG    |
 
 ### 9.2 Read-model approach
 
@@ -571,7 +571,7 @@ Do not merge the tables. Add a `WorkItemSummary` adapter with:
 ```ts
 interface WorkItemSummary {
   id: string;
-  kind: 'task' | 'execution_job' | 'delegation_task';
+  kind: "task" | "execution_job" | "delegation_task";
   title: string;
   status: string;
   project_id: string | null;
@@ -588,14 +588,14 @@ and preserves existing task semantics.
 
 ### 9.3 Status mapping
 
-| UI label | Task | Execution job | Delegation task |
-|---|---|---|---|
-| Queued | `queued` | `queued` | `CREATED`, `VALIDATING`, `QUEUED` |
-| Running | `running` | `running` | `ASSIGNED`, `RUNNING`, `RETRYING` |
-| Waiting for approval | `waiting_for_approval` | `permission_decision=require_approval` | `WAITING_FOR_APPROVAL` |
-| Complete | `succeeded` | `completed` | `COMPLETED` |
-| Failed | `failed` | `failed` | `FAILED` |
-| Cancelled | `cancelled` | `cancelled` | `CANCELLED` |
+| UI label             | Task                   | Execution job                          | Delegation task                   |
+| -------------------- | ---------------------- | -------------------------------------- | --------------------------------- |
+| Queued               | `queued`               | `queued`                               | `CREATED`, `VALIDATING`, `QUEUED` |
+| Running              | `running`              | `running`                              | `ASSIGNED`, `RUNNING`, `RETRYING` |
+| Waiting for approval | `waiting_for_approval` | `permission_decision=require_approval` | `WAITING_FOR_APPROVAL`            |
+| Complete             | `succeeded`            | `completed`                            | `COMPLETED`                       |
+| Failed               | `failed`               | `failed`                               | `FAILED`                          |
+| Cancelled            | `cancelled`            | `cancelled`                            | `CANCELLED`                       |
 
 The mapping is a presentation adapter. The source status is always returned alongside the
 display label.
@@ -737,22 +737,22 @@ Every request already receives `corr_http_*` in the server. The integration shou
 
 ## 14. Failure and degraded-mode behavior
 
-| Failure | UI behavior | Server behavior |
-|---|---|---|
-| Session expired | Return to auth; preserve draft | `401 SESSION_EXPIRED`; no mutation |
-| CSRF missing/mismatch | Inline error; do not retry blindly | `403 CSRF_*` |
-| Rate limited | Show countdown; disable send | `429 RATE_LIMITED`, `Retry-After` |
-| Payload too large | Inline error; keep text | `413 PAYLOAD_TOO_LARGE` |
-| Validation error | Field-level error | `400 VALIDATION_FAILED` with details |
-| Not found | Empty/not-found route | `404 *_NOT_FOUND` |
-| Conflict | Refresh and show current state | `409 VERSION_CONFLICT` / terminal state |
-| Approval required | Show approval card/link | `202 APPROVAL_REQUIRED` with approval ID |
-| Policy denied | Show reason; no retry loop | `403 POLICY_DENIED` |
-| Model unavailable | Honest unavailable state | `503 MODEL_UNAVAILABLE` |
-| Worker offline | Queue/retry affordance | `503 WORKER_OFFLINE` |
-| Audit failure | Fail closed; show error | `500 AUDIT_STORAGE_FAILURE` |
-| Network offline | Cached read-only + queued draft | No server write |
-| SSE disconnect | Reconnect and resume from last event | Stream replay by `Last-Event-ID` |
+| Failure               | UI behavior                          | Server behavior                          |
+| --------------------- | ------------------------------------ | ---------------------------------------- |
+| Session expired       | Return to auth; preserve draft       | `401 SESSION_EXPIRED`; no mutation       |
+| CSRF missing/mismatch | Inline error; do not retry blindly   | `403 CSRF_*`                             |
+| Rate limited          | Show countdown; disable send         | `429 RATE_LIMITED`, `Retry-After`        |
+| Payload too large     | Inline error; keep text              | `413 PAYLOAD_TOO_LARGE`                  |
+| Validation error      | Field-level error                    | `400 VALIDATION_FAILED` with details     |
+| Not found             | Empty/not-found route                | `404 *_NOT_FOUND`                        |
+| Conflict              | Refresh and show current state       | `409 VERSION_CONFLICT` / terminal state  |
+| Approval required     | Show approval card/link              | `202 APPROVAL_REQUIRED` with approval ID |
+| Policy denied         | Show reason; no retry loop           | `403 POLICY_DENIED`                      |
+| Model unavailable     | Honest unavailable state             | `503 MODEL_UNAVAILABLE`                  |
+| Worker offline        | Queue/retry affordance               | `503 WORKER_OFFLINE`                     |
+| Audit failure         | Fail closed; show error              | `500 AUDIT_STORAGE_FAILURE`              |
+| Network offline       | Cached read-only + queued draft      | No server write                          |
+| SSE disconnect        | Reconnect and resume from last event | Stream replay by `Last-Event-ID`         |
 
 No failure may cause a duplicate approval decision, a duplicate external effect, or a
 fabricated success.
@@ -764,15 +764,15 @@ fabricated success.
 Detailed phases and acceptance gates are in
 [`PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md`](./PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md). The summary:
 
-| Phase | Scope | Must not do |
-|---|---|---|
-| 2.5 | Conversation persistence, list/detail, rename/archive/delete | No streaming, no model call |
-| 2.6 | Chat orchestration, local model routing, SSE, stop | No paid fallback, no tool execution |
-| 2.7 | Approval detail, typed subjects, work-item read model | No inline approval in chat |
-| 2.8 | Project read model, evidence/decision/activity, objective link | No silent project merge |
-| 2.9 | Agent/model live state, routing preview, health | No fake current task or health |
-| 2.10 | Vault metadata API, create/rotate, secret references | No browser secret reveal |
-| 2.11 | Hardening, audit query, retention, backup, rollout | No weakening of existing gates |
+| Phase | Scope                                                          | Must not do                         |
+| ----- | -------------------------------------------------------------- | ----------------------------------- |
+| 2.5   | Conversation persistence, list/detail, rename/archive/delete   | No streaming, no model call         |
+| 2.6   | Chat orchestration, local model routing, SSE, stop             | No paid fallback, no tool execution |
+| 2.7   | Approval detail, typed subjects, work-item read model          | No inline approval in chat          |
+| 2.8   | Project read model, evidence/decision/activity, objective link | No silent project merge             |
+| 2.9   | Agent/model live state, routing preview, health                | No fake current task or health      |
+| 2.10  | Vault metadata API, create/rotate, secret references           | No browser secret reveal            |
+| 2.11  | Hardening, audit query, retention, backup, rollout             | No weakening of existing gates      |
 
 Each phase is independently shippable behind a feature flag. A failed phase leaves the
 existing dashboard and prototype intact.

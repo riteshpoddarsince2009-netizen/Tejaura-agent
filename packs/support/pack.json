@@ -2,13 +2,8 @@
   "id": "support",
   "name": "Support",
   "version": "1.0.0",
-  "departments": [
-    "support"
-  ],
-  "required_connections": [
-    "email",
-    "telegram"
-  ],
+  "departments": ["support"],
+  "required_connections": ["email", "telegram"],
   "tools": [
     {
       "tool_id": "support.read",
@@ -33,17 +28,9 @@
       "requires_approval": false
     }
   ],
-  "playbooks": [
-    "support-triage",
-    "refund-review",
-    "sla-escalation"
-  ],
+  "playbooks": ["support-triage", "refund-review", "sla-escalation"],
   "brief_extension": {
-    "keys": [
-      "support_hours",
-      "refund_window",
-      "escalation_path"
-    ]
+    "keys": ["support_hours", "refund_window", "escalation_path"]
   },
   "kpis": [
     {

@@ -1,7 +1,7 @@
-import { XMLValidator } from 'fast-xml-parser';
+import { XMLValidator } from "fast-xml-parser";
 
-import type { FileSection } from '../file-types.ts';
-import { flattenXmlText, parseOrderedXml } from './xml-utils.ts';
+import type { FileSection } from "../file-types.ts";
+import { flattenXmlText, parseOrderedXml } from "./xml-utils.ts";
 
 const MAX_ROWS = 10_000;
 const MAX_COLUMNS = 512;
@@ -14,16 +14,16 @@ export interface TextExtraction {
 
 export function decodeUtf8(bytes: Buffer): string {
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "");
   } catch {
-    throw new Error('TEXT_ENCODING_UNSUPPORTED');
+    throw new Error("TEXT_ENCODING_UNSUPPORTED");
   }
 }
 
-export function extractPlainText(bytes: Buffer, format: 'TXT' | 'MD'): TextExtraction {
+export function extractPlainText(bytes: Buffer, format: "TXT" | "MD"): TextExtraction {
   const text = decodeUtf8(bytes);
   const metadata: Record<string, unknown> = { line_count: text.split(/\r?\n/).length };
-  if (format === 'MD') {
+  if (format === "MD") {
     const headings = [...text.matchAll(/^(#{1,6})\s+(.+)$/gm)].map((match) => ({
       level: match[1]!.length,
       title: match[2]!.trim(),
@@ -31,13 +31,13 @@ export function extractPlainText(bytes: Buffer, format: 'TXT' | 'MD'): TextExtra
     metadata.headings = headings.slice(0, 100);
     metadata.heading_count = headings.length;
   }
-  return { sections: [{ label: 'Document', text }], metadata, warnings: [] };
+  return { sections: [{ label: "Document", text }], metadata, warnings: [] };
 }
 
 export function parseCsv(text: string): { rows: string[][]; truncated: boolean } {
   const rows: string[][] = [];
   let row: string[] = [];
-  let cell = '';
+  let cell = "";
   let inQuotes = false;
   let truncated = false;
   for (let index = 0; index < text.length; index += 1) {
@@ -59,18 +59,18 @@ export function parseCsv(text: string): { rows: string[][]; truncated: boolean }
       inQuotes = true;
       continue;
     }
-    if (character === ',') {
+    if (character === ",") {
       if (row.length < MAX_COLUMNS) row.push(cell);
-      cell = '';
+      cell = "";
       continue;
     }
-    if (character === '\n' || character === '\r') {
-      if (character === '\r' && text[index + 1] === '\n') index += 1;
-      if (row.length < MAX_COLUMNS) row.push(cell.replace(/\r$/, ''));
+    if (character === "\n" || character === "\r") {
+      if (character === "\r" && text[index + 1] === "\n") index += 1;
+      if (row.length < MAX_COLUMNS) row.push(cell.replace(/\r$/, ""));
       if (rows.length < MAX_ROWS) rows.push(row);
       else truncated = true;
       row = [];
-      cell = '';
+      cell = "";
       continue;
     }
     cell += character;
@@ -88,9 +88,9 @@ export function extractCsv(bytes: Buffer): TextExtraction {
   const parsed = parseCsv(text);
   const columnCount = parsed.rows.reduce((max, row) => Math.max(max, row.length), 0);
   const warnings: string[] = [];
-  if (parsed.truncated) warnings.push('CSV parsing stopped at the bounded row or column limit.');
+  if (parsed.truncated) warnings.push("CSV parsing stopped at the bounded row or column limit.");
   return {
-    sections: [{ label: 'CSV rows', text: text.trimEnd() }],
+    sections: [{ label: "CSV rows", text: text.trimEnd() }],
     metadata: {
       row_count: parsed.rows.length,
       column_count: columnCount,
@@ -109,17 +109,17 @@ export function extractJson(bytes: Buffer): TextExtraction {
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error('JSON_INVALID');
+    throw new Error("JSON_INVALID");
   }
   const metadata: Record<string, unknown> = {
-    json_type: Array.isArray(parsed) ? 'array' : parsed === null ? 'null' : typeof parsed,
+    json_type: Array.isArray(parsed) ? "array" : parsed === null ? "null" : typeof parsed,
   };
   if (Array.isArray(parsed)) metadata.array_length = parsed.length;
-  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
     metadata.top_level_keys = Object.keys(parsed as Record<string, unknown>).slice(0, 100);
   }
   return {
-    sections: [{ label: 'JSON document', text: JSON.stringify(parsed, null, 2) }],
+    sections: [{ label: "JSON document", text: JSON.stringify(parsed, null, 2) }],
     metadata,
     warnings: [],
   };
@@ -128,17 +128,17 @@ export function extractJson(bytes: Buffer): TextExtraction {
 export function extractXml(bytes: Buffer, maxChars: number): TextExtraction {
   const text = decodeUtf8(bytes);
   if (XMLValidator.validate(text, { allowBooleanAttributes: true }) !== true) {
-    throw new Error('XML_INVALID');
+    throw new Error("XML_INVALID");
   }
   if (/<!DOCTYPE/i.test(text) || /<!ENTITY/i.test(text)) {
-    throw new Error('XML_DTD_REJECTED');
+    throw new Error("XML_DTD_REJECTED");
   }
   const parsed = parseOrderedXml(text);
-  const first = parsed.find((entry) => !entry['#text'] && !entry[':@']);
-  const root = first ? Object.keys(first).find((key) => key !== ':@') ?? null : null;
+  const first = parsed.find((entry) => !entry["#text"] && !entry[":@"]);
+  const root = first ? (Object.keys(first).find((key) => key !== ":@") ?? null) : null;
   const flattened = flattenXmlText(parsed, maxChars);
   return {
-    sections: [{ label: 'XML content', text: flattened || text }],
+    sections: [{ label: "XML content", text: flattened || text }],
     metadata: {
       root_element: root,
       flattened: flattened !== text,

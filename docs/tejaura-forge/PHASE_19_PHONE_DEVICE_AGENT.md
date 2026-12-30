@@ -31,14 +31,14 @@ or `SYSTEM_ALERT_WINDOW` permission, so the forbidden categories are also enforc
 
 Allowed action types:
 
-| Action | Risk | Package required | Default |
-| --- | --- | --- | --- |
-| `open_app` | safe | yes | owner confirmation |
-| `read_notification` | safe | optional | owner confirmation |
-| `navigate_ui` | confirm | yes | owner confirmation |
-| `fill_form` | confirm | yes | owner confirmation |
-| `capture_screenshot` | confirm | yes | owner confirmation |
-| `run_routine` | confirm | no | always owner confirmation |
+| Action               | Risk    | Package required | Default                   |
+| -------------------- | ------- | ---------------- | ------------------------- |
+| `open_app`           | safe    | yes              | owner confirmation        |
+| `read_notification`  | safe    | optional         | owner confirmation        |
+| `navigate_ui`        | confirm | yes              | owner confirmation        |
+| `fill_form`          | confirm | yes              | owner confirmation        |
+| `capture_screenshot` | confirm | yes              | owner confirmation        |
+| `run_routine`        | confirm | no               | always owner confirmation |
 
 `open_app` and `read_notification` may be granted as safe actions per device. Even then, every
 request is audited and every completed action needs screenshot evidence. A safe-action grant

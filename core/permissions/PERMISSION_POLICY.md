@@ -22,13 +22,13 @@ This document defines TEJAURA's least-privilege access control model, capability
 
 All permission checks enforce the five constitutional autonomy levels defined in `TEJAURA_CONSTITUTION.md` and `system.json`:
 
-| Level | Identifier | Permission Ceiling |
-| :--- | :--- | :--- |
-| **L0** | `observe_only` | Read-only inspection; zero mutations or external side effects. |
-| **L1** | `propose_only` | Drafts plans and proposals only *(system default)*. |
-| **L2** | `bounded_local` | Reversible, sandboxed local actions within approved scopes *(max unattended level)*. |
-| **L3** | `supervised_action` | Approved external or side-effecting actions requiring explicit owner approval. |
-| **L4** | `owner_exclusive` | Permanently owner-locked; agents cannot hold `L4` or execute `L4` actions autonomously. |
+| Level  | Identifier          | Permission Ceiling                                                                      |
+| :----- | :------------------ | :-------------------------------------------------------------------------------------- |
+| **L0** | `observe_only`      | Read-only inspection; zero mutations or external side effects.                          |
+| **L1** | `propose_only`      | Drafts plans and proposals only _(system default)_.                                     |
+| **L2** | `bounded_local`     | Reversible, sandboxed local actions within approved scopes _(max unattended level)_.    |
+| **L3** | `supervised_action` | Approved external or side-effecting actions requiring explicit owner approval.          |
+| **L4** | `owner_exclusive`   | Permanently owner-locked; agents cannot hold `L4` or execute `L4` actions autonomously. |
 
 ---
 
@@ -36,16 +36,16 @@ All permission checks enforce the five constitutional autonomy levels defined in
 
 Future runtime modules must request capabilities using explicit, narrow scopes:
 
-| Scope Category | Example Scopes | Default State |
-| :--- | :--- | :--- |
-| **Filesystem** | `fs:read:<path>`, `fs:write:workspace-temp` | Denied unless scoped |
-| **Configuration & Governance** | `governance:read` (allowed), `governance:write` (**Owner Only**) | Read-only for agents |
-| **Model Inference** | `model:invoke:<registered-model-id>` | Denied until registered & enabled |
-| **Network / External APIs** | `net:egress:<domain>` | Denied by default |
-| **Deployment & Infrastructure** | `deploy:staging`, `deploy:production` | **Owner Approval Required** |
-| **Financial & Billing** | `billing:read`, `billing:transact` | **Owner Approval Required** |
-| **Publishing & Communications** | `publish:draft`, `publish:public` | Public publishing **Owner Approval Required** |
-| **Secrets & Credentials** | `secrets:reference` (via env), `secrets:export` (**Prohibited**) | Never exposed in source or prompts |
+| Scope Category                  | Example Scopes                                                   | Default State                                 |
+| :------------------------------ | :--------------------------------------------------------------- | :-------------------------------------------- |
+| **Filesystem**                  | `fs:read:<path>`, `fs:write:workspace-temp`                      | Denied unless scoped                          |
+| **Configuration & Governance**  | `governance:read` (allowed), `governance:write` (**Owner Only**) | Read-only for agents                          |
+| **Model Inference**             | `model:invoke:<registered-model-id>`                             | Denied until registered & enabled             |
+| **Network / External APIs**     | `net:egress:<domain>`                                            | Denied by default                             |
+| **Deployment & Infrastructure** | `deploy:staging`, `deploy:production`                            | **Owner Approval Required**                   |
+| **Financial & Billing**         | `billing:read`, `billing:transact`                               | **Owner Approval Required**                   |
+| **Publishing & Communications** | `publish:draft`, `publish:public`                                | Public publishing **Owner Approval Required** |
+| **Secrets & Credentials**       | `secrets:reference` (via env), `secrets:export` (**Prohibited**) | Never exposed in source or prompts            |
 
 ---
 

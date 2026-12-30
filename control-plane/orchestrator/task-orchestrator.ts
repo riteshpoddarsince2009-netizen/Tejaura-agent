@@ -1,25 +1,25 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { TaskError, TaskStatus } from '../../contracts/types/index.ts';
-import { validateTask } from '../../contracts/validation/index.ts';
+import type { TaskError, TaskStatus } from "../../contracts/types/index.ts";
+import { validateTask } from "../../contracts/validation/index.ts";
 import {
   ApprovalService,
   toContractApproval,
   type ApprovalDecisionHook,
   type ApprovalRecord,
-} from '../../core/approvals/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
+} from "../../core/approvals/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
 import {
   POLICY_ACTION_CATALOG,
   evaluatePolicyWithAudit,
   type PolicyActor,
-} from '../../core/policy/index.ts';
-import type { ComputeNode, HardwareManager } from '../../intelligence/hardware/index.ts';
-import type { ModelLifecycleManager } from '../../intelligence/lifecycle/index.ts';
-import type { LocalModelRegistry } from '../../intelligence/model-registry/local-model-registry.ts';
-import type { ModelRouter } from '../../intelligence/router/index.ts';
-import type { RuntimeManager } from '../../intelligence/runtime/index.ts';
-import type { ContextService } from '../context/index.ts';
+} from "../../core/policy/index.ts";
+import type { ComputeNode, HardwareManager } from "../../intelligence/hardware/index.ts";
+import type { ModelLifecycleManager } from "../../intelligence/lifecycle/index.ts";
+import type { LocalModelRegistry } from "../../intelligence/model-registry/local-model-registry.ts";
+import type { ModelRouter } from "../../intelligence/router/index.ts";
+import type { RuntimeManager } from "../../intelligence/runtime/index.ts";
+import type { ContextService } from "../context/index.ts";
 import {
   toContractTask,
   type LeaseRecoveryReport,
@@ -27,7 +27,7 @@ import {
   type OrchestrationStore,
   type ScheduleRecord,
   type TaskEventRecord,
-} from '../db/index.ts';
+} from "../db/index.ts";
 import type {
   CreateScheduleInput,
   DecideApprovalForTaskInput,
@@ -38,7 +38,7 @@ import type {
   TaskHandlerOutcome,
   TaskSubmissionContext,
   WorkerTickReport,
-} from './orchestrator-types.ts';
+} from "./orchestrator-types.ts";
 
 export interface TaskOrchestratorOptions {
   store: OrchestrationStore;
@@ -95,9 +95,7 @@ export class TaskOrchestrator {
     this.leaseDurationMs = Math.max(5_000, options.leaseDurationMs ?? 60_000);
     this.clock = options.clock ?? (() => new Date());
     this.onApprovalDecision = options.onApprovalDecision;
-    this.externalHandlers = new Map(
-      Object.entries(options.externalHandlers ?? {}),
-    );
+    this.externalHandlers = new Map(Object.entries(options.externalHandlers ?? {}));
 
     this.approvals = this.createApprovalService(options.designatedOwnerId);
   }
@@ -132,34 +130,34 @@ export class TaskOrchestrator {
       correlation_id?: string;
     },
   ): void {
-    if (!this.contextService || input.decision !== 'rejected') return;
+    if (!this.contextService || input.decision !== "rejected") return;
     const task = this.store.getTask(record.task_id);
-    const reason = input.decision_reason ?? input.reason ?? 'No reason supplied.';
+    const reason = input.decision_reason ?? input.reason ?? "No reason supplied.";
     try {
       this.contextService.remember(
         {
-          scope: 'lesson',
+          scope: "lesson",
           title: `Approval rejected: ${record.action}`.slice(0, 200),
           content: [
             `Trigger: Owner rejected approval ${record.id} for ${record.task_id}.`,
             `Wrong approach: ${task?.title ?? record.action} proceeded without owner acceptance.`,
             `Correct approach: address the rejection reason "${reason}" before requesting approval again.`,
             `Evidence: approval=${record.id} task=${record.task_id} decision=rejected`,
-          ].join('\n'),
-          tags: ['approval', 'rejected', 'lesson'],
-          sensitivity: 'internal',
-          source: 'approval',
+          ].join("\n"),
+          tags: ["approval", "rejected", "lesson"],
+          sensitivity: "internal",
+          source: "approval",
           confidence: 0.75,
         },
         {
           actor: {
             id: this.designatedOwnerId,
-            type: 'owner',
-            trusted_autonomy_level: 'L4',
+            type: "owner",
+            trusted_autonomy_level: "L4",
             trusted_authenticated: true,
           },
           owner_id: this.designatedOwnerId,
-          correlation_id: input.correlation_id ?? 'corr_approval_lesson',
+          correlation_id: input.correlation_id ?? "corr_approval_lesson",
         },
       );
     } catch {
@@ -180,10 +178,7 @@ export class TaskOrchestrator {
     return this.workerId;
   }
 
-  registerExternalHandler(
-    action: string,
-    handler: ExternalTaskActionHandler,
-  ): void {
+  registerExternalHandler(action: string, handler: ExternalTaskActionHandler): void {
     this.externalHandlers.set(action, handler);
   }
 
@@ -195,13 +190,16 @@ export class TaskOrchestrator {
   startWorkerLoop(intervalMs = 1500): void {
     if (this.loopTimer) return;
     this.recoverOnStartup();
-    this.loopTimer = setInterval(() => {
-      if (this.loopBusy) return;
-      this.loopBusy = true;
-      void this.runWorkerTick().finally(() => {
-        this.loopBusy = false;
-      });
-    }, Math.max(250, intervalMs));
+    this.loopTimer = setInterval(
+      () => {
+        if (this.loopBusy) return;
+        this.loopBusy = true;
+        void this.runWorkerTick().finally(() => {
+          this.loopBusy = false;
+        });
+      },
+      Math.max(250, intervalMs),
+    );
   }
 
   stopWorkerLoop(): void {
@@ -215,17 +213,12 @@ export class TaskOrchestrator {
     this.activeAbortControllers.clear();
   }
 
-  submitTask(
-    input: SubmitTaskInput,
-    ctx: TaskSubmissionContext,
-  ): SubmitTaskResult {
+  submitTask(input: SubmitTaskInput, ctx: TaskSubmissionContext): SubmitTaskResult {
     const now = this.clock();
     const nowIso = now.toISOString();
 
     if (input.idempotency_key) {
-      const existing = this.store.getTaskByIdempotencyKey(
-        input.idempotency_key,
-      );
+      const existing = this.store.getTaskByIdempotencyKey(input.idempotency_key);
       if (existing) {
         return { ok: true, duplicate: true, task: existing };
       }
@@ -236,34 +229,31 @@ export class TaskOrchestrator {
       this.auditLogger.logPolicyDecision({
         actor_type: ctx.actor.type,
         actor_id: ctx.actor.id,
-        resource_type: 'task',
-        resource_id: input.resource_id || 'unknown_resource',
-        action: input.action || 'unknown_action',
-        decision: 'deny',
-        reason_code: 'UNKNOWN_ACTION',
+        resource_type: "task",
+        resource_id: input.resource_id || "unknown_resource",
+        action: input.action || "unknown_action",
+        decision: "deny",
+        reason_code: "UNKNOWN_ACTION",
         correlation_id: ctx.correlation_id,
       });
       return {
         ok: false,
-        code: 'UNKNOWN_ACTION',
+        code: "UNKNOWN_ACTION",
         error: `Action "${input.action}" is not in the recognized policy catalog.`,
       };
     }
 
     const priority = Math.min(100, Math.max(0, Math.round(input.priority ?? 50)));
     const maxRetries = Math.min(5, Math.max(0, Math.round(input.max_retries ?? 0)));
-    const timeoutMs = Math.min(
-      300_000,
-      Math.max(500, Math.round(input.timeout_ms ?? 30_000)),
-    );
+    const timeoutMs = Math.min(300_000, Math.max(500, Math.round(input.timeout_ms ?? 30_000)));
 
     if (input.deadline_at) {
       const deadlineMs = new Date(input.deadline_at).getTime();
       if (!Number.isFinite(deadlineMs) || deadlineMs <= now.getTime()) {
         return {
           ok: false,
-          code: 'INVALID_DEADLINE',
-          error: 'Task deadline_at must be a valid future ISO timestamp.',
+          code: "INVALID_DEADLINE",
+          error: "Task deadline_at must be a valid future ISO timestamp.",
         };
       }
     }
@@ -274,7 +264,7 @@ export class TaskOrchestrator {
       type: input.type,
       title: input.title,
       description: input.description,
-      status: 'queued',
+      status: "queued",
       autonomy_level: input.autonomy_level,
       environment: input.environment,
       action: input.action,
@@ -297,15 +287,15 @@ export class TaskOrchestrator {
       approval_ids: [],
       created_at: nowIso,
       updated_at: nowIso,
-      schema_version: '1.0.0',
+      schema_version: "1.0.0",
     };
 
     const contractCheck = validateTask(toContractTask(candidateRecord));
     if (!contractCheck.valid) {
       return {
         ok: false,
-        code: 'CONTRACT_VALIDATION_FAILED',
-        error: contractCheck.errors.map((e) => e.message).join('; '),
+        code: "CONTRACT_VALIDATION_FAILED",
+        error: contractCheck.errors.map((e) => e.message).join("; "),
       };
     }
 
@@ -313,7 +303,7 @@ export class TaskOrchestrator {
     const policy = evaluatePolicyWithAudit({
       actor: ctx.actor,
       action: candidateRecord.action,
-      resource: { id: candidateRecord.resource_id, type: 'task' },
+      resource: { id: candidateRecord.resource_id, type: "task" },
       environment: candidateRecord.environment,
       declared_scopes: candidateRecord.declared_scopes,
       system_config: this.systemConfig,
@@ -322,10 +312,10 @@ export class TaskOrchestrator {
       now,
     });
 
-    let initialStatus: TaskStatus = 'queued';
+    let initialStatus: TaskStatus = "queued";
     let createdApprovalId: string | undefined;
 
-    if (policy.decision === 'deny') {
+    if (policy.decision === "deny") {
       return {
         ok: false,
         code: policy.reason_code,
@@ -333,13 +323,12 @@ export class TaskOrchestrator {
       };
     }
 
-    if (policy.decision === 'require_approval') {
+    if (policy.decision === "require_approval") {
       const expiresAt =
-        candidateRecord.deadline_at ??
-        new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+        candidateRecord.deadline_at ?? new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
       const approvalRequester =
-        ctx.actor.type === 'owner'
-          ? (input.assigned_agent_id ?? 'tejaura_execution_pipeline')
+        ctx.actor.type === "owner"
+          ? (input.assigned_agent_id ?? "tejaura_execution_pipeline")
           : ctx.actor.id;
       const approvalRes = this.approvals.requestApproval({
         task_id: candidateRecord.id,
@@ -364,9 +353,9 @@ export class TaskOrchestrator {
         };
       }
 
-      initialStatus = 'waiting_for_approval';
+      initialStatus = "waiting_for_approval";
       createdApprovalId = approvalRes.record.id;
-      candidateRecord.status = 'waiting_for_approval';
+      candidateRecord.status = "waiting_for_approval";
       candidateRecord.approval_ids = [approvalRes.record.id];
     }
 
@@ -374,14 +363,14 @@ export class TaskOrchestrator {
       event_id: `evt_${crypto.randomUUID()}`,
       task_id: candidateRecord.id,
       event_type:
-        initialStatus === 'waiting_for_approval'
-          ? 'task.created_awaiting_approval'
-          : 'task.created_queued',
+        initialStatus === "waiting_for_approval"
+          ? "task.created_awaiting_approval"
+          : "task.created_queued",
       from_status: null,
       to_status: initialStatus,
       actor_id: ctx.actor.id,
       message:
-        initialStatus === 'waiting_for_approval'
+        initialStatus === "waiting_for_approval"
           ? `Task created and queued in approval inbox (${createdApprovalId}).`
           : `Task created and queued at priority ${priority}.`,
       metadata: {
@@ -405,11 +394,11 @@ export class TaskOrchestrator {
     const auditRes = this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'task.created',
-      resource_type: 'task',
+      event_type: "task.created",
+      resource_type: "task",
       resource_id: persisted.task.id,
       action: candidateRecord.action,
-      outcome: initialStatus === 'waiting_for_approval' ? 'pending' : 'success',
+      outcome: initialStatus === "waiting_for_approval" ? "pending" : "success",
       correlation_id: ctx.correlation_id,
       approval_id: createdApprovalId ?? null,
       metadata: {
@@ -421,7 +410,7 @@ export class TaskOrchestrator {
     if (!auditRes.ok) {
       return {
         ok: false,
-        code: 'AUDIT_STORAGE_FAILURE',
+        code: "AUDIT_STORAGE_FAILURE",
         error: auditRes.error,
       };
     }
@@ -434,15 +423,17 @@ export class TaskOrchestrator {
     };
   }
 
-  decideApprovalAndResumeTask(input: DecideApprovalForTaskInput): {
-    ok: true;
-    approval: ApprovalRecord;
-    task: OrchestratedTaskRecord | null;
-  } | {
-    ok: false;
-    code: string;
-    error: string;
-  } {
+  decideApprovalAndResumeTask(input: DecideApprovalForTaskInput):
+    | {
+        ok: true;
+        approval: ApprovalRecord;
+        task: OrchestratedTaskRecord | null;
+      }
+    | {
+        ok: false;
+        code: string;
+        error: string;
+      } {
     const decisionRes = this.approvals.decideApproval({
       approval_id: input.approval_id,
       decision: input.decision,
@@ -466,22 +457,22 @@ export class TaskOrchestrator {
       return { ok: true, approval: decisionRes.record, task: null };
     }
 
-    if (task.status !== 'waiting_for_approval') {
+    if (task.status !== "waiting_for_approval") {
       return { ok: true, approval: decisionRes.record, task };
     }
 
     const nowIso = this.clock().toISOString();
     const nextStatus: TaskStatus =
-      decisionRes.record.status === 'approved' ? 'queued' : 'cancelled';
+      decisionRes.record.status === "approved" ? "queued" : "cancelled";
 
     const updatedTask = this.store.updateTaskState({
       taskId: task.id,
       status: nextStatus,
       updatedAt: nowIso,
       error:
-        nextStatus === 'cancelled'
+        nextStatus === "cancelled"
           ? {
-              code: 'APPROVAL_REJECTED',
+              code: "APPROVAL_REJECTED",
               message: `Owner rejected approval "${decisionRes.record.id}": ${input.reason}`,
               retryable: false,
             }
@@ -491,14 +482,14 @@ export class TaskOrchestrator {
         event_id: `evt_${crypto.randomUUID()}`,
         task_id: task.id,
         event_type:
-          nextStatus === 'queued'
-            ? 'task.approval_granted_queued'
-            : 'task.approval_rejected_cancelled',
-        from_status: 'waiting_for_approval',
+          nextStatus === "queued"
+            ? "task.approval_granted_queued"
+            : "task.approval_rejected_cancelled",
+        from_status: "waiting_for_approval",
         to_status: nextStatus,
         actor_id: input.reviewer.actor_id,
         message:
-          nextStatus === 'queued'
+          nextStatus === "queued"
             ? `Owner approved "${decisionRes.record.id}"; task queued for execution.`
             : `Owner rejected "${decisionRes.record.id}"; task cancelled.`,
         metadata: { approval_id: decisionRes.record.id },
@@ -519,11 +510,11 @@ export class TaskOrchestrator {
     reason: string;
     correlation_id: string;
   }): { ok: true; task: OrchestratedTaskRecord } | { ok: false; code: string; error: string } {
-    if (params.actor.type !== 'owner' || params.actor.trusted_authenticated !== true) {
+    if (params.actor.type !== "owner" || params.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may cancel orchestrated tasks.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may cancel orchestrated tasks.",
       };
     }
 
@@ -531,15 +522,15 @@ export class TaskOrchestrator {
     if (!task) {
       return {
         ok: false,
-        code: 'TASK_NOT_FOUND',
+        code: "TASK_NOT_FOUND",
         error: `Task "${params.taskId}" was not found.`,
       };
     }
 
-    if (['succeeded', 'failed', 'cancelled'].includes(task.status)) {
+    if (["succeeded", "failed", "cancelled"].includes(task.status)) {
       return {
         ok: false,
-        code: 'TASK_ALREADY_TERMINAL',
+        code: "TASK_ALREADY_TERMINAL",
         error: `Task "${task.id}" is already in terminal state "${task.status}".`,
       };
     }
@@ -552,34 +543,34 @@ export class TaskOrchestrator {
     const nowIso = this.clock().toISOString();
     const updated = this.store.updateTaskState({
       taskId: task.id,
-      status: 'cancelled',
+      status: "cancelled",
       updatedAt: nowIso,
       error: {
-        code: 'CANCELLED_BY_OWNER',
-        message: params.reason || 'Cancelled by authenticated human owner.',
+        code: "CANCELLED_BY_OWNER",
+        message: params.reason || "Cancelled by authenticated human owner.",
         retryable: false,
       },
       event: {
         event_id: `evt_${crypto.randomUUID()}`,
         task_id: task.id,
-        event_type: 'task.cancelled',
+        event_type: "task.cancelled",
         from_status: task.status,
-        to_status: 'cancelled',
+        to_status: "cancelled",
         actor_id: params.actor.id,
-        message: params.reason || 'Task cancelled by owner.',
+        message: params.reason || "Task cancelled by owner.",
         metadata: {},
         created_at: nowIso,
       },
     })!;
 
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.actor.id,
-      event_type: 'task.cancelled',
-      resource_type: 'task',
+      event_type: "task.cancelled",
+      resource_type: "task",
       resource_id: task.id,
       action: task.action,
-      outcome: 'cancelled',
+      outcome: "cancelled",
       correlation_id: params.correlation_id,
       metadata: { reason: params.reason },
     });
@@ -593,11 +584,11 @@ export class TaskOrchestrator {
     confirmNonIdempotentRetry?: boolean;
     correlation_id: string;
   }): { ok: true; task: OrchestratedTaskRecord } | { ok: false; code: string; error: string } {
-    if (params.actor.type !== 'owner' || params.actor.trusted_authenticated !== true) {
+    if (params.actor.type !== "owner" || params.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may manually retry failed tasks.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may manually retry failed tasks.",
       };
     }
 
@@ -605,38 +596,34 @@ export class TaskOrchestrator {
     if (!task) {
       return {
         ok: false,
-        code: 'TASK_NOT_FOUND',
+        code: "TASK_NOT_FOUND",
         error: `Task "${params.taskId}" was not found.`,
       };
     }
 
-    if (task.status !== 'failed') {
+    if (task.status !== "failed") {
       return {
         ok: false,
-        code: 'TASK_NOT_RETRYABLE_STATUS',
+        code: "TASK_NOT_RETRYABLE_STATUS",
         error: `Only failed tasks can be retried (current status "${task.status}").`,
       };
     }
 
     const attempts = this.store.listExecutionAttempts(task.id);
     const anyDispatched = attempts.some((a) => a.external_effect_dispatched);
-    if (
-      !task.idempotent_action &&
-      anyDispatched &&
-      params.confirmNonIdempotentRetry !== true
-    ) {
+    if (!task.idempotent_action && anyDispatched && params.confirmNonIdempotentRetry !== true) {
       return {
         ok: false,
-        code: 'NON_IDEMPOTENT_CONFIRMATION_REQUIRED',
+        code: "NON_IDEMPOTENT_CONFIRMATION_REQUIRED",
         error:
-          'This task previously dispatched a non-idempotent external action. Explicit owner confirmation is required after verifying external state.',
+          "This task previously dispatched a non-idempotent external action. Explicit owner confirmation is required after verifying external state.",
       };
     }
 
     const nowIso = this.clock().toISOString();
     const updated = this.store.updateTaskState({
       taskId: task.id,
-      status: 'queued',
+      status: "queued",
       updatedAt: nowIso,
       error: null,
       retryCount: task.retry_count + 1,
@@ -644,11 +631,11 @@ export class TaskOrchestrator {
       event: {
         event_id: `evt_${crypto.randomUUID()}`,
         task_id: task.id,
-        event_type: 'task.manual_retry_queued',
-        from_status: 'failed',
-        to_status: 'queued',
+        event_type: "task.manual_retry_queued",
+        from_status: "failed",
+        to_status: "queued",
         actor_id: params.actor.id,
-        message: 'Owner manually queued failed task for retry.',
+        message: "Owner manually queued failed task for retry.",
         metadata: {
           confirm_non_idempotent: params.confirmNonIdempotentRetry === true,
         },
@@ -657,13 +644,13 @@ export class TaskOrchestrator {
     })!;
 
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.actor.id,
-      event_type: 'task.retried',
-      resource_type: 'task',
+      event_type: "task.retried",
+      resource_type: "task",
       resource_id: task.id,
       action: task.action,
-      outcome: 'success',
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { retry_count: updated.retry_count },
     });
@@ -676,26 +663,26 @@ export class TaskOrchestrator {
     actor: PolicyActor,
     correlationId: string,
   ): { ok: true; schedule: ScheduleRecord } | { ok: false; code: string; error: string } {
-    if (actor.type !== 'owner' || actor.trusted_authenticated !== true) {
+    if (actor.type !== "owner" || actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may create task schedules.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may create task schedules.",
       };
     }
 
     if (!Number.isInteger(input.interval_seconds) || input.interval_seconds < 10) {
       return {
         ok: false,
-        code: 'INVALID_SCHEDULE_INTERVAL',
-        error: 'Schedule interval_seconds must be an integer >= 10.',
+        code: "INVALID_SCHEDULE_INTERVAL",
+        error: "Schedule interval_seconds must be an integer >= 10.",
       };
     }
 
     if (!POLICY_ACTION_CATALOG[input.task_template.action]) {
       return {
         ok: false,
-        code: 'UNKNOWN_ACTION',
+        code: "UNKNOWN_ACTION",
         error: `Schedule template action "${input.task_template.action}" is not recognized.`,
       };
     }
@@ -703,8 +690,7 @@ export class TaskOrchestrator {
     const now = this.clock();
     const nowIso = now.toISOString();
     const nextRunAt =
-      input.first_run_at ??
-      new Date(now.getTime() + input.interval_seconds * 1000).toISOString();
+      input.first_run_at ?? new Date(now.getTime() + input.interval_seconds * 1000).toISOString();
 
     const record: ScheduleRecord = {
       id: `sched_${crypto.randomUUID()}`,
@@ -723,13 +709,13 @@ export class TaskOrchestrator {
 
     const created = this.store.createSchedule(record);
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: actor.id,
-      event_type: 'schedule.created',
-      resource_type: 'system',
+      event_type: "schedule.created",
+      resource_type: "system",
       resource_id: created.id,
       action: input.task_template.action,
-      outcome: 'success',
+      outcome: "success",
       correlation_id: correlationId,
       metadata: {
         interval_seconds: created.interval_seconds,
@@ -746,11 +732,11 @@ export class TaskOrchestrator {
     actor: PolicyActor;
     correlation_id: string;
   }): { ok: true; schedule: ScheduleRecord } | { ok: false; code: string; error: string } {
-    if (params.actor.type !== 'owner' || params.actor.trusted_authenticated !== true) {
+    if (params.actor.type !== "owner" || params.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may modify schedules.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may modify schedules.",
       };
     }
     const updated = this.store.updateScheduleState({
@@ -761,18 +747,18 @@ export class TaskOrchestrator {
     if (!updated) {
       return {
         ok: false,
-        code: 'SCHEDULE_NOT_FOUND',
+        code: "SCHEDULE_NOT_FOUND",
         error: `Schedule "${params.scheduleId}" was not found.`,
       };
     }
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.actor.id,
-      event_type: 'schedule.updated',
-      resource_type: 'system',
+      event_type: "schedule.updated",
+      resource_type: "system",
       resource_id: updated.id,
       action: updated.task_template.action,
-      outcome: 'success',
+      outcome: "success",
       correlation_id: params.correlation_id,
       metadata: { enabled: updated.enabled },
     });
@@ -809,18 +795,15 @@ export class TaskOrchestrator {
         {
           actor: {
             id: sched.created_by,
-            type: 'system',
-            trusted_autonomy_level:
-              tmpl.autonomy_level === 'L4' ? 'L3' : tmpl.autonomy_level,
+            type: "system",
+            trusted_autonomy_level: tmpl.autonomy_level === "L4" ? "L3" : tmpl.autonomy_level,
             trusted_authenticated: true,
           },
           correlation_id: `corr_sched_${sched.id}`,
         },
       );
 
-      const nextRunAt = new Date(
-        now.getTime() + sched.interval_seconds * 1000,
-      ).toISOString();
+      const nextRunAt = new Date(now.getTime() + sched.interval_seconds * 1000).toISOString();
       this.store.updateScheduleState({
         scheduleId: sched.id,
         nextRunAt,
@@ -896,11 +879,8 @@ export class TaskOrchestrator {
       outcome = {
         ok: false,
         error: {
-          code: timedOut ? 'EXECUTION_TIMEOUT' : 'UNHANDLED_WORKER_EXCEPTION',
-          message:
-            err instanceof Error
-              ? err.message
-              : 'Unhandled worker execution error.',
+          code: timedOut ? "EXECUTION_TIMEOUT" : "UNHANDLED_WORKER_EXCEPTION",
+          message: err instanceof Error ? err.message : "Unhandled worker execution error.",
           retryable: true,
         },
       };
@@ -916,8 +896,8 @@ export class TaskOrchestrator {
       this.store.completeAttempt({
         attemptId: attempt.attempt_id,
         leaseToken,
-        attemptStatus: 'succeeded',
-        taskStatus: 'succeeded',
+        attemptStatus: "succeeded",
+        taskStatus: "succeeded",
         nowIso: finishIso,
         result: outcome.result,
         error: null,
@@ -926,9 +906,9 @@ export class TaskOrchestrator {
         event: {
           event_id: `evt_${crypto.randomUUID()}`,
           task_id: task.id,
-          event_type: 'task.succeeded',
-          from_status: 'running',
-          to_status: 'succeeded',
+          event_type: "task.succeeded",
+          from_status: "running",
+          to_status: "succeeded",
           actor_id: this.workerId,
           message: `Attempt #${attempt.attempt_number} completed successfully.`,
           metadata: {
@@ -941,13 +921,13 @@ export class TaskOrchestrator {
       });
 
       this.auditLogger.logEvent({
-        actor_type: 'system',
+        actor_type: "system",
         actor_id: this.workerId,
-        event_type: 'task.succeeded',
-        resource_type: 'task',
+        event_type: "task.succeeded",
+        resource_type: "task",
         resource_id: task.id,
         action: task.action,
-        outcome: 'success',
+        outcome: "success",
         correlation_id: `corr_exec_${attempt.attempt_id}`,
         metadata: {
           attempt_number: attempt.attempt_number,
@@ -961,18 +941,16 @@ export class TaskOrchestrator {
         schedules_triggered: schedulesTriggered,
         task_executed: true,
         executed_task_id: task.id,
-        executed_status: 'succeeded',
+        executed_status: "succeeded",
       };
     }
 
     // Failure path: check retry eligibility and non-idempotency guard.
     const latestAttempt =
-      this.store
-        .listExecutionAttempts(task.id)
-        .find((a) => a.attempt_id === attempt.attempt_id) ?? attempt;
+      this.store.listExecutionAttempts(task.id).find((a) => a.attempt_id === attempt.attempt_id) ??
+      attempt;
     const pastDeadline =
-      task.deadline_at !== null &&
-      new Date(task.deadline_at).getTime() <= finishNow.getTime();
+      task.deadline_at !== null && new Date(task.deadline_at).getTime() <= finishNow.getTime();
     const nonIdempotentDispatched =
       !task.idempotent_action && latestAttempt.external_effect_dispatched;
     const canRetry =
@@ -981,18 +959,17 @@ export class TaskOrchestrator {
       !pastDeadline &&
       task.retry_count < task.max_retries;
 
-    const finalTaskStatus: TaskStatus = canRetry ? 'queued' : 'failed';
+    const finalTaskStatus: TaskStatus = canRetry ? "queued" : "failed";
     const nextRetryCount = canRetry ? task.retry_count + 1 : task.retry_count;
     const backoffMs = Math.min(30_000, 1000 * 2 ** task.retry_count);
     const nextRunAt = canRetry
       ? new Date(finishNow.getTime() + backoffMs).toISOString()
       : task.next_run_at;
-    const attemptStatus =
-      outcome.error.code === 'EXECUTION_TIMEOUT' ? 'timed_out' : 'failed';
+    const attemptStatus = outcome.error.code === "EXECUTION_TIMEOUT" ? "timed_out" : "failed";
 
     const recordedError: TaskError = nonIdempotentDispatched
       ? {
-          code: 'NON_IDEMPOTENT_EXECUTION_FAILED',
+          code: "NON_IDEMPOTENT_EXECUTION_FAILED",
           message: `${outcome.error.message} (Automatic retry blocked: non-idempotent external effect was dispatched.)`,
           retryable: false,
         }
@@ -1012,8 +989,8 @@ export class TaskOrchestrator {
       event: {
         event_id: `evt_${crypto.randomUUID()}`,
         task_id: task.id,
-        event_type: canRetry ? 'task.retry_scheduled' : 'task.failed',
-        from_status: 'running',
+        event_type: canRetry ? "task.retry_scheduled" : "task.failed",
+        from_status: "running",
         to_status: finalTaskStatus,
         actor_id: this.workerId,
         message: canRetry
@@ -1029,13 +1006,13 @@ export class TaskOrchestrator {
     });
 
     this.auditLogger.logEvent({
-      actor_type: 'system',
+      actor_type: "system",
       actor_id: this.workerId,
-      event_type: canRetry ? 'task.retry_scheduled' : 'task.failed',
-      resource_type: 'task',
+      event_type: canRetry ? "task.retry_scheduled" : "task.failed",
+      resource_type: "task",
       resource_id: task.id,
       action: task.action,
-      outcome: 'failure',
+      outcome: "failure",
       correlation_id: `corr_exec_${attempt.attempt_id}`,
       metadata: {
         error_code: recordedError.code,
@@ -1055,7 +1032,7 @@ export class TaskOrchestrator {
 
   private async executeLeasedTask(
     task: OrchestratedTaskRecord,
-    attempt: ReturnType<OrchestrationStore['listExecutionAttempts']>[number],
+    attempt: ReturnType<OrchestrationStore["listExecutionAttempts"]>[number],
     signal: AbortSignal,
     leaseToken: string,
   ): Promise<TaskHandlerOutcome> {
@@ -1063,8 +1040,8 @@ export class TaskOrchestrator {
       return {
         ok: false,
         error: {
-          code: 'EXECUTION_CANCELLED',
-          message: 'Task aborted before execution started.',
+          code: "EXECUTION_CANCELLED",
+          message: "Task aborted before execution started.",
           retryable: false,
         },
       };
@@ -1075,7 +1052,7 @@ export class TaskOrchestrator {
       return {
         ok: false,
         error: {
-          code: 'UNKNOWN_ACTION',
+          code: "UNKNOWN_ACTION",
           message: `Action "${task.action}" is not in policy catalog.`,
           retryable: false,
         },
@@ -1087,7 +1064,7 @@ export class TaskOrchestrator {
     if (task.approval_ids.length > 0) {
       const approvalId = task.approval_ids[0]!;
       linkedApproval = this.store.get(approvalId);
-      if (actionSpec.required_autonomy === 'L3' || actionSpec.required_autonomy === 'L4') {
+      if (actionSpec.required_autonomy === "L3" || actionSpec.required_autonomy === "L4") {
         const consumeRes = this.approvals.verifyAndConsumeApproval({
           approval_id: approvalId,
           task_id: task.id,
@@ -1112,45 +1089,42 @@ export class TaskOrchestrator {
       }
     }
 
-    const isOwnerExclusive =
-      actionSpec.owner_exclusive || actionSpec.required_autonomy === 'L4';
+    const isOwnerExclusive = actionSpec.owner_exclusive || actionSpec.required_autonomy === "L4";
 
     const execActor: PolicyActor = isOwnerExclusive
       ? {
           id: task.requested_by,
-          type: 'owner',
+          type: "owner",
           trusted_autonomy_level: task.autonomy_level,
           trusted_authenticated: true,
         }
       : task.assigned_agent_id
         ? {
             id: task.assigned_agent_id,
-            type: 'agent',
+            type: "agent",
             trusted_autonomy_level: task.autonomy_level,
             trusted_authenticated: true,
           }
         : {
-            id: 'tejaura_execution_pipeline',
-            type: 'system',
+            id: "tejaura_execution_pipeline",
+            type: "system",
             trusted_autonomy_level: task.autonomy_level,
             trusted_authenticated: true,
           };
 
-    const contractApproval = linkedApproval
-      ? toContractApproval(linkedApproval)
-      : null;
+    const contractApproval = linkedApproval ? toContractApproval(linkedApproval) : null;
 
     const policyCheck = evaluatePolicyWithAudit({
       actor: execActor,
       action: task.action,
-      resource: { id: task.resource_id, type: 'task' },
+      resource: { id: task.resource_id, type: "task" },
       environment: task.environment,
       declared_scopes: task.declared_scopes,
       approval: isOwnerExclusive ? null : contractApproval,
       owner_confirmed_l4: isOwnerExclusive
         ? linkedApproval !== null
           ? linkedApproval.reviewed_by === task.requested_by
-          : execActor.type === 'owner'
+          : execActor.type === "owner"
         : undefined,
       system_config: this.systemConfig,
       audit_logger: this.auditLogger,
@@ -1170,7 +1144,7 @@ export class TaskOrchestrator {
     }
 
     // Dispatch by governed task action.
-    if (task.action === 'governance:read') {
+    if (task.action === "governance:read") {
       return {
         ok: true,
         result: {
@@ -1190,7 +1164,7 @@ export class TaskOrchestrator {
       };
     }
 
-    if (task.action === 'model:discover') {
+    if (task.action === "model:discover") {
       const models = this.registry.listModels();
       const targetModel = models.find((m) => m.controlled_runtime_endpoint);
       if (!targetModel || !targetModel.controlled_runtime_endpoint) {
@@ -1198,7 +1172,7 @@ export class TaskOrchestrator {
           ok: true,
           result: {
             discovered: [],
-            note: 'No controlled runtime endpoints registered yet.',
+            note: "No controlled runtime endpoints registered yet.",
           },
         };
       }
@@ -1212,8 +1186,8 @@ export class TaskOrchestrator {
           ok: false,
           runtime_type: targetModel.runtime_type,
           error: {
-            code: 'RUNTIME_DISCOVERY_FAILED',
-            message: discovery.error ?? 'Model discovery failed.',
+            code: "RUNTIME_DISCOVERY_FAILED",
+            message: discovery.error ?? "Model discovery failed.",
             retryable: true,
           },
         };
@@ -1225,45 +1199,41 @@ export class TaskOrchestrator {
       };
     }
 
-    if (task.action === 'model:invoke_local' || task.action === 'proposal:draft') {
+    if (task.action === "model:invoke_local" || task.action === "proposal:draft") {
       const prompt =
-        typeof task.input.prompt === 'string' && task.input.prompt.trim().length > 0
+        typeof task.input.prompt === "string" && task.input.prompt.trim().length > 0
           ? task.input.prompt
           : task.description;
       const preferredModelId =
-        typeof task.input.preferred_model_id === 'string'
+        typeof task.input.preferred_model_id === "string"
           ? task.input.preferred_model_id
           : undefined;
       const preferredRuntimeType =
-        typeof task.input.preferred_runtime_type === 'string'
+        typeof task.input.preferred_runtime_type === "string"
           ? (task.input.preferred_runtime_type as Parameters<
-              ModelRouter['route']
-            >[0]['preferred_runtime_type'])
+              ModelRouter["route"]
+            >[0]["preferred_runtime_type"])
           : undefined;
 
       const routed = await this.router.routeAndInfer(
         {
           task_id: task.id,
-          required_capabilities: ['chat'],
+          required_capabilities: ["chat"],
           min_context_length:
-            typeof task.input.min_context_length === 'number'
+            typeof task.input.min_context_length === "number"
               ? task.input.min_context_length
               : 1024,
-          task_type:
-            typeof task.input.task_type === 'string' ? task.input.task_type : undefined,
+          task_type: typeof task.input.task_type === "string" ? task.input.task_type : undefined,
           owner_id: this.designatedOwnerId,
           preferred_model_id: preferredModelId,
           preferred_runtime_type: preferredRuntimeType,
-          priority: task.priority >= 75 ? 'high' : task.priority <= 25 ? 'low' : 'normal',
+          priority: task.priority >= 75 ? "high" : task.priority <= 25 ? "low" : "normal",
           allow_queue: true,
         },
         {
           request_id: attempt.attempt_id,
-          messages: [{ role: 'user', content: prompt }],
-          max_tokens:
-            typeof task.input.max_tokens === 'number'
-              ? task.input.max_tokens
-              : 256,
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: typeof task.input.max_tokens === "number" ? task.input.max_tokens : 256,
           timeout_ms: task.timeout_ms,
           signal,
         },
@@ -1280,13 +1250,13 @@ export class TaskOrchestrator {
       );
 
       if (!routed.ok || !routed.response) {
-        const code = routed.error_code ?? routed.routing.code ?? 'LOCAL_INFERENCE_FAILED';
+        const code = routed.error_code ?? routed.routing.code ?? "LOCAL_INFERENCE_FAILED";
         const retryable =
           !routed.response?.cancelled &&
-          code !== 'MODEL_COMPATIBILITY_UNSUPPORTED' &&
-          code !== 'MODEL_COMPATIBILITY_UNTESTED' &&
-          code !== 'UNSUPPORTED_AIRLLM_MODALITY' &&
-          code !== 'NO_MODELS_REGISTERED';
+          code !== "MODEL_COMPATIBILITY_UNSUPPORTED" &&
+          code !== "MODEL_COMPATIBILITY_UNTESTED" &&
+          code !== "UNSUPPORTED_AIRLLM_MODALITY" &&
+          code !== "NO_MODELS_REGISTERED";
 
         return {
           ok: false,
@@ -1307,7 +1277,7 @@ export class TaskOrchestrator {
         result: {
           output_text: routed.response.output_text,
           untrusted_model_output: true,
-          finish_reason: routed.response.finish_reason ?? 'stop',
+          finish_reason: routed.response.finish_reason ?? "stop",
           latency_ms: routed.response.latency_ms,
           paid_api_fallback_used: false,
         },
@@ -1319,7 +1289,7 @@ export class TaskOrchestrator {
       return {
         ok: false,
         error: {
-          code: 'NO_HANDLER_FOR_ACTION',
+          code: "NO_HANDLER_FOR_ACTION",
           message: `No runtime handler registered for action "${task.action}".`,
           retryable: false,
         },

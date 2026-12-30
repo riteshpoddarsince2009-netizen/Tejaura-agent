@@ -20,9 +20,7 @@
       "runtime_type": "ollama",
       "endpoint": "http://127.0.0.1:11434",
       "latency_ms": 39,
-      "models": [
-        "qwen2.5:1.5b"
-      ],
+      "models": ["qwen2.5:1.5b"],
       "checked_at": "2026-12-20T16:25:21.580Z"
     },
     "capabilities": {
@@ -47,28 +45,19 @@
       "key": "analytics",
       "agent_id": "analytics",
       "action": "agent:analyze",
-      "depends_on": [
-        "research"
-      ]
+      "depends_on": ["research"]
     },
     {
       "key": "deliverable",
       "agent_id": "engineering",
       "action": "agent:write_file",
-      "depends_on": [
-        "research",
-        "analytics"
-      ]
+      "depends_on": ["research", "analytics"]
     },
     {
       "key": "qa",
       "agent_id": "qa_reviewer",
       "action": "agent:review",
-      "depends_on": [
-        "research",
-        "analytics",
-        "deliverable"
-      ]
+      "depends_on": ["research", "analytics", "deliverable"]
     }
   ],
   "delegation_plan": [
@@ -163,9 +152,7 @@
             "model_name": "qwen2.5:1.5b",
             "latency_ms": 16519,
             "data_class": "C",
-            "data_class_reasons": [
-              "customer, employee, legal, or transaction context detected"
-            ],
+            "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
             "provider_scope": "local",
             "external_transmission": false,
             "error_code": null
@@ -195,9 +182,7 @@
             "model_name": "qwen2.5:1.5b",
             "latency_ms": 28296,
             "data_class": "C",
-            "data_class_reasons": [
-              "customer, employee, legal, or transaction context detected"
-            ],
+            "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
             "provider_scope": "local",
             "external_transmission": false,
             "error_code": null
@@ -279,9 +264,7 @@
             "model_name": "qwen2.5:1.5b",
             "latency_ms": 16519,
             "data_class": "C",
-            "data_class_reasons": [
-              "customer, employee, legal, or transaction context detected"
-            ],
+            "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
             "provider_scope": "local",
             "external_transmission": false,
             "error_code": null
@@ -298,9 +281,7 @@
             "model_name": "qwen2.5:1.5b",
             "latency_ms": 28296,
             "data_class": "C",
-            "data_class_reasons": [
-              "customer, employee, legal, or transaction context detected"
-            ],
+            "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
             "provider_scope": "local",
             "external_transmission": false,
             "error_code": null
@@ -349,9 +330,7 @@
         "model_name": "qwen2.5:1.5b",
         "latency_ms": 16519,
         "data_class": "C",
-        "data_class_reasons": [
-          "customer, employee, legal, or transaction context detected"
-        ],
+        "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null
@@ -376,9 +355,7 @@
         "model_name": "qwen2.5:1.5b",
         "latency_ms": 28296,
         "data_class": "C",
-        "data_class_reasons": [
-          "customer, employee, legal, or transaction context detected"
-        ],
+        "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null
@@ -450,9 +427,7 @@
         "model_name": "qwen2.5:1.5b",
         "latency_ms": 16519,
         "data_class": "C",
-        "data_class_reasons": [
-          "customer, employee, legal, or transaction context detected"
-        ],
+        "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null
@@ -476,9 +451,7 @@
         "model_name": "qwen2.5:1.5b",
         "latency_ms": 28296,
         "data_class": "C",
-        "data_class_reasons": [
-          "customer, employee, legal, or transaction context detected"
-        ],
+        "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null
@@ -539,20 +512,7 @@
         "step_count": 4,
         "confidence": 0.9,
         "questions": [],
-        "parallel_groups": [
-          [
-            "research"
-          ],
-          [
-            "analytics"
-          ],
-          [
-            "deliverable"
-          ],
-          [
-            "qa"
-          ]
-        ]
+        "parallel_groups": [["research"], ["analytics"], ["deliverable"], ["qa"]]
       }
     },
     {

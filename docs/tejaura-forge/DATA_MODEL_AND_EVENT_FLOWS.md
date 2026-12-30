@@ -53,84 +53,84 @@ erDiagram
 
 ### 3.1 Mission
 
-| Field | Type | Notes |
-|---|---|---|
-| `mission_id` | text PK | `mis_...` |
-| `owner_id` | text | owner scope |
-| `product_id` | text nullable | product scope |
-| `parent_mission_id` | text nullable | mission hierarchy |
-| `version` | integer | increments on material change |
-| `title`, `objective` | text | bounded |
-| `context_json` | text | redacted, size-limited |
-| `constraints_json` | text | explicit |
-| `deliverables_json` | text | structured |
-| `acceptance_json` | text | verification methods |
-| `dependencies_json` | text | mission/task IDs |
-| `risks_json` | text | structured |
-| `required_capabilities_json` | text | capability IDs |
-| `permission_requirements_json` | text | actions/levels/scopes |
-| `budget_json` | text | limits |
-| `verification_strategy_json` | text | evidence/QA |
-| `environment` | text | sandbox/local/staging/production |
-| `status` | text | mission state |
-| `owner_scope_hash` | text | binds owner approval |
-| `schema_version` | text | contract version |
-| `created_at`, `updated_at` | text | ISO timestamps |
+| Field                          | Type          | Notes                            |
+| ------------------------------ | ------------- | -------------------------------- |
+| `mission_id`                   | text PK       | `mis_...`                        |
+| `owner_id`                     | text          | owner scope                      |
+| `product_id`                   | text nullable | product scope                    |
+| `parent_mission_id`            | text nullable | mission hierarchy                |
+| `version`                      | integer       | increments on material change    |
+| `title`, `objective`           | text          | bounded                          |
+| `context_json`                 | text          | redacted, size-limited           |
+| `constraints_json`             | text          | explicit                         |
+| `deliverables_json`            | text          | structured                       |
+| `acceptance_json`              | text          | verification methods             |
+| `dependencies_json`            | text          | mission/task IDs                 |
+| `risks_json`                   | text          | structured                       |
+| `required_capabilities_json`   | text          | capability IDs                   |
+| `permission_requirements_json` | text          | actions/levels/scopes            |
+| `budget_json`                  | text          | limits                           |
+| `verification_strategy_json`   | text          | evidence/QA                      |
+| `environment`                  | text          | sandbox/local/staging/production |
+| `status`                       | text          | mission state                    |
+| `owner_scope_hash`             | text          | binds owner approval             |
+| `schema_version`               | text          | contract version                 |
+| `created_at`, `updated_at`     | text          | ISO timestamps                   |
 
 ### 3.2 Task
 
-| Field | Type | Notes |
-|---|---|---|
-| `task_id` | text PK | `dtask_...` |
-| `mission_id`, `mission_version` | text/int | binding |
-| `parent_task_id`, `root_task_id` | text nullable | DAG |
-| `agent_instance_id` | text | assigned instance |
-| `capability_id` | text | required capability |
-| `action` | text | closed catalog |
-| `resource_type`, `resource_id` | text | policy resource |
-| `environment` | text | authority boundary |
-| `title`, `description` | text | bounded |
-| `input_json`, `output_json`, `error_json` | text | redacted |
-| `status` | text | task status |
-| `approval_id` | text nullable | approval binding |
-| `depth`, `max_depth`, `max_children` | int | bounds |
-| `retry_count`, `max_retries` | int | bounds |
-| `timeout_ms` | int | bound |
-| `dependencies_json`, `child_task_ids_json` | text | DAG |
-| `idempotency_key` | text unique nullable | dedupe |
-| `correlation_id` | text | tracing |
-| `created_at`, `updated_at`, `started_at`, `finished_at` | text | timeline |
+| Field                                                   | Type                 | Notes               |
+| ------------------------------------------------------- | -------------------- | ------------------- |
+| `task_id`                                               | text PK              | `dtask_...`         |
+| `mission_id`, `mission_version`                         | text/int             | binding             |
+| `parent_task_id`, `root_task_id`                        | text nullable        | DAG                 |
+| `agent_instance_id`                                     | text                 | assigned instance   |
+| `capability_id`                                         | text                 | required capability |
+| `action`                                                | text                 | closed catalog      |
+| `resource_type`, `resource_id`                          | text                 | policy resource     |
+| `environment`                                           | text                 | authority boundary  |
+| `title`, `description`                                  | text                 | bounded             |
+| `input_json`, `output_json`, `error_json`               | text                 | redacted            |
+| `status`                                                | text                 | task status         |
+| `approval_id`                                           | text nullable        | approval binding    |
+| `depth`, `max_depth`, `max_children`                    | int                  | bounds              |
+| `retry_count`, `max_retries`                            | int                  | bounds              |
+| `timeout_ms`                                            | int                  | bound               |
+| `dependencies_json`, `child_task_ids_json`              | text                 | DAG                 |
+| `idempotency_key`                                       | text unique nullable | dedupe              |
+| `correlation_id`                                        | text                 | tracing             |
+| `created_at`, `updated_at`, `started_at`, `finished_at` | text                 | timeline            |
 
 ### 3.3 Task attempt
 
-| Field | Type | Notes |
-|---|---|---|
-| `attempt_id` | text PK | |
-| `task_id` | text FK | |
-| `attempt_number` | int | |
-| `status` | text | queued/running/completed/failed/cancelled |
-| `worker_id`, `runtime_type` | text | executor |
-| `started_at`, `finished_at` | text | |
-| `error_code`, `error_message` | text | redacted |
-| `evidence_bundle_id` | text nullable | |
-| `resource_usage_json` | text | bounded |
+| Field                         | Type          | Notes                                     |
+| ----------------------------- | ------------- | ----------------------------------------- |
+| `attempt_id`                  | text PK       |                                           |
+| `task_id`                     | text FK       |                                           |
+| `attempt_number`              | int           |                                           |
+| `status`                      | text          | queued/running/completed/failed/cancelled |
+| `worker_id`, `runtime_type`   | text          | executor                                  |
+| `started_at`, `finished_at`   | text          |                                           |
+| `error_code`, `error_message` | text          | redacted                                  |
+| `evidence_bundle_id`          | text nullable |                                           |
+| `resource_usage_json`         | text          | bounded                                   |
 
 ### 3.4 Approval
 
 Existing Stage 3/4.6 approval fields plus:
 
-| Field | Type | Notes |
-|---|---|---|
-| `approval_id` | text PK | `apr_...` |
-| `mission_id`, `task_id` | text nullable | binding |
-| `action`, `resource_id`, `environment` | text | exact binding |
-| `scope_json` | text | permissions/expiry |
-| `requested_by` | text | actor |
-| `status` | text | pending/approved/rejected/expired |
-| `reviewer_id`, `reviewer_type` | text nullable | owner only |
-| `reason` | text | required for decision |
-| `single_use`, `consumed_at`, `consumed_for_task_id` | bool/text | |
-| `created_at`, `decided_at`, `expires_at` | text | |
+| Field                                               | Type          | Notes                             |
+| --------------------------------------------------- | ------------- | --------------------------------- |
+| `approval_id`                                       | text PK       | `apr_...`                         |
+| `mission_id`, `task_id`                             | text nullable | binding                           |
+| `action`, `resource_id`, `environment`              | text          | exact binding                     |
+| `scope_json`                                        | text          | permissions/expiry                |
+| `requested_by`                                      | text          | actor                             |
+| `status`                                            | text          | pending/approved/rejected/expired |
+| `reviewer_id`, `reviewer_type`                      | text nullable | owner only                        |
+| `reason`                                            | text          | required for decision             |
+| `single_use`, `consumed_at`, `consumed_for_task_id` | bool/text     |                                   |
+| `created_at`, `decided_at`, `expires_at`            | text          |                                   |
 
 ### 3.5 Evidence
 
@@ -185,7 +185,7 @@ interface DomainEvent<T> {
   event_type: string;
   event_version: number;
   occurred_at: string;
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   correlation_id: string;
   causation_id: string | null;
   mission_id: string | null;
@@ -206,43 +206,43 @@ with backoff. Dead-letter events require owner-visible investigation.
 
 ## 5. Event catalog
 
-| Event | Producer | Key payload | Consumers |
-|---|---|---|---|
-| `mission.draft.created` | Compiler | mission draft | Owner UI, audit |
-| `mission.clarification.requested` | Compiler | questions | Owner UI |
-| `mission.approved` | Approval/Compiler | mission version, scope hash | Graph, audit |
-| `mission.rejected` | Approval | reason | Owner UI, audit |
-| `task.created` | Graph | task node | Scheduler, audit |
-| `task.queued` | Graph | task ID, readiness | Scheduler |
-| `task.assigned` | Scheduler | task, lease, worker | Agent runtime |
-| `task.started` | Agent runtime | attempt | Audit, watchdog |
-| `task.waiting_for_approval` | Graph | approval ID | Owner UI |
-| `task.completed` | Graph | result, evidence IDs | Dependents, QA |
-| `task.failed` | Graph | error, retryable | Dependents, watchdog |
-| `task.retrying` | Graph | attempt, delay | Audit |
-| `task.cancelled` | Graph | actor, reason, tree | Dependents, audit |
-| `task.recovered` | Recovery | requeued/failed | Dependents, audit |
-| `approval.requested` | Approval | exact scope | Owner UI |
-| `approval.decided` | Approval | decision, reason | Graph, audit |
-| `approval.expired` | Approval | approval ID | Graph, owner |
-| `tool.invoked` | Gateway | tool, grant, hash | Audit, evidence |
-| `tool.completed` | Gateway | result hash, cost | Audit, evidence |
-| `tool.denied` | Gateway | reason | Audit, watchdog |
-| `model.routed` | Router | model, node, reason | Audit, cost |
-| `model.unavailable` | Router | category, reason | Owner UI, watchdog |
-| `evidence.observation.recorded` | Evidence | source, hash | Claims |
-| `evidence.claim.updated` | Evidence | truth class, state | QA, decisions |
-| `memory.written` | Memory | record, scope | Retrieval |
-| `memory.corrected` | Memory | old/new version | Audit |
-| `quality.verdict` | Quality | verdict, findings | Graph, owner |
-| `benchmark.completed` | Benchmark | suite, raw result | Evolution, owner |
-| `release.approved` | Approval | artifact hash | Deployment |
-| `release.deployed` | Product | environment, health | Owner, monitoring |
-| `release.rolled_back` | Product | reason, artifact | Owner, incident |
-| `incident.opened` / `incident.closed` | Watchdog/Ops | severity, scope | Owner |
-| `budget.reserved` / `budget.exceeded` | Budget | amount, scope | Graph, owner |
-| `emergency_stop.engaged` / `cleared` | Stop | actor, reason | All executors |
-| `audit.write_failed` | Audit | error | Policy deny, owner |
+| Event                                 | Producer          | Key payload                 | Consumers            |
+| ------------------------------------- | ----------------- | --------------------------- | -------------------- |
+| `mission.draft.created`               | Compiler          | mission draft               | Owner UI, audit      |
+| `mission.clarification.requested`     | Compiler          | questions                   | Owner UI             |
+| `mission.approved`                    | Approval/Compiler | mission version, scope hash | Graph, audit         |
+| `mission.rejected`                    | Approval          | reason                      | Owner UI, audit      |
+| `task.created`                        | Graph             | task node                   | Scheduler, audit     |
+| `task.queued`                         | Graph             | task ID, readiness          | Scheduler            |
+| `task.assigned`                       | Scheduler         | task, lease, worker         | Agent runtime        |
+| `task.started`                        | Agent runtime     | attempt                     | Audit, watchdog      |
+| `task.waiting_for_approval`           | Graph             | approval ID                 | Owner UI             |
+| `task.completed`                      | Graph             | result, evidence IDs        | Dependents, QA       |
+| `task.failed`                         | Graph             | error, retryable            | Dependents, watchdog |
+| `task.retrying`                       | Graph             | attempt, delay              | Audit                |
+| `task.cancelled`                      | Graph             | actor, reason, tree         | Dependents, audit    |
+| `task.recovered`                      | Recovery          | requeued/failed             | Dependents, audit    |
+| `approval.requested`                  | Approval          | exact scope                 | Owner UI             |
+| `approval.decided`                    | Approval          | decision, reason            | Graph, audit         |
+| `approval.expired`                    | Approval          | approval ID                 | Graph, owner         |
+| `tool.invoked`                        | Gateway           | tool, grant, hash           | Audit, evidence      |
+| `tool.completed`                      | Gateway           | result hash, cost           | Audit, evidence      |
+| `tool.denied`                         | Gateway           | reason                      | Audit, watchdog      |
+| `model.routed`                        | Router            | model, node, reason         | Audit, cost          |
+| `model.unavailable`                   | Router            | category, reason            | Owner UI, watchdog   |
+| `evidence.observation.recorded`       | Evidence          | source, hash                | Claims               |
+| `evidence.claim.updated`              | Evidence          | truth class, state          | QA, decisions        |
+| `memory.written`                      | Memory            | record, scope               | Retrieval            |
+| `memory.corrected`                    | Memory            | old/new version             | Audit                |
+| `quality.verdict`                     | Quality           | verdict, findings           | Graph, owner         |
+| `benchmark.completed`                 | Benchmark         | suite, raw result           | Evolution, owner     |
+| `release.approved`                    | Approval          | artifact hash               | Deployment           |
+| `release.deployed`                    | Product           | environment, health         | Owner, monitoring    |
+| `release.rolled_back`                 | Product           | reason, artifact            | Owner, incident      |
+| `incident.opened` / `incident.closed` | Watchdog/Ops      | severity, scope             | Owner                |
+| `budget.reserved` / `budget.exceeded` | Budget            | amount, scope               | Graph, owner         |
+| `emergency_stop.engaged` / `cleared`  | Stop              | actor, reason               | All executors        |
+| `audit.write_failed`                  | Audit             | error                       | Policy deny, owner   |
 
 ---
 
@@ -351,16 +351,16 @@ audit.
 
 ## 9. Failure handling
 
-| Failure | Behaviour |
-|---|---|
-| DB transaction fails | Roll back; no success event |
-| Outbox dispatch fails | Retry; dead-letter; alert |
-| Duplicate command | Idempotency key returns prior result |
-| Event ordering gap | Rebuild projection from event log; alert |
-| Audit write fails | Deny protected action |
-| Evidence write fails | Task not verified |
-| Memory write fails | Alert; task may continue if non-critical |
-| Migration fails | Roll back; restore backup; no partial schema |
+| Failure               | Behaviour                                    |
+| --------------------- | -------------------------------------------- |
+| DB transaction fails  | Roll back; no success event                  |
+| Outbox dispatch fails | Retry; dead-letter; alert                    |
+| Duplicate command     | Idempotency key returns prior result         |
+| Event ordering gap    | Rebuild projection from event log; alert     |
+| Audit write fails     | Deny protected action                        |
+| Evidence write fails  | Task not verified                            |
+| Memory write fails    | Alert; task may continue if non-critical     |
+| Migration fails       | Roll back; restore backup; no partial schema |
 
 ---
 

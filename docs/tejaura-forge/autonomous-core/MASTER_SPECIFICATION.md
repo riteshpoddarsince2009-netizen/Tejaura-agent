@@ -66,13 +66,13 @@ No layer bypasses governance. A lower layer may request; it may not grant.
 
 ## 4. Authority model
 
-| Level | Holder | Allowed |
-|---|---|---|
-| `L4` | Owner | Constitution, secrets, spend, deploy, publish, emergency stop |
-| `L3` | CEO / trusted director | Bounded planning and delegation inside an owner-approved mission |
-| `L2` | Department specialist | Execute scoped work with tools and evidence |
-| `L1` | Worker | Single approved step |
-| `L0` | Observer | Read-only |
+| Level | Holder                 | Allowed                                                          |
+| ----- | ---------------------- | ---------------------------------------------------------------- |
+| `L4`  | Owner                  | Constitution, secrets, spend, deploy, publish, emergency stop    |
+| `L3`  | CEO / trusted director | Bounded planning and delegation inside an owner-approved mission |
+| `L2`  | Department specialist  | Execute scoped work with tools and evidence                      |
+| `L1`  | Worker                 | Single approved step                                             |
+| `L0`  | Observer               | Read-only                                                        |
 
 Sensitive actions always require a single-use owner approval bound to the exact
 argument hash. Sensitive classes include production deploy, external publish,

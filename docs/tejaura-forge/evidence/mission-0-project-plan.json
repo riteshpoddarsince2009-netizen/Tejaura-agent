@@ -66,9 +66,7 @@
       "model_name": "qwen2.5:1.5b",
       "latency_ms": 16519,
       "data_class": "C",
-      "data_class_reasons": [
-        "customer, employee, legal, or transaction context detected"
-      ],
+      "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
       "provider_scope": "local",
       "external_transmission": false,
       "error_code": null
@@ -76,23 +74,15 @@
   },
   "analysis_report": {
     "objective": "Research three fictional product ideas using available verified information sources. Compare their feasibility using explicit criteria. Then create a structured project plan for the strongest candidate and save the result as a real local file. Use synthetic test data only. Do not call external research APIs or invent citations. Save the file inside the designated output directory.",
-    "criteria": [
-      "feasibility",
-      "assumptions",
-      "unknowns"
-    ],
+    "criteria": ["feasibility", "assumptions", "unknowns"],
     "comparison": [
       {
         "candidate": "Smart Home Automation System",
         "feasibility": "high",
         "score": 3,
         "rationale": "Integrates various smart home devices, simplifies management, and enhances energy efficiency.",
-        "assumptions": [
-          "Existing smart home devices are available and compatible"
-        ],
-        "unknowns": [
-          "Customer willingness to adopt new technology"
-        ]
+        "assumptions": ["Existing smart home devices are available and compatible"],
+        "unknowns": ["Customer willingness to adopt new technology"]
       },
       {
         "candidate": "Personalized Nutrition App",
@@ -102,18 +92,14 @@
         "assumptions": [
           "Users are willing to provide dietary information and follow the app's recommendations"
         ],
-        "unknowns": [
-          "Accuracy of machine learning in predicting individual dietary needs"
-        ]
+        "unknowns": ["Accuracy of machine learning in predicting individual dietary needs"]
       },
       {
         "candidate": "Virtual Reality Therapy for Anxiety",
         "feasibility": "low",
         "score": 1,
         "rationale": "Simulates controlled environments, but lacks the real-world experience of in-person therapy.",
-        "assumptions": [
-          "Individuals with anxiety disorders are willing to engage in VR therapy"
-        ],
+        "assumptions": ["Individuals with anxiety disorders are willing to engage in VR therapy"],
         "unknowns": [
           "Effectiveness of VR therapy in reducing anxiety compared to traditional therapy"
         ]
@@ -146,9 +132,7 @@
       "model_name": "qwen2.5:1.5b",
       "latency_ms": 28296,
       "data_class": "C",
-      "data_class_reasons": [
-        "customer, employee, legal, or transaction context detected"
-      ],
+      "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
       "provider_scope": "local",
       "external_transmission": false,
       "error_code": null
@@ -204,9 +188,7 @@
       "model_name": "qwen2.5:1.5b",
       "latency_ms": 16519,
       "data_class": "C",
-      "data_class_reasons": [
-        "customer, employee, legal, or transaction context detected"
-      ],
+      "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
       "provider_scope": "local",
       "external_transmission": false,
       "error_code": null
@@ -219,9 +201,7 @@
       "model_name": "qwen2.5:1.5b",
       "latency_ms": 28296,
       "data_class": "C",
-      "data_class_reasons": [
-        "customer, employee, legal, or transaction context detected"
-      ],
+      "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
       "provider_scope": "local",
       "external_transmission": false,
       "error_code": null
@@ -239,9 +219,7 @@
       "model_name": "qwen2.5:1.5b",
       "latency_ms": 22588,
       "data_class": "C",
-      "data_class_reasons": [
-        "customer, employee, legal, or transaction context detected"
-      ],
+      "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
       "provider_scope": "local",
       "external_transmission": false,
       "error_code": null

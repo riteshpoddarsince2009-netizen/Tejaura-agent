@@ -1,85 +1,82 @@
-import type {
-  DomainPackManifest,
-  DomainPackTool,
-} from './domain-types.ts';
-import type { ToolExecutor, ToolRecord, ToolStore } from '../tools/tool-types.ts';
+import type { DomainPackManifest, DomainPackTool } from "./domain-types.ts";
+import type { ToolExecutor, ToolRecord, ToolStore } from "../tools/tool-types.ts";
 
 const POLICY_ACTION_BY_SCOPE: Record<string, string> = {
-  'fs:read:workspace': 'workspace:read',
-  'content:read': 'content:read',
-  'content:draft': 'content:draft',
-  'content:publish': 'content:publish',
-  'research:read': 'research:read',
-  'research:fetch': 'research:fetch',
-  'support:read': 'support:read',
-  'support:draft': 'support:draft',
-  'analytics:read': 'analytics:read',
-  'strategy:read': 'strategy:read',
-  'security:scan': 'security:scan',
+  "fs:read:workspace": "workspace:read",
+  "content:read": "content:read",
+  "content:draft": "content:draft",
+  "content:publish": "content:publish",
+  "research:read": "research:read",
+  "research:fetch": "research:fetch",
+  "support:read": "support:read",
+  "support:draft": "support:draft",
+  "analytics:read": "analytics:read",
+  "strategy:read": "strategy:read",
+  "security:scan": "security:scan",
 };
 
 const EMPTY_SCHEMA = {
-  type: 'object',
+  type: "object",
   additionalProperties: false,
   properties: {},
 } as const;
 
 const TOOL_SCHEMAS: Record<string, Record<string, unknown>> = {
-  'content.read': EMPTY_SCHEMA,
-  'analytics.read': EMPTY_SCHEMA,
-  'strategy.read': EMPTY_SCHEMA,
-  'content.draft': {
-    type: 'object',
+  "content.read": EMPTY_SCHEMA,
+  "analytics.read": EMPTY_SCHEMA,
+  "strategy.read": EMPTY_SCHEMA,
+  "content.draft": {
+    type: "object",
     additionalProperties: false,
-    required: ['title', 'body'],
+    required: ["title", "body"],
     properties: {
-      title: { type: 'string', minLength: 2, maxLength: 120 },
-      body: { type: 'string', minLength: 2, maxLength: 20_000 },
-      channel_id: { type: 'string', maxLength: 128 },
-      product_id: { type: 'string', maxLength: 128 },
-      content_class: { type: 'string', maxLength: 64 },
-      scheduled_for: { type: 'string', maxLength: 64 },
+      title: { type: "string", minLength: 2, maxLength: 120 },
+      body: { type: "string", minLength: 2, maxLength: 20_000 },
+      channel_id: { type: "string", maxLength: 128 },
+      product_id: { type: "string", maxLength: 128 },
+      content_class: { type: "string", maxLength: 64 },
+      scheduled_for: { type: "string", maxLength: 64 },
     },
   },
-  'content.publish': {
-    type: 'object',
+  "content.publish": {
+    type: "object",
     additionalProperties: false,
-    required: ['content_id'],
-    properties: { content_id: { type: 'string', minLength: 3, maxLength: 128 } },
+    required: ["content_id"],
+    properties: { content_id: { type: "string", minLength: 3, maxLength: 128 } },
   },
-  'research.read': {
-    type: 'object',
+  "research.read": {
+    type: "object",
     additionalProperties: false,
     properties: {
-      claim: { type: 'string', maxLength: 500 },
-      limit: { type: 'integer', minimum: 1, maximum: 200 },
+      claim: { type: "string", maxLength: 500 },
+      limit: { type: "integer", minimum: 1, maximum: 200 },
     },
   },
-  'research.fetch': {
-    type: 'object',
+  "research.fetch": {
+    type: "object",
     additionalProperties: false,
-    required: ['url'],
+    required: ["url"],
     properties: {
-      url: { type: 'string', minLength: 8, maxLength: 2_000 },
-      claim: { type: 'string', maxLength: 500 },
-      project_id: { type: 'string', maxLength: 128 },
+      url: { type: "string", minLength: 8, maxLength: 2_000 },
+      claim: { type: "string", maxLength: 500 },
+      project_id: { type: "string", maxLength: 128 },
     },
   },
-  'support.read': {
-    type: 'object',
+  "support.read": {
+    type: "object",
     additionalProperties: false,
     properties: {
       status: {
-        type: 'string',
-        enum: ['open', 'pending_approval', 'resolved', 'escalated', 'closed'],
+        type: "string",
+        enum: ["open", "pending_approval", "resolved", "escalated", "closed"],
       },
     },
   },
-  'support.draft': {
-    type: 'object',
+  "support.draft": {
+    type: "object",
     additionalProperties: false,
-    required: ['thread_id'],
-    properties: { thread_id: { type: 'string', minLength: 3, maxLength: 128 } },
+    required: ["thread_id"],
+    properties: { thread_id: { type: "string", minLength: 3, maxLength: 128 } },
   },
 };
 
@@ -110,17 +107,15 @@ export function packToolRecord(
     risk_level: tool.risk_level,
     permission_scope: tool.permission_scope,
     policy_action: policyAction,
-    environment: 'local',
+    environment: "local",
     input_schema: TOOL_SCHEMAS[tool.tool_id] ?? {
-      type: 'object',
+      type: "object",
       additionalProperties: true,
       properties: {},
     },
     destructive: false,
     requires_approval:
-      tool.risk_level === 'high' ||
-      policyRequiresApproval ||
-      policyAction === 'research:fetch',
+      tool.risk_level === "high" || policyRequiresApproval || policyAction === "research:fetch",
     enabled: true,
     allowed_agent_ids: [],
     created_at: nowIso,
@@ -150,7 +145,7 @@ export class DomainPackToolRuntime {
         const error = new Error(
           `Pack tool "${tool.tool_id}" conflicts with an existing tool.`,
         ) as Error & { code?: string };
-        error.code = 'PACK_TOOL_CONFLICT';
+        error.code = "PACK_TOOL_CONFLICT";
         throw error;
       }
       this.toolStore.upsert(record);

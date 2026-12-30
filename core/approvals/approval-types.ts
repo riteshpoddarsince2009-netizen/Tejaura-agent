@@ -3,8 +3,8 @@ import type {
   ApprovalScope,
   ApprovalSubjectType,
   ExecutionEnvironment,
-} from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../audit/index.ts';
+} from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../audit/index.ts";
 
 export interface ApprovalRecord extends Approval {
   environment: ExecutionEnvironment;
@@ -29,7 +29,7 @@ export interface ApprovalStore {
  */
 export interface TrustedReviewerContext {
   actor_id: string;
-  actor_type: 'owner' | 'agent' | 'system' | 'adapter';
+  actor_type: "owner" | "agent" | "system" | "adapter";
   authenticated: boolean;
   auth_source: string;
 }
@@ -48,7 +48,7 @@ export interface CreateApprovalRequestInput {
 
 export interface DecideApprovalInput {
   approval_id: string;
-  decision: 'approved' | 'rejected';
+  decision: "approved" | "rejected";
   reviewer: TrustedReviewerContext;
   reason: string;
   decision_reason?: string;
@@ -78,10 +78,7 @@ export type ApprovalOperationResult =
       error: string;
     };
 
-export type ApprovalDecisionHook = (
-  record: ApprovalRecord,
-  input: DecideApprovalInput,
-) => void;
+export type ApprovalDecisionHook = (record: ApprovalRecord, input: DecideApprovalInput) => void;
 
 export interface ApprovalServiceOptions {
   designatedOwnerId: string;

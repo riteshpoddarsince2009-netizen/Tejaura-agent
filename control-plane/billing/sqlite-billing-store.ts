@@ -1,18 +1,18 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   BillingCurrency,
   BillingIntentRecord,
   BillingIntentStatus,
   BillingStore,
-} from './billing-types.ts';
+} from "./billing-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Billing database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Billing database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -22,10 +22,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the billing database in a web-served directory.');
+    throw new Error("Refusing to place the billing database in a web-served directory.");
   }
   return resolved;
 }
@@ -33,14 +33,10 @@ function assertSafeDbPath(dbPath: string): string {
 function parseMetadata(value: string): Record<string, string | number | boolean> {
   try {
     const parsed = JSON.parse(value) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
     const clean: Record<string, string | number | boolean> = {};
     for (const [key, item] of Object.entries(parsed)) {
-      if (
-        typeof item === 'string' ||
-        typeof item === 'number' ||
-        typeof item === 'boolean'
-      ) {
+      if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") {
         clean[key] = item;
       }
     }
@@ -59,8 +55,7 @@ function toIntent(row: Record<string, unknown>): BillingIntentRecord {
     vendor: String(row.vendor),
     purpose: String(row.purpose),
     status: String(row.status) as BillingIntentStatus,
-    client_request_id:
-      row.client_request_id === null ? null : String(row.client_request_id),
+    client_request_id: row.client_request_id === null ? null : String(row.client_request_id),
     approval_id: row.approval_id === null ? null : String(row.approval_id),
     metadata: parseMetadata(String(row.metadata_json)),
     created_at: String(row.created_at),
@@ -107,19 +102,14 @@ export class SqliteBillingStore implements BillingStore {
 
   get(intentId: string, ownerId: string): BillingIntentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM billing_intents WHERE intent_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM billing_intents WHERE intent_id = ? AND owner_id = ?")
       .get(intentId, ownerId) as Record<string, unknown> | undefined;
     return row ? toIntent(row) : null;
   }
 
-  getByClientRequestId(
-    ownerId: string,
-    clientRequestId: string,
-  ): BillingIntentRecord | null {
+  getByClientRequestId(ownerId: string, clientRequestId: string): BillingIntentRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM billing_intents WHERE owner_id = ? AND client_request_id = ?',
-      )
+      .prepare("SELECT * FROM billing_intents WHERE owner_id = ? AND client_request_id = ?")
       .get(ownerId, clientRequestId) as Record<string, unknown> | undefined;
     return row ? toIntent(row) : null;
   }

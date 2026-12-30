@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   EvolutionAgentRunSource,
   EvolutionAgentVersionRecord,
@@ -28,24 +28,24 @@ import type {
   EvolutionSourceReader,
   EvolutionStore,
   EvolutionToolInvocationSource,
-} from './evolution-types.ts';
+} from "./evolution-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Evolution store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Evolution store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseError(value: unknown): { code: string | null; message: string | null } {
-  if (typeof value !== 'string' || value.trim().length === 0) {
+  if (typeof value !== "string" || value.trim().length === 0) {
     return { code: null, message: null };
   }
   try {
     const parsed = JSON.parse(value) as { code?: unknown; message?: unknown };
     return {
-      code: typeof parsed.code === 'string' ? parsed.code : null,
-      message: typeof parsed.message === 'string' ? parsed.message : null,
+      code: typeof parsed.code === "string" ? parsed.code : null,
+      message: typeof parsed.message === "string" ? parsed.message : null,
     };
   } catch {
     return { code: null, message: null };
@@ -56,26 +56,26 @@ function toSignal(row: Record<string, unknown>): EvolutionSignalRecord {
   return {
     signal_id: String(row.signal_id),
     owner_id: String(row.owner_id),
-    source_type: row.source_type as EvolutionSignalRecord['source_type'],
+    source_type: row.source_type as EvolutionSignalRecord["source_type"],
     source_id: String(row.source_id),
     metric_key: String(row.metric_key),
     title: String(row.title),
     detail: String(row.detail),
-    severity: row.severity as EvolutionSignalRecord['severity'],
+    severity: row.severity as EvolutionSignalRecord["severity"],
     observed_value: row.observed_value === null ? null : Number(row.observed_value),
     baseline_value: row.baseline_value === null ? null : Number(row.baseline_value),
     sample_size: Number(row.sample_size),
     evidence: JSON.parse(String(row.evidence_json)) as Record<string, unknown>,
     dedupe_key: String(row.dedupe_key),
     detected_at: String(row.detected_at),
-    status: row.status as EvolutionSignalRecord['status'],
+    status: row.status as EvolutionSignalRecord["status"],
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string' || value.trim().length === 0) return fallback;
+  if (typeof value !== "string" || value.trim().length === 0) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -91,8 +91,7 @@ function toFinding(row: Record<string, unknown>): EvolutionFindingRecord {
     title: String(row.title),
     root_cause: String(row.root_cause),
     confidence: Number(row.confidence),
-    affected_capability:
-      row.affected_capability === null ? null : String(row.affected_capability),
+    affected_capability: row.affected_capability === null ? null : String(row.affected_capability),
     evidence: parseJson<Record<string, unknown>>(row.evidence_json, {}),
     recommended_investigation: String(row.recommended_investigation),
     status: row.status as EvolutionFindingStatus,
@@ -106,8 +105,7 @@ function toProposal(row: Record<string, unknown>): EvolutionProposalRecord {
     proposal_id: String(row.proposal_id),
     owner_id: String(row.owner_id),
     finding_id: row.finding_id === null ? null : String(row.finding_id),
-    legacy_proposal_id:
-      row.legacy_proposal_id === null ? null : String(row.legacy_proposal_id),
+    legacy_proposal_id: row.legacy_proposal_id === null ? null : String(row.legacy_proposal_id),
     title: String(row.title),
     problem: String(row.problem),
     evidence: parseJson<Array<Record<string, unknown>>>(row.evidence_json, []),
@@ -115,7 +113,7 @@ function toProposal(row: Record<string, unknown>): EvolutionProposalRecord {
     expected_benefit: parseJson<Record<string, unknown>>(row.expected_benefit_json, {}),
     experiment_plan: parseJson<Record<string, unknown>>(row.experiment_plan_json, {}),
     rollback_plan: parseJson<Record<string, unknown>>(row.rollback_plan_json, {}),
-    risk_level: row.risk_level as EvolutionProposalRecord['risk_level'],
+    risk_level: row.risk_level as EvolutionProposalRecord["risk_level"],
     cost_basis: row.cost_basis === null ? null : String(row.cost_basis),
     status: row.status as EvolutionProposalStatus,
     approval_id: row.approval_id === null ? null : String(row.approval_id),
@@ -130,13 +128,13 @@ function toBenchmarkCase(row: Record<string, unknown>): EvolutionBenchmarkCaseRe
     owner_id: String(row.owner_id),
     name: String(row.name),
     task_type: String(row.task_type),
-    input: parseJson<EvolutionBenchmarkCaseRecord['input']>(row.input_json, {
+    input: parseJson<EvolutionBenchmarkCaseRecord["input"]>(row.input_json, {
       files: [],
-      test_command: 'node --test',
+      test_command: "node --test",
     }),
     acceptance_criteria: parseJson<string[]>(row.acceptance_criteria_json, []),
     scoring_rubric: parseJson<Record<string, unknown>>(row.scoring_rubric_json, {}),
-    guardrails: parseJson<EvolutionBenchmarkCaseRecord['guardrails']>(row.guardrails_json, {}),
+    guardrails: parseJson<EvolutionBenchmarkCaseRecord["guardrails"]>(row.guardrails_json, {}),
     source: String(row.source),
     version: Number(row.version),
     active: Number(row.active) === 1,
@@ -149,7 +147,7 @@ function toExperiment(row: Record<string, unknown>): EvolutionExperimentRecord {
     experiment_id: String(row.experiment_id),
     proposal_id: String(row.proposal_id),
     owner_id: String(row.owner_id),
-    environment: 'sandbox',
+    environment: "sandbox",
     baseline_snapshot: parseJson<Record<string, unknown>>(row.baseline_snapshot_json, {}),
     candidate_snapshot: parseJson<Record<string, unknown>>(row.candidate_snapshot_json, {}),
     benchmark_case_ids: parseJson<string[]>(row.benchmark_case_ids_json, []),
@@ -183,9 +181,9 @@ function toApplication(row: Record<string, unknown>): EvolutionApplicationRecord
     artifact_hash: String(row.artifact_hash),
     rollback_artifact: parseJson<Record<string, unknown>>(row.rollback_artifact_json, {}),
     monitor_window_hours: Number(row.monitor_window_hours),
-    monitor_status: row.monitor_status as EvolutionApplicationRecord['monitor_status'],
+    monitor_status: row.monitor_status as EvolutionApplicationRecord["monitor_status"],
     applied_at: String(row.applied_at),
-    status: row.status as EvolutionApplicationRecord['status'],
+    status: row.status as EvolutionApplicationRecord["status"],
   };
 }
 
@@ -198,7 +196,7 @@ function toMonitorCheck(row: Record<string, unknown>): EvolutionMonitorCheckReco
     baseline_value: row.baseline_value === null ? null : Number(row.baseline_value),
     observed_value: row.observed_value === null ? null : Number(row.observed_value),
     sample_size: Number(row.sample_size),
-    status: row.status as EvolutionMonitorCheckRecord['status'],
+    status: row.status as EvolutionMonitorCheckRecord["status"],
     detail: String(row.detail),
     checked_at: String(row.checked_at),
   };
@@ -210,10 +208,10 @@ function toCapability(row: Record<string, unknown>): EvolutionCapabilityRecord {
     owner_id: String(row.owner_id),
     key: String(row.key),
     name: String(row.name),
-    category: row.category as EvolutionCapabilityRecord['category'],
-    status: row.status as EvolutionCapabilityRecord['status'],
+    category: row.category as EvolutionCapabilityRecord["category"],
+    status: row.status as EvolutionCapabilityRecord["status"],
     version: Number(row.version),
-    health: row.health as EvolutionCapabilityRecord['health'],
+    health: row.health as EvolutionCapabilityRecord["health"],
     reliability: row.reliability === null ? null : Number(row.reliability),
     cost_basis: row.cost_basis === null ? null : String(row.cost_basis),
     permissions: parseJson<string[]>(row.permissions_json, []),
@@ -234,7 +232,7 @@ function toCapabilityVersion(row: Record<string, unknown>): EvolutionCapabilityV
       row.benchmark_sample_size === null ? null : Number(row.benchmark_sample_size),
     benchmark_measured_at:
       row.benchmark_measured_at === null ? null : String(row.benchmark_measured_at),
-    status: row.status as EvolutionCapabilityVersionRecord['status'],
+    status: row.status as EvolutionCapabilityVersionRecord["status"],
     approved_by: row.approved_by === null ? null : String(row.approved_by),
     created_at: String(row.created_at),
   };
@@ -269,7 +267,7 @@ function toAgentVersion(row: Record<string, unknown>): EvolutionAgentVersionReco
       row.benchmark_sample_size === null ? null : Number(row.benchmark_sample_size),
     benchmark_measured_at:
       row.benchmark_measured_at === null ? null : String(row.benchmark_measured_at),
-    status: row.status as EvolutionAgentVersionRecord['status'],
+    status: row.status as EvolutionAgentVersionRecord["status"],
     approved_by: row.approved_by === null ? null : String(row.approved_by),
     created_at: String(row.created_at),
   };
@@ -392,14 +390,14 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getSignal(signalId: string, ownerId: string): EvolutionSignalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_signals WHERE signal_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM evolution_signals WHERE signal_id = ? AND owner_id = ?")
       .get(signalId, ownerId) as Record<string, unknown> | undefined;
     return row ? toSignal(row) : null;
   }
 
   getSignalByDedupe(ownerId: string, dedupeKey: string): EvolutionSignalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_signals WHERE owner_id = ? AND dedupe_key = ?')
+      .prepare("SELECT * FROM evolution_signals WHERE owner_id = ? AND dedupe_key = ?")
       .get(ownerId, dedupeKey) as Record<string, unknown> | undefined;
     return row ? toSignal(row) : null;
   }
@@ -414,29 +412,29 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
       limit?: number;
     } = {},
   ): EvolutionSignalRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(options.status);
     }
     if (options.severity) {
-      clauses.push('severity = ?');
+      clauses.push("severity = ?");
       values.push(options.severity);
     }
     if (options.metricKey) {
-      clauses.push('metric_key = ?');
+      clauses.push("metric_key = ?");
       values.push(options.metricKey);
     }
     if (options.since) {
-      clauses.push('detected_at >= ?');
+      clauses.push("detected_at >= ?");
       values.push(options.since);
     }
     values.push(Math.min(Math.max(options.limit ?? 100, 1), 500));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_signals
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY detected_at DESC
          LIMIT ?`,
       )
@@ -496,7 +494,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
   ): EvolutionSignalRecord | null {
     this.db
       .prepare(
-        'UPDATE evolution_signals SET status = ?, updated_at = ? WHERE signal_id = ? AND owner_id = ?',
+        "UPDATE evolution_signals SET status = ?, updated_at = ? WHERE signal_id = ? AND owner_id = ?",
       )
       .run(status, updatedAt, signalId, ownerId);
     return this.getSignal(signalId, ownerId);
@@ -542,28 +540,28 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
       )
       .all(ownerId) as Record<string, unknown>[];
     return rows.map((row) => ({
-      source_type: row.source_type as EvolutionSourceCount['source_type'],
+      source_type: row.source_type as EvolutionSourceCount["source_type"],
       count: Number(row.count),
     }));
   }
 
   lastSenseAt(ownerId: string): string | null {
     const row = this.db
-      .prepare('SELECT MAX(detected_at) AS last FROM evolution_signals WHERE owner_id = ?')
+      .prepare("SELECT MAX(detected_at) AS last FROM evolution_signals WHERE owner_id = ?")
       .get(ownerId) as Record<string, unknown>;
     return row.last === null || row.last === undefined ? null : String(row.last);
   }
 
   getFinding(findingId: string, ownerId: string): EvolutionFindingRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_findings WHERE finding_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM evolution_findings WHERE finding_id = ? AND owner_id = ?")
       .get(findingId, ownerId) as Record<string, unknown> | undefined;
     return row ? toFinding(row) : null;
   }
 
   getFindingBySignal(ownerId: string, signalId: string): EvolutionFindingRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_findings WHERE owner_id = ? AND signal_id = ?')
+      .prepare("SELECT * FROM evolution_findings WHERE owner_id = ? AND signal_id = ?")
       .get(ownerId, signalId) as Record<string, unknown> | undefined;
     return row ? toFinding(row) : null;
   }
@@ -572,17 +570,17 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     ownerId: string,
     options: { status?: EvolutionFindingStatus; limit?: number } = {},
   ): EvolutionFindingRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(options.status);
     }
     values.push(Math.min(Math.max(options.limit ?? 100, 1), 500));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_findings
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY created_at DESC
          LIMIT ?`,
       )
@@ -624,7 +622,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
   ): EvolutionFindingRecord | null {
     this.db
       .prepare(
-        'UPDATE evolution_findings SET status = ?, updated_at = ? WHERE finding_id = ? AND owner_id = ?',
+        "UPDATE evolution_findings SET status = ?, updated_at = ? WHERE finding_id = ? AND owner_id = ?",
       )
       .run(status, updatedAt, findingId, ownerId);
     return this.getFinding(findingId, ownerId);
@@ -632,7 +630,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getProposal(proposalId: string, ownerId: string): EvolutionProposalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_proposals WHERE proposal_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM evolution_proposals WHERE proposal_id = ? AND owner_id = ?")
       .get(proposalId, ownerId) as Record<string, unknown> | undefined;
     return row ? toProposal(row) : null;
   }
@@ -641,17 +639,17 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     ownerId: string,
     options: { status?: EvolutionProposalStatus; limit?: number } = {},
   ): EvolutionProposalRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(options.status);
     }
     values.push(Math.min(Math.max(options.limit ?? 100, 1), 500));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_proposals
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY created_at DESC
          LIMIT ?`,
       )
@@ -699,7 +697,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
   ): EvolutionProposalRecord | null {
     this.db
       .prepare(
-        'UPDATE evolution_proposals SET status = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?',
+        "UPDATE evolution_proposals SET status = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?",
       )
       .run(status, updatedAt, proposalId, ownerId);
     return this.getProposal(proposalId, ownerId);
@@ -714,7 +712,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
   ): EvolutionProposalRecord | null {
     this.db
       .prepare(
-        'UPDATE evolution_proposals SET status = ?, approval_id = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?',
+        "UPDATE evolution_proposals SET status = ?, approval_id = ?, updated_at = ? WHERE proposal_id = ? AND owner_id = ?",
       )
       .run(status, approvalId, updatedAt, proposalId, ownerId);
     return this.getProposal(proposalId, ownerId);
@@ -722,7 +720,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getBenchmarkCase(caseId: string, ownerId: string): EvolutionBenchmarkCaseRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_benchmark_cases WHERE case_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM evolution_benchmark_cases WHERE case_id = ? AND owner_id = ?")
       .get(caseId, ownerId) as Record<string, unknown> | undefined;
     return row ? toBenchmarkCase(row) : null;
   }
@@ -731,18 +729,18 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     ownerId: string,
     options: { taskType?: string; activeOnly?: boolean; limit?: number } = {},
   ): EvolutionBenchmarkCaseRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.taskType) {
-      clauses.push('task_type = ?');
+      clauses.push("task_type = ?");
       values.push(options.taskType);
     }
-    if (options.activeOnly !== false) clauses.push('active = 1');
+    if (options.activeOnly !== false) clauses.push("active = 1");
     values.push(Math.min(Math.max(options.limit ?? 200, 1), 1_000));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_benchmark_cases
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY created_at DESC
          LIMIT ?`,
       )
@@ -777,7 +775,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getExperiment(experimentId: string, ownerId: string): EvolutionExperimentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_experiments WHERE experiment_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM evolution_experiments WHERE experiment_id = ? AND owner_id = ?")
       .get(experimentId, ownerId) as Record<string, unknown> | undefined;
     return row ? toExperiment(row) : null;
   }
@@ -877,9 +875,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     return this.getExperiment(experimentId, ownerId);
   }
 
-  createExperimentResult(
-    result: EvolutionExperimentResultRecord,
-  ): EvolutionExperimentResultRecord {
+  createExperimentResult(result: EvolutionExperimentResultRecord): EvolutionExperimentResultRecord {
     this.db
       .prepare(
         `INSERT INTO evolution_experiment_results (
@@ -900,15 +896,12 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
         result.created_at,
       );
     const row = this.db
-      .prepare('SELECT * FROM evolution_experiment_results WHERE result_id = ?')
+      .prepare("SELECT * FROM evolution_experiment_results WHERE result_id = ?")
       .get(result.result_id) as Record<string, unknown> | undefined;
     return row ? toExperimentResult(row) : result;
   }
 
-  listExperimentResults(
-    experimentId: string,
-    ownerId: string,
-  ): EvolutionExperimentResultRecord[] {
+  listExperimentResults(experimentId: string, ownerId: string): EvolutionExperimentResultRecord[] {
     const rows = this.db
       .prepare(
         `SELECT r.* FROM evolution_experiment_results r
@@ -922,9 +915,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getApplication(applicationId: string, ownerId: string): EvolutionApplicationRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM evolution_applications WHERE application_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM evolution_applications WHERE application_id = ? AND owner_id = ?")
       .get(applicationId, ownerId) as Record<string, unknown> | undefined;
     return row ? toApplication(row) : null;
   }
@@ -974,25 +965,25 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     applicationId: string,
     ownerId: string,
     patch: {
-      status?: EvolutionApplicationRecord['status'];
-      monitorStatus?: EvolutionApplicationRecord['monitor_status'];
+      status?: EvolutionApplicationRecord["status"];
+      monitorStatus?: EvolutionApplicationRecord["monitor_status"];
     },
   ): EvolutionApplicationRecord | null {
     const clauses: string[] = [];
     const values: Array<string> = [];
     if (patch.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(patch.status);
     }
     if (patch.monitorStatus) {
-      clauses.push('monitor_status = ?');
+      clauses.push("monitor_status = ?");
       values.push(patch.monitorStatus);
     }
     if (clauses.length > 0) {
       values.push(applicationId, ownerId);
       this.db
         .prepare(
-          `UPDATE evolution_applications SET ${clauses.join(', ')}
+          `UPDATE evolution_applications SET ${clauses.join(", ")}
            WHERE application_id = ? AND owner_id = ?`,
         )
         .run(...values);
@@ -1021,9 +1012,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
         check.checked_at,
       );
     const row = this.db
-      .prepare(
-        'SELECT * FROM evolution_monitor_checks WHERE check_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM evolution_monitor_checks WHERE check_id = ? AND owner_id = ?")
       .get(check.check_id, check.owner_id) as Record<string, unknown> | undefined;
     return toMonitorCheck(row!);
   }
@@ -1040,11 +1029,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
          ORDER BY checked_at DESC
          LIMIT ?`,
       )
-      .all(
-        applicationId,
-        ownerId,
-        Math.min(Math.max(limit, 1), 500),
-      ) as Record<string, unknown>[];
+      .all(applicationId, ownerId, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
     return rows.map(toMonitorCheck);
   }
 
@@ -1062,16 +1047,14 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getCapability(capabilityId: string, ownerId: string): EvolutionCapabilityRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM evolution_capabilities WHERE capability_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM evolution_capabilities WHERE capability_id = ? AND owner_id = ?")
       .get(capabilityId, ownerId) as Record<string, unknown> | undefined;
     return row ? toCapability(row) : null;
   }
 
   getCapabilityByKey(ownerId: string, key: string): EvolutionCapabilityRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM evolution_capabilities WHERE owner_id = ? AND key = ?')
+      .prepare("SELECT * FROM evolution_capabilities WHERE owner_id = ? AND key = ?")
       .get(ownerId, key) as Record<string, unknown> | undefined;
     return row ? toCapability(row) : null;
   }
@@ -1107,9 +1090,9 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     capabilityId: string,
     ownerId: string,
     patch: {
-      status?: EvolutionCapabilityRecord['status'];
+      status?: EvolutionCapabilityRecord["status"];
       version?: number;
-      health?: EvolutionCapabilityRecord['health'];
+      health?: EvolutionCapabilityRecord["health"];
       reliability?: number | null;
       lastVerifiedAt?: string | null;
       updatedAt: string;
@@ -1118,31 +1101,31 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     const clauses: string[] = [];
     const values: Array<string | number | null> = [];
     if (patch.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(patch.status);
     }
     if (patch.version !== undefined) {
-      clauses.push('version = ?');
+      clauses.push("version = ?");
       values.push(patch.version);
     }
     if (patch.health) {
-      clauses.push('health = ?');
+      clauses.push("health = ?");
       values.push(patch.health);
     }
     if (patch.reliability !== undefined) {
-      clauses.push('reliability = ?');
+      clauses.push("reliability = ?");
       values.push(patch.reliability);
     }
     if (patch.lastVerifiedAt !== undefined) {
-      clauses.push('last_verified_at = ?');
+      clauses.push("last_verified_at = ?");
       values.push(patch.lastVerifiedAt);
     }
-    clauses.push('updated_at = ?');
+    clauses.push("updated_at = ?");
     values.push(patch.updatedAt);
     values.push(capabilityId, ownerId);
     this.db
       .prepare(
-        `UPDATE evolution_capabilities SET ${clauses.join(', ')}
+        `UPDATE evolution_capabilities SET ${clauses.join(", ")}
          WHERE capability_id = ? AND owner_id = ?`,
       )
       .run(...values);
@@ -1213,7 +1196,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     capabilityId: string,
     ownerId: string,
     patch: {
-      status?: EvolutionCapabilityVersionRecord['status'];
+      status?: EvolutionCapabilityVersionRecord["status"];
       approvedBy?: string | null;
       benchmarkScore?: number | null;
       benchmarkSampleSize?: number | null;
@@ -1223,30 +1206,30 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     const clauses: string[] = [];
     const values: Array<string | number | null> = [];
     if (patch.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(patch.status);
     }
     if (patch.approvedBy !== undefined) {
-      clauses.push('approved_by = ?');
+      clauses.push("approved_by = ?");
       values.push(patch.approvedBy);
     }
     if (patch.benchmarkScore !== undefined) {
-      clauses.push('benchmark_score = ?');
+      clauses.push("benchmark_score = ?");
       values.push(patch.benchmarkScore);
     }
     if (patch.benchmarkSampleSize !== undefined) {
-      clauses.push('benchmark_sample_size = ?');
+      clauses.push("benchmark_sample_size = ?");
       values.push(patch.benchmarkSampleSize);
     }
     if (patch.benchmarkMeasuredAt !== undefined) {
-      clauses.push('benchmark_measured_at = ?');
+      clauses.push("benchmark_measured_at = ?");
       values.push(patch.benchmarkMeasuredAt);
     }
     if (clauses.length > 0) {
       values.push(versionId, capabilityId);
       this.db
         .prepare(
-          `UPDATE evolution_capability_versions SET ${clauses.join(', ')}
+          `UPDATE evolution_capability_versions SET ${clauses.join(", ")}
            WHERE version_id = ? AND capability_id = ?`,
         )
         .run(...values);
@@ -1258,21 +1241,21 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     ownerId: string,
     options: { modelId?: string; taskType?: string; limit?: number } = {},
   ): EvolutionModelPerformanceRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.modelId) {
-      clauses.push('model_id = ?');
+      clauses.push("model_id = ?");
       values.push(options.modelId);
     }
     if (options.taskType) {
-      clauses.push('task_type = ?');
+      clauses.push("task_type = ?");
       values.push(options.taskType);
     }
     values.push(Math.min(Math.max(options.limit ?? 100, 1), 500));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_model_performance
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY last_evaluated_at DESC
          LIMIT ?`,
       )
@@ -1339,17 +1322,17 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     ownerId: string,
     options: { agentId?: string; limit?: number } = {},
   ): EvolutionAgentVersionRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (options.agentId) {
-      clauses.push('agent_id = ?');
+      clauses.push("agent_id = ?");
       values.push(options.agentId);
     }
     values.push(Math.min(Math.max(options.limit ?? 100, 1), 500));
     const rows = this.db
       .prepare(
         `SELECT * FROM evolution_agent_versions
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY version DESC
          LIMIT ?`,
       )
@@ -1359,9 +1342,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   getAgentVersion(agentVersionId: string, ownerId: string): EvolutionAgentVersionRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM evolution_agent_versions WHERE agent_version_id = ? AND owner_id = ?',
-      )
+      .prepare("SELECT * FROM evolution_agent_versions WHERE agent_version_id = ? AND owner_id = ?")
       .get(agentVersionId, ownerId) as Record<string, unknown> | undefined;
     return row ? toAgentVersion(row) : null;
   }
@@ -1394,7 +1375,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     agentVersionId: string,
     ownerId: string,
     patch: {
-      status?: EvolutionAgentVersionRecord['status'];
+      status?: EvolutionAgentVersionRecord["status"];
       approvedBy?: string | null;
       benchmarkScore?: number | null;
       benchmarkSampleSize?: number | null;
@@ -1404,30 +1385,30 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
     const clauses: string[] = [];
     const values: Array<string | number | null> = [];
     if (patch.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(patch.status);
     }
     if (patch.approvedBy !== undefined) {
-      clauses.push('approved_by = ?');
+      clauses.push("approved_by = ?");
       values.push(patch.approvedBy);
     }
     if (patch.benchmarkScore !== undefined) {
-      clauses.push('benchmark_score = ?');
+      clauses.push("benchmark_score = ?");
       values.push(patch.benchmarkScore);
     }
     if (patch.benchmarkSampleSize !== undefined) {
-      clauses.push('benchmark_sample_size = ?');
+      clauses.push("benchmark_sample_size = ?");
       values.push(patch.benchmarkSampleSize);
     }
     if (patch.benchmarkMeasuredAt !== undefined) {
-      clauses.push('benchmark_measured_at = ?');
+      clauses.push("benchmark_measured_at = ?");
       values.push(patch.benchmarkMeasuredAt);
     }
     if (clauses.length > 0) {
       values.push(agentVersionId, ownerId);
       this.db
         .prepare(
-          `UPDATE evolution_agent_versions SET ${clauses.join(', ')}
+          `UPDATE evolution_agent_versions SET ${clauses.join(", ")}
            WHERE agent_version_id = ? AND owner_id = ?`,
         )
         .run(...values);
@@ -1437,7 +1418,7 @@ export class SqliteEvolutionStore implements EvolutionStore, EvolutionSourceRead
 
   private getCapabilityOwner(capabilityId: string): string {
     const row = this.db
-      .prepare('SELECT owner_id FROM evolution_capabilities WHERE capability_id = ?')
+      .prepare("SELECT owner_id FROM evolution_capabilities WHERE capability_id = ?")
       .get(capabilityId) as { owner_id: string } | undefined;
     if (!row) throw new Error(`Evolution capability "${capabilityId}" was not found.`);
     return row.owner_id;

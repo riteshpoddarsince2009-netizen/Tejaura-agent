@@ -1,16 +1,12 @@
-import type {
-  Approval,
-  AutonomyLevel,
-  ExecutionEnvironment,
-} from '../../contracts/types/index.ts';
-import { validateAgent, validateApproval } from '../../contracts/validation/index.ts';
-import { validateSystemConfig } from '../configuration/validate-system-config.ts';
+import type { Approval, AutonomyLevel, ExecutionEnvironment } from "../../contracts/types/index.ts";
+import { validateAgent, validateApproval } from "../../contracts/validation/index.ts";
+import { validateSystemConfig } from "../configuration/validate-system-config.ts";
 import type {
   AuditedPolicyEvaluationInput,
   PolicyActionDefinition,
   PolicyEvaluationInput,
   PolicyEvaluationResult,
-} from './policy-types.ts';
+} from "./policy-types.ts";
 
 const AUTONOMY_RANK: Record<AutonomyLevel, number> = {
   L0: 0,
@@ -21,10 +17,10 @@ const AUTONOMY_RANK: Record<AutonomyLevel, number> = {
 };
 
 const VALID_ENVIRONMENTS = new Set<ExecutionEnvironment>([
-  'sandbox',
-  'local',
-  'staging',
-  'production',
+  "sandbox",
+  "local",
+  "staging",
+  "production",
 ]);
 
 const VALID_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/;
@@ -33,488 +29,488 @@ const VALID_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/;
  * Closed catalog of recognized TEJAURA policy actions.
  * Unknown actions always fail closed with `UNKNOWN_ACTION`.
  */
-export const POLICY_ACTION_CATALOG: Readonly<
-  Record<string, PolicyActionDefinition>
-> = {
-  'workspace:read': {
-    action: 'workspace:read',
-    required_autonomy: 'L0',
-    required_scope: 'fs:read:workspace',
+export const POLICY_ACTION_CATALOG: Readonly<Record<string, PolicyActionDefinition>> = {
+  "workspace:read": {
+    action: "workspace:read",
+    required_autonomy: "L0",
+    required_scope: "fs:read:workspace",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Read non-secret files within approved workspace paths.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Read non-secret files within approved workspace paths.",
   },
-  'governance:read': {
-    action: 'governance:read',
-    required_autonomy: 'L0',
-    required_scope: 'governance:read',
+  "governance:read": {
+    action: "governance:read",
+    required_autonomy: "L0",
+    required_scope: "governance:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Inspect governance and policy documents.',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Inspect governance and policy documents.",
   },
-  'assurance:read': {
-    action: 'assurance:read',
-    required_autonomy: 'L0',
-    required_scope: 'assurance:read',
+  "assurance:read": {
+    action: "assurance:read",
+    required_autonomy: "L0",
+    required_scope: "assurance:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Inspect production assurance releases and evidence.',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Inspect production assurance releases and evidence.",
   },
-  'assurance:record': {
-    action: 'assurance:record',
-    required_autonomy: 'L2',
-    required_scope: 'assurance:write',
+  "assurance:record": {
+    action: "assurance:record",
+    required_autonomy: "L2",
+    required_scope: "assurance:write",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Record scoped assurance evidence without approving a release.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Record scoped assurance evidence without approving a release.",
   },
-  'assurance:approve': {
-    action: 'assurance:approve',
-    required_autonomy: 'L4',
-    required_scope: 'assurance:approve',
+  "assurance:approve": {
+    action: "assurance:approve",
+    required_autonomy: "L4",
+    required_scope: "assurance:approve",
     owner_exclusive: true,
-    allowed_environments: ['production'],
-    description: 'Approve a production readiness gate (owner-only).',
+    allowed_environments: ["production"],
+    description: "Approve a production readiness gate (owner-only).",
   },
-  'proposal:draft': {
-    action: 'proposal:draft',
-    required_autonomy: 'L1',
-    required_scope: 'proposal:draft',
+  "proposal:draft": {
+    action: "proposal:draft",
+    required_autonomy: "L1",
+    required_scope: "proposal:draft",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Draft a non-mutating plan or code diff for owner review.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Draft a non-mutating plan or code diff for owner review.",
   },
-  'sandbox:write': {
-    action: 'sandbox:write',
-    required_autonomy: 'L2',
-    required_scope: 'fs:write:sandbox',
+  "sandbox:write": {
+    action: "sandbox:write",
+    required_autonomy: "L2",
+    required_scope: "fs:write:sandbox",
     owner_exclusive: false,
-    allowed_environments: ['sandbox'],
-    description: 'Write reversible temporary files strictly inside sandbox.',
+    allowed_environments: ["sandbox"],
+    description: "Write reversible temporary files strictly inside sandbox.",
   },
-  'mcp:call': {
-    action: 'mcp:call',
-    required_autonomy: 'L3',
-    required_scope: 'mcp:call',
+  "mcp:call": {
+    action: "mcp:call",
+    required_autonomy: "L3",
+    required_scope: "mcp:call",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Call an owner-registered MCP tool under explicit approval.',
+    allowed_environments: ["local", "staging"],
+    description: "Call an owner-registered MCP tool under explicit approval.",
   },
-  'sandbox:execute': {
-    action: 'sandbox:execute',
-    required_autonomy: 'L2',
-    required_scope: 'exec:run:sandbox',
+  "sandbox:execute": {
+    action: "sandbox:execute",
+    required_autonomy: "L2",
+    required_scope: "exec:run:sandbox",
     owner_exclusive: false,
-    allowed_environments: ['sandbox'],
-    description: 'Execute bounded local checks strictly inside sandbox.',
+    allowed_environments: ["sandbox"],
+    description: "Execute bounded local checks strictly inside sandbox.",
   },
-  'agent:plan': {
-    action: 'agent:plan',
-    required_autonomy: 'L1',
-    required_scope: 'agent:plan',
+  "agent:plan": {
+    action: "agent:plan",
+    required_autonomy: "L1",
+    required_scope: "agent:plan",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Analyze an objective and produce a bounded, non-mutating plan.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Analyze an objective and produce a bounded, non-mutating plan.",
   },
-  'agent:delegate': {
-    action: 'agent:delegate',
-    required_autonomy: 'L2',
-    required_scope: 'delegation:create',
+  "agent:delegate": {
+    action: "agent:delegate",
+    required_autonomy: "L2",
+    required_scope: "delegation:create",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Delegate validated child tasks to explicitly allowed department agents.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Delegate validated child tasks to explicitly allowed department agents.",
   },
-  'agent:skill': {
-    action: 'agent:skill',
-    required_autonomy: 'L2',
-    required_scope: 'agent:plan',
+  "agent:skill": {
+    action: "agent:skill",
+    required_autonomy: "L2",
+    required_scope: "agent:plan",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Execute an approved, assigned and enabled skill within its declared permissions.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Execute an approved, assigned and enabled skill within its declared permissions.",
   },
-  'agent:write_code': {
-    action: 'agent:write_code',
-    required_autonomy: 'L2',
-    required_scope: 'fs:write:sandbox',
+  "agent:write_code": {
+    action: "agent:write_code",
+    required_autonomy: "L2",
+    required_scope: "fs:write:sandbox",
     owner_exclusive: false,
-    allowed_environments: ['sandbox'],
-    description: 'Write bounded code changes only inside an isolated task workspace.',
+    allowed_environments: ["sandbox"],
+    description: "Write bounded code changes only inside an isolated task workspace.",
   },
-  'agent:write_file': {
-    action: 'agent:write_file',
-    required_autonomy: 'L2',
-    required_scope: 'fs:write:output',
+  "agent:write_file": {
+    action: "agent:write_file",
+    required_autonomy: "L2",
+    required_scope: "fs:write:output",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Write a bounded deliverable only inside the owner-designated output directory.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Write a bounded deliverable only inside the owner-designated output directory.",
   },
-  'agent:test': {
-    action: 'agent:test',
-    required_autonomy: 'L2',
-    required_scope: 'exec:run:sandbox',
+  "agent:test": {
+    action: "agent:test",
+    required_autonomy: "L2",
+    required_scope: "exec:run:sandbox",
     owner_exclusive: false,
-    allowed_environments: ['sandbox'],
-    description: 'Run an allowlisted test command inside an isolated task workspace.',
+    allowed_environments: ["sandbox"],
+    description: "Run an allowlisted test command inside an isolated task workspace.",
   },
-  'agent:design': {
-    action: 'agent:design',
-    required_autonomy: 'L1',
-    required_scope: 'design:write',
+  "agent:design": {
+    action: "agent:design",
+    required_autonomy: "L1",
+    required_scope: "design:write",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Produce implementation-ready design specifications and reviews.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Produce implementation-ready design specifications and reviews.",
   },
-  'agent:seo_analyze': {
-    action: 'agent:seo_analyze',
-    required_autonomy: 'L1',
-    required_scope: 'seo:analyze',
+  "agent:seo_analyze": {
+    action: "agent:seo_analyze",
+    required_autonomy: "L1",
+    required_scope: "seo:analyze",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Analyze supplied SEO context and produce recommendations.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Analyze supplied SEO context and produce recommendations.",
   },
-  'agent:draft_content': {
-    action: 'agent:draft_content',
-    required_autonomy: 'L1',
-    required_scope: 'content:draft',
+  "agent:draft_content": {
+    action: "agent:draft_content",
+    required_autonomy: "L1",
+    required_scope: "content:draft",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Draft non-published content and campaign material.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Draft non-published content and campaign material.",
   },
-  'agent:support_draft': {
-    action: 'agent:support_draft',
-    required_autonomy: 'L1',
-    required_scope: 'support:draft',
+  "agent:support_draft": {
+    action: "agent:support_draft",
+    required_autonomy: "L1",
+    required_scope: "support:draft",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Draft a support response without sending external communications.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Draft a support response without sending external communications.",
   },
-  'agent:analyze': {
-    action: 'agent:analyze',
-    required_autonomy: 'L1',
-    required_scope: 'analytics:read',
+  "agent:analyze": {
+    action: "agent:analyze",
+    required_autonomy: "L1",
+    required_scope: "analytics:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Analyze supplied project metrics and produce a report.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Analyze supplied project metrics and produce a report.",
   },
-  'agent:security_review': {
-    action: 'agent:security_review',
-    required_autonomy: 'L1',
-    required_scope: 'security:review',
+  "agent:security_review": {
+    action: "agent:security_review",
+    required_autonomy: "L1",
+    required_scope: "security:review",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Review supplied code and configuration for security risks.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Review supplied code and configuration for security risks.",
   },
-  'agent:review': {
-    action: 'agent:review',
-    required_autonomy: 'L1',
-    required_scope: 'review:write',
+  "agent:review": {
+    action: "agent:review",
+    required_autonomy: "L1",
+    required_scope: "review:write",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Independently review outputs and acceptance criteria.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Independently review outputs and acceptance criteria.",
   },
-  'agent:research': {
-    action: 'agent:research',
-    required_autonomy: 'L1',
-    required_scope: 'research:read',
+  "agent:research": {
+    action: "agent:research",
+    required_autonomy: "L1",
+    required_scope: "research:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Synthesize supplied evidence into a bounded research brief.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Synthesize supplied evidence into a bounded research brief.",
   },
-  'agent:monitor': {
-    action: 'agent:monitor',
-    required_autonomy: 'L0',
-    required_scope: 'ops:monitor',
+  "agent:monitor": {
+    action: "agent:monitor",
+    required_autonomy: "L0",
+    required_scope: "ops:monitor",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Read task and worker health and raise non-mutating alerts.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Read task and worker health and raise non-mutating alerts.",
   },
-  'content:publish': {
-    action: 'content:publish',
-    required_autonomy: 'L3',
-    required_scope: 'content:publish',
+  "content:publish": {
+    action: "content:publish",
+    required_autonomy: "L3",
+    required_scope: "content:publish",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging', 'production'],
-    description: 'Publish owner-approved content to an official platform API.',
+    allowed_environments: ["local", "staging", "production"],
+    description: "Publish owner-approved content to an official platform API.",
   },
-  'support:send': {
-    action: 'support:send',
-    required_autonomy: 'L3',
-    required_scope: 'support:send',
+  "support:send": {
+    action: "support:send",
+    required_autonomy: "L3",
+    required_scope: "support:send",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging', 'production'],
-    description: 'Send an owner-approved support reply through an official channel.',
+    allowed_environments: ["local", "staging", "production"],
+    description: "Send an owner-approved support reply through an official channel.",
   },
-  'net:fetch': {
-    action: 'net:fetch',
-    required_autonomy: 'L3',
-    required_scope: 'net:egress:approved',
+  "net:fetch": {
+    action: "net:fetch",
+    required_autonomy: "L3",
+    required_scope: "net:egress:approved",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Fetch an allowlisted external URL through the egress worker.',
+    allowed_environments: ["local", "staging"],
+    description: "Fetch an allowlisted external URL through the egress worker.",
   },
-  'schedule:create': {
-    action: 'schedule:create',
-    required_autonomy: 'L2',
-    required_scope: 'schedule:create',
+  "schedule:create": {
+    action: "schedule:create",
+    required_autonomy: "L2",
+    required_scope: "schedule:create",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Create or update a non-publishing recurring operation schedule.',
+    allowed_environments: ["local", "staging"],
+    description: "Create or update a non-publishing recurring operation schedule.",
   },
-  'metrics:write': {
-    action: 'metrics:write',
-    required_autonomy: 'L2',
-    required_scope: 'metrics:write',
+  "metrics:write": {
+    action: "metrics:write",
+    required_autonomy: "L2",
+    required_scope: "metrics:write",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging', 'production'],
-    description: 'Record a sourced metric sample with an explicit window and quality state.',
+    allowed_environments: ["local", "staging", "production"],
+    description: "Record a sourced metric sample with an explicit window and quality state.",
   },
-  'improvement:apply': {
-    action: 'improvement:apply',
-    required_autonomy: 'L4',
-    required_scope: 'improvement:apply',
+  "improvement:apply": {
+    action: "improvement:apply",
+    required_autonomy: "L4",
+    required_scope: "improvement:apply",
     owner_exclusive: true,
-    allowed_environments: ['local', 'production'],
-    description: 'Apply a reviewed improvement and record its rollback artifact (owner-only).',
+    allowed_environments: ["local", "production"],
+    description: "Apply a reviewed improvement and record its rollback artifact (owner-only).",
   },
-  'connector:manage': {
-    action: 'connector:manage',
-    required_autonomy: 'L4',
-    required_scope: 'connector:manage',
+  "connector:manage": {
+    action: "connector:manage",
+    required_autonomy: "L4",
+    required_scope: "connector:manage",
     owner_exclusive: true,
-    allowed_environments: ['local', 'production'],
-    description: 'Bind, revoke, or reconfigure an owner chat or voice connector (owner-only).',
+    allowed_environments: ["local", "production"],
+    description: "Bind, revoke, or reconfigure an owner chat or voice connector (owner-only).",
   },
-  'model:invoke_local': {
-    action: 'model:invoke_local',
-    required_autonomy: 'L2',
-    required_scope: 'model:invoke:local',
+  "model:invoke_local": {
+    action: "model:invoke_local",
+    required_autonomy: "L2",
+    required_scope: "model:invoke:local",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Invoke a registered, owner-enabled local open-source model.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Invoke a registered, owner-enabled local open-source model.",
   },
-  'external:api_call': {
-    action: 'external:api_call',
-    required_autonomy: 'L3',
-    required_scope: 'net:egress:approved',
+  "external:api_call": {
+    action: "external:api_call",
+    required_autonomy: "L3",
+    required_scope: "net:egress:approved",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Call an approved external endpoint under owner supervision.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Call an approved external endpoint under owner supervision.",
   },
-  'deploy:staging': {
-    action: 'deploy:staging',
-    required_autonomy: 'L3',
-    required_scope: 'deploy:staging',
+  "deploy:staging": {
+    action: "deploy:staging",
+    required_autonomy: "L3",
+    required_scope: "deploy:staging",
     owner_exclusive: false,
-    allowed_environments: ['staging'],
-    description: 'Deploy build artifacts to a non-production staging target.',
+    allowed_environments: ["staging"],
+    description: "Deploy build artifacts to a non-production staging target.",
   },
-  'model:discover': {
-    action: 'model:discover',
-    required_autonomy: 'L0',
-    required_scope: 'model:discover:local',
+  "model:discover": {
+    action: "model:discover",
+    required_autonomy: "L0",
+    required_scope: "model:discover:local",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Discover models exposed by a trusted owner-configured local runtime.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Discover models exposed by a trusted owner-configured local runtime.",
   },
-  'model:load': {
-    action: 'model:load',
-    required_autonomy: 'L2',
-    required_scope: 'model:lifecycle:manage',
+  "model:load": {
+    action: "model:load",
+    required_autonomy: "L2",
+    required_scope: "model:lifecycle:manage",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Request loading an approved local model onto a controlled runtime.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Request loading an approved local model onto a controlled runtime.",
   },
-  'model:unload': {
-    action: 'model:unload',
-    required_autonomy: 'L2',
-    required_scope: 'model:lifecycle:manage',
+  "model:unload": {
+    action: "model:unload",
+    required_autonomy: "L2",
+    required_scope: "model:lifecycle:manage",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Request unloading an approved local model from a controlled runtime.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Request unloading an approved local model from a controlled runtime.",
   },
-  'model:invoke_remote': {
-    action: 'model:invoke_remote',
-    required_autonomy: 'L3',
-    required_scope: 'model:invoke:remote',
+  "model:invoke_remote": {
+    action: "model:invoke_remote",
+    required_autonomy: "L3",
+    required_scope: "model:invoke:remote",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Invoke a registered owner-controlled remote model under approval.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Invoke a registered owner-controlled remote model under approval.",
   },
-  'model:download': {
-    action: 'model:download',
-    required_autonomy: 'L3',
-    required_scope: 'model:download:approved',
+  "model:download": {
+    action: "model:download",
+    required_autonomy: "L3",
+    required_scope: "model:download:approved",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Download open-weight model artifacts (requires explicit owner approval).',
+    allowed_environments: ["local", "staging"],
+    description: "Download open-weight model artifacts (requires explicit owner approval).",
   },
-  'runtime:manage': {
-    action: 'runtime:manage',
-    required_autonomy: 'L3',
-    required_scope: 'runtime:manage:approved',
+  "runtime:manage": {
+    action: "runtime:manage",
+    required_autonomy: "L3",
+    required_scope: "runtime:manage:approved",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Start, stop, or reconfigure a controlled local model runtime (requires approval).',
+    allowed_environments: ["local", "staging"],
+    description:
+      "Start, stop, or reconfigure a controlled local model runtime (requires approval).",
   },
-  'model:registry_write': {
-    action: 'model:registry_write',
-    required_autonomy: 'L4',
-    required_scope: 'model:registry:write',
+  "model:registry_write": {
+    action: "model:registry_write",
+    required_autonomy: "L4",
+    required_scope: "model:registry:write",
     owner_exclusive: true,
-    allowed_environments: ['local', 'production'],
-    description: 'Modify registered models or endpoints in the model registry (owner-only).',
+    allowed_environments: ["local", "production"],
+    description: "Modify registered models or endpoints in the model registry (owner-only).",
   },
-  'deploy:production': {
-    action: 'deploy:production',
-    required_autonomy: 'L4',
-    required_scope: 'deploy:production',
+  "deploy:production": {
+    action: "deploy:production",
+    required_autonomy: "L4",
+    required_scope: "deploy:production",
     owner_exclusive: true,
-    allowed_environments: ['production'],
-    description: 'Deploy or modify a live production environment (owner-only).',
+    allowed_environments: ["production"],
+    description: "Deploy or modify a live production environment (owner-only).",
   },
-  'billing:transact': {
-    action: 'billing:transact',
-    required_autonomy: 'L4',
-    required_scope: 'billing:transact',
+  "billing:transact": {
+    action: "billing:transact",
+    required_autonomy: "L4",
+    required_scope: "billing:transact",
     owner_exclusive: true,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Perform any payment, subscription, or billing action (owner-only).',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Perform any payment, subscription, or billing action (owner-only).",
   },
-  'publish:public': {
-    action: 'publish:public',
-    required_autonomy: 'L4',
-    required_scope: 'publish:public',
+  "publish:public": {
+    action: "publish:public",
+    required_autonomy: "L4",
+    required_scope: "publish:public",
     owner_exclusive: true,
-    allowed_environments: ['production'],
-    description: 'Publish content or packages to a public destination (owner-only).',
+    allowed_environments: ["production"],
+    description: "Publish content or packages to a public destination (owner-only).",
   },
-  'governance:modify': {
-    action: 'governance:modify',
-    required_autonomy: 'L4',
-    required_scope: 'governance:write',
+  "governance:modify": {
+    action: "governance:modify",
+    required_autonomy: "L4",
+    required_scope: "governance:write",
     owner_exclusive: true,
-    allowed_environments: ['local', 'production'],
-    description: 'Modify constitution, permission policy, or system locks (owner-only).',
+    allowed_environments: ["local", "production"],
+    description: "Modify constitution, permission policy, or system locks (owner-only).",
   },
-  'permission:grant': {
-    action: 'permission:grant',
-    required_autonomy: 'L4',
-    required_scope: 'governance:grant',
+  "permission:grant": {
+    action: "permission:grant",
+    required_autonomy: "L4",
+    required_scope: "governance:grant",
     owner_exclusive: true,
-    allowed_environments: ['local', 'production'],
-    description: 'Grant permissions or raise actor autonomy ceilings (owner-only).',
+    allowed_environments: ["local", "production"],
+    description: "Grant permissions or raise actor autonomy ceilings (owner-only).",
   },
-  'approval:decide': {
-    action: 'approval:decide',
-    required_autonomy: 'L4',
-    required_scope: 'approval:decide',
+  "approval:decide": {
+    action: "approval:decide",
+    required_autonomy: "L4",
+    required_scope: "approval:decide",
     owner_exclusive: true,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Approve or reject sensitive approval requests (owner-only).',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Approve or reject sensitive approval requests (owner-only).",
   },
-  'credential:access': {
-    action: 'credential:access',
-    required_autonomy: 'L4',
-    required_scope: 'secrets:access',
+  "credential:access": {
+    action: "credential:access",
+    required_autonomy: "L4",
+    required_scope: "secrets:access",
     owner_exclusive: true,
-    allowed_environments: ['local', 'staging', 'production'],
-    description: 'Access or rotate credentials and secrets (owner-only).',
+    allowed_environments: ["local", "staging", "production"],
+    description: "Access or rotate credentials and secrets (owner-only).",
   },
-  'auth:admin': {
-    action: 'auth:admin',
-    required_autonomy: 'L4',
-    required_scope: 'auth:admin',
+  "auth:admin": {
+    action: "auth:admin",
+    required_autonomy: "L4",
+    required_scope: "auth:admin",
     owner_exclusive: true,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Manage owner authentication, MFA/passkey enrollment, or session revocation (owner-only).',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description:
+      "Manage owner authentication, MFA/passkey enrollment, or session revocation (owner-only).",
   },
-  'rbac:manage': {
-    action: 'rbac:manage',
-    required_autonomy: 'L4',
-    required_scope: 'rbac:manage',
+  "rbac:manage": {
+    action: "rbac:manage",
+    required_autonomy: "L4",
+    required_scope: "rbac:manage",
     owner_exclusive: true,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Assign or revoke RBAC roles and permissions (owner-only).',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Assign or revoke RBAC roles and permissions (owner-only).",
   },
-  'data:delete': {
-    action: 'data:delete',
-    required_autonomy: 'L4',
-    required_scope: 'data:delete',
+  "data:delete": {
+    action: "data:delete",
+    required_autonomy: "L4",
+    required_scope: "data:delete",
     owner_exclusive: true,
-    allowed_environments: ['sandbox', 'local', 'staging', 'production'],
-    description: 'Delete persistent data or audit artifacts (owner-only).',
+    allowed_environments: ["sandbox", "local", "staging", "production"],
+    description: "Delete persistent data or audit artifacts (owner-only).",
   },
-  'content:read': {
-    action: 'content:read',
-    required_autonomy: 'L0',
-    required_scope: 'content:read',
+  "content:read": {
+    action: "content:read",
+    required_autonomy: "L0",
+    required_scope: "content:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Read owner content and drafts without changing them.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Read owner content and drafts without changing them.",
   },
-  'content:draft': {
-    action: 'content:draft',
-    required_autonomy: 'L1',
-    required_scope: 'content:draft',
+  "content:draft": {
+    action: "content:draft",
+    required_autonomy: "L1",
+    required_scope: "content:draft",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Create a content draft for owner review without publishing it.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Create a content draft for owner review without publishing it.",
   },
-  'analytics:read': {
-    action: 'analytics:read',
-    required_autonomy: 'L0',
-    required_scope: 'analytics:read',
+  "analytics:read": {
+    action: "analytics:read",
+    required_autonomy: "L0",
+    required_scope: "analytics:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local', 'staging'],
-    description: 'Read business metrics and sourced analytics summaries.',
+    allowed_environments: ["sandbox", "local", "staging"],
+    description: "Read business metrics and sourced analytics summaries.",
   },
-  'strategy:read': {
-    action: 'strategy:read',
-    required_autonomy: 'L0',
-    required_scope: 'strategy:read',
+  "strategy:read": {
+    action: "strategy:read",
+    required_autonomy: "L0",
+    required_scope: "strategy:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Read the approved strategy brief and decision context.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Read the approved strategy brief and decision context.",
   },
-  'research:read': {
-    action: 'research:read',
-    required_autonomy: 'L0',
-    required_scope: 'research:read',
+  "research:read": {
+    action: "research:read",
+    required_autonomy: "L0",
+    required_scope: "research:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Read stored research sources and evidence.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Read stored research sources and evidence.",
   },
-  'research:fetch': {
-    action: 'research:fetch',
-    required_autonomy: 'L3',
-    required_scope: 'research:fetch',
+  "research:fetch": {
+    action: "research:fetch",
+    required_autonomy: "L3",
+    required_scope: "research:fetch",
     owner_exclusive: false,
-    allowed_environments: ['local', 'staging'],
-    description: 'Fetch an allowlisted research source and record cited evidence.',
+    allowed_environments: ["local", "staging"],
+    description: "Fetch an allowlisted research source and record cited evidence.",
   },
-  'support:read': {
-    action: 'support:read',
-    required_autonomy: 'L0',
-    required_scope: 'support:read',
+  "support:read": {
+    action: "support:read",
+    required_autonomy: "L0",
+    required_scope: "support:read",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Read support threads and drafts without sending replies.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Read support threads and drafts without sending replies.",
   },
-  'support:draft': {
-    action: 'support:draft',
-    required_autonomy: 'L1',
-    required_scope: 'support:draft',
+  "support:draft": {
+    action: "support:draft",
+    required_autonomy: "L1",
+    required_scope: "support:draft",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Draft a support reply for owner approval without sending it.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Draft a support reply for owner approval without sending it.",
   },
-  'security:scan': {
-    action: 'security:scan',
-    required_autonomy: 'L3',
-    required_scope: 'security:scan',
+  "security:scan": {
+    action: "security:scan",
+    required_autonomy: "L3",
+    required_scope: "security:scan",
     owner_exclusive: false,
-    allowed_environments: ['sandbox', 'local'],
-    description: 'Run an authorized scan inside an approved engagement scope.',
+    allowed_environments: ["sandbox", "local"],
+    description: "Run an authorized scan inside an approved engagement scope.",
   },
 };
 
@@ -526,7 +522,7 @@ function deny(
 ): PolicyEvaluationResult {
   return {
     allowed: false,
-    decision: 'deny',
+    decision: "deny",
     reason_code,
     reason,
     required_approval_level,
@@ -542,7 +538,7 @@ function requireApproval(
 ): PolicyEvaluationResult {
   return {
     allowed: false,
-    decision: 'require_approval',
+    decision: "require_approval",
     reason_code,
     reason,
     required_approval_level,
@@ -564,7 +560,7 @@ function resolveNowMs(now: Date | string | undefined): number | null {
 }
 
 function hasWildcard(values: readonly string[]): boolean {
-  return values.some((value) => value.includes('*'));
+  return values.some((value) => value.includes("*"));
 }
 
 function validateApprovalForExecution(
@@ -578,8 +574,8 @@ function validateApprovalForExecution(
   const contractCheck = validateApproval(approval);
   if (!contractCheck.valid) {
     return deny(
-      'INVALID_APPROVAL_RECORD',
-      `Approval record failed contract validation: ${contractCheck.errors.map((e) => e.message).join('; ')}`,
+      "INVALID_APPROVAL_RECORD",
+      `Approval record failed contract validation: ${contractCheck.errors.map((e) => e.message).join("; ")}`,
       requiredLevel,
       policyVersion,
     );
@@ -587,35 +583,30 @@ function validateApprovalForExecution(
 
   if (input.approval_consumed === true) {
     return deny(
-      'SINGLE_USE_APPROVAL_CONSUMED',
-      'Single-use approval has already been consumed.',
+      "SINGLE_USE_APPROVAL_CONSUMED",
+      "Single-use approval has already been consumed.",
       requiredLevel,
       policyVersion,
     );
   }
 
-  if (approval.status === 'rejected') {
+  if (approval.status === "rejected") {
     return deny(
-      'APPROVAL_REJECTED',
-      'Approval request was rejected by the owner.',
+      "APPROVAL_REJECTED",
+      "Approval request was rejected by the owner.",
       requiredLevel,
       policyVersion,
     );
   }
 
-  if (approval.status === 'expired') {
-    return deny(
-      'APPROVAL_EXPIRED',
-      'Approval record has expired.',
-      requiredLevel,
-      policyVersion,
-    );
+  if (approval.status === "expired") {
+    return deny("APPROVAL_EXPIRED", "Approval record has expired.", requiredLevel, policyVersion);
   }
 
-  if (approval.status === 'pending') {
+  if (approval.status === "pending") {
     return requireApproval(
-      'APPROVAL_PENDING',
-      'Approval request is still pending human owner decision.',
+      "APPROVAL_PENDING",
+      "Approval request is still pending human owner decision.",
       requiredLevel,
       policyVersion,
     );
@@ -628,8 +619,8 @@ function validateApprovalForExecution(
     /^agent([_.:-]|$)/i.test(approval.reviewed_by)
   ) {
     return deny(
-      'AGENT_SELF_APPROVAL_FORBIDDEN',
-      'Self-approval or agent-issued approval is strictly prohibited.',
+      "AGENT_SELF_APPROVAL_FORBIDDEN",
+      "Self-approval or agent-issued approval is strictly prohibited.",
       requiredLevel,
       policyVersion,
     );
@@ -637,7 +628,7 @@ function validateApprovalForExecution(
 
   if (approval.action !== input.action) {
     return deny(
-      'APPROVAL_ACTION_MISMATCH',
+      "APPROVAL_ACTION_MISMATCH",
       `Approval for action "${approval.action}" cannot authorize "${input.action}".`,
       requiredLevel,
       policyVersion,
@@ -646,20 +637,17 @@ function validateApprovalForExecution(
 
   if (!approval.environment || approval.environment !== input.environment) {
     return deny(
-      'APPROVAL_ENVIRONMENT_MISMATCH',
-      `Approval environment "${approval.environment ?? 'unspecified'}" does not match "${input.environment}".`,
+      "APPROVAL_ENVIRONMENT_MISMATCH",
+      `Approval environment "${approval.environment ?? "unspecified"}" does not match "${input.environment}".`,
       requiredLevel,
       policyVersion,
     );
   }
 
-  if (
-    hasWildcard(approval.scope.resources) ||
-    hasWildcard(approval.scope.permissions)
-  ) {
+  if (hasWildcard(approval.scope.resources) || hasWildcard(approval.scope.permissions)) {
     return deny(
-      'WILDCARD_APPROVAL_SCOPE_FORBIDDEN',
-      'Wildcard resources or permissions are not permitted in approval scopes.',
+      "WILDCARD_APPROVAL_SCOPE_FORBIDDEN",
+      "Wildcard resources or permissions are not permitted in approval scopes.",
       requiredLevel,
       policyVersion,
     );
@@ -667,7 +655,7 @@ function validateApprovalForExecution(
 
   if (!approval.scope.resources.includes(input.resource.id)) {
     return deny(
-      'APPROVAL_RESOURCE_MISMATCH',
+      "APPROVAL_RESOURCE_MISMATCH",
       `Approval does not cover target resource "${input.resource.id}".`,
       requiredLevel,
       policyVersion,
@@ -676,7 +664,7 @@ function validateApprovalForExecution(
 
   if (!approval.scope.permissions.includes(requiredScope)) {
     return deny(
-      'APPROVAL_SCOPE_MISMATCH',
+      "APPROVAL_SCOPE_MISMATCH",
       `Approval does not grant required permission scope "${requiredScope}".`,
       requiredLevel,
       policyVersion,
@@ -687,8 +675,8 @@ function validateApprovalForExecution(
     const expiresMs = new Date(approval.scope.expires_at).getTime();
     if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
       return deny(
-        'APPROVAL_EXPIRED',
-        'Approval expiration timestamp has passed.',
+        "APPROVAL_EXPIRED",
+        "Approval expiration timestamp has passed.",
         requiredLevel,
         policyVersion,
       );
@@ -706,27 +694,25 @@ function validateApprovalForExecution(
  * `actor.trusted_agent_record`, `declared_scopes`, and `approval` from trusted
  * host/store state—never directly from unvalidated agent-supplied claims.
  */
-export function evaluatePolicy(
-  input: PolicyEvaluationInput,
-): PolicyEvaluationResult {
+export function evaluatePolicy(input: PolicyEvaluationInput): PolicyEvaluationResult {
   const configValidation = validateSystemConfig(input?.system_config);
   if (!configValidation.valid) {
     return deny(
-      'INVALID_SYSTEM_CONFIG',
-      `System configuration is invalid (fail-closed): ${configValidation.errors.map((e) => e.message).join('; ')}`,
-      'L4',
-      'invalid',
+      "INVALID_SYSTEM_CONFIG",
+      `System configuration is invalid (fail-closed): ${configValidation.errors.map((e) => e.message).join("; ")}`,
+      "L4",
+      "invalid",
     );
   }
 
   const config = configValidation.data;
   const policyVersion = config.schemaVersion;
 
-  if (!input || typeof input !== 'object') {
+  if (!input || typeof input !== "object") {
     return deny(
-      'MALFORMED_POLICY_INPUT',
-      'Policy evaluation input must be an object.',
-      'L4',
+      "MALFORMED_POLICY_INPUT",
+      "Policy evaluation input must be an object.",
+      "L4",
       policyVersion,
     );
   }
@@ -734,9 +720,9 @@ export function evaluatePolicy(
   const nowMs = resolveNowMs(input.now);
   if (nowMs === null) {
     return deny(
-      'INVALID_CLOCK_TIMESTAMP',
-      'Evaluation clock timestamp is invalid.',
-      'L4',
+      "INVALID_CLOCK_TIMESTAMP",
+      "Evaluation clock timestamp is invalid.",
+      "L4",
       policyVersion,
     );
   }
@@ -744,36 +730,33 @@ export function evaluatePolicy(
   // Rule 2: Missing or malformed actor identity means deny.
   if (
     !input.actor ||
-    typeof input.actor.id !== 'string' ||
+    typeof input.actor.id !== "string" ||
     !VALID_ID_PATTERN.test(input.actor.id) ||
-    !['owner', 'agent', 'system', 'adapter'].includes(input.actor.type)
+    !["owner", "agent", "system", "adapter"].includes(input.actor.type)
   ) {
     return deny(
-      'MISSING_OR_INVALID_ACTOR_IDENTITY',
-      'Valid trusted actor identity is required.',
-      'L4',
+      "MISSING_OR_INVALID_ACTOR_IDENTITY",
+      "Valid trusted actor identity is required.",
+      "L4",
       policyVersion,
     );
   }
 
   if (!(input.actor.trusted_autonomy_level in AUTONOMY_RANK)) {
     return deny(
-      'INVALID_AUTONOMY_LEVEL',
-      'Trusted actor autonomy level is invalid.',
-      'L4',
+      "INVALID_AUTONOMY_LEVEL",
+      "Trusted actor autonomy level is invalid.",
+      "L4",
       policyVersion,
     );
   }
 
   // Rule 7: Non-owner actors can never hold L4 autonomy.
-  if (
-    input.actor.type !== 'owner' &&
-    input.actor.trusted_autonomy_level === 'L4'
-  ) {
+  if (input.actor.type !== "owner" && input.actor.trusted_autonomy_level === "L4") {
     return deny(
-      'AGENT_L4_AUTONOMY_FORBIDDEN',
-      'Non-owner actors cannot hold L4 owner-exclusive autonomy.',
-      'L4',
+      "AGENT_L4_AUTONOMY_FORBIDDEN",
+      "Non-owner actors cannot hold L4 owner-exclusive autonomy.",
+      "L4",
       policyVersion,
     );
   }
@@ -784,9 +767,9 @@ export function evaluatePolicy(
     const agentCheck = validateAgent(input.actor.trusted_agent_record);
     if (!agentCheck.valid) {
       return deny(
-        'INVALID_AGENT_RECORD',
-        'Trusted agent record failed contract validation.',
-        'L4',
+        "INVALID_AGENT_RECORD",
+        "Trusted agent record failed contract validation.",
+        "L4",
         policyVersion,
       );
     }
@@ -795,80 +778,72 @@ export function evaluatePolicy(
     if (
       agentRecord.id !== input.actor.id ||
       !agentRecord.enabled ||
-      agentRecord.status !== 'active'
+      agentRecord.status !== "active"
     ) {
       return deny(
-        'DISABLED_OR_MISMATCHED_AGENT',
-        'Agent is disabled, inactive, or does not match actor identity.',
-        'L4',
+        "DISABLED_OR_MISMATCHED_AGENT",
+        "Agent is disabled, inactive, or does not match actor identity.",
+        "L4",
         policyVersion,
       );
     }
 
-    effectiveAutonomy = minAutonomy(
-      effectiveAutonomy,
-      agentRecord.permitted_autonomy_level,
-    );
+    effectiveAutonomy = minAutonomy(effectiveAutonomy, agentRecord.permitted_autonomy_level);
   }
 
   // Validate resource & environment.
   if (
     !input.resource ||
-    typeof input.resource.id !== 'string' ||
+    typeof input.resource.id !== "string" ||
     input.resource.id.trim().length === 0 ||
-    typeof input.resource.type !== 'string' ||
+    typeof input.resource.type !== "string" ||
     input.resource.type.trim().length === 0
   ) {
     return deny(
-      'MISSING_OR_INVALID_RESOURCE',
-      'Target resource identity and type are required.',
-      'L4',
+      "MISSING_OR_INVALID_RESOURCE",
+      "Target resource identity and type are required.",
+      "L4",
       policyVersion,
     );
   }
 
   if (!VALID_ENVIRONMENTS.has(input.environment)) {
     return deny(
-      'INVALID_ENVIRONMENT',
+      "INVALID_ENVIRONMENT",
       `Unknown execution environment "${String(input.environment)}".`,
-      'L4',
+      "L4",
       policyVersion,
     );
   }
 
   // Rule 2 & 13: Missing scope or wildcard scope means deny.
-  if (
-    !Array.isArray(input.declared_scopes) ||
-    input.declared_scopes.length === 0
-  ) {
+  if (!Array.isArray(input.declared_scopes) || input.declared_scopes.length === 0) {
     return deny(
-      'MISSING_DECLARED_SCOPES',
-      'At least one explicit declared permission scope is required.',
-      'L4',
+      "MISSING_DECLARED_SCOPES",
+      "At least one explicit declared permission scope is required.",
+      "L4",
       policyVersion,
     );
   }
 
   if (hasWildcard(input.declared_scopes)) {
     return deny(
-      'WILDCARD_SCOPE_FORBIDDEN',
-      'Wildcard permission scopes are forbidden by TEJAURA policy.',
-      'L4',
+      "WILDCARD_SCOPE_FORBIDDEN",
+      "Wildcard permission scopes are forbidden by TEJAURA policy.",
+      "L4",
       policyVersion,
     );
   }
 
   // Rule 3: Unknown actions mean deny.
   const actionSpec =
-    typeof input.action === 'string'
-      ? POLICY_ACTION_CATALOG[input.action]
-      : undefined;
+    typeof input.action === "string" ? POLICY_ACTION_CATALOG[input.action] : undefined;
 
   if (!actionSpec) {
     return deny(
-      'UNKNOWN_ACTION',
+      "UNKNOWN_ACTION",
       `Action "${String(input.action)}" is not in the recognized policy catalog.`,
-      'L4',
+      "L4",
       policyVersion,
     );
   }
@@ -876,7 +851,7 @@ export function evaluatePolicy(
   // Rule 12: Environment boundaries (sandbox scopes never grant production).
   if (!actionSpec.allowed_environments.includes(input.environment)) {
     return deny(
-      'ENVIRONMENT_NOT_PERMITTED',
+      "ENVIRONMENT_NOT_PERMITTED",
       `Action "${actionSpec.action}" is not permitted in environment "${input.environment}".`,
       actionSpec.required_autonomy,
       policyVersion,
@@ -884,20 +859,20 @@ export function evaluatePolicy(
   }
 
   if (
-    input.environment === 'production' &&
-    input.declared_scopes.every((scope) => scope.includes(':sandbox'))
+    input.environment === "production" &&
+    input.declared_scopes.every((scope) => scope.includes(":sandbox"))
   ) {
     return deny(
-      'SANDBOX_SCOPE_CANNOT_AUTHORIZE_PRODUCTION',
-      'Sandbox scopes cannot authorize production operations.',
-      'L4',
+      "SANDBOX_SCOPE_CANNOT_AUTHORIZE_PRODUCTION",
+      "Sandbox scopes cannot authorize production operations.",
+      "L4",
       policyVersion,
     );
   }
 
   if (!input.declared_scopes.includes(actionSpec.required_scope)) {
     return deny(
-      'MISSING_REQUIRED_SCOPE',
+      "MISSING_REQUIRED_SCOPE",
       `Missing required permission scope "${actionSpec.required_scope}".`,
       actionSpec.required_autonomy,
       policyVersion,
@@ -905,29 +880,28 @@ export function evaluatePolicy(
   }
 
   // Rules 5, 6, 7, 9: Owner-exclusive L4 actions cannot be executed by agents.
-  if (actionSpec.owner_exclusive || actionSpec.required_autonomy === 'L4') {
-    if (input.actor.type !== 'owner') {
+  if (actionSpec.owner_exclusive || actionSpec.required_autonomy === "L4") {
+    if (input.actor.type !== "owner") {
       const code =
-        input.action === 'permission:grant' ||
-        input.action === 'governance:modify'
-          ? 'AGENT_SELF_PERMISSION_FORBIDDEN'
-          : input.action === 'approval:decide'
-            ? 'AGENT_SELF_APPROVAL_FORBIDDEN'
-            : 'OWNER_EXCLUSIVE_ACTION_DENIED';
+        input.action === "permission:grant" || input.action === "governance:modify"
+          ? "AGENT_SELF_PERMISSION_FORBIDDEN"
+          : input.action === "approval:decide"
+            ? "AGENT_SELF_APPROVAL_FORBIDDEN"
+            : "OWNER_EXCLUSIVE_ACTION_DENIED";
 
       return deny(
         code,
         `Action "${actionSpec.action}" is L4 owner-exclusive and cannot be executed by actor type "${input.actor.type}".`,
-        'L4',
+        "L4",
         policyVersion,
       );
     }
 
     if (input.actor.trusted_authenticated !== true) {
       return deny(
-        'UNAUTHENTICATED_OWNER',
-        'L4 owner-exclusive actions require an externally authenticated owner session.',
-        'L4',
+        "UNAUTHENTICATED_OWNER",
+        "L4 owner-exclusive actions require an externally authenticated owner session.",
+        "L4",
         policyVersion,
       );
     }
@@ -937,7 +911,7 @@ export function evaluatePolicy(
         input.approval,
         input,
         actionSpec.required_scope,
-        'L4',
+        "L4",
         policyVersion,
         nowMs,
       );
@@ -946,30 +920,27 @@ export function evaluatePolicy(
       }
     } else if (input.owner_confirmed_l4 !== true) {
       return requireApproval(
-        'OWNER_CONFIRMATION_REQUIRED',
+        "OWNER_CONFIRMATION_REQUIRED",
         `L4 owner-exclusive action "${actionSpec.action}" requires explicit owner confirmation.`,
-        'L4',
+        "L4",
         policyVersion,
       );
     }
 
     return {
       allowed: true,
-      decision: 'allow',
-      reason_code: 'POLICY_ALLOW_OWNER_L4',
+      decision: "allow",
+      reason_code: "POLICY_ALLOW_OWNER_L4",
       reason: `Authenticated owner explicitly authorized L4 action "${actionSpec.action}".`,
-      required_approval_level: 'L4',
+      required_approval_level: "L4",
       policy_version: policyVersion,
     };
   }
 
   // Autonomy ceiling check for L0-L3 actions.
-  if (
-    AUTONOMY_RANK[effectiveAutonomy] <
-    AUTONOMY_RANK[actionSpec.required_autonomy]
-  ) {
+  if (AUTONOMY_RANK[effectiveAutonomy] < AUTONOMY_RANK[actionSpec.required_autonomy]) {
     return deny(
-      'AUTONOMY_LEVEL_INSUFFICIENT',
+      "AUTONOMY_LEVEL_INSUFFICIENT",
       `Actor autonomy "${effectiveAutonomy}" is below required "${actionSpec.required_autonomy}" for "${actionSpec.action}".`,
       actionSpec.required_autonomy,
       policyVersion,
@@ -977,12 +948,12 @@ export function evaluatePolicy(
   }
 
   // Rule 8, 10, 11: L3 actions require explicit, valid, matching owner approval.
-  if (actionSpec.required_autonomy === 'L3') {
+  if (actionSpec.required_autonomy === "L3") {
     if (!input.approval) {
       return requireApproval(
-        'APPROVAL_REQUIRED',
+        "APPROVAL_REQUIRED",
         `L3 supervised action "${actionSpec.action}" requires explicit human owner approval.`,
-        'L3',
+        "L3",
         policyVersion,
       );
     }
@@ -991,7 +962,7 @@ export function evaluatePolicy(
       input.approval,
       input,
       actionSpec.required_scope,
-      'L3',
+      "L3",
       policyVersion,
       nowMs,
     );
@@ -1001,10 +972,10 @@ export function evaluatePolicy(
 
     return {
       allowed: true,
-      decision: 'allow',
-      reason_code: 'POLICY_ALLOW_APPROVED_L3',
+      decision: "allow",
+      reason_code: "POLICY_ALLOW_APPROVED_L3",
       reason: `L3 action "${actionSpec.action}" authorized by valid owner approval "${input.approval.id}".`,
-      required_approval_level: 'L3',
+      required_approval_level: "L3",
       policy_version: policyVersion,
     };
   }
@@ -1015,7 +986,7 @@ export function evaluatePolicy(
     AUTONOMY_RANK[config.governance.maxAutonomousLevel]
   ) {
     return requireApproval(
-      'MAX_AUTONOMOUS_LEVEL_EXCEEDED',
+      "MAX_AUTONOMOUS_LEVEL_EXCEEDED",
       `Action "${actionSpec.action}" exceeds configured maxAutonomousLevel (${config.governance.maxAutonomousLevel}).`,
       actionSpec.required_autonomy,
       policyVersion,
@@ -1024,8 +995,8 @@ export function evaluatePolicy(
 
   return {
     allowed: true,
-    decision: 'allow',
-    reason_code: 'POLICY_ALLOW',
+    decision: "allow",
+    reason_code: "POLICY_ALLOW",
     reason: `Action "${actionSpec.action}" allowed at ${actionSpec.required_autonomy} in "${input.environment}".`,
     required_approval_level: actionSpec.required_autonomy,
     policy_version: policyVersion,
@@ -1041,22 +1012,20 @@ export function evaluatePolicyWithAudit(
 ): PolicyEvaluationResult {
   const result = evaluatePolicy(input);
 
-  const actorType = input?.actor?.type ?? 'system';
+  const actorType = input?.actor?.type ?? "system";
   const actorId =
-    input?.actor?.id && VALID_ID_PATTERN.test(input.actor.id)
-      ? input.actor.id
-      : 'unknown_actor';
+    input?.actor?.id && VALID_ID_PATTERN.test(input.actor.id) ? input.actor.id : "unknown_actor";
   const resourceId =
     input?.resource?.id && input.resource.id.trim().length >= 2
       ? input.resource.id
-      : 'unknown_resource';
+      : "unknown_resource";
 
   const auditResult = input.audit_logger.logPolicyDecision({
     actor_type: actorType,
     actor_id: actorId,
-    resource_type: 'system',
+    resource_type: "system",
     resource_id: resourceId,
-    action: input.action || 'unknown_action',
+    action: input.action || "unknown_action",
     decision: result.decision,
     reason_code: result.reason_code,
     correlation_id: input.correlation_id,
@@ -1070,7 +1039,7 @@ export function evaluatePolicyWithAudit(
 
   if (!auditResult.ok) {
     return deny(
-      'AUDIT_STORAGE_FAILURE',
+      "AUDIT_STORAGE_FAILURE",
       `Authorization denied because audit logging failed: ${auditResult.error}`,
       result.required_approval_level,
       result.policy_version,

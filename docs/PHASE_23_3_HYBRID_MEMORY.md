@@ -27,16 +27,16 @@ No production table is dropped or destructively rewritten.
 
 Scopes map to memory classes:
 
-| Scope | Memory class |
-| --- | --- |
-| owner | owner |
-| company, business, decision | business |
-| project | project |
-| conversation | conversation |
-| mission, task | mission |
-| research | research |
-| agent | agent |
-| lesson | learning |
+| Scope                       | Memory class |
+| --------------------------- | ------------ |
+| owner                       | owner        |
+| company, business, decision | business     |
+| project                     | project      |
+| conversation                | conversation |
+| mission, task               | mission      |
+| research                    | research     |
+| agent                       | agent        |
+| lesson                      | learning     |
 
 Authority values:
 

@@ -1,23 +1,17 @@
-import type { Approval, ExecutionEnvironment } from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { Approval, ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
 import {
   evaluatePolicyWithAudit,
   type PolicyActor,
   type PolicyEvaluationResult,
-} from '../../core/policy/index.ts';
-import {
-  AIRLLM_WORKER_TOKEN_HEADER,
-  AirLlmRuntimeAdapter,
-} from './adapters/airllm-adapter.ts';
-import { LlamaCppRuntimeAdapter } from './adapters/llama-cpp-adapter.ts';
-import { OllamaRuntimeAdapter } from './adapters/ollama-adapter.ts';
-import { OpenAiCompatibleLocalAdapter } from './adapters/openai-compatible-adapter.ts';
-import { SglangRuntimeAdapter } from './adapters/sglang-adapter.ts';
-import { VllmRuntimeAdapter } from './adapters/vllm-adapter.ts';
-import {
-  resolveTrustedEndpoint,
-  validateControlledEndpointUrl,
-} from './endpoint-guard.ts';
+} from "../../core/policy/index.ts";
+import { AIRLLM_WORKER_TOKEN_HEADER, AirLlmRuntimeAdapter } from "./adapters/airllm-adapter.ts";
+import { LlamaCppRuntimeAdapter } from "./adapters/llama-cpp-adapter.ts";
+import { OllamaRuntimeAdapter } from "./adapters/ollama-adapter.ts";
+import { OpenAiCompatibleLocalAdapter } from "./adapters/openai-compatible-adapter.ts";
+import { SglangRuntimeAdapter } from "./adapters/sglang-adapter.ts";
+import { VllmRuntimeAdapter } from "./adapters/vllm-adapter.ts";
+import { resolveTrustedEndpoint, validateControlledEndpointUrl } from "./endpoint-guard.ts";
 import type {
   LoadModelMetadata,
   LocalRuntimeType,
@@ -29,7 +23,7 @@ import type {
   RuntimeLoadUnloadResult,
   RuntimeSupportFlags,
   TrustedRuntimeEndpoint,
-} from './runtime-types.ts';
+} from "./runtime-types.ts";
 
 export interface RuntimeGovernanceContext {
   actor: PolicyActor;
@@ -62,9 +56,7 @@ export class RuntimeManager {
   constructor(options?: {
     adapters?: RuntimeAdapter[];
     trustedEndpoints?: TrustedRuntimeEndpoint[];
-    authTokenResolver?: (
-      endpoint: TrustedRuntimeEndpoint,
-    ) => string | null | undefined;
+    authTokenResolver?: (endpoint: TrustedRuntimeEndpoint) => string | null | undefined;
   }) {
     this.authTokenResolver = options?.authTokenResolver;
 
@@ -102,8 +94,8 @@ export class RuntimeManager {
     if (!check.valid || !check.normalized_url) {
       return {
         ok: false,
-        code: check.code ?? 'INVALID_ENDPOINT_URL',
-        error: check.error ?? 'Invalid runtime endpoint URL.',
+        code: check.code ?? "INVALID_ENDPOINT_URL",
+        error: check.error ?? "Invalid runtime endpoint URL.",
       };
     }
 
@@ -113,9 +105,9 @@ export class RuntimeManager {
     ) {
       return {
         ok: false,
-        code: 'INVALID_AUTH_TOKEN_ENV_VAR',
+        code: "INVALID_AUTH_TOKEN_ENV_VAR",
         error:
-          'auth_token_env_var must be an uppercase environment variable identifier (never a secret value).',
+          "auth_token_env_var must be an uppercase environment variable identifier (never a secret value).",
       };
     }
 
@@ -153,14 +145,11 @@ export class RuntimeManager {
       if (!validated.ok || !validated.normalized) {
         rejected.push({
           endpoint_id: endpoint.endpoint_id,
-          error: validated.error ?? 'Invalid runtime endpoint record.',
+          error: validated.error ?? "Invalid runtime endpoint record.",
         });
         continue;
       }
-      this.trustedEndpoints.set(
-        validated.normalized.endpoint_id,
-        validated.normalized,
-      );
+      this.trustedEndpoints.set(validated.normalized.endpoint_id, validated.normalized);
       restored += 1;
     }
 
@@ -176,10 +165,10 @@ export class RuntimeManager {
   ): RuntimeRegistrationResult {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'runtime:manage',
+      action: "runtime:manage",
       resource: {
         id: `runtime:${endpoint.endpoint_id}`,
-        type: 'system',
+        type: "system",
       },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
@@ -203,8 +192,8 @@ export class RuntimeManager {
     if (!validated.ok || !validated.normalized) {
       return {
         ok: false,
-        code: validated.code ?? 'INVALID_ENDPOINT_URL',
-        error: validated.error ?? 'Invalid runtime endpoint URL.',
+        code: validated.code ?? "INVALID_ENDPOINT_URL",
+        error: validated.error ?? "Invalid runtime endpoint URL.",
       };
     }
 
@@ -212,7 +201,7 @@ export class RuntimeManager {
 
     return {
       ok: true,
-      code: 'ENDPOINT_REGISTERED',
+      code: "ENDPOINT_REGISTERED",
       endpoint: { ...validated.normalized },
       policy,
     };
@@ -225,10 +214,10 @@ export class RuntimeManager {
   ): RuntimeRegistrationResult {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'runtime:manage',
+      action: "runtime:manage",
       resource: {
         id: `runtime:${endpointId}`,
-        type: 'system',
+        type: "system",
       },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
@@ -252,7 +241,7 @@ export class RuntimeManager {
     if (!existing) {
       return {
         ok: false,
-        code: 'ENDPOINT_NOT_FOUND',
+        code: "ENDPOINT_NOT_FOUND",
         error: `Trusted endpoint "${endpointId}" was not found.`,
       };
     }
@@ -261,7 +250,7 @@ export class RuntimeManager {
     this.trustedEndpoints.set(endpointId, updated);
     return {
       ok: true,
-      code: enabled ? 'ENDPOINT_ENABLED' : 'ENDPOINT_DISABLED',
+      code: enabled ? "ENDPOINT_ENABLED" : "ENDPOINT_DISABLED",
       endpoint: { ...updated },
       policy,
     };
@@ -273,10 +262,10 @@ export class RuntimeManager {
   ): RuntimeRegistrationResult {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'runtime:manage',
+      action: "runtime:manage",
       resource: {
         id: `runtime:${endpointId}`,
-        type: 'system',
+        type: "system",
       },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
@@ -299,7 +288,7 @@ export class RuntimeManager {
     if (!this.trustedEndpoints.has(endpointId)) {
       return {
         ok: false,
-        code: 'ENDPOINT_NOT_FOUND',
+        code: "ENDPOINT_NOT_FOUND",
         error: `Trusted endpoint "${endpointId}" was not found.`,
       };
     }
@@ -307,26 +296,22 @@ export class RuntimeManager {
     this.trustedEndpoints.delete(endpointId);
     return {
       ok: true,
-      code: 'ENDPOINT_REMOVED',
+      code: "ENDPOINT_REMOVED",
       policy,
     };
   }
 
-  private resolveAuthHeaders(
-    endpoint: TrustedRuntimeEndpoint,
-  ): Record<string, string> | undefined {
+  private resolveAuthHeaders(endpoint: TrustedRuntimeEndpoint): Record<string, string> | undefined {
     const injected = this.authTokenResolver?.(endpoint);
-    if (typeof injected === 'string' && injected.trim().length > 0) {
+    if (typeof injected === "string" && injected.trim().length > 0) {
       return { [AIRLLM_WORKER_TOKEN_HEADER]: injected.trim() };
     }
     const envVarName =
       endpoint.auth_token_env_var ??
-      (endpoint.runtime_type === 'airllm'
-        ? 'TEJAURA_AIRLLM_WORKER_TOKEN'
-        : undefined);
+      (endpoint.runtime_type === "airllm" ? "TEJAURA_AIRLLM_WORKER_TOKEN" : undefined);
     if (envVarName) {
       const value = process.env[envVarName];
-      if (typeof value === 'string' && value.trim().length > 0) {
+      if (typeof value === "string" && value.trim().length > 0) {
         return { [AIRLLM_WORKER_TOKEN_HEADER]: value.trim() };
       }
     }
@@ -349,21 +334,19 @@ export class RuntimeManager {
     if (!adapter) {
       return {
         ok: false,
-        code: 'UNKNOWN_RUNTIME_TYPE',
+        code: "UNKNOWN_RUNTIME_TYPE",
         error: `No adapter registered for runtime "${runtimeType}".`,
       };
     }
 
-    const resolved = resolveTrustedEndpoint(
-      requestedEndpoint,
-      runtimeType,
-      [...this.trustedEndpoints.values()],
-    );
+    const resolved = resolveTrustedEndpoint(requestedEndpoint, runtimeType, [
+      ...this.trustedEndpoints.values(),
+    ]);
     if (!resolved.trusted || !resolved.normalized_url || !resolved.endpoint) {
       return {
         ok: false,
-        code: resolved.code ?? 'UNTRUSTED_RUNTIME_ENDPOINT',
-        error: resolved.error ?? 'Requested endpoint is not trusted.',
+        code: resolved.code ?? "UNTRUSTED_RUNTIME_ENDPOINT",
+        error: resolved.error ?? "Requested endpoint is not trusted.",
       };
     }
 
@@ -393,12 +376,7 @@ export class RuntimeManager {
       };
     }
 
-    return resolved.adapter.healthCheck(
-      resolved.baseUrl,
-      timeoutMs,
-      signal,
-      resolved.authHeaders,
-    );
+    return resolved.adapter.healthCheck(resolved.baseUrl, timeoutMs, signal, resolved.authHeaders);
   }
 
   async discoverModels(
@@ -413,8 +391,8 @@ export class RuntimeManager {
     if (options?.governance) {
       const policy = evaluatePolicyWithAudit({
         actor: options.governance.actor,
-        action: 'model:discover',
-        resource: { id: `runtime:${runtimeType}`, type: 'model' },
+        action: "model:discover",
+        resource: { id: `runtime:${runtimeType}`, type: "model" },
         environment: options.governance.environment,
         declared_scopes: options.governance.declared_scopes,
         approval: options.governance.approval,
@@ -469,8 +447,8 @@ export class RuntimeManager {
     if (options?.governance) {
       const policy = evaluatePolicyWithAudit({
         actor: options.governance.actor,
-        action: 'model:load',
-        resource: { id: `model:${modelName}`, type: 'model' },
+        action: "model:load",
+        resource: { id: `model:${modelName}`, type: "model" },
         environment: options.governance.environment,
         declared_scopes: options.governance.declared_scopes,
         approval: options.governance.approval,
@@ -485,7 +463,7 @@ export class RuntimeManager {
           supported: true,
           runtime_type: runtimeType,
           model_name: modelName,
-          action: 'load',
+          action: "load",
           code: policy.reason_code,
           message: policy.reason,
         };
@@ -499,7 +477,7 @@ export class RuntimeManager {
         supported: false,
         runtime_type: runtimeType,
         model_name: modelName,
-        action: 'load',
+        action: "load",
         code: resolved.code,
         message: resolved.error,
       };
@@ -528,8 +506,8 @@ export class RuntimeManager {
     if (options?.governance) {
       const policy = evaluatePolicyWithAudit({
         actor: options.governance.actor,
-        action: 'model:unload',
-        resource: { id: `model:${modelName}`, type: 'model' },
+        action: "model:unload",
+        resource: { id: `model:${modelName}`, type: "model" },
         environment: options.governance.environment,
         declared_scopes: options.governance.declared_scopes,
         approval: options.governance.approval,
@@ -544,7 +522,7 @@ export class RuntimeManager {
           supported: true,
           runtime_type: runtimeType,
           model_name: modelName,
-          action: 'unload',
+          action: "unload",
           code: policy.reason_code,
           message: policy.reason,
         };
@@ -558,7 +536,7 @@ export class RuntimeManager {
         supported: false,
         runtime_type: runtimeType,
         model_name: modelName,
-        action: 'unload',
+        action: "unload",
         code: resolved.code,
         message: resolved.error,
       };
@@ -582,8 +560,8 @@ export class RuntimeManager {
     if (governance) {
       const policy = evaluatePolicyWithAudit({
         actor: governance.actor,
-        action: 'model:invoke_local',
-        resource: { id: `model:${request.model_name}`, type: 'model' },
+        action: "model:invoke_local",
+        resource: { id: `model:${request.model_name}`, type: "model" },
         environment: governance.environment,
         declared_scopes: governance.declared_scopes,
         approval: governance.approval,
@@ -597,7 +575,7 @@ export class RuntimeManager {
           ok: false,
           runtime_type: runtimeType,
           model_name: request.model_name,
-          output_text: '',
+          output_text: "",
           untrusted_model_output: true,
           latency_ms: 0,
           error_code: policy.reason_code,
@@ -612,7 +590,7 @@ export class RuntimeManager {
         ok: false,
         runtime_type: runtimeType,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
         error_code: resolved.code,
@@ -620,10 +598,6 @@ export class RuntimeManager {
       };
     }
 
-    return resolved.adapter.infer(
-      resolved.baseUrl,
-      request,
-      resolved.authHeaders,
-    );
+    return resolved.adapter.infer(resolved.baseUrl, request, resolved.authHeaders);
   }
 }

@@ -55,12 +55,12 @@ metric, experiment, report, and approval subject carries a `product_id`.
 
 ### 3.1 Product memory scopes
 
-| Scope | Contents | Default access |
-|---|---|---|
-| Product private | Strategy, customer notes, unpublished content, product-specific evidence | Product team + owner |
-| Product shared | Public product facts, approved brand assets, published content | Product team + central read model |
-| Central aggregate | Counts, health, cost, SLA, cross-product dependencies | Central operations |
-| Owner-only | Credentials, contracts, sensitive incidents, financial data | Owner |
+| Scope             | Contents                                                                 | Default access                    |
+| ----------------- | ------------------------------------------------------------------------ | --------------------------------- |
+| Product private   | Strategy, customer notes, unpublished content, product-specific evidence | Product team + owner              |
+| Product shared    | Public product facts, approved brand assets, published content           | Product team + central read model |
+| Central aggregate | Counts, health, cost, SLA, cross-product dependencies                    | Central operations                |
+| Owner-only        | Credentials, contracts, sensitive incidents, financial data              | Owner                             |
 
 ### 3.2 Memory rules
 
@@ -93,15 +93,15 @@ No objective is "grow traffic" without a metric definition, source, window, and 
 
 ## 4. Continuous operating cadence
 
-| Cadence | Work | Default mode |
-|---|---|---|
-| Continuous | Health checks, error detection, queue monitoring | Background |
-| Every 5–15 minutes | Uptime, error rate, queue depth, stale data | Background |
-| Hourly | Critical funnel and incident checks | Background |
-| Daily | SEO snapshot, content calendar, support queue, cost report | Background |
-| Weekly | Growth review, experiment readout, product report | Background + owner review |
-| Monthly | Strategy review, objective reset, portfolio review | Owner-led |
-| Event-driven | Incident, deployment, feedback spike, competitor change | Background |
+| Cadence            | Work                                                       | Default mode              |
+| ------------------ | ---------------------------------------------------------- | ------------------------- |
+| Continuous         | Health checks, error detection, queue monitoring           | Background                |
+| Every 5–15 minutes | Uptime, error rate, queue depth, stale data                | Background                |
+| Hourly             | Critical funnel and incident checks                        | Background                |
+| Daily              | SEO snapshot, content calendar, support queue, cost report | Background                |
+| Weekly             | Growth review, experiment readout, product report          | Background + owner review |
+| Monthly            | Strategy review, objective reset, portfolio review         | Owner-led                 |
+| Event-driven       | Incident, deployment, feedback spike, competitor change    | Background                |
 
 Cadence is product-specific. A high-criticality product may need tighter checks than a
 low-traffic internal tool.
@@ -167,22 +167,22 @@ does not disappear into a content queue.
 
 ### 8.1 Deployment classes
 
-| Class | Example | Default gate |
-|---|---|---|
-| Sandbox | Build and test in isolation | Policy allow |
-| Staging | Deploy to a non-public staging target | L3 owner approval |
-| Production | Change a live product | L4 owner only |
-| Rollback | Restore a previous known-good version | Owner-approved; may be pre-authorised for incident response |
+| Class      | Example                               | Default gate                                                |
+| ---------- | ------------------------------------- | ----------------------------------------------------------- |
+| Sandbox    | Build and test in isolation           | Policy allow                                                |
+| Staging    | Deploy to a non-public staging target | L3 owner approval                                           |
+| Production | Change a live product                 | L4 owner only                                               |
+| Rollback   | Restore a previous known-good version | Owner-approved; may be pre-authorised for incident response |
 
 ### 8.2 Publishing classes
 
-| Class | Example | Default gate |
-|---|---|---|
-| Draft | Create unpublished content | L1 |
-| Internal review | Share with owner/team | L1/L2 |
-| Scheduled public post | Publish at a future time | L4 or a time-bound pre-authorisation |
-| Immediate public post | Publish now | L4 or a narrow pre-authorisation |
-| Paid promotion | Spend money | L4 owner only |
+| Class                 | Example                    | Default gate                         |
+| --------------------- | -------------------------- | ------------------------------------ |
+| Draft                 | Create unpublished content | L1                                   |
+| Internal review       | Share with owner/team      | L1/L2                                |
+| Scheduled public post | Publish at a future time   | L4 or a time-bound pre-authorisation |
+| Immediate public post | Publish now                | L4 or a narrow pre-authorisation     |
+| Paid promotion        | Spend money                | L4 owner only                        |
 
 ### 8.3 Pre-authorisation grant
 

@@ -1,4 +1,4 @@
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import type {
   SettingDefinition,
   SettingRecord,
@@ -6,8 +6,8 @@ import type {
   SettingsOutcome,
   SettingsStore,
   SettingValue,
-} from './settings-types.ts';
-import { SETTING_DEFINITIONS } from './settings-types.ts';
+} from "./settings-types.ts";
+import { SETTING_DEFINITIONS } from "./settings-types.ts";
 
 const SECRET_KEY_PATTERN = /(secret|token|password|api[_-]?key|credential)/i;
 
@@ -15,36 +15,48 @@ export function validateSettingValue(
   definition: SettingDefinition,
   value: unknown,
 ): SettingsOutcome<SettingValue> {
-  if (definition.type === 'boolean') {
-    if (typeof value !== 'boolean') {
-      return { ok: false, code: 'INVALID_SETTING', error: `${definition.key} must be a boolean.` };
+  if (definition.type === "boolean") {
+    if (typeof value !== "boolean") {
+      return { ok: false, code: "INVALID_SETTING", error: `${definition.key} must be a boolean.` };
     }
     return { ok: true, data: value };
   }
-  if (definition.type === 'number') {
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-      return { ok: false, code: 'INVALID_SETTING', error: `${definition.key} must be a number.` };
+  if (definition.type === "number") {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return { ok: false, code: "INVALID_SETTING", error: `${definition.key} must be a number.` };
     }
     if (definition.min !== undefined && value < definition.min) {
-      return { ok: false, code: 'INVALID_SETTING', error: `${definition.key} is below the minimum.` };
-    }
-    if (definition.max !== undefined && value > definition.max) {
-      return { ok: false, code: 'INVALID_SETTING', error: `${definition.key} is above the maximum.` };
-    }
-    return { ok: true, data: value };
-  }
-  if (definition.type === 'enum') {
-    if (typeof value !== 'string' || !definition.enum_values?.includes(value)) {
       return {
         ok: false,
-        code: 'INVALID_SETTING',
-        error: `${definition.key} must be one of: ${(definition.enum_values ?? []).join(', ')}.`,
+        code: "INVALID_SETTING",
+        error: `${definition.key} is below the minimum.`,
+      };
+    }
+    if (definition.max !== undefined && value > definition.max) {
+      return {
+        ok: false,
+        code: "INVALID_SETTING",
+        error: `${definition.key} is above the maximum.`,
       };
     }
     return { ok: true, data: value };
   }
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 200) {
-    return { ok: false, code: 'INVALID_SETTING', error: `${definition.key} must be a non-empty string.` };
+  if (definition.type === "enum") {
+    if (typeof value !== "string" || !definition.enum_values?.includes(value)) {
+      return {
+        ok: false,
+        code: "INVALID_SETTING",
+        error: `${definition.key} must be one of: ${(definition.enum_values ?? []).join(", ")}.`,
+      };
+    }
+    return { ok: true, data: value };
+  }
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 200) {
+    return {
+      ok: false,
+      code: "INVALID_SETTING",
+      error: `${definition.key} must be a non-empty string.`,
+    };
   }
   return { ok: true, data: value.trim() };
 }
@@ -79,7 +91,7 @@ export class SettingsService {
           key: definition.key,
           value: definition.default,
           version: 0,
-          updated_at: '',
+          updated_at: "",
         }
       );
     });
@@ -88,14 +100,13 @@ export class SettingsService {
   get(ctx: SettingsContext, key: string): SettingsOutcome<{ setting: SettingRecord }> {
     const definition = SETTING_DEFINITIONS[key];
     if (!definition) {
-      return { ok: false, code: 'UNKNOWN_SETTING', error: `Unknown setting: ${key}.` };
+      return { ok: false, code: "UNKNOWN_SETTING", error: `Unknown setting: ${key}.` };
     }
     const record = this.store.get(ctx.owner_id, key);
     return {
       ok: true,
       data: {
-        setting:
-          record ?? { key, value: definition.default, version: 0, updated_at: '' },
+        setting: record ?? { key, value: definition.default, version: 0, updated_at: "" },
       },
     };
   }
@@ -105,19 +116,19 @@ export class SettingsService {
     key: string,
     value: unknown,
   ): SettingsOutcome<{ setting: SettingRecord }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'OWNER_ONLY', error: 'Only the owner can change settings.' };
+    if (ctx.actor.type !== "owner") {
+      return { ok: false, code: "OWNER_ONLY", error: "Only the owner can change settings." };
     }
     if (SECRET_KEY_PATTERN.test(key)) {
       return {
         ok: false,
-        code: 'SECRET_SETTING_DENIED',
-        error: 'Secrets belong in the vault, not in settings.',
+        code: "SECRET_SETTING_DENIED",
+        error: "Secrets belong in the vault, not in settings.",
       };
     }
     const definition = SETTING_DEFINITIONS[key];
     if (!definition) {
-      return { ok: false, code: 'UNKNOWN_SETTING', error: `Unknown setting: ${key}.` };
+      return { ok: false, code: "UNKNOWN_SETTING", error: `Unknown setting: ${key}.` };
     }
     const validated = validateSettingValue(definition, value);
     if (!validated.ok) return validated;
@@ -127,19 +138,19 @@ export class SettingsService {
       value: validated.data,
       updatedAt: this.clock().toISOString(),
     });
-    this.audit(ctx, 'settings.updated', key, { value: validated.data });
+    this.audit(ctx, "settings.updated", key, { value: validated.data });
     return { ok: true, data: { setting: record } };
   }
 
   reset(ctx: SettingsContext, key: string): SettingsOutcome<{ reset: boolean }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'OWNER_ONLY', error: 'Only the owner can reset settings.' };
+    if (ctx.actor.type !== "owner") {
+      return { ok: false, code: "OWNER_ONLY", error: "Only the owner can reset settings." };
     }
     if (!SETTING_DEFINITIONS[key]) {
-      return { ok: false, code: 'UNKNOWN_SETTING', error: `Unknown setting: ${key}.` };
+      return { ok: false, code: "UNKNOWN_SETTING", error: `Unknown setting: ${key}.` };
     }
     const reset = this.store.reset(ctx.owner_id, key);
-    this.audit(ctx, 'settings.reset', key, { reset });
+    this.audit(ctx, "settings.reset", key, { reset });
     return { ok: true, data: { reset } };
   }
 
@@ -147,10 +158,7 @@ export class SettingsService {
     return this.list(ctx);
   }
 
-  getSetting(
-    ctx: SettingsContext,
-    key: string,
-  ): SettingsOutcome<{ setting: SettingRecord }> {
+  getSetting(ctx: SettingsContext, key: string): SettingsOutcome<{ setting: SettingRecord }> {
     return this.get(ctx, key);
   }
 
@@ -172,10 +180,10 @@ export class SettingsService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'settings',
+      resource_type: "settings",
       resource_id: key,
-      action: 'settings:update',
-      outcome: 'success',
+      action: "settings:update",
+      outcome: "success",
       metadata,
       correlation_id: ctx.correlation_id,
     });

@@ -1,15 +1,11 @@
-import type { ApprovalRecord } from '../../core/approvals/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { ApprovalRecord } from "../../core/approvals/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export type EvolutionSignalSourceType =
-  | 'agent_run'
-  | 'mission_step'
-  | 'tool_invocation'
-  | 'model';
+export type EvolutionSignalSourceType = "agent_run" | "mission_step" | "tool_invocation" | "model";
 
-export type EvolutionSignalSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type EvolutionSignalStatus = 'open' | 'acknowledged' | 'resolved' | 'dismissed';
+export type EvolutionSignalSeverity = "low" | "medium" | "high" | "critical";
+export type EvolutionSignalStatus = "open" | "acknowledged" | "resolved" | "dismissed";
 
 export interface EvolutionSignalRecord {
   signal_id: string;
@@ -94,7 +90,7 @@ export interface EvolutionSourceCount {
 
 export interface EvolutionOverview {
   generated_at: string;
-  phase: 'phase_1_sensing';
+  phase: "phase_1_sensing";
   read_only: true;
   window_hours: number;
   counts: EvolutionSignalCounts;
@@ -112,7 +108,7 @@ export interface EvolutionSenseResult {
   signals: EvolutionSignalRecord[];
 }
 
-export type EvolutionFindingStatus = 'open' | 'planned' | 'dismissed';
+export type EvolutionFindingStatus = "open" | "planned" | "dismissed";
 
 export interface EvolutionFindingRecord {
   finding_id: string;
@@ -130,17 +126,17 @@ export interface EvolutionFindingRecord {
 }
 
 export type EvolutionProposalStatus =
-  | 'proposed'
-  | 'experimenting'
-  | 'evaluated'
-  | 'awaiting_approval'
-  | 'approved'
-  | 'applied'
-  | 'monitoring'
-  | 'verified'
-  | 'rejected'
-  | 'rolled_back'
-  | 'monitor_failed';
+  | "proposed"
+  | "experimenting"
+  | "evaluated"
+  | "awaiting_approval"
+  | "approved"
+  | "applied"
+  | "monitoring"
+  | "verified"
+  | "rejected"
+  | "rolled_back"
+  | "monitor_failed";
 
 export interface EvolutionProposalRecord {
   proposal_id: string;
@@ -154,7 +150,7 @@ export interface EvolutionProposalRecord {
   expected_benefit: Record<string, unknown>;
   experiment_plan: Record<string, unknown>;
   rollback_plan: Record<string, unknown>;
-  risk_level: 'low' | 'medium' | 'high';
+  risk_level: "low" | "medium" | "high";
   cost_basis: string | null;
   status: EvolutionProposalStatus;
   approval_id: string | null;
@@ -162,7 +158,7 @@ export interface EvolutionProposalRecord {
   updated_at: string;
 }
 
-export type EvolutionBenchmarkTestCommand = 'node --test' | 'python -m unittest' | 'pytest';
+export type EvolutionBenchmarkTestCommand = "node --test" | "python -m unittest" | "pytest";
 
 export interface EvolutionBenchmarkFile {
   path: string;
@@ -210,10 +206,10 @@ export interface EvolutionExperimentInput {
   timeout_ms?: number;
 }
 
-export type EvolutionExperimentResult = 'pending' | 'passed' | 'failed' | 'rejected';
+export type EvolutionExperimentResult = "pending" | "passed" | "failed" | "rejected";
 
 export interface EvolutionExperimentMetrics {
-  target_metric: 'pass_rate';
+  target_metric: "pass_rate";
   baseline_pass_rate: number;
   candidate_pass_rate: number;
   wins: number;
@@ -235,7 +231,7 @@ export interface EvolutionExperimentRecord {
   experiment_id: string;
   proposal_id: string;
   owner_id: string;
-  environment: 'sandbox';
+  environment: "sandbox";
   baseline_snapshot: Record<string, unknown>;
   candidate_snapshot: Record<string, unknown>;
   benchmark_case_ids: string[];
@@ -264,9 +260,9 @@ export interface EvolutionExperimentResultRecord {
   created_at: string;
 }
 
-export type EvolutionApplicationStatus = 'applied' | 'rolled_back';
-export type EvolutionMonitorStatus = 'pending' | 'monitoring' | 'verified' | 'regressed';
-export type EvolutionMonitorCheckStatus = 'pending' | 'passed' | 'regressed' | 'inconclusive';
+export type EvolutionApplicationStatus = "applied" | "rolled_back";
+export type EvolutionMonitorStatus = "pending" | "monitoring" | "verified" | "regressed";
+export type EvolutionMonitorCheckStatus = "pending" | "passed" | "regressed" | "inconclusive";
 
 export interface EvolutionApplicationRecord {
   application_id: string;
@@ -307,27 +303,15 @@ export interface EvolutionApplicationDetail {
 }
 
 export type EvolutionCapabilityCategory =
-  | 'reasoning'
-  | 'tool'
-  | 'integration'
-  | 'agent'
-  | 'workflow';
+  "reasoning" | "tool" | "integration" | "agent" | "workflow";
 
 export type EvolutionCapabilityStatus =
-  | 'proposed'
-  | 'experimental'
-  | 'active'
-  | 'degraded'
-  | 'retired';
+  "proposed" | "experimental" | "active" | "degraded" | "retired";
 
-export type EvolutionCapabilityHealth = 'unknown' | 'healthy' | 'degraded' | 'failing';
+export type EvolutionCapabilityHealth = "unknown" | "healthy" | "degraded" | "failing";
 
 export type EvolutionCapabilityVersionStatus =
-  | 'draft'
-  | 'benchmarked'
-  | 'approved'
-  | 'active'
-  | 'retired';
+  "draft" | "benchmarked" | "approved" | "active" | "retired";
 
 export interface EvolutionCapabilityRecord {
   capability_id: string;
@@ -386,11 +370,7 @@ export interface EvolutionModelPerformanceRecord {
 }
 
 export type EvolutionAgentVersionStatus =
-  | 'draft'
-  | 'benchmarked'
-  | 'approved'
-  | 'active'
-  | 'retired';
+  "draft" | "benchmarked" | "approved" | "active" | "retired";
 
 export interface EvolutionAgentVersionRecord {
   agent_version_id: string;
@@ -542,9 +522,7 @@ export interface EvolutionStore extends EvolutionSourceReader {
       finishedAt: string | null;
     },
   ): EvolutionExperimentRecord | null;
-  createExperimentResult(
-    result: EvolutionExperimentResultRecord,
-  ): EvolutionExperimentResultRecord;
+  createExperimentResult(result: EvolutionExperimentResultRecord): EvolutionExperimentResultRecord;
   listExperimentResults(experimentId: string, ownerId: string): EvolutionExperimentResultRecord[];
 
   getApplication(applicationId: string, ownerId: string): EvolutionApplicationRecord | null;
@@ -581,10 +559,7 @@ export interface EvolutionStore extends EvolutionSourceReader {
       updatedAt: string;
     },
   ): EvolutionCapabilityRecord | null;
-  listCapabilityVersions(
-    capabilityId: string,
-    ownerId: string,
-  ): EvolutionCapabilityVersionRecord[];
+  listCapabilityVersions(capabilityId: string, ownerId: string): EvolutionCapabilityVersionRecord[];
   getCapabilityVersion(
     versionId: string,
     capabilityId: string,

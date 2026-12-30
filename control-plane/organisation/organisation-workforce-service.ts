@@ -11,34 +11,34 @@ import type {
   OrganisationRoleExecutionEvidence,
   OrganisationRoleInventory,
   OrganisationWorkforceInventory,
-} from '../../agents/organisation-types.ts';
-import type { DelegationEngine } from '../../agents/delegation-engine.ts';
-import type { OrganisationService } from './organisation-service.ts';
-import type { OrganisationExecutionService } from './organisation-execution-service.ts';
-import type { SqliteOrganisationStore } from './sqlite-organisation-store.ts';
+} from "../../agents/organisation-types.ts";
+import type { DelegationEngine } from "../../agents/delegation-engine.ts";
+import type { OrganisationService } from "./organisation-service.ts";
+import type { OrganisationExecutionService } from "./organisation-execution-service.ts";
+import type { SqliteOrganisationStore } from "./sqlite-organisation-store.ts";
 
 const DOMAIN_ALIGNED_AGENTS = new Set([
-  'chief_intelligence_officer',
-  'chief_technology_officer',
-  'chief_design_officer',
-  'chief_product_officer',
-  'chief_marketing_officer',
-  'chief_operating_officer',
-  'chief_financial_officer',
-  'chief_security_officer',
-  'chief_customer_officer',
-  'application_security',
-  'customer_support',
-  'full_stack_developer',
-  'seo_specialist',
-  'social_media_strategist',
-  'ux_designer',
-  'workflow_manager',
-  'product_manager',
-  'product_strategy',
-  'product_roadmap',
-  'project_manager',
-  'strategic_planning',
+  "chief_intelligence_officer",
+  "chief_technology_officer",
+  "chief_design_officer",
+  "chief_product_officer",
+  "chief_marketing_officer",
+  "chief_operating_officer",
+  "chief_financial_officer",
+  "chief_security_officer",
+  "chief_customer_officer",
+  "application_security",
+  "customer_support",
+  "full_stack_developer",
+  "seo_specialist",
+  "social_media_strategist",
+  "ux_designer",
+  "workflow_manager",
+  "product_manager",
+  "product_strategy",
+  "product_roadmap",
+  "project_manager",
+  "strategic_planning",
 ]);
 
 interface RoleEvidenceSummary {
@@ -46,7 +46,7 @@ interface RoleEvidenceSummary {
   active_dispatch_ids: Set<string>;
   completed_dispatch_ids: Set<string>;
   failed_dispatch_ids: Set<string>;
-  review_status: OrganisationRoleInventory['review_status'];
+  review_status: OrganisationRoleInventory["review_status"];
 }
 
 function classificationCounts(): Record<OrganisationRoleClassification, number> {
@@ -63,25 +63,25 @@ function classificationCounts(): Record<OrganisationRoleClassification, number> 
 function adapterSpecificity(
   agent: OrganisationAgentRecord,
   readiness: OrganisationExecutionReadiness,
-): OrganisationRoleInventory['adapter_specificity'] {
-  if (!readiness.execution_agent_id || !readiness.action) return 'missing';
-  if (agent.is_ceo || agent.agent_id === readiness.execution_agent_id) return 'direct';
-  if (DOMAIN_ALIGNED_AGENTS.has(agent.agent_id)) return 'domain_shared';
-  return 'shared';
+): OrganisationRoleInventory["adapter_specificity"] {
+  if (!readiness.execution_agent_id || !readiness.action) return "missing";
+  if (agent.is_ceo || agent.agent_id === readiness.execution_agent_id) return "direct";
+  if (DOMAIN_ALIGNED_AGENTS.has(agent.agent_id)) return "domain_shared";
+  return "shared";
 }
 
 function latestReviewStatus(
   evidence: OrganisationRoleExecutionEvidence[],
   active: boolean,
-): OrganisationRoleInventory['review_status'] {
-  if (active) return 'pending';
-  if (evidence.length === 0) return 'not_run';
+): OrganisationRoleInventory["review_status"] {
+  if (active) return "pending";
+  if (evidence.length === 0) return "not_run";
   const latest = evidence[0]!;
-  if (latest.dispatch_status === 'completed' && latest.qa_accepted) return 'accepted';
-  if (latest.dispatch_status === 'completed') return 'rejected';
-  if (latest.dispatch_status === 'failed') return 'failed';
-  if (latest.dispatch_status === 'blocked') return 'rejected';
-  return 'pending';
+  if (latest.dispatch_status === "completed" && latest.qa_accepted) return "accepted";
+  if (latest.dispatch_status === "completed") return "rejected";
+  if (latest.dispatch_status === "failed") return "failed";
+  if (latest.dispatch_status === "blocked") return "rejected";
+  return "pending";
 }
 
 function emptyDispatchCounts(): OrganisationDispatchHealthCounts {
@@ -120,14 +120,12 @@ export class OrganisationWorkforceService {
     this.clock = options.clock ?? (() => new Date());
   }
 
-  inventory(
-    ctx: OrganisationContext,
-  ): OrganisationOutcome<OrganisationWorkforceInventory> {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+  inventory(ctx: OrganisationContext): OrganisationOutcome<OrganisationWorkforceInventory> {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'ORGANISATION_OWNER_ONLY',
-        error: 'Only the authenticated owner may inspect the organisation workforce.',
+        code: "ORGANISATION_OWNER_ONLY",
+        error: "Only the authenticated owner may inspect the organisation workforce.",
       };
     }
 
@@ -158,47 +156,46 @@ export class OrganisationWorkforceService {
         active_dispatch_ids: new Set<string>(),
         completed_dispatch_ids: new Set<string>(),
         failed_dispatch_ids: new Set<string>(),
-        review_status: 'not_run' as const,
+        review_status: "not_run" as const,
       };
       const active = evidence.active_dispatch_ids.size > 0;
       const reviewStatus = latestReviewStatus(evidence.evidence, active);
       const specificity = adapterSpecificity(agent, readiness);
-      const modelBlockers = readiness.blockers.filter((blocker) =>
-        blocker.startsWith('MODEL_'),
-      );
+      const modelBlockers = readiness.blockers.filter((blocker) => blocker.startsWith("MODEL_"));
       const modelReady = !agent.requires_model || modelBlockers.length === 0;
 
       let classification: OrganisationRoleClassification;
       let reason: string;
-      if (agent.status === 'retired' || agent.status === 'blocked' || agent.status === 'failed') {
-        classification = 'BLOCKED';
+      if (agent.status === "retired" || agent.status === "blocked" || agent.status === "failed") {
+        classification = "BLOCKED";
         reason = `Agent lifecycle status is ${agent.status}.`;
-      } else if (agent.runtime_binding === 'security_division') {
-        classification = 'PARTIALLY_OPERATIONAL';
+      } else if (agent.runtime_binding === "security_division") {
+        classification = "PARTIALLY_OPERATIONAL";
         reason =
-          'This role executes through the Phase 21 security-division workflow, not organisation dispatch. Its division evidence is separate from canonical dispatch evidence.';
+          "This role executes through the Phase 21 security-division workflow, not organisation dispatch. Its division evidence is separate from canonical dispatch evidence.";
       } else if (!readiness.execution_agent_id || !readiness.action) {
-        classification = 'REGISTERED_ONLY';
-        reason = 'No organisation execution adapter and canonical action resolved.';
+        classification = "REGISTERED_ONLY";
+        reason = "No organisation execution adapter and canonical action resolved.";
       } else if (!readiness.ready) {
-        classification = 'BLOCKED';
-        reason = readiness.blockers.join('; ') || 'Readiness gate failed.';
-      } else if (evidence.completed_dispatch_ids.size > 0 && reviewStatus === 'accepted') {
-        classification = 'VERIFIED_OPERATIONAL';
-        reason = `Completed canonical assignment with accepted independent QA: ${[...evidence.completed_dispatch_ids].join(', ')}.`;
-      } else if (specificity === 'shared') {
-        classification = 'PARTIALLY_OPERATIONAL';
+        classification = "BLOCKED";
+        reason = readiness.blockers.join("; ") || "Readiness gate failed.";
+      } else if (evidence.completed_dispatch_ids.size > 0 && reviewStatus === "accepted") {
+        classification = "VERIFIED_OPERATIONAL";
+        reason = `Completed canonical assignment with accepted independent QA: ${[...evidence.completed_dispatch_ids].join(", ")}.`;
+      } else if (specificity === "shared") {
+        classification = "PARTIALLY_OPERATIONAL";
         reason =
-          'Executable through a shared domain adapter, but no accepted canonical dispatch proves role-specific operation.';
+          "Executable through a shared domain adapter, but no accepted canonical dispatch proves role-specific operation.";
       } else if (evidence.failed_dispatch_ids.size > 0 || active) {
-        classification = 'PARTIALLY_OPERATIONAL';
+        classification = "PARTIALLY_OPERATIONAL";
         reason =
           evidence.failed_dispatch_ids.size > 0
-            ? 'The role has attempted a dispatch that did not complete with accepted QA.'
-            : 'The role is executing in an open dispatch without a completed QA verdict.';
+            ? "The role has attempted a dispatch that did not complete with accepted QA."
+            : "The role is executing in an open dispatch without a completed QA verdict.";
       } else {
-        classification = 'IMPLEMENTED_BUT_NOT_VERIFIED';
-        reason = 'Adapter and action resolve, but no canonical dispatch has exercised this role yet.';
+        classification = "IMPLEMENTED_BUT_NOT_VERIFIED";
+        reason =
+          "Adapter and action resolve, but no canonical dispatch has exercised this role yet.";
       }
 
       const adapterState = readiness.execution_agent_id
@@ -239,7 +236,7 @@ export class OrganisationWorkforceService {
         failed_dispatches: evidence.failed_dispatch_ids.size,
         review_status: reviewStatus,
         execution_evidence: evidence.evidence,
-        adapter_health: adapterState?.health ?? 'unknown',
+        adapter_health: adapterState?.health ?? "unknown",
         adapter_busy: Boolean(adapterState?.current_task_id),
       };
     };
@@ -276,34 +273,35 @@ export class OrganisationWorkforceService {
         departmentCounts[role.classification] += 1;
         if (role.readiness.ready) ready += 1;
         role.execution_evidence.forEach((item) => {
-          if (item.dispatch_status === 'completed' && item.qa_accepted) {
+          if (item.dispatch_status === "completed" && item.qa_accepted) {
             completed.add(item.dispatch_id);
-          } else if (item.dispatch_status === 'failed' || item.dispatch_status === 'blocked') {
+          } else if (item.dispatch_status === "failed" || item.dispatch_status === "blocked") {
             failed.add(item.dispatch_id);
           } else {
             active.add(item.dispatch_id);
           }
         });
-        if (role.classification === 'BLOCKED') blockers.add(role.classification_reason);
+        if (role.classification === "BLOCKED") blockers.add(role.classification_reason);
       }
       const chief = roles.find((role) => role.agent_id === department.chief_agent_id);
-      const reviewStatus: OrganisationDepartmentWorkforceInventory['review_status'] =
-        roles.some((role) => role.review_status === 'pending')
-          ? 'pending'
-          : roles.some((role) => role.review_status === 'rejected')
-            ? 'rejected'
-            : roles.some((role) => role.review_status === 'failed')
-              ? 'failed'
-              : roles.some((role) => role.review_status === 'accepted')
-                ? 'accepted'
-                : 'not_run';
-      const health: OrganisationDepartmentWorkforceInventory['health'] = !chief
-        ? 'offline'
+      const reviewStatus: OrganisationDepartmentWorkforceInventory["review_status"] = roles.some(
+        (role) => role.review_status === "pending",
+      )
+        ? "pending"
+        : roles.some((role) => role.review_status === "rejected")
+          ? "rejected"
+          : roles.some((role) => role.review_status === "failed")
+            ? "failed"
+            : roles.some((role) => role.review_status === "accepted")
+              ? "accepted"
+              : "not_run";
+      const health: OrganisationDepartmentWorkforceInventory["health"] = !chief
+        ? "offline"
         : chief.readiness.ready
           ? departmentCounts.BLOCKED > 0
-            ? 'degraded'
-            : 'healthy'
-          : 'degraded';
+            ? "degraded"
+            : "healthy"
+          : "degraded";
       return {
         department_id: department.department_id as OrganisationDepartmentId,
         name: department.name,
@@ -324,10 +322,7 @@ export class OrganisationWorkforceService {
       };
     });
 
-    const modelAvailability = new Map<
-      string,
-      { roles: number; ready: number; blocked: number }
-    >();
+    const modelAvailability = new Map<string, { roles: number; ready: number; blocked: number }>();
     for (const role of roleInventories) {
       const entry = modelAvailability.get(role.model_policy) ?? {
         roles: 0,
@@ -341,18 +336,16 @@ export class OrganisationWorkforceService {
     }
     const agentHealth = { healthy: 0, degraded: 0, offline: 0, unknown: 0 };
     for (const { state } of this.delegationEngine.listAgents()) {
-      const health = state?.health ?? 'unknown';
+      const health = state?.health ?? "unknown";
       agentHealth[health] += 1;
     }
 
-    const dispatchCounts = this.store
-      .listDispatches(ctx.owner_id, 200)
-      .reduce((acc, dispatch) => {
-        acc.total += 1;
-        acc[dispatch.status] += 1;
-        if (dispatch.status === 'queued' || dispatch.status === 'running') acc.open += 1;
-        return acc;
-      }, emptyDispatchCounts());
+    const dispatchCounts = this.store.listDispatches(ctx.owner_id, 200).reduce((acc, dispatch) => {
+      acc.total += 1;
+      acc[dispatch.status] += 1;
+      if (dispatch.status === "queued" || dispatch.status === "running") acc.open += 1;
+      return acc;
+    }, emptyDispatchCounts());
     const blockers = [...new Set(departments.flatMap((department) => department.blockers))];
     return {
       ok: true,
@@ -395,7 +388,7 @@ export class OrganisationWorkforceService {
         active_dispatch_ids: new Set<string>(),
         completed_dispatch_ids: new Set<string>(),
         failed_dispatch_ids: new Set<string>(),
-        review_status: 'not_run',
+        review_status: "not_run",
       };
       map.set(agentId, created);
       return created;
@@ -415,9 +408,9 @@ export class OrganisationWorkforceService {
           qa_accepted: qaAccepted,
           updated_at: dispatch.updated_at,
         });
-        if (dispatch.status === 'queued' || dispatch.status === 'running') {
+        if (dispatch.status === "queued" || dispatch.status === "running") {
           entry.active_dispatch_ids.add(dispatch.dispatch_id);
-        } else if (dispatch.status === 'completed' && qaAccepted) {
+        } else if (dispatch.status === "completed" && qaAccepted) {
           entry.completed_dispatch_ids.add(dispatch.dispatch_id);
         } else {
           entry.failed_dispatch_ids.add(dispatch.dispatch_id);
@@ -426,10 +419,7 @@ export class OrganisationWorkforceService {
     }
     for (const entry of map.values()) {
       entry.evidence.sort((left, right) => right.updated_at.localeCompare(left.updated_at));
-      entry.review_status = latestReviewStatus(
-        entry.evidence,
-        entry.active_dispatch_ids.size > 0,
-      );
+      entry.review_status = latestReviewStatus(entry.evidence, entry.active_dispatch_ids.size > 0);
     }
     return map;
   }

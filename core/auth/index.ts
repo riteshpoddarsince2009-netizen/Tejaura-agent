@@ -2,8 +2,8 @@ export {
   EncryptedFileIdentityStoreBackend,
   InMemoryIdentityStoreBackend,
   TejauraAuthService,
-} from './auth-service.ts';
-export type { TejauraAuthServiceOptions } from './auth-service.ts';
+} from "./auth-service.ts";
+export type { TejauraAuthServiceOptions } from "./auth-service.ts";
 
 export {
   MfaModuleRegistry,
@@ -14,10 +14,10 @@ export {
   decodeBase32,
   encodeBase32,
   generateTotpCode,
-} from './mfa-passkey.ts';
+} from "./mfa-passkey.ts";
 
-export { LoginRateLimiter } from './rate-limiter.ts';
-export type { RateLimitCheckResult } from './rate-limiter.ts';
+export { LoginRateLimiter } from "./rate-limiter.ts";
+export type { RateLimitCheckResult } from "./rate-limiter.ts";
 
 export {
   DEV_LOOPBACK_COOKIE_NAME,
@@ -26,19 +26,16 @@ export {
   buildSessionSetCookieHeader,
   parseSessionTokenFromCookieHeader,
   resolveSessionTransportMode,
-} from './session-manager.ts';
-export type {
-  IssuedSession,
-  SessionMetadataPayload,
-} from './session-manager.ts';
+} from "./session-manager.ts";
+export type { IssuedSession, SessionMetadataPayload } from "./session-manager.ts";
 
 export {
   applySecurityResponseHeaders,
   createRequireOwnerAuthMiddleware,
   extractAuthRequestContext,
   resolveCorrelationId,
-} from './http-handlers.ts';
-export type { TejauraAuthenticatedRequest } from './http-handlers.ts';
+} from "./http-handlers.ts";
+export type { TejauraAuthenticatedRequest } from "./http-handlers.ts";
 
 export type {
   ActiveSessionSummary,
@@ -62,4 +59,4 @@ export type {
   PasskeyVerifierModule,
   RecoverAccountInput,
   SessionTransportMode,
-} from './auth-types.ts';
+} from "./auth-types.ts";

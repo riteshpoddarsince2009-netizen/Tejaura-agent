@@ -1,20 +1,17 @@
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 
 export type RecoveryActionKind =
-  | 'health_recheck'
-  | 'task_reconciliation'
-  | 'mission_reconciliation'
-  | 'backup_verification';
+  "health_recheck" | "task_reconciliation" | "mission_reconciliation" | "backup_verification";
 
 export interface RecoveryActionRecord {
   action_id: string;
   owner_id: string;
   kind: RecoveryActionKind;
   target: string;
-  status: 'running' | 'completed' | 'failed' | 'skipped';
+  status: "running" | "completed" | "failed" | "skipped";
   detail: string;
   evidence: Record<string, unknown>;
   idempotency_key: string;
@@ -32,17 +29,17 @@ export interface RecoveryStore {
 }
 
 function safePath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Recovery store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Recovery store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseObject(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'string') return {};
+  if (typeof value !== "string") return {};
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -56,8 +53,8 @@ function toRecord(row: Record<string, unknown>): RecoveryActionRecord {
     owner_id: String(row.owner_id),
     kind: row.kind as RecoveryActionKind,
     target: String(row.target),
-    status: row.status as RecoveryActionRecord['status'],
-    detail: String(row.detail ?? ''),
+    status: row.status as RecoveryActionRecord["status"],
+    detail: String(row.detail ?? ""),
     evidence: parseObject(row.evidence_json),
     idempotency_key: String(row.idempotency_key),
     started_at: String(row.started_at),
@@ -71,7 +68,7 @@ export class SqliteRecoveryStore implements RecoveryStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(safePath(options.dbPath));
-    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
     applyStage3Migrations(this.db);
   }
 
@@ -81,7 +78,9 @@ export class SqliteRecoveryStore implements RecoveryStore {
 
   getByIdempotency(ownerId: string, key: string): RecoveryActionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM operational_recovery_actions WHERE owner_id = ? AND idempotency_key = ?')
+      .prepare(
+        "SELECT * FROM operational_recovery_actions WHERE owner_id = ? AND idempotency_key = ?",
+      )
       .get(ownerId, key) as Record<string, unknown> | undefined;
     return row ? toRecord(row) : null;
   }
@@ -131,7 +130,7 @@ export class SqliteRecoveryStore implements RecoveryStore {
   list(ownerId: string, limit = 50): RecoveryActionRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM operational_recovery_actions WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM operational_recovery_actions WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
     return rows.map(toRecord);
@@ -152,7 +151,7 @@ export class RecoveryService {
   private readonly clock: () => Date;
   private readonly callbacks: Pick<
     RecoveryServiceOptions,
-    'healthRecheck' | 'reconcileTasks' | 'reconcileMissions' | 'verifyBackup'
+    "healthRecheck" | "reconcileTasks" | "reconcileMissions" | "verifyBackup"
   >;
 
   constructor(options: RecoveryServiceOptions) {
@@ -174,11 +173,11 @@ export class RecoveryService {
     ownerId: string,
     kind: RecoveryActionKind,
     idempotencyKey: string,
-    target = 'system',
+    target = "system",
   ): Promise<RecoveryActionRecord> {
     const safeKey = idempotencyKey.trim();
     if (safeKey.length < 8 || safeKey.length > 200) {
-      throw new Error('Recovery idempotency key must be 8–200 characters.');
+      throw new Error("Recovery idempotency key must be 8–200 characters.");
     }
     const existing = this.store.getByIdempotency(ownerId, safeKey);
     if (existing) return existing;
@@ -188,8 +187,8 @@ export class RecoveryService {
       owner_id: ownerId,
       kind,
       target,
-      status: 'running',
-      detail: '',
+      status: "running",
+      detail: "",
       evidence: {},
       idempotency_key: safeKey,
       started_at: now,
@@ -201,7 +200,7 @@ export class RecoveryService {
       const evidence = await this.execute(kind);
       const completed: RecoveryActionRecord = {
         ...action,
-        status: 'completed',
+        status: "completed",
         detail: `Recovery action ${kind} completed.`,
         evidence,
         finished_at: this.clock().toISOString(),
@@ -211,9 +210,9 @@ export class RecoveryService {
     } catch (error) {
       const failed: RecoveryActionRecord = {
         ...action,
-        status: 'failed',
-        detail: error instanceof Error ? error.message : 'Recovery action failed.',
-        evidence: { error: error instanceof Error ? error.message : 'unknown' },
+        status: "failed",
+        detail: error instanceof Error ? error.message : "Recovery action failed.",
+        evidence: { error: error instanceof Error ? error.message : "unknown" },
         finished_at: this.clock().toISOString(),
       };
       this.store.update(failed);
@@ -222,19 +221,20 @@ export class RecoveryService {
   }
 
   private async execute(kind: RecoveryActionKind): Promise<Record<string, unknown>> {
-    if (kind === 'health_recheck') {
-      if (!this.callbacks.healthRecheck) throw new Error('Health recheck is not configured.');
+    if (kind === "health_recheck") {
+      if (!this.callbacks.healthRecheck) throw new Error("Health recheck is not configured.");
       return { kind, result: await this.callbacks.healthRecheck() };
     }
-    if (kind === 'task_reconciliation') {
-      if (!this.callbacks.reconcileTasks) throw new Error('Task reconciliation is not configured.');
+    if (kind === "task_reconciliation") {
+      if (!this.callbacks.reconcileTasks) throw new Error("Task reconciliation is not configured.");
       return { kind, result: await this.callbacks.reconcileTasks() };
     }
-    if (kind === 'mission_reconciliation') {
-      if (!this.callbacks.reconcileMissions) throw new Error('Mission reconciliation is not configured.');
+    if (kind === "mission_reconciliation") {
+      if (!this.callbacks.reconcileMissions)
+        throw new Error("Mission reconciliation is not configured.");
       return { kind, result: await this.callbacks.reconcileMissions() };
     }
-    if (!this.callbacks.verifyBackup) throw new Error('Backup verification is not configured.');
+    if (!this.callbacks.verifyBackup) throw new Error("Backup verification is not configured.");
     return { kind, result: await this.callbacks.verifyBackup() };
   }
 }

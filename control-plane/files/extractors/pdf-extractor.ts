@@ -1,4 +1,4 @@
-import type { FileSection } from '../file-types.ts';
+import type { FileSection } from "../file-types.ts";
 
 export interface PdfExtraction {
   sections: FileSection[];
@@ -10,33 +10,33 @@ const MAX_PAGES = 500;
 
 function pageText(items: Array<Record<string, unknown>>): string {
   const lines: string[] = [];
-  let current = '';
+  let current = "";
   let lastY: number | null = null;
   for (const item of items) {
-    const text = typeof item.str === 'string' ? item.str : '';
+    const text = typeof item.str === "string" ? item.str : "";
     if (text.length === 0) {
       if (item.hasEOL === true && current.length > 0) {
         lines.push(current);
-        current = '';
+        current = "";
       }
       continue;
     }
     const transform = Array.isArray(item.transform) ? item.transform : [];
-    const y = typeof transform[5] === 'number' ? transform[5] : null;
+    const y = typeof transform[5] === "number" ? transform[5] : null;
     if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && current.length > 0) {
       lines.push(current);
-      current = '';
+      current = "";
     }
-    if (current.length > 0 && !current.endsWith(' ') && !text.startsWith(' ')) current += ' ';
+    if (current.length > 0 && !current.endsWith(" ") && !text.startsWith(" ")) current += " ";
     current += text;
     lastY = y;
     if (item.hasEOL === true) {
       lines.push(current);
-      current = '';
+      current = "";
     }
   }
   if (current.length > 0) lines.push(current);
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfExtraction> {
@@ -55,7 +55,7 @@ export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfEx
     promise: Promise<PdfDocument>;
     destroy?: () => Promise<void> | void;
   }
-  const pdfjs = (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as {
+  const pdfjs = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as {
     getDocument: (options: Record<string, unknown>) => PdfLoadingTask;
   };
   let loadingTask: PdfLoadingTask | null = null;
@@ -79,8 +79,17 @@ export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfEx
       const info = (await document.getMetadata()).info ?? {};
       for (const [key, value] of Object.entries(info)) {
         if (
-          typeof value === 'string' &&
-          ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate'].includes(key)
+          typeof value === "string" &&
+          [
+            "Title",
+            "Author",
+            "Subject",
+            "Keywords",
+            "Creator",
+            "Producer",
+            "CreationDate",
+            "ModDate",
+          ].includes(key)
         ) {
           metadata[key.toLowerCase()] = value;
         }
@@ -97,7 +106,7 @@ export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfEx
     let chars = 0;
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
       if (chars >= maxChars) {
-        warnings.push('PDF extraction reached its bounded text limit.');
+        warnings.push("PDF extraction reached its bounded text limit.");
         break;
       }
       const page = await document.getPage(pageNumber);
@@ -110,7 +119,7 @@ export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfEx
       chars += sliced.length;
     }
     if (sections.length === 0) {
-      warnings.push('PDF contains no extractable text. Scanned or image-only PDFs need OCR.');
+      warnings.push("PDF contains no extractable text. Scanned or image-only PDFs need OCR.");
     }
     return {
       sections,
@@ -122,9 +131,9 @@ export async function extractPdf(bytes: Buffer, maxChars: number): Promise<PdfEx
       warnings,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'PDF parsing failed.';
-    if (/password/i.test(message)) throw new Error('PDF_PASSWORD_PROTECTED');
-    if (/invalid|format|corrupt|structure/i.test(message)) throw new Error('PDF_INVALID');
+    const message = error instanceof Error ? error.message : "PDF parsing failed.";
+    if (/password/i.test(message)) throw new Error("PDF_PASSWORD_PROTECTED");
+    if (/invalid|format|corrupt|structure/i.test(message)) throw new Error("PDF_INVALID");
     throw new Error(`PDF_PARSE_FAILED: ${message.slice(0, 200)}`);
   } finally {
     if (document?.cleanup) await Promise.resolve(document.cleanup()).catch(() => {});

@@ -7,11 +7,7 @@
   "engineering_task_status": "COMPLETED",
   "engineering_error": null,
   "engineering_input_use_model": true,
-  "engineering_step_keys": [
-    "design",
-    "engineering",
-    "qa"
-  ],
+  "engineering_step_keys": ["design", "engineering", "qa"],
   "engineering_output": {
     "status": "completed",
     "summary": "Engineering task executed inside the configured sandbox.",
@@ -45,12 +41,7 @@
         "gid": 10001,
         "hostname": "913f7db1a478",
         "sandbox_marker": "1",
-        "changed_files": [
-          "test/app.test.js",
-          "src/app.js",
-          "public/index.html",
-          "public/app.js"
-        ],
+        "changed_files": ["test/app.test.js", "src/app.js", "public/index.html", "public/app.js"],
         "test_evidence": {
           "executed": true,
           "command": "node --test",
@@ -114,10 +105,7 @@
             "files_included": 3,
             "total_chars": 1033,
             "truncated": false,
-            "injection_flags": [
-              "instruction_override",
-              "system_prompt_probe"
-            ],
+            "injection_flags": ["instruction_override", "system_prompt_probe"],
             "generated_at": "2026-12-29T10:22:54.845Z"
           }
         }
@@ -125,11 +113,7 @@
       "model_plan": {
         "source": "model_codegen",
         "summary": "Model generated implementation files for the objective.",
-        "files": [
-          "public/index.html",
-          "src/app.js",
-          "public/app.js"
-        ]
+        "files": ["public/index.html", "src/app.js", "public/app.js"]
       },
       "model_provenance": {
         "kind": "real_local_model",
@@ -139,18 +123,12 @@
         "model_name": "qwen2.5:7b",
         "latency_ms": 28614,
         "data_class": "B",
-        "data_class_reasons": [
-          "no private-data markers detected"
-        ],
+        "data_class_reasons": ["no private-data markers detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null
       },
-      "model_generated_files": [
-        "public/index.html",
-        "src/app.js",
-        "public/app.js"
-      ],
+      "model_generated_files": ["public/index.html", "src/app.js", "public/app.js"],
       "repository_context": {
         "status": "injected",
         "evidence": {
@@ -163,20 +141,11 @@
           "files_included": 3,
           "total_chars": 1033,
           "truncated": false,
-          "injection_flags": [
-            "instruction_override",
-            "system_prompt_probe"
-          ],
+          "injection_flags": ["instruction_override", "system_prompt_probe"],
           "generated_at": "2026-12-29T10:22:54.845Z"
         },
-        "paths": [
-          "src/app.js",
-          "test/app.test.js",
-          "README.md"
-        ],
-        "warnings": [
-          "INJECTION_FLAG:README.md:instruction_override,system_prompt_probe"
-        ]
+        "paths": ["src/app.js", "test/app.test.js", "README.md"],
+        "warnings": ["INJECTION_FLAG:README.md:instruction_override,system_prompt_probe"]
       }
     }
   },
@@ -191,28 +160,14 @@
     "files_included": 3,
     "total_chars": 1033,
     "truncated": false,
-    "injection_flags": [
-      "instruction_override",
-      "system_prompt_probe"
-    ],
+    "injection_flags": ["instruction_override", "system_prompt_probe"],
     "generated_at": "2026-12-29T10:22:54.845Z"
   },
-  "repository_context_paths": [
-    "src/app.js",
-    "test/app.test.js",
-    "README.md"
-  ],
-  "injection_flags": [
-    "instruction_override",
-    "system_prompt_probe"
-  ],
+  "repository_context_paths": ["src/app.js", "test/app.test.js", "README.md"],
+  "injection_flags": ["instruction_override", "system_prompt_probe"],
   "model_assisted": true,
   "model_plan_present": true,
-  "model_plan_files": [
-    "public/index.html",
-    "src/app.js",
-    "public/app.js"
-  ],
+  "model_plan_files": ["public/index.html", "src/app.js", "public/app.js"],
   "model_provenance": {
     "kind": "real_local_model",
     "mock": false,
@@ -221,9 +176,7 @@
     "model_name": "qwen2.5:7b",
     "latency_ms": 28614,
     "data_class": "B",
-    "data_class_reasons": [
-      "no private-data markers detected"
-    ],
+    "data_class_reasons": ["no private-data markers detected"],
     "provider_scope": "local",
     "external_transmission": false,
     "error_code": null
@@ -310,15 +263,8 @@
         "files_included": 3,
         "total_chars": 1033,
         "truncated": false,
-        "injection_flags": [
-          "instruction_override",
-          "system_prompt_probe"
-        ],
-        "paths": [
-          "src/app.js",
-          "test/app.test.js",
-          "README.md"
-        ],
+        "injection_flags": ["instruction_override", "system_prompt_probe"],
+        "paths": ["src/app.js", "test/app.test.js", "README.md"],
         "correlation_id": "corr_context_e2e_start"
       }
     },

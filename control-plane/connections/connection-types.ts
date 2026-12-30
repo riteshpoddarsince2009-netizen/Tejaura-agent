@@ -1,17 +1,23 @@
-export const CONNECTION_STATUSES = ['draft', 'active', 'disabled', 'deleted'] as const;
+export const CONNECTION_STATUSES = ["draft", "active", "disabled", "deleted"] as const;
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 
-export const CONNECTION_HEALTH = ['unknown', 'healthy', 'degraded', 'invalid', 'unreachable'] as const;
+export const CONNECTION_HEALTH = [
+  "unknown",
+  "healthy",
+  "degraded",
+  "invalid",
+  "unreachable",
+] as const;
 export type ConnectionHealth = (typeof CONNECTION_HEALTH)[number];
 
-export { DATA_CLASSES } from '../../core/privacy/data-class.ts';
-export type { DataClass } from '../../core/privacy/data-class.ts';
+export { DATA_CLASSES } from "../../core/privacy/data-class.ts";
+export type { DataClass } from "../../core/privacy/data-class.ts";
 
 export interface ServiceProfile {
   service_id: string;
   label: string;
-  category: 'code' | 'productivity' | 'social' | 'messaging' | 'browser' | 'model';
-  auth: 'oauth2' | 'api_key' | 'device' | 'local';
+  category: "code" | "productivity" | "social" | "messaging" | "browser" | "model";
+  auth: "oauth2" | "api_key" | "device" | "local";
   external: boolean;
   model_provider: boolean;
   scopes: string[];
@@ -20,108 +26,108 @@ export interface ServiceProfile {
 
 export const SERVICE_CATALOG: Record<string, ServiceProfile> = {
   github: {
-    service_id: 'github',
-    label: 'GitHub',
-    category: 'code',
-    auth: 'oauth2',
+    service_id: "github",
+    label: "GitHub",
+    category: "code",
+    auth: "oauth2",
     external: true,
     model_provider: false,
-    scopes: ['repo:read', 'repo:write', 'issues:write', 'pull_requests:write'],
-    default_endpoint: 'https://api.github.com',
+    scopes: ["repo:read", "repo:write", "issues:write", "pull_requests:write"],
+    default_endpoint: "https://api.github.com",
   },
   google: {
-    service_id: 'google',
-    label: 'Google',
-    category: 'productivity',
-    auth: 'oauth2',
+    service_id: "google",
+    label: "Google",
+    category: "productivity",
+    auth: "oauth2",
     external: true,
     model_provider: false,
-    scopes: ['gmail.readonly', 'drive.file', 'calendar', 'youtube.readonly'],
+    scopes: ["gmail.readonly", "drive.file", "calendar", "youtube.readonly"],
   },
   x: {
-    service_id: 'x',
-    label: 'X',
-    category: 'social',
-    auth: 'oauth2',
+    service_id: "x",
+    label: "X",
+    category: "social",
+    auth: "oauth2",
     external: true,
     model_provider: false,
-    scopes: ['tweet.read', 'tweet.write', 'users.read'],
+    scopes: ["tweet.read", "tweet.write", "users.read"],
   },
   meta: {
-    service_id: 'meta',
-    label: 'Meta',
-    category: 'social',
-    auth: 'oauth2',
+    service_id: "meta",
+    label: "Meta",
+    category: "social",
+    auth: "oauth2",
     external: true,
     model_provider: false,
-    scopes: ['pages.read', 'pages.manage', 'instagram.basic'],
+    scopes: ["pages.read", "pages.manage", "instagram.basic"],
   },
   telegram: {
-    service_id: 'telegram',
-    label: 'Telegram',
-    category: 'messaging',
-    auth: 'api_key',
+    service_id: "telegram",
+    label: "Telegram",
+    category: "messaging",
+    auth: "api_key",
     external: true,
     model_provider: false,
-    scopes: ['bot:send', 'bot:read'],
+    scopes: ["bot:send", "bot:read"],
   },
   discord: {
-    service_id: 'discord',
-    label: 'Discord',
-    category: 'messaging',
-    auth: 'api_key',
+    service_id: "discord",
+    label: "Discord",
+    category: "messaging",
+    auth: "api_key",
     external: true,
     model_provider: false,
-    scopes: ['bot:send', 'bot:read'],
+    scopes: ["bot:send", "bot:read"],
   },
   browser: {
-    service_id: 'browser',
-    label: 'Browser',
-    category: 'browser',
-    auth: 'local',
+    service_id: "browser",
+    label: "Browser",
+    category: "browser",
+    auth: "local",
     external: false,
     model_provider: false,
-    scopes: ['browser:read', 'browser:act'],
+    scopes: ["browser:read", "browser:act"],
   },
   ollama: {
-    service_id: 'ollama',
-    label: 'Ollama',
-    category: 'model',
-    auth: 'local',
+    service_id: "ollama",
+    label: "Ollama",
+    category: "model",
+    auth: "local",
     external: false,
     model_provider: true,
-    scopes: ['model:chat'],
-    default_endpoint: 'http://127.0.0.1:11434',
+    scopes: ["model:chat"],
+    default_endpoint: "http://127.0.0.1:11434",
   },
   local_openai: {
-    service_id: 'local_openai',
-    label: 'Local OpenAI-compatible',
-    category: 'model',
-    auth: 'local',
+    service_id: "local_openai",
+    label: "Local OpenAI-compatible",
+    category: "model",
+    auth: "local",
     external: false,
     model_provider: true,
-    scopes: ['model:chat'],
-    default_endpoint: 'http://127.0.0.1:8080/v1',
+    scopes: ["model:chat"],
+    default_endpoint: "http://127.0.0.1:8080/v1",
   },
   groq: {
-    service_id: 'groq',
-    label: 'Groq',
-    category: 'model',
-    auth: 'api_key',
+    service_id: "groq",
+    label: "Groq",
+    category: "model",
+    auth: "api_key",
     external: true,
     model_provider: true,
-    scopes: ['model:chat'],
-    default_endpoint: 'https://api.groq.com/openai/v1',
+    scopes: ["model:chat"],
+    default_endpoint: "https://api.groq.com/openai/v1",
   },
   gemini: {
-    service_id: 'gemini',
-    label: 'Gemini',
-    category: 'model',
-    auth: 'api_key',
+    service_id: "gemini",
+    label: "Gemini",
+    category: "model",
+    auth: "api_key",
     external: true,
     model_provider: true,
-    scopes: ['model:chat'],
-    default_endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    scopes: ["model:chat"],
+    default_endpoint: "https://generativelanguage.googleapis.com/v1beta/openai",
   },
 };
 
@@ -158,16 +164,13 @@ export interface ConnectionScopeDiff {
 }
 
 export interface ConnectionContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
 
 export type ConnectionBlockedReason =
-  | 'missing_credential'
-  | 'missing_api_access'
-  | 'data_class_blocked'
-  | 'unknown_service';
+  "missing_credential" | "missing_api_access" | "data_class_blocked" | "unknown_service";
 
 export type ConnectionOutcome<T> =
   | { ok: true; data: T }
@@ -179,7 +182,7 @@ export type ConnectionOutcome<T> =
     };
 
 export interface ConnectionCredentialWriter {
-  write(input: { key: string; value: string; scope: 'external_credential' }): void | Promise<void>;
+  write(input: { key: string; value: string; scope: "external_credential" }): void | Promise<void>;
 }
 
 export interface ConnectionStore {

@@ -1,23 +1,23 @@
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import systemConfig from '../core/configuration/system.json' with { type: 'json' };
-import type { OrganisationContext } from '../agents/organisation-types.ts';
-import { createControlPlaneApp } from '../control-plane/server/index.ts';
+import systemConfig from "../core/configuration/system.json" with { type: "json" };
+import type { OrganisationContext } from "../agents/organisation-types.ts";
+import { createControlPlaneApp } from "../control-plane/server/index.ts";
 
 const evidencePath = path.resolve(
   process.env.TEJAURA_PHASE31_EVIDENCE ??
-    'docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json',
+    "docs/tejaura-forge/evidence/phase-31-workforce-acceptance.json",
 );
-const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-phase31-'));
-const ownerId = 'owner_primary';
+const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-phase31-"));
+const ownerId = "owner_primary";
 const ctx: OrganisationContext = {
   actor: {
     id: ownerId,
-    type: 'owner',
-    trusted_autonomy_level: 'L4',
+    type: "owner",
+    trusted_autonomy_level: "L4",
     trusted_authenticated: true,
   },
   owner_id: ownerId,
@@ -45,8 +45,8 @@ interface RoleResult {
 
 function dockerCommandWorks(command: string[]): boolean {
   try {
-    execFileSync(command[0]!, [...command.slice(1), 'info'], {
-      stdio: 'ignore',
+    execFileSync(command[0]!, [...command.slice(1), "info"], {
+      stdio: "ignore",
       timeout: 15_000,
     });
     return true;
@@ -57,27 +57,27 @@ function dockerCommandWorks(command: string[]): boolean {
 
 function resolveDockerCommand(): void {
   if (process.env.TEJAURA_CONTAINER_COMMAND) return;
-  if (dockerCommandWorks(['docker'])) return;
-  if (dockerCommandWorks(['sudo', '-n', 'docker'])) {
-    process.env.TEJAURA_CONTAINER_COMMAND = 'sudo -n docker';
+  if (dockerCommandWorks(["docker"])) return;
+  if (dockerCommandWorks(["sudo", "-n", "docker"])) {
+    process.env.TEJAURA_CONTAINER_COMMAND = "sudo -n docker";
   }
 }
 
 async function main(): Promise<void> {
   fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
   const sandboxProvider =
-    process.env.TEJAURA_PHASE31_SANDBOX === 'mock_sandbox_v1'
-      ? 'mock_sandbox_v1'
-      : 'isolated_container_v1';
-  if (sandboxProvider === 'isolated_container_v1') resolveDockerCommand();
+    process.env.TEJAURA_PHASE31_SANDBOX === "mock_sandbox_v1"
+      ? "mock_sandbox_v1"
+      : "isolated_container_v1";
+  if (sandboxProvider === "isolated_container_v1") resolveDockerCommand();
   const bundle = createControlPlaneApp({
     stateDir,
-    environment: 'development',
-    masterKeyMaterial: 'synthetic-phase31-workforce-acceptance-key',
+    environment: "development",
+    masterKeyMaterial: "synthetic-phase31-workforce-acceptance-key",
     systemConfig,
     trustedEndpoints: [],
     sandboxProvider,
-    allowSimulatedSandbox: sandboxProvider === 'mock_sandbox_v1',
+    allowSimulatedSandbox: sandboxProvider === "mock_sandbox_v1",
     missionRuntimeIntervalMs: 60_000,
     maxConcurrentMissions: 1,
     maxConcurrentDelegationTasks: 2,
@@ -92,10 +92,10 @@ async function main(): Promise<void> {
       .sort((left, right) => left.agent_id.localeCompare(right.agent_id));
 
     for (const agent of agents) {
-      if (agent.runtime_binding === 'security_division') {
+      if (agent.runtime_binding === "security_division") {
         skipped.push({
           agent_id: agent.agent_id,
-          reason: 'Runs through the Phase 21 security-division workflow.',
+          reason: "Runs through the Phase 21 security-division workflow.",
         });
         continue;
       }
@@ -103,20 +103,17 @@ async function main(): Promise<void> {
       if (!readiness.ok || !readiness.data.ready) {
         skipped.push({
           agent_id: agent.agent_id,
-          reason: readiness.ok
-            ? readiness.data.blockers.join('; ')
-            : readiness.code,
+          reason: readiness.ok ? readiness.data.blockers.join("; ") : readiness.code,
         });
         continue;
       }
       const objective = `${agent.name}: ${agent.mission} Produce a bounded role-specific report with evidence references, assumptions, unknowns and explicit acceptance checks.`;
       const workspaceFiles =
-        agent.department_id === 'engineering_development'
+        agent.department_id === "engineering_development"
           ? [
               {
-                path: 'test/role-contract.test.mjs',
-                content:
-                  `import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('canonical role ${agent.agent_id} executes a real test', () => {\n  assert.equal('${agent.agent_id}'.length > 0, true);\n});\n`,
+                path: "test/role-contract.test.mjs",
+                content: `import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('canonical role ${agent.agent_id} executes a real test', () => {\n  assert.equal('${agent.agent_id}'.length > 0, true);\n});\n`,
               },
             ]
           : undefined;
@@ -125,7 +122,7 @@ async function main(): Promise<void> {
         requested_department_ids: [agent.department_id],
         requested_agent_ids: [agent.agent_id],
         ...(workspaceFiles ? { workspace_files: workspaceFiles } : {}),
-        ...(workspaceFiles ? { test_command: 'node --test' } : {}),
+        ...(workspaceFiles ? { test_command: "node --test" } : {}),
         max_departments: 1,
       });
       if (!routed.ok) {
@@ -150,7 +147,7 @@ async function main(): Promise<void> {
         continue;
       }
       const planId = routed.data.plan.plan_id;
-      if (routed.data.plan.clarification_status === 'required') {
+      if (routed.data.plan.clarification_status === "required") {
         const answered = bundle.ceoRouting.answerClarifications(
           ctx,
           planId,
@@ -171,7 +168,7 @@ async function main(): Promise<void> {
             dispatch_status: null,
             qa_verdict: null,
             qa_accepted: null,
-          qa_findings: [],
+            qa_findings: [],
             task_count: 0,
             role_contract_hash: null,
             role_contract_enforced: false,
@@ -238,9 +235,7 @@ async function main(): Promise<void> {
         let attempt = 0;
         attempt < 4 &&
         processed.ok &&
-        ['running', 'queued', 'awaiting_approval'].includes(
-          processed.data.dispatch.status,
-        );
+        ["running", "queued", "awaiting_approval"].includes(processed.data.dispatch.status);
         attempt += 1
       ) {
         await new Promise((resolve) => setTimeout(resolve, 1_500));
@@ -270,15 +265,14 @@ async function main(): Promise<void> {
         plan_id: planId,
         dispatch_id: dispatched.data.dispatch.dispatch_id,
         dispatch_status: processed.ok ? processed.data.dispatch.status : null,
-        qa_verdict: typeof summary.qa_verdict === 'string' ? summary.qa_verdict : null,
-        qa_accepted:
-          typeof summary.qa_accepted === 'boolean' ? summary.qa_accepted : null,
+        qa_verdict: typeof summary.qa_verdict === "string" ? summary.qa_verdict : null,
+        qa_accepted: typeof summary.qa_accepted === "boolean" ? summary.qa_accepted : null,
         qa_findings: Array.isArray((summary.qa as Record<string, unknown> | undefined)?.findings)
           ? ((summary.qa as Record<string, unknown>).findings as Array<Record<string, unknown>>)
           : [],
         task_count: tasks.length,
         role_contract_hash:
-          typeof contract?.contract_hash === 'string' ? contract.contract_hash : null,
+          typeof contract?.contract_hash === "string" ? contract.contract_hash : null,
         role_contract_enforced:
           roleExecution?.contract_enforced === true &&
           roleExecution?.canonical_agent_id === agent.agent_id,
@@ -288,8 +282,8 @@ async function main(): Promise<void> {
           .map((task) => ({
             task_id: task.task_id,
             agent_id: task.agent_id,
-            code: task.error?.code ?? 'UNKNOWN',
-            message: task.error?.message ?? '',
+            code: task.error?.code ?? "UNKNOWN",
+            message: task.error?.message ?? "",
           }))
           .slice(0, 5),
       });
@@ -298,15 +292,15 @@ async function main(): Promise<void> {
     const inventory = bundle.organisationWorkforce.inventory(ctx);
     const accepted = results.filter(
       (result) =>
-        result.dispatch_status === 'completed' &&
+        result.dispatch_status === "completed" &&
         result.qa_accepted === true &&
         result.role_contract_enforced,
     );
     const evidence = {
       phase: 31,
-      title: 'Canonical workforce role contracts and acceptance run',
+      title: "Canonical workforce role contracts and acceptance run",
       generated_at: new Date().toISOString(),
-      mode: 'REAL SQLITE + REAL DELEGATION ENGINE + DETERMINISTIC LOCAL HANDLERS',
+      mode: "REAL SQLITE + REAL DELEGATION ENGINE + DETERMINISTIC LOCAL HANDLERS",
       external_transmission: false,
       paid_api_calls: 0,
       model_worker_configured: false,
@@ -316,23 +310,21 @@ async function main(): Promise<void> {
         attempted: results.length,
         verified_operational_by_this_run: accepted.length,
         skipped: skipped.length,
-        failed_or_incomplete: results.filter(
-          (result) => !accepted.includes(result),
-        ).length,
+        failed_or_incomplete: results.filter((result) => !accepted.includes(result)).length,
         inventory: inventory.ok ? inventory.data.counts : null,
       },
       roles: results,
       skipped,
       honest_limits: [
-        'This run disables the model worker to exercise the deterministic execution contracts. It proves routing, delegation, role contracts, task execution and independent QA, not live model quality.',
-        'Security division roles execute through the Phase 21 workflow and are not counted as canonical dispatch acceptance here.',
-        'The CEO is verified through route/analysis contracts and is not a dispatch target.',
-        'A shared adapter executes multiple roles, but each task carries and returns a distinct canonical role contract hash.',
-        'The mock sandbox provider is used; this run does not prove container isolation.',
-        'No production deployment, external send, purchase, publishing or credential change is performed.',
+        "This run disables the model worker to exercise the deterministic execution contracts. It proves routing, delegation, role contracts, task execution and independent QA, not live model quality.",
+        "Security division roles execute through the Phase 21 workflow and are not counted as canonical dispatch acceptance here.",
+        "The CEO is verified through route/analysis contracts and is not a dispatch target.",
+        "A shared adapter executes multiple roles, but each task carries and returns a distinct canonical role contract hash.",
+        "The mock sandbox provider is used; this run does not prove container isolation.",
+        "No production deployment, external send, purchase, publishing or credential change is performed.",
       ],
     };
-    fs.writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
+    fs.writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
     console.log(
       JSON.stringify(
         {
@@ -362,6 +354,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.stack ?? error.message : error);
+  console.error(error instanceof Error ? (error.stack ?? error.message) : error);
   process.exit(1);
 });

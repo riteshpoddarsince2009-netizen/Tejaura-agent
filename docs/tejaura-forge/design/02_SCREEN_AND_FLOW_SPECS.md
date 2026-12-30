@@ -386,16 +386,16 @@ No mission auto-approves its own budget or external effect.
 
 ## 19. Responsive rules
 
-| Element | Desktop | Tablet | Mobile |
-|---|---|---|---|
-| Rail | 72px icon rail | 64px icon rail | Bottom command bar |
-| Context index | 288px, collapsible | Sheet | Full-height sheet |
-| Workstream | 320px beside canvas | Disclosure below | Disclosure below |
-| Composer | Inline | Inline | Sticky above bottom bar |
-| Tables | Full ledger | Horizontal scroll with sticky first column | Stacked rows |
-| Code | Split diff | Full-width sheet | Full-width sheet |
-| Approval | Side panel | Sheet | Full-height sheet |
-| Typography | Display 44 | Display 38 | Display 34 |
+| Element       | Desktop             | Tablet                                     | Mobile                  |
+| ------------- | ------------------- | ------------------------------------------ | ----------------------- |
+| Rail          | 72px icon rail      | 64px icon rail                             | Bottom command bar      |
+| Context index | 288px, collapsible  | Sheet                                      | Full-height sheet       |
+| Workstream    | 320px beside canvas | Disclosure below                           | Disclosure below        |
+| Composer      | Inline              | Inline                                     | Sticky above bottom bar |
+| Tables        | Full ledger         | Horizontal scroll with sticky first column | Stacked rows            |
+| Code          | Split diff          | Full-width sheet                           | Full-width sheet        |
+| Approval      | Side panel          | Sheet                                      | Full-height sheet       |
+| Typography    | Display 44          | Display 38                                 | Display 34              |
 
 ---
 

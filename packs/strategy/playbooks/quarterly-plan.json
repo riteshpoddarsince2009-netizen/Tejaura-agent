@@ -3,9 +3,7 @@
   "description": "Draft a quarterly plan with explicit trade-offs.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "quarter"
-    ],
+    "required": ["quarter"],
     "properties": {
       "quarter": {
         "type": "string"

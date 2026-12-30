@@ -3,9 +3,7 @@
   "description": "Check refund eligibility without moving money.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "order_id"
-    ],
+    "required": ["order_id"],
     "properties": {
       "order_id": {
         "type": "string"

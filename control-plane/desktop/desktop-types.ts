@@ -1,20 +1,20 @@
-import type { DeviceRecord } from '../devices/device-types.ts';
+import type { DeviceRecord } from "../devices/device-types.ts";
 
-export type DesktopRisk = 'low' | 'medium' | 'high' | 'destructive';
-export type DesktopSessionStatus = 'active' | 'stopped' | 'expired';
+export type DesktopRisk = "low" | "medium" | "high" | "destructive";
+export type DesktopSessionStatus = "active" | "stopped" | "expired";
 export type DesktopActionStatus =
-  | 'pending_owner'
-  | 'pending_confirm'
-  | 'approved'
-  | 'denied'
-  | 'dispatched'
-  | 'completed'
-  | 'failed'
-  | 'expired'
-  | 'stopped';
+  | "pending_owner"
+  | "pending_confirm"
+  | "approved"
+  | "denied"
+  | "dispatched"
+  | "completed"
+  | "failed"
+  | "expired"
+  | "stopped";
 
 export interface DesktopContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
@@ -133,9 +133,7 @@ export interface DesktopActionFilters {
   limit?: number;
 }
 
-export type DesktopOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type DesktopOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface DesktopStore {
   close(): void;
@@ -149,14 +147,14 @@ export interface DesktopStore {
     patch: Partial<
       Pick<
         DesktopSessionRecord,
-        | 'status'
-        | 'current_task'
-        | 'steps'
-        | 'last_heartbeat_at'
-        | 'updated_at'
-        | 'stopped_at'
-        | 'stop_reason'
-        | 'emergency_stopped_at'
+        | "status"
+        | "current_task"
+        | "steps"
+        | "last_heartbeat_at"
+        | "updated_at"
+        | "stopped_at"
+        | "stop_reason"
+        | "emergency_stopped_at"
       >
     >,
     now: string,
@@ -171,18 +169,18 @@ export interface DesktopStore {
     patch: Partial<
       Pick<
         DesktopActionRecord,
-        | 'status'
-        | 'approval_id'
-        | 'approved_by'
-        | 'approved_at'
-        | 'confirmed_at'
-        | 'denied_reason'
-        | 'dispatched_at'
-        | 'completed_at'
-        | 'result'
-        | 'evidence'
-        | 'failure_code'
-        | 'updated_at'
+        | "status"
+        | "approval_id"
+        | "approved_by"
+        | "approved_at"
+        | "confirmed_at"
+        | "denied_reason"
+        | "dispatched_at"
+        | "completed_at"
+        | "result"
+        | "evidence"
+        | "failure_code"
+        | "updated_at"
       >
     >,
     now: string,

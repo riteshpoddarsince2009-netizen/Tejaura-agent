@@ -118,12 +118,7 @@
       "embedding",
       "vision"
     ],
-    "levels": [
-      "basic",
-      "standard",
-      "advanced",
-      "expert"
-    ],
+    "levels": ["basic", "standard", "advanced", "expert"],
     "declared_and_verified_are_separate": true,
     "registry_validation": [
       "declared_capabilities_mismatch",

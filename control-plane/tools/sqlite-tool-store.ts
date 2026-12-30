@@ -1,21 +1,17 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  ToolInvocationRecord,
-  ToolRecord,
-  ToolStore,
-} from './tool-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { ToolInvocationRecord, ToolRecord, ToolStore } from "./tool-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Tool store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Tool store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string' || value.trim().length === 0) return fallback;
+  if (typeof value !== "string" || value.trim().length === 0) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -28,10 +24,10 @@ function toTool(row: Record<string, unknown>): ToolRecord {
     tool_id: String(row.tool_id),
     name: String(row.name),
     description: String(row.description),
-    risk_level: row.risk_level as ToolRecord['risk_level'],
+    risk_level: row.risk_level as ToolRecord["risk_level"],
     permission_scope: String(row.permission_scope),
     policy_action: String(row.policy_action),
-    environment: row.environment as ToolRecord['environment'],
+    environment: row.environment as ToolRecord["environment"],
     input_schema: parseJson<Record<string, unknown>>(row.input_schema_json, {}),
     destructive: Number(row.destructive) === 1,
     requires_approval: Number(row.requires_approval) === 1,
@@ -50,8 +46,8 @@ function toInvocation(row: Record<string, unknown>): ToolInvocationRecord {
     args_hash: String(row.args_hash),
     args: parseJson<Record<string, unknown>>(row.args_json, {}),
     result: parseJson<Record<string, unknown> | null>(row.result_json, null),
-    error: parseJson<ToolInvocationRecord['error']>(row.error_json, null),
-    status: row.status as ToolInvocationRecord['status'],
+    error: parseJson<ToolInvocationRecord["error"]>(row.error_json, null),
+    status: row.status as ToolInvocationRecord["status"],
     duration_ms: Number(row.duration_ms),
     approval_id: row.approval_id === null ? null : String(row.approval_id),
     created_at: String(row.created_at),
@@ -71,7 +67,7 @@ export class SqliteToolStore implements ToolStore {
   }
 
   seed(tool: ToolRecord): void {
-    this.insertTool(tool, 'DO NOTHING');
+    this.insertTool(tool, "DO NOTHING");
   }
 
   upsert(tool: ToolRecord): void {
@@ -94,7 +90,7 @@ export class SqliteToolStore implements ToolStore {
 
   disableToolsByPrefix(prefix: string): number {
     const result = this.db
-      .prepare('UPDATE tool_registry SET enabled = 0 WHERE instr(name, ?) = 1')
+      .prepare("UPDATE tool_registry SET enabled = 0 WHERE instr(name, ?) = 1")
       .run(prefix);
     return Number(result.changes);
   }
@@ -128,16 +124,16 @@ export class SqliteToolStore implements ToolStore {
   }
 
   getTool(name: string): ToolRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM tool_registry WHERE name = ?')
-      .get(name) as Record<string, unknown> | undefined;
+    const row = this.db.prepare("SELECT * FROM tool_registry WHERE name = ?").get(name) as
+      Record<string, unknown> | undefined;
     return row ? toTool(row) : null;
   }
 
   listTools(): ToolRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM tool_registry ORDER BY name ASC')
-      .all() as Record<string, unknown>[];
+    const rows = this.db.prepare("SELECT * FROM tool_registry ORDER BY name ASC").all() as Record<
+      string,
+      unknown
+    >[];
     return rows.map(toTool);
   }
 
@@ -163,7 +159,7 @@ export class SqliteToolStore implements ToolStore {
         record.created_at,
       );
     const row = this.db
-      .prepare('SELECT * FROM tool_invocations WHERE invocation_id = ?')
+      .prepare("SELECT * FROM tool_invocations WHERE invocation_id = ?")
       .get(record.invocation_id) as Record<string, unknown> | undefined;
     return toInvocation(row!);
   }
@@ -173,11 +169,11 @@ export class SqliteToolStore implements ToolStore {
     const rows = params.runId
       ? (this.db
           .prepare(
-            'SELECT * FROM tool_invocations WHERE run_id = ? ORDER BY created_at DESC LIMIT ?',
+            "SELECT * FROM tool_invocations WHERE run_id = ? ORDER BY created_at DESC LIMIT ?",
           )
           .all(params.runId, limit) as Record<string, unknown>[])
       : (this.db
-          .prepare('SELECT * FROM tool_invocations ORDER BY created_at DESC LIMIT ?')
+          .prepare("SELECT * FROM tool_invocations ORDER BY created_at DESC LIMIT ?")
           .all(limit) as Record<string, unknown>[]);
     return rows.map(toInvocation);
   }

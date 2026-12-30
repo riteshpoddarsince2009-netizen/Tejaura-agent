@@ -97,15 +97,15 @@ may request an action; it does not itself authorize one.
 
 Existing modules in `core/`:
 
-| Module | Responsibility | Status |
-|---|---|---|
-| `core/auth` | Owner setup/login, sessions, MFA, recovery, rate limits | **VERIFIED** |
-| `core/rbac` | Default-deny roles and permission checks | **VERIFIED** |
-| `core/policy` | Closed `L0`–`L4` action catalog and fail-closed evaluator | **VERIFIED** |
-| `core/approvals` | Owner-bound, single-use, expiry-aware approval records | **VERIFIED** |
-| `core/audit` | Append-only JSONL audit with redaction and directory confinement | **VERIFIED** (local, not WORM) |
-| `core/secrets` | AES-256-GCM vault, metadata-only listing, env provider | **VERIFIED** |
-| `core/security` | Crypto, transport, and security configuration | **VERIFIED** |
+| Module           | Responsibility                                                   | Status                         |
+| ---------------- | ---------------------------------------------------------------- | ------------------------------ |
+| `core/auth`      | Owner setup/login, sessions, MFA, recovery, rate limits          | **VERIFIED**                   |
+| `core/rbac`      | Default-deny roles and permission checks                         | **VERIFIED**                   |
+| `core/policy`    | Closed `L0`–`L4` action catalog and fail-closed evaluator        | **VERIFIED**                   |
+| `core/approvals` | Owner-bound, single-use, expiry-aware approval records           | **VERIFIED**                   |
+| `core/audit`     | Append-only JSONL audit with redaction and directory confinement | **VERIFIED** (local, not WORM) |
+| `core/secrets`   | AES-256-GCM vault, metadata-only listing, env provider           | **VERIFIED**                   |
+| `core/security`  | Crypto, transport, and security configuration                    | **VERIFIED**                   |
 
 The governance kernel is extended, not replaced. New domains call it; they do not create
 parallel permission or approval logic.
@@ -155,15 +155,15 @@ define one canonical project identity and explicit links, not silently merge the
 
 Distinct layers, each permission-aware and auditable:
 
-| Layer | Contents | Retrieval |
-|---|---|---|
-| Owner memory | Preferences, standing instructions, risk tolerance | Owner-authored; agents may read only within an assignment and policy scope |
-| Strategy memory | Business policies, boundaries, portfolio strategy | Project/portfolio scoped |
-| Project memory | Briefs, decisions, technical docs, operational lessons | Project-scoped |
-| Conversation memory | Messages, summaries, action references | Conversation/project scoped |
-| Evidence memory | Sources, observations, claims, verifications, contradictions | Evidence-scoped, citable |
-| Technical memory | Architecture, APIs, runbooks, test results | Project/team scoped |
-| Outcome memory | Decisions and measured results | Portfolio scoped, read-only |
+| Layer               | Contents                                                     | Retrieval                                                                  |
+| ------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Owner memory        | Preferences, standing instructions, risk tolerance           | Owner-authored; agents may read only within an assignment and policy scope |
+| Strategy memory     | Business policies, boundaries, portfolio strategy            | Project/portfolio scoped                                                   |
+| Project memory      | Briefs, decisions, technical docs, operational lessons       | Project-scoped                                                             |
+| Conversation memory | Messages, summaries, action references                       | Conversation/project scoped                                                |
+| Evidence memory     | Sources, observations, claims, verifications, contradictions | Evidence-scoped, citable                                                   |
+| Technical memory    | Architecture, APIs, runbooks, test results                   | Project/team scoped                                                        |
+| Outcome memory      | Decisions and measured results                               | Portfolio scoped, read-only                                                |
 
 No layer may silently contaminate another project. Every retrieval records what was
 retrieved, why, for which project, and under which permission.
@@ -247,19 +247,19 @@ ADR and a data migration plan.
 
 ## 5. Current versus target
 
-| Capability | Current | Target | Status |
-|---|---|---|---|
-| Owner auth/session/MFA | Existing | Harden step-up MFA for L4 | **PARTIAL** |
-| RBAC/policy/approvals/audit | Existing | Extend subjects, versions, decision reasons | **PARTIAL** |
-| Secrets | AES-GCM vault | Provider credentials, integration credentials, rotation | **PARTIAL** |
-| Conversations/messages/stream | None | Durable owner-scoped chat | **NOT IMPLEMENTED** |
-| Provider connections | Local registry + adapters | Add/validate/test/disconnect any provider | **PARTIAL** |
-| Model routing | Local deterministic router | Capability/role/cost/fallback routing | **PARTIAL** |
-| Projects | Managed + delegation records | Canonical project, evidence, decisions, activity | **PARTIAL** |
-| Memory/evidence | Task events + audit | Layered memory and evidence ledger | **NOT IMPLEMENTED** |
-| Tool/integration registry | Sandbox policy only | Brokered tools and integrations | **NOT IMPLEMENTED** |
-| Business workflows | Deterministic agent tasks | Persisted opportunity-to-operations workflows | **NOT IMPLEMENTED** |
-| Agent runtime | Ten deterministic agents | Real execution paths, passports, evaluation | **PARTIAL** |
+| Capability                    | Current                      | Target                                                  | Status              |
+| ----------------------------- | ---------------------------- | ------------------------------------------------------- | ------------------- |
+| Owner auth/session/MFA        | Existing                     | Harden step-up MFA for L4                               | **PARTIAL**         |
+| RBAC/policy/approvals/audit   | Existing                     | Extend subjects, versions, decision reasons             | **PARTIAL**         |
+| Secrets                       | AES-GCM vault                | Provider credentials, integration credentials, rotation | **PARTIAL**         |
+| Conversations/messages/stream | None                         | Durable owner-scoped chat                               | **NOT IMPLEMENTED** |
+| Provider connections          | Local registry + adapters    | Add/validate/test/disconnect any provider               | **PARTIAL**         |
+| Model routing                 | Local deterministic router   | Capability/role/cost/fallback routing                   | **PARTIAL**         |
+| Projects                      | Managed + delegation records | Canonical project, evidence, decisions, activity        | **PARTIAL**         |
+| Memory/evidence               | Task events + audit          | Layered memory and evidence ledger                      | **NOT IMPLEMENTED** |
+| Tool/integration registry     | Sandbox policy only          | Brokered tools and integrations                         | **NOT IMPLEMENTED** |
+| Business workflows            | Deterministic agent tasks    | Persisted opportunity-to-operations workflows           | **NOT IMPLEMENTED** |
+| Agent runtime                 | Ten deterministic agents     | Real execution paths, passports, evaluation             | **PARTIAL**         |
 
 ---
 

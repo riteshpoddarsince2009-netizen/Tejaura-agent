@@ -135,15 +135,15 @@ A sensitive change also requires the human owner. An agent never approves its ow
 
 ### Step 7 — Apply within permission
 
-| Change class | Who may apply | Conditions |
-|---|---|---|
-| Analysis, report, proposal | Agent L1 | No mutation |
-| Sandbox experiment | Agent L2 | Isolated; no external effect |
-| Reversible local configuration | Agent L2 | Feature flag; tested rollback |
-| Staging deploy | Owner-approved L3 | Approval record; staging only |
-| Production deploy | Owner L4 | Explicit approval; rollback ready |
-| Public publish | Owner L4 or grant | Channel, content, time, budget limits |
-| Payment, credential, governance | Owner L4 | Never delegated to an agent |
+| Change class                    | Who may apply     | Conditions                            |
+| ------------------------------- | ----------------- | ------------------------------------- |
+| Analysis, report, proposal      | Agent L1          | No mutation                           |
+| Sandbox experiment              | Agent L2          | Isolated; no external effect          |
+| Reversible local configuration  | Agent L2          | Feature flag; tested rollback         |
+| Staging deploy                  | Owner-approved L3 | Approval record; staging only         |
+| Production deploy               | Owner L4          | Explicit approval; rollback ready     |
+| Public publish                  | Owner L4 or grant | Channel, content, time, budget limits |
+| Payment, credential, governance | Owner L4          | Never delegated to an agent           |
 
 Application is a recorded transaction:
 
@@ -174,16 +174,16 @@ change_application
 
 ## 3. Failure taxonomy
 
-| Class | Examples | Typical response |
-|---|---|---|
-| Execution | Worker crash, timeout, lease loss | Retry, checkpoint, infra fix |
-| Policy | Missing scope, denied action | Correct request or owner decision |
-| Model | Unsupported capability, hallucinated output | Route, retest, add guardrail |
-| Tool/connector | Rate limit, schema change, outage | Backoff, stale label, connector fix |
-| Data | Missing, stale, contradictory | Source repair, evidence gap |
-| Workflow | Wrong order, missing approval, duplicate step | Workflow change proposal |
-| Product | Regression, UX defect, broken funnel | Incident and product change |
-| Human | Ambiguous request, wrong approval | Clarify, improve interface |
+| Class          | Examples                                      | Typical response                    |
+| -------------- | --------------------------------------------- | ----------------------------------- |
+| Execution      | Worker crash, timeout, lease loss             | Retry, checkpoint, infra fix        |
+| Policy         | Missing scope, denied action                  | Correct request or owner decision   |
+| Model          | Unsupported capability, hallucinated output   | Route, retest, add guardrail        |
+| Tool/connector | Rate limit, schema change, outage             | Backoff, stale label, connector fix |
+| Data           | Missing, stale, contradictory                 | Source repair, evidence gap         |
+| Workflow       | Wrong order, missing approval, duplicate step | Workflow change proposal            |
+| Product        | Regression, UX defect, broken funnel          | Incident and product change         |
+| Human          | Ambiguous request, wrong approval             | Clarify, improve interface          |
 
 ## 4. Experiment design
 

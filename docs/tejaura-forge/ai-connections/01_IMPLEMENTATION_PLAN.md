@@ -13,16 +13,16 @@ Seven phases. Each phase is additive, independently reviewable, and reversible. 
 four phases deliver a real connection and registry foundation. The last three add the UI,
 routing preview, and hardening.
 
-| Phase | Name | Outcome | Backend? |
-|---|---|---|---|
-| AC0 | Contract and gate closure | H3/H5/H6 fixed; contracts frozen | Yes, prerequisite |
-| AC1 | Vault HTTP surface | Metadata-only vault API; create/rotate/delete; no reveal | Yes |
-| AC2 | Connection persistence and API | Owner can create, list, update, disable, delete a connection | Yes |
-| AC3 | Provider adapters and discovery | Real credential check and model discovery for Groq, Gemini, OpenAI-compatible | Yes |
-| AC4 | Model registry and validation evidence | Verified vs owner-provided vs unknown; validation runs; health | Yes |
-| AC5 | Production UI | AI Connections workspace wired to the real API | UI |
-| AC6 | Routing preview and owner overrides | Deterministic preview, assignments, no autonomous routing | Yes, preview only |
-| AC7 | Hardening and owner acceptance | Security, failure, load, and accessibility evidence | Yes |
+| Phase | Name                                   | Outcome                                                                       | Backend?          |
+| ----- | -------------------------------------- | ----------------------------------------------------------------------------- | ----------------- |
+| AC0   | Contract and gate closure              | H3/H5/H6 fixed; contracts frozen                                              | Yes, prerequisite |
+| AC1   | Vault HTTP surface                     | Metadata-only vault API; create/rotate/delete; no reveal                      | Yes               |
+| AC2   | Connection persistence and API         | Owner can create, list, update, disable, delete a connection                  | Yes               |
+| AC3   | Provider adapters and discovery        | Real credential check and model discovery for Groq, Gemini, OpenAI-compatible | Yes               |
+| AC4   | Model registry and validation evidence | Verified vs owner-provided vs unknown; validation runs; health                | Yes               |
+| AC5   | Production UI                          | AI Connections workspace wired to the real API                                | UI                |
+| AC6   | Routing preview and owner overrides    | Deterministic preview, assignments, no autonomous routing                     | Yes, preview only |
+| AC7   | Hardening and owner acceptance         | Security, failure, load, and accessibility evidence                           | Yes               |
 
 ---
 
@@ -224,13 +224,13 @@ POST /api/v1/connections/:id/probe
 
 ### Provider-specific behavior
 
-| Provider | Validation | Discovery | Response probe |
-|---|---|---|---|
-| Groq | `GET /models` with bearer key | OpenAI-style model list | `POST /chat/completions` with a tiny prompt |
-| Gemini | `GET /v1beta/models` with `x-goog-api-key` | Gemini model list | `POST /v1beta/models/{model}:generateContent` |
-| OpenAI-compatible | `GET /models` | OpenAI-style list | `POST /chat/completions` |
-| Custom | Owner-defined; default unsupported | None | Unsupported unless an adapter is added |
-| Local | `GET /models` | OpenAI-style list | `POST /chat/completions` |
+| Provider          | Validation                                 | Discovery               | Response probe                                |
+| ----------------- | ------------------------------------------ | ----------------------- | --------------------------------------------- |
+| Groq              | `GET /models` with bearer key              | OpenAI-style model list | `POST /chat/completions` with a tiny prompt   |
+| Gemini            | `GET /v1beta/models` with `x-goog-api-key` | Gemini model list       | `POST /v1beta/models/{model}:generateContent` |
+| OpenAI-compatible | `GET /models`                              | OpenAI-style list       | `POST /chat/completions`                      |
+| Custom            | Owner-defined; default unsupported         | None                    | Unsupported unless an adapter is added        |
+| Local             | `GET /models`                              | OpenAI-style list       | `POST /chat/completions`                      |
 
 ### Tests
 
@@ -367,16 +367,16 @@ The UI says “Preview only” until real routing is implemented and tested.
 
 ## 10. Test matrix
 
-| Layer | What it proves | Default CI |
-|---|---|---|
-| Unit | Normalization, validation, redaction, capability mapping | Yes |
-| Contract | Request/response shapes, error codes, provenance | Yes |
-| Integration | Service + SQLite + vault + fake HTTP server | Yes |
-| Provider fixture | Parsing of recorded Groq/Gemini responses | Yes |
-| Live provider | Real credential, real discovery, real probe | No; owner-run, manual evidence |
-| Security | No secret in response/log/audit/browser, SSRF, CSRF, RBAC | Yes |
-| E2E | Real UI against a test server with fake provider | Yes |
-| Accessibility | axe WCAG 2.2 AA, keyboard, 390px | Yes |
+| Layer            | What it proves                                            | Default CI                     |
+| ---------------- | --------------------------------------------------------- | ------------------------------ |
+| Unit             | Normalization, validation, redaction, capability mapping  | Yes                            |
+| Contract         | Request/response shapes, error codes, provenance          | Yes                            |
+| Integration      | Service + SQLite + vault + fake HTTP server               | Yes                            |
+| Provider fixture | Parsing of recorded Groq/Gemini responses                 | Yes                            |
+| Live provider    | Real credential, real discovery, real probe               | No; owner-run, manual evidence |
+| Security         | No secret in response/log/audit/browser, SSRF, CSRF, RBAC | Yes                            |
+| E2E              | Real UI against a test server with fake provider          | Yes                            |
+| Accessibility    | axe WCAG 2.2 AA, keyboard, 390px                          | Yes                            |
 
 The live-provider test is required for Definition of Done, but it is not a CI secret. It runs
 in a controlled environment with owner-provided test keys and is recorded as evidence.
@@ -396,17 +396,17 @@ in a controlled environment with owner-provided test keys and is recorded as evi
 
 ## 12. Definition of Done mapping
 
-| Requirement | Phase |
-|---|---|
-| Add a real API connection | AC2, AC5 |
-| Credentials stored in Secret Vault | AC1, AC2 |
-| Validation works against the actual provider | AC3, AC7 |
-| Model discovery works where supported | AC3, AC4 |
-| Unknown metadata clearly identified | AC4, AC5 |
-| Multiple providers and connections | AC2, AC3 |
-| Registry records verified capabilities | AC4 |
-| No secret leaks | AC1, AC2, AC7 |
-| Automated security and failure tests | AC1–AC4, AC7 |
-| UI and mobile pass independent review | AC5, AC7 |
+| Requirement                                  | Phase         |
+| -------------------------------------------- | ------------- |
+| Add a real API connection                    | AC2, AC5      |
+| Credentials stored in Secret Vault           | AC1, AC2      |
+| Validation works against the actual provider | AC3, AC7      |
+| Model discovery works where supported        | AC3, AC4      |
+| Unknown metadata clearly identified          | AC4, AC5      |
+| Multiple providers and connections           | AC2, AC3      |
+| Registry records verified capabilities       | AC4           |
+| No secret leaks                              | AC1, AC2, AC7 |
+| Automated security and failure tests         | AC1–AC4, AC7  |
+| UI and mobile pass independent review        | AC5, AC7      |
 
 No phase may be marked complete on a fixture-only success.

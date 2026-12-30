@@ -25,15 +25,15 @@ every registered agent.
 
 ## Latest Result
 
-| Measure | Result |
-| --- | --- |
-| Registered agents | 62 |
-| Departments including the Office of the CEO | 10 |
-| Departmental roles | 61 |
-| CEO records | 1 |
-| Mission-handler routes ready | 59 |
-| Dedicated Security Division routes | 3 |
-| Blocked roles | 0 |
+| Measure                                     | Result |
+| ------------------------------------------- | ------ |
+| Registered agents                           | 62     |
+| Departments including the Office of the CEO | 10     |
+| Departmental roles                          | 61     |
+| CEO records                                 | 1      |
+| Mission-handler routes ready                | 59     |
+| Dedicated Security Division routes          | 3      |
+| Blocked roles                               | 0      |
 
 The 59 mission-handler routes include the CEO and 58 departmental roles. The three
 dedicated routes are:

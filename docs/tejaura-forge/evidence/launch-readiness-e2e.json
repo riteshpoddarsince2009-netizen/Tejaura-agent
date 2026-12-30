@@ -96,9 +96,7 @@
               "model_name": "qwen2.5:7b",
               "latency_ms": 57977,
               "data_class": "B",
-              "data_class_reasons": [
-                "no private-data markers detected"
-              ],
+              "data_class_reasons": ["no private-data markers detected"],
               "provider_scope": "local",
               "external_transmission": false,
               "error_code": null
@@ -128,9 +126,7 @@
               "model_name": "qwen2.5:7b",
               "latency_ms": 136493,
               "data_class": "C",
-              "data_class_reasons": [
-                "customer, employee, legal, or transaction context detected"
-              ],
+              "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
               "provider_scope": "local",
               "external_transmission": false,
               "error_code": null
@@ -205,9 +201,7 @@
               "model_name": "qwen2.5:7b",
               "latency_ms": 57977,
               "data_class": "B",
-              "data_class_reasons": [
-                "no private-data markers detected"
-              ],
+              "data_class_reasons": ["no private-data markers detected"],
               "provider_scope": "local",
               "external_transmission": false,
               "error_code": null
@@ -224,9 +218,7 @@
               "model_name": "qwen2.5:7b",
               "latency_ms": 136493,
               "data_class": "C",
-              "data_class_reasons": [
-                "customer, employee, legal, or transaction context detected"
-              ],
+              "data_class_reasons": ["customer, employee, legal, or transaction context detected"],
               "provider_scope": "local",
               "external_transmission": false,
               "error_code": null

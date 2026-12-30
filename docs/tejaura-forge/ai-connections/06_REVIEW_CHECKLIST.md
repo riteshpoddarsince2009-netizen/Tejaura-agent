@@ -81,14 +81,14 @@ alone.
 
 ## 7. Approval record
 
-| Decision | Owner | Date | Notes |
-|---|---|---|---|
-| Architecture approved | | | |
-| Security approved | | | |
-| UI direction approved | | | |
-| AC0 authorised | | | |
-| AC1 authorised | | | |
-| AC2 authorised | | | |
-| AC3 authorised | | | |
+| Decision              | Owner | Date | Notes |
+| --------------------- | ----- | ---- | ----- |
+| Architecture approved |       |      |       |
+| Security approved     |       |      |       |
+| UI direction approved |       |      |       |
+| AC0 authorised        |       |      |       |
+| AC1 authorised        |       |      |       |
+| AC2 authorised        |       |      |       |
+| AC3 authorised        |       |      |       |
 
 No row is pre-filled. Approval is not implied by this document.

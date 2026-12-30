@@ -1,18 +1,18 @@
 export const SECURITY_TEST_CAPABILITIES = [
-  'recon',
-  'dependency_cve',
-  'container_cve',
-  'secret_scan',
-  'sast',
-  'dast',
-  'api_fuzz',
-  'tls_review',
-  'header_review',
+  "recon",
+  "dependency_cve",
+  "container_cve",
+  "secret_scan",
+  "sast",
+  "dast",
+  "api_fuzz",
+  "tls_review",
+  "header_review",
 ] as const;
 
 export type SecurityTestCapability = (typeof SECURITY_TEST_CAPABILITIES)[number];
-export type SecurityFindingSeverity = 'info' | 'low' | 'medium' | 'high' | 'critical';
-export type SecurityEngagementStatus = 'active' | 'expired' | 'revoked';
+export type SecurityFindingSeverity = "info" | "low" | "medium" | "high" | "critical";
+export type SecurityEngagementStatus = "active" | "expired" | "revoked";
 
 export interface SecurityScopeTarget {
   host?: string;
@@ -25,7 +25,7 @@ export interface SecurityScopeTarget {
 
 export interface SecurityOwnershipProof {
   target: string;
-  type: 'dns_txt' | 'file' | 'registrar';
+  type: "dns_txt" | "file" | "registrar";
   value: string;
   verified?: boolean;
   verified_at?: string;
@@ -110,7 +110,7 @@ export interface SecurityScanRecord {
   scan_id: string;
   engagement_id: string;
   owner_id: string;
-  status: 'completed' | 'denied' | 'failed';
+  status: "completed" | "denied" | "failed";
   detail: string;
   findings_count: number;
   created_at: string;
@@ -137,8 +137,7 @@ export interface SecurityScannerFinding {
 }
 
 export type SecurityScannerResult =
-  | { ok: true; findings: SecurityScannerFinding[] }
-  | { ok: false; code: string; error: string };
+  { ok: true; findings: SecurityScannerFinding[] } | { ok: false; code: string; error: string };
 
 export interface SecurityScanner {
   readonly providerId: string;
@@ -157,31 +156,23 @@ export interface SecurityScopeStore {
     updatedAt: string;
   }): SecurityEngagementRecord | null;
   createScan(record: SecurityScanRecord): SecurityScanRecord;
-  updateScanFindingsCount(input: {
-    scanId: string;
-    ownerId: string;
-    findingsCount: number;
-  }): void;
+  updateScanFindingsCount(input: { scanId: string; ownerId: string; findingsCount: number }): void;
   createFinding(record: SecurityFindingRecord): SecurityFindingRecord;
   listFindings(engagementId: string, ownerId: string): SecurityFindingRecord[];
   listScans(engagementId: string, ownerId: string): SecurityScanRecord[];
 }
 
 export interface SecurityScopeContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
 
 export type SecurityScopeOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface SecurityOwnershipVerifier {
-  verify(input: {
-    target: string;
-    proof: SecurityOwnershipProof;
-  }): boolean | Promise<boolean>;
+  verify(input: { target: string; proof: SecurityOwnershipProof }): boolean | Promise<boolean>;
 }
 
 export interface SecurityFindingSink {

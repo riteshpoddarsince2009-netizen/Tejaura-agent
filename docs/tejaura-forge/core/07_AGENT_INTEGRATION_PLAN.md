@@ -12,18 +12,18 @@ an agent.
 
 ## 1. What exists today
 
-| Capability | Current implementation | Status |
-|---|---|---|
-| Department agents | CEO strategy, engineering, design, SEO, content, analytics, security, QA, support, research | **VERIFIED** (deterministic) |
-| Agent definitions | Closed actions, schemas, autonomy ceilings, tools, delegate allowlists | **VERIFIED** |
-| Delegation DAG | Dependencies, idempotency, retries, depth/children, recovery, watchdog | **VERIFIED** |
-| Approval reuse | Sensitive tasks create real approval records | **VERIFIED** |
-| Sandbox execution | Container isolation and structured test evidence | **VERIFIED** (Docker-dependent) |
-| Model worker | AirLLM worker with untrusted output and heartbeats | **VERIFIED** (mock engine) |
-| Agent passports | Static definitions only | **PARTIAL** |
-| Dynamic activation | Owner-managed definitions, no factory | **PARTIAL** |
-| Performance evaluation | Not implemented | **NOT IMPLEMENTED** |
-| General reasoning | Deterministic handlers, not free-form agents | **NOT IMPLEMENTED** |
+| Capability             | Current implementation                                                                      | Status                          |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ------------------------------- |
+| Department agents      | CEO strategy, engineering, design, SEO, content, analytics, security, QA, support, research | **VERIFIED** (deterministic)    |
+| Agent definitions      | Closed actions, schemas, autonomy ceilings, tools, delegate allowlists                      | **VERIFIED**                    |
+| Delegation DAG         | Dependencies, idempotency, retries, depth/children, recovery, watchdog                      | **VERIFIED**                    |
+| Approval reuse         | Sensitive tasks create real approval records                                                | **VERIFIED**                    |
+| Sandbox execution      | Container isolation and structured test evidence                                            | **VERIFIED** (Docker-dependent) |
+| Model worker           | AirLLM worker with untrusted output and heartbeats                                          | **VERIFIED** (mock engine)      |
+| Agent passports        | Static definitions only                                                                     | **PARTIAL**                     |
+| Dynamic activation     | Owner-managed definitions, no factory                                                       | **PARTIAL**                     |
+| Performance evaluation | Not implemented                                                                             | **NOT IMPLEMENTED**             |
+| General reasoning      | Deterministic handlers, not free-form agents                                                | **NOT IMPLEMENTED**             |
 
 The existing agents are useful templates and execution fixtures. Do not describe them as
 autonomous reasoning agents.
@@ -43,12 +43,14 @@ interface AgentPassport {
   role: string;
   description: string;
   capabilities: AgentCapability[];
-  permitted_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  permitted_autonomy: "L0" | "L1" | "L2" | "L3";
   model_roles: string[];
   allowed_tool_ids: string[];
   allowed_integration_ids: string[];
-  memory_scopes: Array<'owner' | 'strategy' | 'project' | 'conversation' | 'evidence' | 'technical' | 'outcome'>;
-  project_scope: 'assigned_only' | 'portfolio_read';
+  memory_scopes: Array<
+    "owner" | "strategy" | "project" | "conversation" | "evidence" | "technical" | "outcome"
+  >;
+  project_scope: "assigned_only" | "portfolio_read";
   delegation: {
     can_delegate: boolean;
     allowed_agent_ids: string[];
@@ -65,8 +67,8 @@ interface AgentPassport {
     required_actions: string[];
     never_self_approve: true;
   };
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
-  status: 'active' | 'paused' | 'disabled' | 'retired';
+  health: "healthy" | "degraded" | "offline" | "unknown";
+  status: "active" | "paused" | "disabled" | "retired";
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -106,24 +108,24 @@ tool.
 The target catalog includes the following roles. Each is a proposed passport template, not a
 claim that it exists.
 
-| Agent | Primary work | Default autonomy | Key tools/integrations | Approval boundary |
-|---|---|---|---|---|
-| CEO / Strategy | Portfolio strategy, mission framing, consolidation | `L1` | Memory, evidence, analytics | Cannot approve budget or launch |
-| Opportunity Research | Market signals, problem discovery | `L1`/`L2` | Web/research, evidence | No external publish |
-| Market Research | Competitors, demand, pricing | `L1`/`L2` | Research, data | No paid data purchase |
-| Business Analyst | Cost, revenue, feasibility models | `L1`/`L2` | Spreadsheet/data tools | No financial transaction |
-| Product Manager | Requirements, scope, acceptance | `L1`/`L2` | Project, docs | No production deploy |
-| Software Engineer | Code, tests, docs | `L2` | Sandbox, repo, test runner | No merge/deploy without gate |
-| Code Reviewer | Independent review | `L1`/`L2` | Diff, tests, policy | Cannot approve own code |
-| UI/UX Designer | Flows, UI, accessibility | `L1`/`L2` | Design artifacts | No publish |
-| QA / Testing | Verification, regression, evidence | `L1`/`L2` | Test runner, sandbox | Cannot waive failures |
-| Security | Threat review, secrets, dependency risk | `L1`/`L2` | Security tools | Cannot approve its own finding |
-| SEO | Search analysis and recommendations | `L1` | Research, site data | No public publish |
-| Content & Social | Drafts, campaigns, claims review | `L1` | Content tools | Publish is `L4` |
-| Customer Support | Triage, drafts, knowledge | `L1` | Support integration | Refund/contract is `L4` |
-| Finance & Analytics | Metrics, reporting, variance | `L1`/`L2` | Analytics/data | Payment is `L4` |
-| Operations | Health, schedules, recovery | `L0`/`L1` | Monitoring | Destructive action is `L4` |
-| Monitoring / Watchdog | Detect failures and raise alerts | `L0` | Health/audit | Cannot self-heal destructive action |
+| Agent                 | Primary work                                       | Default autonomy | Key tools/integrations      | Approval boundary                   |
+| --------------------- | -------------------------------------------------- | ---------------- | --------------------------- | ----------------------------------- |
+| CEO / Strategy        | Portfolio strategy, mission framing, consolidation | `L1`             | Memory, evidence, analytics | Cannot approve budget or launch     |
+| Opportunity Research  | Market signals, problem discovery                  | `L1`/`L2`        | Web/research, evidence      | No external publish                 |
+| Market Research       | Competitors, demand, pricing                       | `L1`/`L2`        | Research, data              | No paid data purchase               |
+| Business Analyst      | Cost, revenue, feasibility models                  | `L1`/`L2`        | Spreadsheet/data tools      | No financial transaction            |
+| Product Manager       | Requirements, scope, acceptance                    | `L1`/`L2`        | Project, docs               | No production deploy                |
+| Software Engineer     | Code, tests, docs                                  | `L2`             | Sandbox, repo, test runner  | No merge/deploy without gate        |
+| Code Reviewer         | Independent review                                 | `L1`/`L2`        | Diff, tests, policy         | Cannot approve own code             |
+| UI/UX Designer        | Flows, UI, accessibility                           | `L1`/`L2`        | Design artifacts            | No publish                          |
+| QA / Testing          | Verification, regression, evidence                 | `L1`/`L2`        | Test runner, sandbox        | Cannot waive failures               |
+| Security              | Threat review, secrets, dependency risk            | `L1`/`L2`        | Security tools              | Cannot approve its own finding      |
+| SEO                   | Search analysis and recommendations                | `L1`             | Research, site data         | No public publish                   |
+| Content & Social      | Drafts, campaigns, claims review                   | `L1`             | Content tools               | Publish is `L4`                     |
+| Customer Support      | Triage, drafts, knowledge                          | `L1`             | Support integration         | Refund/contract is `L4`             |
+| Finance & Analytics   | Metrics, reporting, variance                       | `L1`/`L2`        | Analytics/data              | Payment is `L4`                     |
+| Operations            | Health, schedules, recovery                        | `L0`/`L1`        | Monitoring                  | Destructive action is `L4`          |
+| Monitoring / Watchdog | Detect failures and raise alerts                   | `L0`             | Health/audit                | Cannot self-heal destructive action |
 
 The existing ten agents cover CEO/strategy, bounded research, engineering, design, QA,
 security, SEO, content, customer support, and analytics with deterministic handlers. The

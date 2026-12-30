@@ -5,13 +5,9 @@
   "verification": {
     "mission_status": "completed",
     "qa_verdict": "pass",
-    "engineering_steps": [
-      "engineering"
-    ],
+    "engineering_steps": ["engineering"],
     "tests_executed": 1,
-    "test_exit_codes": [
-      0
-    ],
+    "test_exit_codes": [0],
     "failed_tests": 0,
     "external_research": false,
     "evidence_refs": [],
@@ -29,9 +25,7 @@
   "events": 6,
   "checkpoints": 5,
   "plan_approval_required": false,
-  "mission_ids": [
-    "mission_dc2d6dad-e263-46b0-9a14-2edbe0ffe5de"
-  ],
+  "mission_ids": ["mission_dc2d6dad-e263-46b0-9a14-2edbe0ffe5de"],
   "error": null,
   "test_results": [],
   "mission": {
@@ -101,10 +95,7 @@
               "gid": 10001,
               "hostname": "0d47c04071b0",
               "sandbox_marker": "1",
-              "changed_files": [
-                "src/sum.js",
-                "test/sum.test.js"
-              ],
+              "changed_files": ["src/sum.js", "test/sum.test.js"],
               "test_evidence": {
                 "executed": true,
                 "command": "node --test",

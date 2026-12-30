@@ -16,16 +16,16 @@ memory system, a second approval path, or a new external dependency.
 
 ## 1. Scope delivered
 
-| Requirement | Implementation |
-|---|---|
-| Write a lesson when a step fails | `ReactAgentLoop.writeLesson()` covers denied tools, unsafe failures, repeated invalid decisions, and approved tool failures |
-| Write a lesson when an approval is rejected | `TaskOrchestrator` listens to the optional `ApprovalService` decision hook and writes a `lesson` entry |
-| Write a lesson when a retry sequence succeeds after correction | `ReactAgentLoop` records the failed attempt and writes a recovery lesson after the next successful tool call |
-| Retrieve lessons before planning | `MissionCompiler` performs a lesson-scoped retrieval before building the plan, merges it into the context snapshot, and attaches lessons to every delegated step |
-| Rank by scope, recency, and tag match within a character budget | Existing scoring weights scope, recency, token/tag overlap, confidence, and `max_chars` |
-| Lesson shape includes evidence | Agent-loop and approval-rejection lessons write an `Evidence:` line with run/step/agent or approval/task identifiers |
-| Project `MEMORY.md` and `USER.md` one way from the database | `ContextService.projectMemory()` writes both files into the owner workspace |
-| TTL plus a consolidation job | `ContextService.consolidate()` applies scope TTLs and merges duplicates; `ContextConsolidationScheduler` runs it daily |
+| Requirement                                                     | Implementation                                                                                                                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Write a lesson when a step fails                                | `ReactAgentLoop.writeLesson()` covers denied tools, unsafe failures, repeated invalid decisions, and approved tool failures                                      |
+| Write a lesson when an approval is rejected                     | `TaskOrchestrator` listens to the optional `ApprovalService` decision hook and writes a `lesson` entry                                                           |
+| Write a lesson when a retry sequence succeeds after correction  | `ReactAgentLoop` records the failed attempt and writes a recovery lesson after the next successful tool call                                                     |
+| Retrieve lessons before planning                                | `MissionCompiler` performs a lesson-scoped retrieval before building the plan, merges it into the context snapshot, and attaches lessons to every delegated step |
+| Rank by scope, recency, and tag match within a character budget | Existing scoring weights scope, recency, token/tag overlap, confidence, and `max_chars`                                                                          |
+| Lesson shape includes evidence                                  | Agent-loop and approval-rejection lessons write an `Evidence:` line with run/step/agent or approval/task identifiers                                             |
+| Project `MEMORY.md` and `USER.md` one way from the database     | `ContextService.projectMemory()` writes both files into the owner workspace                                                                                      |
+| TTL plus a consolidation job                                    | `ContextService.consolidate()` applies scope TTLs and merges duplicates; `ContextConsolidationScheduler` runs it daily                                           |
 
 ---
 
@@ -35,19 +35,19 @@ memory system, a second approval path, or a new external dependency.
 
 Default TTLs:
 
-| Scope | TTL |
-|---|---|
-| `conversation` | 30 days |
-| `task` | 30 days |
-| `research` | 90 days |
-| `agent` | 90 days |
-| `mission` | 90 days |
-| `lesson` | 180 days |
-| `project` | 365 days |
-| `business` | 365 days |
-| `company` | 365 days |
-| `decision` | 365 days |
-| `owner` | no default TTL |
+| Scope          | TTL            |
+| -------------- | -------------- |
+| `conversation` | 30 days        |
+| `task`         | 30 days        |
+| `research`     | 90 days        |
+| `agent`        | 90 days        |
+| `mission`      | 90 days        |
+| `lesson`       | 180 days       |
+| `project`      | 365 days       |
+| `business`     | 365 days       |
+| `company`      | 365 days       |
+| `decision`     | 365 days       |
+| `owner`        | no default TTL |
 
 Consolidation steps:
 
@@ -146,11 +146,11 @@ Wrong approach: <the failed approach>
 Correct approach: <the bounded correction>
 ```
 
-| Source | Trigger | Tags |
-|---|---|---|
-| Agent loop | Denied tool, unsafe failure, repeated invalid decision | `agent-loop`, `failure`, `recovery` |
-| Agent loop | Retry succeeded after a safe correction | `agent-loop`, `failure`, `recovery` |
-| Approval service | Owner rejected an approval | `approval`, `rejected`, `lesson` |
+| Source           | Trigger                                                | Tags                                |
+| ---------------- | ------------------------------------------------------ | ----------------------------------- |
+| Agent loop       | Denied tool, unsafe failure, repeated invalid decision | `agent-loop`, `failure`, `recovery` |
+| Agent loop       | Retry succeeded after a safe correction                | `agent-loop`, `failure`, `recovery` |
+| Approval service | Owner rejected an approval                             | `approval`, `rejected`, `lesson`    |
 
 Lesson writes remain advisory. A failed lesson write never changes the approval decision, the
 tool outcome, or the fail-closed run status.
@@ -159,18 +159,18 @@ tool outcome, or the fail-closed run status.
 
 ## 6. Tests and evidence
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Phase 8 service tests | `npx tsx --test control-plane/tests/context-memory.test.ts` | 7 pass, 0 fail |
-| Context HTTP API | `npx tsx --test control-plane/tests/m2-mission-api.test.ts` | 6 pass, 0 fail |
-| Approval rejection lesson | `npx tsx --test control-plane/tests/orchestrator.test.ts` | 3 pass, 0 fail |
-| Mission lesson retrieval | `npx tsx --test control-plane/tests/m2-mission-engine.test.ts` | 19 tests: 17 pass, 2 Docker skips, 0 fail |
-| Full Node suite | `npm test` | 608 tests: 597 pass, 0 fail, 11 Docker skips |
-| Lint | `npm run lint` | Exit 0 |
-| Production build | `npm run build` | Exit 0 |
-| Preview browser E2E | `npm run test:e2e:preview` | 109 pass, 0 fail |
-| Control-plane E2E | `npm run test:e2e:control-plane` | 29 pass, 0 fail |
+| Check                     | Command                                                        | Result                                       |
+| ------------------------- | -------------------------------------------------------------- | -------------------------------------------- |
+| Typecheck                 | `npx tsc --noEmit`                                             | Pass                                         |
+| Phase 8 service tests     | `npx tsx --test control-plane/tests/context-memory.test.ts`    | 7 pass, 0 fail                               |
+| Context HTTP API          | `npx tsx --test control-plane/tests/m2-mission-api.test.ts`    | 6 pass, 0 fail                               |
+| Approval rejection lesson | `npx tsx --test control-plane/tests/orchestrator.test.ts`      | 3 pass, 0 fail                               |
+| Mission lesson retrieval  | `npx tsx --test control-plane/tests/m2-mission-engine.test.ts` | 19 tests: 17 pass, 2 Docker skips, 0 fail    |
+| Full Node suite           | `npm test`                                                     | 608 tests: 597 pass, 0 fail, 11 Docker skips |
+| Lint                      | `npm run lint`                                                 | Exit 0                                       |
+| Production build          | `npm run build`                                                | Exit 0                                       |
+| Preview browser E2E       | `npm run test:e2e:preview`                                     | 109 pass, 0 fail                             |
+| Control-plane E2E         | `npm run test:e2e:control-plane`                               | 29 pass, 0 fail                              |
 
 Covered cases:
 

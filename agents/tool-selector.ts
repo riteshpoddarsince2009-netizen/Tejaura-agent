@@ -1,42 +1,34 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-import type { Tool } from '../contracts/types/index.ts';
-import { DEPARTMENT_AGENT_DEFINITIONS, getDepartmentAgentDefinition } from './agent-definitions.ts';
-import { DEPARTMENT_TOOLS, getAgentTools } from './department-tools.ts';
-import type { DepartmentAgentDefinition } from './agent-types.ts';
+import type { Tool } from "../contracts/types/index.ts";
+import { DEPARTMENT_AGENT_DEFINITIONS, getDepartmentAgentDefinition } from "./agent-definitions.ts";
+import { DEPARTMENT_TOOLS, getAgentTools } from "./department-tools.ts";
+import type { DepartmentAgentDefinition } from "./agent-types.ts";
 
 const ACTION_TOOL_HINTS: Readonly<Record<string, readonly string[]>> = {
-  'agent:plan': ['ceo_planner', 'delegation_dispatcher'],
-  'agent:delegate': ['delegation_dispatcher'],
-  'agent:write_code': ['repo_inspector', 'sandbox_file_writer', 'sandbox_test_runner'],
-  'agent:write_file': ['bounded_file_writer'],
-  'agent:test': ['sandbox_test_runner'],
-  'agent:design': ['design_spec_writer', 'design_consistency_reviewer'],
-  'agent:seo_analyze': ['seo_site_analyzer', 'seo_keyword_planner', 'seo_brief_writer'],
-  'agent:draft_content': ['content_drafter', 'campaign_planner', 'platform_post_adapter'],
-  'agent:support_draft': [
-    'support_ticket_reader',
-    'support_response_drafter',
-    'support_escalator',
+  "agent:plan": ["ceo_planner", "delegation_dispatcher"],
+  "agent:delegate": ["delegation_dispatcher"],
+  "agent:write_code": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
+  "agent:write_file": ["bounded_file_writer"],
+  "agent:test": ["sandbox_test_runner"],
+  "agent:design": ["design_spec_writer", "design_consistency_reviewer"],
+  "agent:seo_analyze": ["seo_site_analyzer", "seo_keyword_planner", "seo_brief_writer"],
+  "agent:draft_content": ["content_drafter", "campaign_planner", "platform_post_adapter"],
+  "agent:support_draft": ["support_ticket_reader", "support_response_drafter", "support_escalator"],
+  "agent:analyze": ["metrics_reader", "analytics_report_writer", "anomaly_detector"],
+  "agent:security_review": [
+    "security_code_scanner",
+    "security_config_reviewer",
+    "vulnerability_triager",
   ],
-  'agent:analyze': ['metrics_reader', 'analytics_report_writer', 'anomaly_detector'],
-  'agent:security_review': [
-    'security_code_scanner',
-    'security_config_reviewer',
-    'vulnerability_triager',
+  "agent:review": ["qa_acceptance_checker", "qa_output_reviewer", "qa_test_evidence_reviewer"],
+  "agent:research": [
+    "research_source_reader",
+    "research_synthesis_writer",
+    "research_gap_analyzer",
   ],
-  'agent:review': [
-    'qa_acceptance_checker',
-    'qa_output_reviewer',
-    'qa_test_evidence_reviewer',
-  ],
-  'agent:research': [
-    'research_source_reader',
-    'research_synthesis_writer',
-    'research_gap_analyzer',
-  ],
-  'agent:monitor': ['metrics_reader', 'anomaly_detector'],
+  "agent:monitor": ["metrics_reader", "anomaly_detector"],
 };
 
 export interface ToolSelectionRequest {
@@ -89,14 +81,14 @@ export class ToolSelector {
     if (!definition) {
       return {
         ok: false,
-        code: 'UNKNOWN_AGENT',
+        code: "UNKNOWN_AGENT",
         error: `Agent "${request.agentId}" is not registered.`,
       };
     }
     if (!definition.allowed_actions.includes(request.action)) {
       return {
         ok: false,
-        code: 'ACTION_NOT_ALLOWED',
+        code: "ACTION_NOT_ALLOWED",
         error: `Agent "${definition.id}" may not perform action "${request.action}".`,
       };
     }
@@ -111,17 +103,17 @@ export class ToolSelector {
       if (request.requestedToolIds.length > MAX_REQUESTED_TOOL_IDS) {
         return {
           ok: false,
-          code: 'TOO_MANY_TOOLS_REQUESTED',
+          code: "TOO_MANY_TOOLS_REQUESTED",
           error: `Requested ${request.requestedToolIds.length} tool IDs, exceeding the ${MAX_REQUESTED_TOOL_IDS}-ID ceiling.`,
         };
       }
       const deduped: string[] = [];
       const seen = new Set<string>();
       for (const rawId of request.requestedToolIds) {
-        if (typeof rawId !== 'string' || !TOOL_ID_PATTERN.test(rawId)) {
+        if (typeof rawId !== "string" || !TOOL_ID_PATTERN.test(rawId)) {
           return {
             ok: false,
-            code: 'INVALID_TOOL_ID',
+            code: "INVALID_TOOL_ID",
             error: `Invalid tool ID format: "${String(rawId)}".`,
           };
         }
@@ -139,12 +131,12 @@ export class ToolSelector {
 
     for (const toolId of requested) {
       if (!allowed.has(toolId)) {
-        rejected.push({ tool_id: toolId, reason: 'not_allowed_for_agent' });
+        rejected.push({ tool_id: toolId, reason: "not_allowed_for_agent" });
         continue;
       }
       const tool = DEPARTMENT_TOOLS.get(toolId);
       if (!tool || !tool.enabled) {
-        rejected.push({ tool_id: toolId, reason: 'not_registered_or_disabled' });
+        rejected.push({ tool_id: toolId, reason: "not_registered_or_disabled" });
         continue;
       }
       selected.push({
@@ -164,7 +156,7 @@ export class ToolSelector {
     if (selected.length === 0) {
       return {
         ok: false,
-        code: 'NO_PERMITTED_TOOLS',
+        code: "NO_PERMITTED_TOOLS",
         error: `No registered tools are permitted for agent "${definition.id}" and action "${request.action}".`,
       };
     }
@@ -181,7 +173,7 @@ export class ToolSelector {
         input_schema_present: false,
         output_schema_present: false,
         available: false,
-        reason: 'not_registered',
+        reason: "not_registered",
       };
     }
     const inputPresent = fs.existsSync(path.resolve(process.cwd(), tool.input_schema_ref));
@@ -194,9 +186,9 @@ export class ToolSelector {
       output_schema_present: outputPresent,
       available: tool.enabled && inputPresent && outputPresent,
       reason: !tool.enabled
-        ? 'disabled'
+        ? "disabled"
         : !inputPresent || !outputPresent
-          ? 'schema_missing'
+          ? "schema_missing"
           : null,
     };
   }

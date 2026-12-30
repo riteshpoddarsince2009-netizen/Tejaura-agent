@@ -8,16 +8,16 @@
 
 ## 1. What was built
 
-| Capability | Implementation |
-|---|---|
-| Request an owner approval for an evaluated proposal | `EvolutionIntegrationService.requestApproval` |
-| Keep `awaiting_approval` distinct from `approved` | `evolution_proposals.status` transitions |
-| Reconcile owner decisions from the Approval Inbox | `reconcileProposal` / `reconcileApprovals` |
-| Owner-only apply with an approval check | `EvolutionIntegrationService.apply` |
-| Immutable artifact and SHA-256 hash | `evolution_applications.artifact_json`, `artifact_hash` |
-| Required rollback artifact | `evolution_applications.rollback_artifact_json` |
-| Application ledger and detail | `GET /api/evolution/applications`, `GET /api/evolution/applications/:id` |
-| Applications tab and owner gate in the dashboard | `src/components/EvolutionView.tsx` |
+| Capability                                          | Implementation                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| Request an owner approval for an evaluated proposal | `EvolutionIntegrationService.requestApproval`                            |
+| Keep `awaiting_approval` distinct from `approved`   | `evolution_proposals.status` transitions                                 |
+| Reconcile owner decisions from the Approval Inbox   | `reconcileProposal` / `reconcileApprovals`                               |
+| Owner-only apply with an approval check             | `EvolutionIntegrationService.apply`                                      |
+| Immutable artifact and SHA-256 hash                 | `evolution_applications.artifact_json`, `artifact_hash`                  |
+| Required rollback artifact                          | `evolution_applications.rollback_artifact_json`                          |
+| Application ledger and detail                       | `GET /api/evolution/applications`, `GET /api/evolution/applications/:id` |
+| Applications tab and owner gate in the dashboard    | `src/components/EvolutionView.tsx`                                       |
 
 The flow is:
 
@@ -109,13 +109,13 @@ post-apply monitoring and rollback execution against this record; see `PHASE_5_I
 
 ## 5. API
 
-| Method | Route | Purpose |
-|---|---|---|
-| POST | `/api/evolution/proposals/:id/request-approval` | Create the owner approval request |
-| GET | `/api/evolution/proposals/:id/approval` | Read the linked approval |
-| POST | `/api/evolution/proposals/:id/apply` | Owner-only apply with rollback artifact |
-| GET | `/api/evolution/applications` | List applied changes |
-| GET | `/api/evolution/applications/:id` | Application detail with proposal and experiment |
+| Method | Route                                           | Purpose                                         |
+| ------ | ----------------------------------------------- | ----------------------------------------------- |
+| POST   | `/api/evolution/proposals/:id/request-approval` | Create the owner approval request               |
+| GET    | `/api/evolution/proposals/:id/approval`         | Read the linked approval                        |
+| POST   | `/api/evolution/proposals/:id/apply`            | Owner-only apply with rollback artifact         |
+| GET    | `/api/evolution/applications`                   | List applied changes                            |
+| GET    | `/api/evolution/applications/:id`               | Application detail with proposal and experiment |
 
 All routes use the existing owner session, RBAC, and `{ ok, data }` / `{ ok: false, code, error }`
 envelope.

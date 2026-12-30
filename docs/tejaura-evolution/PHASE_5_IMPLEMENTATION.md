@@ -8,17 +8,17 @@
 
 ## 1. What was built
 
-| Capability | Implementation |
-|---|---|
-| Post-application monitor check | `EvolutionIntegrationService.monitorApplication` |
-| Real observation source | `evolution_signals` after `evolution_applications.applied_at` |
-| Weighted observation across samples | `sum(observed_value * sample_size) / sum(sample_size)` |
-| Passed, regressed, and inconclusive outcomes | `evolution_monitor_checks.status` |
-| Application and proposal state transitions | `verified`, `regressed`, `monitoring`, `monitor_failed` |
-| Owner-only rollback | `POST /api/evolution/applications/:id/rollback` |
-| Pre-approved guardrail rollback | `auto_rollback_on_regression` in the immutable apply artifact |
-| Scheduled monitoring | `evolution_monitor` trigger handler |
-| Monitor ledger and UI | `GET /api/evolution/applications/:id/monitor-checks`, Applications tab |
+| Capability                                   | Implementation                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| Post-application monitor check               | `EvolutionIntegrationService.monitorApplication`                       |
+| Real observation source                      | `evolution_signals` after `evolution_applications.applied_at`          |
+| Weighted observation across samples          | `sum(observed_value * sample_size) / sum(sample_size)`                 |
+| Passed, regressed, and inconclusive outcomes | `evolution_monitor_checks.status`                                      |
+| Application and proposal state transitions   | `verified`, `regressed`, `monitoring`, `monitor_failed`                |
+| Owner-only rollback                          | `POST /api/evolution/applications/:id/rollback`                        |
+| Pre-approved guardrail rollback              | `auto_rollback_on_regression` in the immutable apply artifact          |
+| Scheduled monitoring                         | `evolution_monitor` trigger handler                                    |
+| Monitor ledger and UI                        | `GET /api/evolution/applications/:id/monitor-checks`, Applications tab |
 
 The loop is:
 
@@ -60,27 +60,27 @@ The observed value is weighted by sample size across all matching signals.
 
 ### Outcome rules
 
-| Condition | Check status |
-|---|---|
-| No post-application samples | `inconclusive` |
-| No baseline or metric key | `inconclusive` |
-| Fewer than 3 samples | `inconclusive` |
-| Any matching `critical` signal | `regressed` |
-| `decrease`: observed > baseline × 1.05 | `regressed` |
-| `increase`: observed < baseline × 0.95 | `regressed` |
-| `decrease`: observed <= baseline | `passed` |
-| `increase`: observed >= baseline | `passed` |
+| Condition                              | Check status   |
+| -------------------------------------- | -------------- |
+| No post-application samples            | `inconclusive` |
+| No baseline or metric key              | `inconclusive` |
+| Fewer than 3 samples                   | `inconclusive` |
+| Any matching `critical` signal         | `regressed`    |
+| `decrease`: observed > baseline × 1.05 | `regressed`    |
+| `increase`: observed < baseline × 0.95 | `regressed`    |
+| `decrease`: observed <= baseline       | `passed`       |
+| `increase`: observed >= baseline       | `passed`       |
 | Within the 5% tolerance but not better | `inconclusive` |
 
 A `critical` signal is treated as a guardrail breach even when the aggregate metric looks better.
 
 ### State transitions
 
-| Check status | Application `monitor_status` | Proposal status |
-|---|---|---|
-| `passed` | `verified` | `verified` |
-| `regressed` | `regressed` | `monitor_failed` |
-| `inconclusive` | `monitoring` | `monitoring` |
+| Check status   | Application `monitor_status` | Proposal status  |
+| -------------- | ---------------------------- | ---------------- |
+| `passed`       | `verified`                   | `verified`       |
+| `regressed`    | `regressed`                  | `monitor_failed` |
+| `inconclusive` | `monitoring`                 | `monitoring`     |
 
 A clear outcome (`passed` or `regressed`) writes a Context `lesson` with the metric, baseline,
 observed value, sample size, and application id. An inconclusive check does not write a lesson.
@@ -152,12 +152,12 @@ and enables it.
 
 ## 5. API
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/evolution/applications/:id` | Application detail with proposal, experiment, and monitor checks |
-| GET | `/api/evolution/applications/:id/monitor-checks` | Monitor check history |
-| POST | `/api/evolution/applications/:id/monitor` | Run a post-application check |
-| POST | `/api/evolution/applications/:id/rollback` | Owner-only rollback |
+| Method | Route                                            | Purpose                                                          |
+| ------ | ------------------------------------------------ | ---------------------------------------------------------------- |
+| GET    | `/api/evolution/applications/:id`                | Application detail with proposal, experiment, and monitor checks |
+| GET    | `/api/evolution/applications/:id/monitor-checks` | Monitor check history                                            |
+| POST   | `/api/evolution/applications/:id/monitor`        | Run a post-application check                                     |
+| POST   | `/api/evolution/applications/:id/rollback`       | Owner-only rollback                                              |
 
 All routes use the existing owner session, RBAC, and `{ ok, data }` / `{ ok: false, code, error }`
 envelope.

@@ -16,13 +16,13 @@ without pretending the target exists.
 
 ## 1. Status labels
 
-| Label | Meaning |
-|---|---|
-| **VERIFIED** | Present in code and supported by executed tests or direct runtime evidence. |
-| **PARTIAL** | A real foundation exists, but the stated capability is incomplete. |
-| **PROPOSED** | Designed here; not implemented. |
-| **NOT IMPLEMENTED** | Absent from the repository. |
-| **BLOCKED** | Cannot be verified in this environment. |
+| Label               | Meaning                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| **VERIFIED**        | Present in code and supported by executed tests or direct runtime evidence. |
+| **PARTIAL**         | A real foundation exists, but the stated capability is incomplete.          |
+| **PROPOSED**        | Designed here; not implemented.                                             |
+| **NOT IMPLEMENTED** | Absent from the repository.                                                 |
+| **BLOCKED**         | Cannot be verified in this environment.                                     |
 
 No label in this set is a production approval.
 
@@ -55,19 +55,19 @@ engine, a project evidence ledger, or multi-owner isolation.
 
 ## 3. The ten core documents
 
-| # | Document | Answers |
-|---|---|---|
-| 1 | [01_CORE_MASTER_ARCHITECTURE.md](01_CORE_MASTER_ARCHITECTURE.md) | What is the target shape, and which boundaries must not move? |
-| 2 | [02_CORE_MODULE_MAP.md](02_CORE_MODULE_MAP.md) | Which module owns what, and how do dependencies flow? |
-| 3 | [03_CORE_DATA_MODEL_PLAN.md](03_CORE_DATA_MODEL_PLAN.md) | Which entities, keys, ownership, versions, and isolation rules exist? |
-| 4 | [04_CORE_API_AND_EVENT_CONTRACTS.md](04_CORE_API_AND_EVENT_CONTRACTS.md) | How do modules communicate over HTTP and events? |
-| 5 | [05_AI_PROVIDER_ABSTRACTION.md](05_AI_PROVIDER_ABSTRACTION.md) | How can any local or hosted AI be connected without rewriting the core? |
-| 6 | [06_BUSINESS_OPERATING_WORKFLOW.md](06_BUSINESS_OPERATING_WORKFLOW.md) | How does an opportunity become a researched, built, launched, and monitored business? |
-| 7 | [07_AGENT_INTEGRATION_PLAN.md](07_AGENT_INTEGRATION_PLAN.md) | How do real agents plug into the core later? |
-| 8 | [08_SECURITY_AND_APPROVAL_MATRIX.md](08_SECURITY_AND_APPROVAL_MATRIX.md) | Which actions are automatic, restricted, or owner-approved? |
-| 9 | [09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | In what order is this built, with what tests and gates? |
-| 10 | [10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md) | Exactly how are H1–H6 fixed and proven? |
-| 11 | [11_M2_CAPABILITY_ACQUISITION_ROADMAP.md](11_M2_CAPABILITY_ACQUISITION_ROADMAP.md) | Which open-source agents and tools should M2 acquire, in what order, and under what controls? |
+| #   | Document                                                                             | Answers                                                                                       |
+| --- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| 1   | [01_CORE_MASTER_ARCHITECTURE.md](01_CORE_MASTER_ARCHITECTURE.md)                     | What is the target shape, and which boundaries must not move?                                 |
+| 2   | [02_CORE_MODULE_MAP.md](02_CORE_MODULE_MAP.md)                                       | Which module owns what, and how do dependencies flow?                                         |
+| 3   | [03_CORE_DATA_MODEL_PLAN.md](03_CORE_DATA_MODEL_PLAN.md)                             | Which entities, keys, ownership, versions, and isolation rules exist?                         |
+| 4   | [04_CORE_API_AND_EVENT_CONTRACTS.md](04_CORE_API_AND_EVENT_CONTRACTS.md)             | How do modules communicate over HTTP and events?                                              |
+| 5   | [05_AI_PROVIDER_ABSTRACTION.md](05_AI_PROVIDER_ABSTRACTION.md)                       | How can any local or hosted AI be connected without rewriting the core?                       |
+| 6   | [06_BUSINESS_OPERATING_WORKFLOW.md](06_BUSINESS_OPERATING_WORKFLOW.md)               | How does an opportunity become a researched, built, launched, and monitored business?         |
+| 7   | [07_AGENT_INTEGRATION_PLAN.md](07_AGENT_INTEGRATION_PLAN.md)                         | How do real agents plug into the core later?                                                  |
+| 8   | [08_SECURITY_AND_APPROVAL_MATRIX.md](08_SECURITY_AND_APPROVAL_MATRIX.md)             | Which actions are automatic, restricted, or owner-approved?                                   |
+| 9   | [09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | In what order is this built, with what tests and gates?                                       |
+| 10  | [10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md)     | Exactly how are H1–H6 fixed and proven?                                                       |
+| 11  | [11_M2_CAPABILITY_ACQUISITION_ROADMAP.md](11_M2_CAPABILITY_ACQUISITION_ROADMAP.md)   | Which open-source agents and tools should M2 acquire, in what order, and under what controls? |
 
 The deeper target specification remains in the parent set:
 [`../MASTER_ARCHITECTURE.md`](../MASTER_ARCHITECTURE.md),

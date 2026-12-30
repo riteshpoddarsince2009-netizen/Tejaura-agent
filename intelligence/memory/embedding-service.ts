@@ -1,16 +1,49 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import { performSafeRuntimeHttpCall } from '../runtime/adapters/http-helper.ts';
-import { validateControlledEndpointUrl } from '../runtime/endpoint-guard.ts';
+import { performSafeRuntimeHttpCall } from "../runtime/adapters/http-helper.ts";
+import { validateControlledEndpointUrl } from "../runtime/endpoint-guard.ts";
 
-export const LOCAL_EMBEDDING_MODEL_ID = 'local_hash_ngram_384_v1';
+export const LOCAL_EMBEDDING_MODEL_ID = "local_hash_ngram_384_v1";
 export const LOCAL_EMBEDDING_DIMENSIONS = 384;
 
 const STOP_WORDS = new Set([
-  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'your', 'our',
-  'their', 'about', 'after', 'before', 'should', 'would', 'could', 'must',
-  'will', 'have', 'has', 'are', 'was', 'were', 'not', 'but', 'all', 'any',
-  'can', 'may', 'use', 'using', 'make', 'made', 'need', 'needs', 'owner',
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "into",
+  "your",
+  "our",
+  "their",
+  "about",
+  "after",
+  "before",
+  "should",
+  "would",
+  "could",
+  "must",
+  "will",
+  "have",
+  "has",
+  "are",
+  "was",
+  "were",
+  "not",
+  "but",
+  "all",
+  "any",
+  "can",
+  "may",
+  "use",
+  "using",
+  "make",
+  "made",
+  "need",
+  "needs",
+  "owner",
 ]);
 
 function hash32(value: string): number {
@@ -94,7 +127,7 @@ export class OpenAiCompatibleEmbeddingProvider implements EmbeddingProvider {
   constructor(options: OpenAiCompatibleEmbeddingOptions) {
     this.model_id = options.modelId;
     this.dimensions = Math.max(16, Math.round(options.dimensions));
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.secretName = options.secretName ?? null;
     this.secretResolver = options.secretResolver;
     this.timeoutMs = options.timeoutMs ?? 30_000;
@@ -110,7 +143,7 @@ export class OpenAiCompatibleEmbeddingProvider implements EmbeddingProvider {
     if (texts.length === 0) return [];
     const endpoint = validateControlledEndpointUrl(this.endpoint());
     if (!endpoint.valid || !endpoint.normalized_url) {
-      throw new Error(endpoint.error ?? 'Embedding endpoint is not permitted.');
+      throw new Error(endpoint.error ?? "Embedding endpoint is not permitted.");
     }
     const headers: Record<string, string> = {};
     if (this.secretName) {
@@ -121,7 +154,7 @@ export class OpenAiCompatibleEmbeddingProvider implements EmbeddingProvider {
       headers.Authorization = `Bearer ${secret.trim()}`;
     }
     const response = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: endpoint.normalized_url,
       body: { model: this.model_id, input: texts },
       headers,
@@ -129,7 +162,7 @@ export class OpenAiCompatibleEmbeddingProvider implements EmbeddingProvider {
       signal,
     });
     if (!response.ok) {
-      throw new Error(response.error ?? 'Embedding request failed.');
+      throw new Error(response.error ?? "Embedding request failed.");
     }
     const payload = response.json as {
       data?: Array<{ index?: number; embedding?: unknown }>;
@@ -137,14 +170,14 @@ export class OpenAiCompatibleEmbeddingProvider implements EmbeddingProvider {
     const rows = Array.isArray(payload?.data) ? payload.data : [];
     const vectors = rows
       .map((row, index) => ({
-        index: typeof row.index === 'number' ? row.index : index,
+        index: typeof row.index === "number" ? row.index : index,
         vector: Array.isArray(row.embedding)
-          ? row.embedding.filter((value): value is number => typeof value === 'number')
+          ? row.embedding.filter((value): value is number => typeof value === "number")
           : [],
       }))
       .sort((a, b) => a.index - b.index);
     if (vectors.length !== texts.length || vectors.some((row) => row.vector.length === 0)) {
-      throw new Error('Embedding response did not contain one vector per input.');
+      throw new Error("Embedding response did not contain one vector per input.");
     }
     return vectors.map((row) => normalize(row.vector));
   }
@@ -191,7 +224,7 @@ export class EmbeddingService {
   }
 
   contentHash(text: string): string {
-    return crypto.createHash('sha256').update(text).digest('hex');
+    return crypto.createHash("sha256").update(text).digest("hex");
   }
 }
 

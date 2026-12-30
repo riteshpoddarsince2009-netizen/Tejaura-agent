@@ -7,13 +7,13 @@ Status: implemented and verified on `integration/tejaura-ecosystem`.
 Repository context is no longer injected only for engineering tasks. The delegation
 engine now selects a bounded, role-appropriate context profile before a task runs:
 
-| Task action | Profile | Default files | Default characters | Query focus |
-| --- | --- | --- | --- | --- |
-| `agent:write_code`, `agent:test` | `engineering` | 8 | 12,000 | objective |
-| `agent:security_review` | `security` | 6 | 10,000 | vulnerabilities, secrets, injection, authorization |
-| `agent:review` | `quality_assurance` | 8 | 12,000 | tests, acceptance criteria, regression, verification |
-| `agent:design` | `design` | 6 | 8,000 | UI components, layout, accessibility, styles |
-| Explicit `code_context: true` on another action | `explicit` | 4 | 8,000 | objective |
+| Task action                                     | Profile             | Default files | Default characters | Query focus                                          |
+| ----------------------------------------------- | ------------------- | ------------- | ------------------ | ---------------------------------------------------- |
+| `agent:write_code`, `agent:test`                | `engineering`       | 8             | 12,000             | objective                                            |
+| `agent:security_review`                         | `security`          | 6             | 10,000             | vulnerabilities, secrets, injection, authorization   |
+| `agent:review`                                  | `quality_assurance` | 8             | 12,000             | tests, acceptance criteria, regression, verification |
+| `agent:design`                                  | `design`            | 6             | 8,000              | UI components, layout, accessibility, styles         |
+| Explicit `code_context: true` on another action | `explicit`          | 4             | 8,000              | objective                                            |
 
 The profile name is carried in the package, the delegation envelope, the audit event,
 and the task result metadata. The context remains fenced as untrusted repository text.

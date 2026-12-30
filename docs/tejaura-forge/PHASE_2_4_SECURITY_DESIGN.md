@@ -74,44 +74,44 @@ flowchart TB
   External -->|untrusted response| API
 ```
 
-| Asset | Sensitivity | Primary controls |
-|---|---|---|
-| Owner password hash and recovery codes | Critical | Argon2id, encrypted identity store, rate limiting |
-| Session tokens | Critical | Opaque token, hash at rest, HttpOnly/Secure cookie |
-| TOTP/passkey secrets | Critical | AES-GCM, AAD, replay protection |
-| Vault credentials | Critical | AES-GCM, no browser reveal, server-side resolution |
-| Approval records | High | Owner-only decision, non-self, exact binding, audit |
-| Audit log | High | Append-only, redaction, confinement, later hash chain |
-| Conversation content | High | Owner scoping, retention, redaction, no cross-project leak |
-| Project/agent/model state | High | Owner writes, policy, audit, optimistic concurrency |
-| Model output | Untrusted | Label, validate, never treat as authority |
-| Sandbox artifacts | Untrusted | Isolation, size/type limits, no auto-execution |
-| Backups | High | Checksums, restricted directory, encryption gap to close |
+| Asset                                  | Sensitivity | Primary controls                                           |
+| -------------------------------------- | ----------- | ---------------------------------------------------------- |
+| Owner password hash and recovery codes | Critical    | Argon2id, encrypted identity store, rate limiting          |
+| Session tokens                         | Critical    | Opaque token, hash at rest, HttpOnly/Secure cookie         |
+| TOTP/passkey secrets                   | Critical    | AES-GCM, AAD, replay protection                            |
+| Vault credentials                      | Critical    | AES-GCM, no browser reveal, server-side resolution         |
+| Approval records                       | High        | Owner-only decision, non-self, exact binding, audit        |
+| Audit log                              | High        | Append-only, redaction, confinement, later hash chain      |
+| Conversation content                   | High        | Owner scoping, retention, redaction, no cross-project leak |
+| Project/agent/model state              | High        | Owner writes, policy, audit, optimistic concurrency        |
+| Model output                           | Untrusted   | Label, validate, never treat as authority                  |
+| Sandbox artifacts                      | Untrusted   | Isolation, size/type limits, no auto-execution             |
+| Backups                                | High        | Checksums, restricted directory, encryption gap to close   |
 
 ---
 
 ## 3. Threat model
 
-| # | Threat | Example | Required control | Current state |
-|---|---|---|---|---|
-| 1 | Session theft | XSS or stolen cookie replays a session | HttpOnly/Secure/SameSite, short idle timeout, revocation, CSP | **PARTIAL**: cookies strong; no CSP |
-| 2 | CSRF | A hostile site submits a state-changing request | Same-origin, custom CSRF header, Origin/Referer check | **PARTIAL**: static header + origin; see §5 |
-| 3 | Self-approval | Requester approves its own deployment | Requester/reviewer separation, designated owner, audit | **VERIFIED** |
-| 4 | Approval replay | A single-use approval is reused | `consumed_at`, exact binding, terminal state | **VERIFIED** |
-| 5 | Privilege escalation | Agent claims `owner` or L4 | Role checks, agent prefix block, L4 rejection | **VERIFIED** |
-| 6 | IDOR | A client guesses another record ID | Owner-scoped queries, 404 on unowned records | **PARTIAL**: single owner; new tables need `owner_id` |
-| 7 | Secret exfiltration | A prompt asks for a vault value | No browser/agent secret path; server-side references; redaction | **PARTIAL**: internal manager strong; no HTTP vault API |
-| 8 | Prompt injection | Model output says “approve this” | Output is data; policy re-check; no tool call from model | **VERIFIED** in design; new chat path must preserve |
-| 9 | Malicious tool use | Arbitrary shell or HTTP tool | Tool gateway, allowlists, approval, sandbox | **NOT IMPLEMENTED** as a general gateway |
-| 10 | SSRF | Owner registers `http://169.254.169.254` | Endpoint validation, private/loopback rules, trusted allowlist | **PARTIAL**: endpoint guard exists; see §11 |
-| 11 | Path traversal | Project workspace path `../../etc` | Relative-path validation, sandbox root | **VERIFIED** for managed projects |
-| 12 | XSS via model/imported content | Assistant renders raw HTML | Sanitized markdown, no raw HTML, CSP | **NOT IMPLEMENTED** for chat |
-| 13 | Audit tampering | Host root edits JSONL | Append-only, permissions, hash chain/WORM later | **PARTIAL**: local append-only only |
-| 14 | Backup disclosure | Plaintext snapshot copied off host | Encrypted backup, restricted dir, checksum | **PARTIAL**: checksum, but snapshot is plaintext |
-| 15 | DoS | Flood messages or probes | Rate limits, body limits, queue bounds | **PARTIAL**: global limit; route buckets proposed |
-| 16 | Stale write | Two tabs overwrite a project | `If-Match` / version conflict | **NOT IMPLEMENTED** |
-| 17 | Duplicate effect | Retry creates a second deployment | Idempotency keys, state checks | **PARTIAL**: tasks/delegation have keys; new APIs need them |
-| 18 | Model substitution | Local failure silently calls a paid API | No paid fallback, explicit routing metadata | **VERIFIED** in router; chat must reuse |
+| #   | Threat                         | Example                                         | Required control                                                | Current state                                               |
+| --- | ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | Session theft                  | XSS or stolen cookie replays a session          | HttpOnly/Secure/SameSite, short idle timeout, revocation, CSP   | **PARTIAL**: cookies strong; no CSP                         |
+| 2   | CSRF                           | A hostile site submits a state-changing request | Same-origin, custom CSRF header, Origin/Referer check           | **PARTIAL**: static header + origin; see §5                 |
+| 3   | Self-approval                  | Requester approves its own deployment           | Requester/reviewer separation, designated owner, audit          | **VERIFIED**                                                |
+| 4   | Approval replay                | A single-use approval is reused                 | `consumed_at`, exact binding, terminal state                    | **VERIFIED**                                                |
+| 5   | Privilege escalation           | Agent claims `owner` or L4                      | Role checks, agent prefix block, L4 rejection                   | **VERIFIED**                                                |
+| 6   | IDOR                           | A client guesses another record ID              | Owner-scoped queries, 404 on unowned records                    | **PARTIAL**: single owner; new tables need `owner_id`       |
+| 7   | Secret exfiltration            | A prompt asks for a vault value                 | No browser/agent secret path; server-side references; redaction | **PARTIAL**: internal manager strong; no HTTP vault API     |
+| 8   | Prompt injection               | Model output says “approve this”                | Output is data; policy re-check; no tool call from model        | **VERIFIED** in design; new chat path must preserve         |
+| 9   | Malicious tool use             | Arbitrary shell or HTTP tool                    | Tool gateway, allowlists, approval, sandbox                     | **NOT IMPLEMENTED** as a general gateway                    |
+| 10  | SSRF                           | Owner registers `http://169.254.169.254`        | Endpoint validation, private/loopback rules, trusted allowlist  | **PARTIAL**: endpoint guard exists; see §11                 |
+| 11  | Path traversal                 | Project workspace path `../../etc`              | Relative-path validation, sandbox root                          | **VERIFIED** for managed projects                           |
+| 12  | XSS via model/imported content | Assistant renders raw HTML                      | Sanitized markdown, no raw HTML, CSP                            | **NOT IMPLEMENTED** for chat                                |
+| 13  | Audit tampering                | Host root edits JSONL                           | Append-only, permissions, hash chain/WORM later                 | **PARTIAL**: local append-only only                         |
+| 14  | Backup disclosure              | Plaintext snapshot copied off host              | Encrypted backup, restricted dir, checksum                      | **PARTIAL**: checksum, but snapshot is plaintext            |
+| 15  | DoS                            | Flood messages or probes                        | Rate limits, body limits, queue bounds                          | **PARTIAL**: global limit; route buckets proposed           |
+| 16  | Stale write                    | Two tabs overwrite a project                    | `If-Match` / version conflict                                   | **NOT IMPLEMENTED**                                         |
+| 17  | Duplicate effect               | Retry creates a second deployment               | Idempotency keys, state checks                                  | **PARTIAL**: tasks/delegation have keys; new APIs need them |
+| 18  | Model substitution             | Local failure silently calls a paid API         | No paid fallback, explicit routing metadata                     | **VERIFIED** in router; chat must reuse                     |
 
 ---
 
@@ -119,20 +119,20 @@ flowchart TB
 
 ### 4.1 Current controls
 
-| Control | Implementation |
-|---|---|
-| Owner setup | Once-only `setupInitialOwner`; repeat returns `OWNER_ALREADY_INITIALIZED` |
-| Password hashing | Argon2id with per-hash salt; no plaintext storage |
-| Password policy | Minimum length and character classes from `security-config.example.json` |
-| Login rate limit | Sliding window keyed by identifier/IP/pair; lockout |
-| Timing defense | Dummy Argon2id verification for unknown identifiers |
-| MFA | RFC 6238 TOTP; encrypted secret; monotonic `last_used_step` |
-| Passkeys | Module exists for ES256/EdDSA; no HTTP enrollment/assertion routes |
-| Recovery | Single-use recovery codes; revokes all sessions |
-| Sessions | Opaque 32-byte token; SHA-256 hash at rest; absolute and idle expiry |
-| Session cap | `maxActiveSessionsPerOwner`; oldest active evicted |
-| Logout/revoke | Single, others, all |
-| Transport | HTTPS required outside loopback dev; 426 on failure |
+| Control          | Implementation                                                            |
+| ---------------- | ------------------------------------------------------------------------- |
+| Owner setup      | Once-only `setupInitialOwner`; repeat returns `OWNER_ALREADY_INITIALIZED` |
+| Password hashing | Argon2id with per-hash salt; no plaintext storage                         |
+| Password policy  | Minimum length and character classes from `security-config.example.json`  |
+| Login rate limit | Sliding window keyed by identifier/IP/pair; lockout                       |
+| Timing defense   | Dummy Argon2id verification for unknown identifiers                       |
+| MFA              | RFC 6238 TOTP; encrypted secret; monotonic `last_used_step`               |
+| Passkeys         | Module exists for ES256/EdDSA; no HTTP enrollment/assertion routes        |
+| Recovery         | Single-use recovery codes; revokes all sessions                           |
+| Sessions         | Opaque 32-byte token; SHA-256 hash at rest; absolute and idle expiry      |
+| Session cap      | `maxActiveSessionsPerOwner`; oldest active evicted                        |
+| Logout/revoke    | Single, others, all                                                       |
+| Transport        | HTTPS required outside loopback dev; 426 on failure                       |
 
 ### 4.2 Gaps and required decisions
 
@@ -207,12 +207,12 @@ Browsers normally send `Origin` on POST, but the server should not rely on “no
 
 ### 6.1 Roles
 
-| Role | Intended actor | Allowed | Forbidden |
-|---|---|---|---|
-| `owner` | Human owner | Governance, approvals, auth admin, RBAC, secrets, registry | Nothing within the owner boundary |
-| `operator_readonly` | Human inspector | Read governance, model discovery, secret inventory, audit | Mutations, approvals, secret values, auth/RBAC |
-| `agent_restricted` | Bounded agent | Read workspace, draft proposals, sandbox write/execute, local model invoke | Approvals, secrets, auth, RBAC, worker token |
-| `worker_service` | Internal runtime | Worker token, model discovery | Owner approvals, governance, external credentials |
+| Role                | Intended actor   | Allowed                                                                    | Forbidden                                         |
+| ------------------- | ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
+| `owner`             | Human owner      | Governance, approvals, auth admin, RBAC, secrets, registry                 | Nothing within the owner boundary                 |
+| `operator_readonly` | Human inspector  | Read governance, model discovery, secret inventory, audit                  | Mutations, approvals, secret values, auth/RBAC    |
+| `agent_restricted`  | Bounded agent    | Read workspace, draft proposals, sandbox write/execute, local model invoke | Approvals, secrets, auth, RBAC, worker token      |
+| `worker_service`    | Internal runtime | Worker token, model discovery                                              | Owner approvals, governance, external credentials |
 
 ### 6.2 Hard rules
 
@@ -402,14 +402,14 @@ The Docker sandbox has been tested with:
 
 ### 10.2 Residual risks
 
-| Risk | Status | Required action |
-|---|---|---|
-| Docker socket is privileged | **OPEN** | Rootless or isolated runner; do not expose the socket to untrusted code |
-| Image tag not digest-pinned | **OPEN** | Pin and verify a digest |
-| No workspace disk quota | **OPEN** | Add quota/cleanup |
-| No general tool gateway | **OPEN** | Build deny-by-default broker before broad tools |
-| Allowlisted egress not implemented | **OPEN** | Keep network none until an external egress proxy exists |
-| Container escape | **RESIDUAL** | Host hardening, patching, monitoring |
+| Risk                               | Status       | Required action                                                         |
+| ---------------------------------- | ------------ | ----------------------------------------------------------------------- |
+| Docker socket is privileged        | **OPEN**     | Rootless or isolated runner; do not expose the socket to untrusted code |
+| Image tag not digest-pinned        | **OPEN**     | Pin and verify a digest                                                 |
+| No workspace disk quota            | **OPEN**     | Add quota/cleanup                                                       |
+| No general tool gateway            | **OPEN**     | Build deny-by-default broker before broad tools                         |
+| Allowlisted egress not implemented | **OPEN**     | Keep network none until an external egress proxy exists                 |
+| Container escape                   | **RESIDUAL** | Host hardening, patching, monitoring                                    |
 
 ### 10.3 Rule
 
@@ -457,15 +457,15 @@ must enter the existing task/delegation path, pass policy, and run in the isolat
 
 ### 12.1 At rest
 
-| Data | Current protection | Gap |
-|---|---|---|
-| Owner identity | Encrypted file, AES-GCM | Key is host-provided; no HSM/KMS |
-| Session hashes | Inside encrypted identity file | Same |
-| Vault | Encrypted file, AES-GCM | Same |
-| SQLite DB | Plaintext file | No at-rest encryption |
-| Audit JSONL | Plaintext, `0600` | No encryption/hash chain |
-| Backups | Plaintext JSON snapshot, `0600` | Not encrypted; not full DB |
-| Sandbox workspace | Host filesystem | No disk quota/encryption |
+| Data              | Current protection              | Gap                              |
+| ----------------- | ------------------------------- | -------------------------------- |
+| Owner identity    | Encrypted file, AES-GCM         | Key is host-provided; no HSM/KMS |
+| Session hashes    | Inside encrypted identity file  | Same                             |
+| Vault             | Encrypted file, AES-GCM         | Same                             |
+| SQLite DB         | Plaintext file                  | No at-rest encryption            |
+| Audit JSONL       | Plaintext, `0600`               | No encryption/hash chain         |
+| Backups           | Plaintext JSON snapshot, `0600` | Not encrypted; not full DB       |
+| Sandbox workspace | Host filesystem                 | No disk quota/encryption         |
 
 ### 12.2 Required decisions
 
@@ -524,20 +524,20 @@ must enter the existing task/delegation path, pass policy, and run in the isolat
 
 ## 14. API hardening
 
-| Control | Current | Required |
-|---|---|---|
-| Body limit | 64KB JSON | Keep; use artifacts for larger content |
-| Rate limit | 180/min/IP global | Add route buckets; keep login lockout |
-| Error sanitization | Generic errors for parser/500 | Add `request_id`; never include stack/SQL |
-| CORS | None | Keep none |
-| Security headers | nosniff, referrer, API frame deny | Add CSP/HSTS/frame policy for HTML |
-| Method handling | Explicit routes | Reject unknown methods with 405 |
-| Content type | Express JSON | Require JSON for JSON routes; reject form/text |
-| Pagination | limit/offset on some | Cursor on new lists |
-| Concurrency | None | `If-Match`/version |
-| Idempotency | Task/delegation partial | Add for new mutations |
-| SSRF | Endpoint guard | Add DNS/metadata hardening |
-| Request smuggling | Node/Express defaults | Proxy must normalize headers |
+| Control            | Current                           | Required                                       |
+| ------------------ | --------------------------------- | ---------------------------------------------- |
+| Body limit         | 64KB JSON                         | Keep; use artifacts for larger content         |
+| Rate limit         | 180/min/IP global                 | Add route buckets; keep login lockout          |
+| Error sanitization | Generic errors for parser/500     | Add `request_id`; never include stack/SQL      |
+| CORS               | None                              | Keep none                                      |
+| Security headers   | nosniff, referrer, API frame deny | Add CSP/HSTS/frame policy for HTML             |
+| Method handling    | Explicit routes                   | Reject unknown methods with 405                |
+| Content type       | Express JSON                      | Require JSON for JSON routes; reject form/text |
+| Pagination         | limit/offset on some              | Cursor on new lists                            |
+| Concurrency        | None                              | `If-Match`/version                             |
+| Idempotency        | Task/delegation partial           | Add for new mutations                          |
+| SSRF               | Endpoint guard                    | Add DNS/metadata hardening                     |
+| Request smuggling  | Node/Express defaults             | Proxy must normalize headers                   |
 
 The API must never return a raw provider response, a stack trace, a SQL statement, a
 filesystem path outside the state directory, or a secret value.

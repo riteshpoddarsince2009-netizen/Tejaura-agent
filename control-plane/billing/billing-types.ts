@@ -1,9 +1,9 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export const BILLING_CURRENCIES = ['INR', 'USD'] as const;
+export const BILLING_CURRENCIES = ["INR", "USD"] as const;
 export type BillingCurrency = (typeof BILLING_CURRENCIES)[number];
 
-export type BillingIntentStatus = 'owner_authorized' | 'cancelled';
+export type BillingIntentStatus = "owner_authorized" | "cancelled";
 
 export interface BillingIntentRecord {
   intent_id: string;
@@ -32,10 +32,7 @@ export interface BillingIntentInput {
 export interface BillingStore {
   create(record: BillingIntentRecord): BillingIntentRecord;
   get(intentId: string, ownerId: string): BillingIntentRecord | null;
-  getByClientRequestId(
-    ownerId: string,
-    clientRequestId: string,
-  ): BillingIntentRecord | null;
+  getByClientRequestId(ownerId: string, clientRequestId: string): BillingIntentRecord | null;
   list(ownerId: string, limit?: number): BillingIntentRecord[];
   updateStatus(
     intentId: string,

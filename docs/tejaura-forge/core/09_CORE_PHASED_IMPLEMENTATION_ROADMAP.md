@@ -41,21 +41,21 @@ Rules:
 
 ## 2. Milestone summary
 
-| Milestone | Outcome | Depends on | Owner gate |
-|---|---|---|---|
-| M0 | Assessment and 10 core documents | — | Complete |
-| M1 | Phase 2.4 H1–H6 remediation and contract freeze | M0 | **Required** |
-| M2 | Conversation/message persistence | M1 | Approve schema/retention |
-| M3 | Canonical project read model | M1 | Approve project identity |
-| M4 | Chat orchestration and SSE | M2 | Approve model/provider path |
-| M5 | Evidence and memory | M3 | Approve isolation/retention |
-| M6 | Provider connections and model roles | M4 | Approve provider policy/budget |
-| M7 | Integrations and tool gateway | M5 | Approve each integration |
-| M8 | Mission compiler and workflow orchestration | M6/M7 | Approve mission plans |
-| M9 | Business operating workflows | M8 | Approve stage transitions |
-| M10 | Specialised agents | M9 | Approve passports |
-| M11 | Analytics and improvement | M10 | Approve metrics/decisions |
-| M12 | Hardening and release readiness | M11 | Approve release |
+| Milestone | Outcome                                         | Depends on | Owner gate                     |
+| --------- | ----------------------------------------------- | ---------- | ------------------------------ |
+| M0        | Assessment and 10 core documents                | —          | Complete                       |
+| M1        | Phase 2.4 H1–H6 remediation and contract freeze | M0         | **Required**                   |
+| M2        | Conversation/message persistence                | M1         | Approve schema/retention       |
+| M3        | Canonical project read model                    | M1         | Approve project identity       |
+| M4        | Chat orchestration and SSE                      | M2         | Approve model/provider path    |
+| M5        | Evidence and memory                             | M3         | Approve isolation/retention    |
+| M6        | Provider connections and model roles            | M4         | Approve provider policy/budget |
+| M7        | Integrations and tool gateway                   | M5         | Approve each integration       |
+| M8        | Mission compiler and workflow orchestration     | M6/M7      | Approve mission plans          |
+| M9        | Business operating workflows                    | M8         | Approve stage transitions      |
+| M10       | Specialised agents                              | M9         | Approve passports              |
+| M11       | Analytics and improvement                       | M10        | Approve metrics/decisions      |
+| M12       | Hardening and release readiness                 | M11        | Approve release                |
 
 ---
 

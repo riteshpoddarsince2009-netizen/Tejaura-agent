@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import type {
   EvolutionAgentRunSource,
   EvolutionContext,
@@ -13,9 +13,9 @@ import type {
   EvolutionSignalStatus,
   EvolutionSourceCount,
   EvolutionStore,
-} from './evolution-types.ts';
+} from "./evolution-types.ts";
 
-const FAILED_RUN_STATUSES = new Set(['blocked', 'budget_exhausted']);
+const FAILED_RUN_STATUSES = new Set(["blocked", "budget_exhausted"]);
 const DEFAULT_WINDOW_HOURS = 168;
 const DEFAULT_MIN_SAMPLES = 3;
 const DEFAULT_MIN_FAILURES = 2;
@@ -27,9 +27,9 @@ function dayKey(iso: string): string {
 }
 
 function severityForRate(rate: number, failures: number): EvolutionSignalSeverity {
-  if (rate >= 0.8 && failures >= 5) return 'critical';
-  if (rate >= 0.5) return 'high';
-  return 'medium';
+  if (rate >= 0.8 && failures >= 5) return "critical";
+  if (rate >= 0.5) return "high";
+  return "medium";
 }
 
 function round(value: number): number {
@@ -97,9 +97,9 @@ export class EvolutionSenseService {
       }, {});
       record(
         this.signal(ctx, {
-          source_type: 'agent_run',
+          source_type: "agent_run",
           source_id: first.run_id,
-          metric_key: 'agent_failure_rate',
+          metric_key: "agent_failure_rate",
           title: `Repeated agent failures: ${agentId}`,
           detail: `${group.failed.length} of ${group.total} runs failed in the last ${windowHours} hours.`,
           severity: severityForRate(rate, group.failed.length),
@@ -108,7 +108,7 @@ export class EvolutionSenseService {
           sample_size: group.total,
           dedupe_key: `agent_failure_rate:${agentId}:${dayKey(nowIso)}`,
           evidence: {
-            rule: 'agent_failure_rate',
+            rule: "agent_failure_rate",
             agent_id: agentId,
             failed_count: group.failed.length,
             total_runs: group.total,
@@ -134,7 +134,7 @@ export class EvolutionSenseService {
     for (const invocation of toolInvocations) {
       const group = toolGroups.get(invocation.tool_name) ?? { total: 0, denied: [] };
       group.total += 1;
-      if (invocation.status === 'denied') group.denied.push(invocation);
+      if (invocation.status === "denied") group.denied.push(invocation);
       toolGroups.set(invocation.tool_name, group);
     }
 
@@ -150,18 +150,18 @@ export class EvolutionSenseService {
       const first = group.denied[0]!;
       record(
         this.signal(ctx, {
-          source_type: 'tool_invocation',
+          source_type: "tool_invocation",
           source_id: first.invocation_id,
-          metric_key: 'tool_denial_rate',
+          metric_key: "tool_denial_rate",
           title: `Repeated tool denials: ${toolName}`,
           detail: `${group.denied.length} of ${group.total} calls were denied in the last ${windowHours} hours.`,
-          severity: group.denied.length >= 5 ? 'high' : 'medium',
+          severity: group.denied.length >= 5 ? "high" : "medium",
           observed_value: round(rate),
           baseline_value: 0,
           sample_size: group.total,
           dedupe_key: `tool_denial_rate:${toolName}:${dayKey(nowIso)}`,
           evidence: {
-            rule: 'tool_denial_rate',
+            rule: "tool_denial_rate",
             tool_name: toolName,
             denied_count: group.denied.length,
             total_invocations: group.total,
@@ -169,9 +169,7 @@ export class EvolutionSenseService {
             denied_invocation_ids: group.denied.slice(0, 25).map((item) => item.invocation_id),
             run_ids: Array.from(
               new Set(
-                group.denied
-                  .map((item) => item.run_id)
-                  .filter((id): id is string => id !== null),
+                group.denied.map((item) => item.run_id).filter((id): id is string => id !== null),
               ),
             ),
             window_start: since,
@@ -194,18 +192,18 @@ export class EvolutionSenseService {
       const first = steps[0]!;
       record(
         this.signal(ctx, {
-          source_type: 'mission_step',
+          source_type: "mission_step",
           source_id: first.step_id,
-          metric_key: 'mission_step_failure_count',
+          metric_key: "mission_step_failure_count",
           title: `Repeated mission step failures: ${agentId}`,
           detail: `${steps.length} mission steps failed in the last ${windowHours} hours.`,
-          severity: steps.length >= 5 ? 'high' : 'medium',
+          severity: steps.length >= 5 ? "high" : "medium",
           observed_value: steps.length,
           baseline_value: 0,
           sample_size: steps.length,
           dedupe_key: `mission_step_failure:${agentId}:${dayKey(nowIso)}`,
           evidence: {
-            rule: 'mission_step_failure_count',
+            rule: "mission_step_failure_count",
             agent_id: agentId,
             failed_step_ids: steps.slice(0, 25).map((step) => step.step_id),
             mission_ids: Array.from(new Set(steps.map((step) => step.mission_id))),
@@ -226,7 +224,7 @@ export class EvolutionSenseService {
 
     const modelGroups = new Map<string, EvolutionAgentRunSource[]>();
     for (const run of agentRuns) {
-      if (!run.error_code || !run.error_code.startsWith('MODEL_')) continue;
+      if (!run.error_code || !run.error_code.startsWith("MODEL_")) continue;
       const group = modelGroups.get(run.error_code) ?? [];
       group.push(run);
       modelGroups.set(run.error_code, group);
@@ -237,18 +235,18 @@ export class EvolutionSenseService {
       const first = runs[0]!;
       record(
         this.signal(ctx, {
-          source_type: 'model',
+          source_type: "model",
           source_id: first.run_id,
-          metric_key: 'model_error_count',
+          metric_key: "model_error_count",
           title: `Repeated model errors: ${code}`,
           detail: `${runs.length} runs reported ${code} in the last ${windowHours} hours.`,
-          severity: runs.length >= 3 ? 'high' : 'medium',
+          severity: runs.length >= 3 ? "high" : "medium",
           observed_value: runs.length,
           baseline_value: 0,
           sample_size: runs.length,
           dedupe_key: `model_error:${code}:${dayKey(nowIso)}`,
           evidence: {
-            rule: 'model_error_count',
+            rule: "model_error_count",
             error_code: code,
             run_ids: runs.slice(0, 25).map((run) => run.run_id),
             agent_ids: Array.from(new Set(runs.map((run) => run.agent_id))),
@@ -262,11 +260,11 @@ export class EvolutionSenseService {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'evolution.sense.completed',
-      resource_type: 'system',
-      resource_id: 'evolution_sense',
-      action: 'evolution:sense',
-      outcome: 'success',
+      event_type: "evolution.sense.completed",
+      resource_type: "system",
+      resource_id: "evolution_sense",
+      action: "evolution:sense",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         window_hours: windowHours,
@@ -289,7 +287,7 @@ export class EvolutionSenseService {
   overview(ownerId: string): EvolutionOverview {
     return {
       generated_at: this.clock().toISOString(),
-      phase: 'phase_1_sensing',
+      phase: "phase_1_sensing",
       read_only: true,
       window_hours: this.windowHours,
       counts: this.store.countSignals(ownerId),
@@ -325,7 +323,7 @@ export class EvolutionSenseService {
   private signal(
     ctx: EvolutionContext,
     input: {
-      source_type: EvolutionSignalRecord['source_type'];
+      source_type: EvolutionSignalRecord["source_type"];
       source_id: string;
       metric_key: string;
       title: string;
@@ -354,7 +352,7 @@ export class EvolutionSenseService {
       evidence: input.evidence,
       dedupe_key: input.dedupe_key,
       detected_at: now,
-      status: 'open',
+      status: "open",
       created_at: now,
       updated_at: now,
     };

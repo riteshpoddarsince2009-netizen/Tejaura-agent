@@ -1,38 +1,31 @@
-import type { ExecutionEnvironment } from '../../contracts/types/index.ts';
+import type { ExecutionEnvironment } from "../../contracts/types/index.ts";
 
-export const PROJECT_STATUSES = [
-  'draft',
-  'active',
-  'paused',
-  'archived',
-  'completed',
-] as const;
+export const PROJECT_STATUSES = ["draft", "active", "paused", "archived", "completed"] as const;
 
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export const PROJECT_EVIDENCE_STATES = ['verified', 'missing', 'stale'] as const;
+export const PROJECT_EVIDENCE_STATES = ["verified", "missing", "stale"] as const;
 export type ProjectEvidenceState = (typeof PROJECT_EVIDENCE_STATES)[number];
 
 export const PROJECT_EVIDENCE_SOURCE_KINDS = [
-  'task',
-  'approval',
-  'audit',
-  'manual',
-  'artifact',
-  'research',
-  'security',
+  "task",
+  "approval",
+  "audit",
+  "manual",
+  "artifact",
+  "research",
+  "security",
 ] as const;
-export type ProjectEvidenceSourceKind =
-  (typeof PROJECT_EVIDENCE_SOURCE_KINDS)[number];
+export type ProjectEvidenceSourceKind = (typeof PROJECT_EVIDENCE_SOURCE_KINDS)[number];
 
 export const PROJECT_ACTIVITY_KINDS = [
-  'project',
-  'task',
-  'approval',
-  'deployment',
-  'audit',
-  'memory',
-  'evidence',
+  "project",
+  "task",
+  "approval",
+  "deployment",
+  "audit",
+  "memory",
+  "evidence",
 ] as const;
 export type ProjectActivityKind = (typeof PROJECT_ACTIVITY_KINDS)[number];
 
@@ -106,5 +99,4 @@ export interface ProjectDetail {
 }
 
 export type ProjectOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status: number };

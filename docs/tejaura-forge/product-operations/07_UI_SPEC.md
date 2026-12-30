@@ -58,26 +58,26 @@ permissions.
 
 ### 2.1 Header
 
-| Element | Copy |
-|---|---|
-| Eyebrow | Company operations · multi-product |
-| H1 | Operations Control |
-| Description | Coordinate product teams, schedules, incidents, and evidence across every registered product. |
-| Status strip | PRODUCTS 4 · TEAMS 4 · ACTIVE TASKS 11 · INCIDENTS 2 · OWNER GATES 2 |
-| Primary action | Add product |
-| Secondary action | Owner approvals |
-| Badge | Sample data |
+| Element          | Copy                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| Eyebrow          | Company operations · multi-product                                                            |
+| H1               | Operations Control                                                                            |
+| Description      | Coordinate product teams, schedules, incidents, and evidence across every registered product. |
+| Status strip     | PRODUCTS 4 · TEAMS 4 · ACTIVE TASKS 11 · INCIDENTS 2 · OWNER GATES 2                          |
+| Primary action   | Add product                                                                                   |
+| Secondary action | Owner approvals                                                                               |
+| Badge            | Sample data                                                                                   |
 
 ### 2.2 Readouts
 
-| Readout | Meaning |
-|---|---|
-| Products | Registered products with an operations profile |
-| Healthy | Products with a current healthy signal |
-| Attention | Products with a degraded signal or open incident |
-| Overdue | Tasks past due and not terminal |
-| Blocked | Tasks with an unresolved dependency |
-| Owner gates | Pending approvals that block work |
+| Readout     | Meaning                                          |
+| ----------- | ------------------------------------------------ |
+| Products    | Registered products with an operations profile   |
+| Healthy     | Products with a current healthy signal           |
+| Attention   | Products with a degraded signal or open incident |
+| Overdue     | Tasks past due and not terminal                  |
+| Blocked     | Tasks with an unresolved dependency              |
+| Owner gates | Pending approvals that block work                |
 
 ### 2.3 Product portfolio
 
@@ -271,12 +271,12 @@ The real UI replaces sample data with the API and keeps the same honest states.
 
 Captured from the running forge prototype after implementation.
 
-| View | File |
-|---|---|
-| Central Operations — desktop light | `screenshots/operations-central-light.png` |
-| Central Operations — desktop dark | `screenshots/operations-central-dark.png` |
-| Product Operations — AI ATLAS | `screenshots/operations-product-atlas.png` |
+| View                                  | File                                          |
+| ------------------------------------- | --------------------------------------------- |
+| Central Operations — desktop light    | `screenshots/operations-central-light.png`    |
+| Central Operations — desktop dark     | `screenshots/operations-central-dark.png`     |
+| Product Operations — AI ATLAS         | `screenshots/operations-product-atlas.png`    |
 | Product Operations — TEJAURA Launcher | `screenshots/operations-product-launcher.png` |
-| Team Workspace | `screenshots/operations-team.png` |
-| Mobile — Central Operations | `screenshots/operations-mobile-central.png` |
-| Mobile — Product Operations | `screenshots/operations-mobile-product.png` |
+| Team Workspace                        | `screenshots/operations-team.png`             |
+| Mobile — Central Operations           | `screenshots/operations-mobile-central.png`   |
+| Mobile — Product Operations           | `screenshots/operations-mobile-product.png`   |

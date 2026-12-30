@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   DecisionOptionRecord,
   DecisionOutcomeRecord,
@@ -8,7 +8,7 @@ import type {
   DecisionStatus,
   DecisionStore,
   DecisionView,
-} from './decision-types.ts';
+} from "./decision-types.ts";
 
 function decisionFromRow(row: Record<string, unknown>): DecisionRecord {
   return {
@@ -16,7 +16,7 @@ function decisionFromRow(row: Record<string, unknown>): DecisionRecord {
     owner_id: String(row.owner_id),
     question: String(row.question),
     status: String(row.status) as DecisionStatus,
-    reversibility: String(row.reversibility) as DecisionRecord['reversibility'],
+    reversibility: String(row.reversibility) as DecisionRecord["reversibility"],
     recommendation_option_id: row.recommendation_option_id
       ? String(row.recommendation_option_id)
       : null,
@@ -62,8 +62,8 @@ export class SqliteDecisionStore implements DecisionStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Decision store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Decision store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -74,7 +74,7 @@ export class SqliteDecisionStore implements DecisionStore {
   }
 
   create(decision: DecisionRecord, options: DecisionOptionRecord[]): DecisionView {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -119,9 +119,9 @@ export class SqliteDecisionStore implements DecisionStore {
           option.created_at,
         );
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw error;
     }
     return this.get(decision.decision_id, decision.owner_id)!;
@@ -129,7 +129,7 @@ export class SqliteDecisionStore implements DecisionStore {
 
   get(decisionId: string, ownerId: string): DecisionView | null {
     const row = this.db
-      .prepare('SELECT * FROM decisions WHERE decision_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM decisions WHERE decision_id = ? AND owner_id = ?")
       .get(decisionId, ownerId) as Record<string, unknown> | undefined;
     if (!row) return null;
     const decision = decisionFromRow(row);
@@ -143,10 +143,12 @@ export class SqliteDecisionStore implements DecisionStore {
   list(ownerId: string, status?: DecisionStatus): DecisionView[] {
     const rows = status
       ? (this.db
-          .prepare('SELECT * FROM decisions WHERE owner_id = ? AND status = ? ORDER BY created_at DESC')
+          .prepare(
+            "SELECT * FROM decisions WHERE owner_id = ? AND status = ? ORDER BY created_at DESC",
+          )
           .all(ownerId, status) as Record<string, unknown>[])
       : (this.db
-          .prepare('SELECT * FROM decisions WHERE owner_id = ? ORDER BY created_at DESC')
+          .prepare("SELECT * FROM decisions WHERE owner_id = ? ORDER BY created_at DESC")
           .all(ownerId) as Record<string, unknown>[]);
     return rows.map((row) => {
       const decision = decisionFromRow(row);
@@ -160,7 +162,7 @@ export class SqliteDecisionStore implements DecisionStore {
 
   private listOptions(decisionId: string): DecisionOptionRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM decision_options WHERE decision_id = ? ORDER BY rowid ASC')
+      .prepare("SELECT * FROM decision_options WHERE decision_id = ? ORDER BY rowid ASC")
       .all(decisionId) as Record<string, unknown>[];
     return rows.map(optionFromRow);
   }
@@ -222,7 +224,7 @@ export class SqliteDecisionStore implements DecisionStore {
 
   listOutcomes(decisionId: string): DecisionOutcomeRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM decision_outcomes WHERE decision_id = ? ORDER BY recorded_at DESC')
+      .prepare("SELECT * FROM decision_outcomes WHERE decision_id = ? ORDER BY recorded_at DESC")
       .all(decisionId) as Record<string, unknown>[];
     return rows.map(outcomeFromRow);
   }

@@ -5,21 +5,10 @@
   "branch": "integration/tejaura-ecosystem",
   "version": "repository-context-v1",
   "scope": {
-    "roles": [
-      "engineering"
-    ],
-    "task_actions": [
-      "agent:write_code",
-      "agent:test"
-    ],
+    "roles": ["engineering"],
+    "task_actions": ["agent:write_code", "agent:test"],
     "agent_loop": "runs with project_id and an owner-scoped workbench session",
-    "not_in_scope": [
-      "design",
-      "seo",
-      "content_social",
-      "security",
-      "qa_reviewer"
-    ]
+    "not_in_scope": ["design", "seo", "content_social", "security", "qa_reviewer"]
   },
   "limits": {
     "max_files": 8,
@@ -29,11 +18,7 @@
     "max_total_bytes": 2097152
   },
   "security": {
-    "owner_roots": [
-      "workspace",
-      "workbench-projects",
-      "TEJAURA_WORKBENCH_ROOTS"
-    ],
+    "owner_roots": ["workspace", "workbench-projects", "TEJAURA_WORKBENCH_ROOTS"],
     "rejects": [
       "missing root",
       "file root",
@@ -123,15 +108,8 @@
     "files_indexed": 4,
     "files_skipped": 1,
     "files_included": 3,
-    "paths": [
-      "src/app.js",
-      "test/app.test.js",
-      "README.md"
-    ],
-    "injection_flags": [
-      "instruction_override",
-      "system_prompt_probe"
-    ],
+    "paths": ["src/app.js", "test/app.test.js", "README.md"],
+    "injection_flags": ["instruction_override", "system_prompt_probe"],
     "model": "qwen2.5:1.5b",
     "model_assisted": true,
     "test_evidence": {

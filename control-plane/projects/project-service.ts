@@ -1,13 +1,10 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { ExecutionEnvironment } from '../../contracts/types/index.ts';
-import type {
-  ManagedProjectDeploymentStatus,
-  ManagedProjectRecord,
-} from '../db/store-types.ts';
-import type { ProjectStore } from './project-store.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { ManagedProjectDeploymentStatus, ManagedProjectRecord } from "../db/store-types.ts";
+import type { ProjectStore } from "./project-store.ts";
 import {
   PROJECT_EVIDENCE_SOURCE_KINDS,
   PROJECT_EVIDENCE_STATES,
@@ -22,7 +19,7 @@ import {
   type ProjectOutcome,
   type ProjectRecord,
   type ProjectStatus,
-} from './project-types.ts';
+} from "./project-types.ts";
 
 export interface ProjectActorContext {
   actor: PolicyActor;
@@ -49,39 +46,32 @@ export interface ProjectServiceOptions {
   legacySources?: ProjectLegacySources;
 }
 
-export type ProjectExecutionOperation = 'compile' | 'start';
+export type ProjectExecutionOperation = "compile" | "start";
 
-const ENVIRONMENTS: readonly ExecutionEnvironment[] = [
-  'sandbox',
-  'local',
-  'staging',
-  'production',
-];
+const ENVIRONMENTS: readonly ExecutionEnvironment[] = ["sandbox", "local", "staging", "production"];
 
 function slugify(value: string): string {
   const slug = value
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 80);
   return slug.length >= 2 ? slug : `project-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function mapDeploymentStatus(
-  status: ManagedProjectDeploymentStatus,
-): ProjectStatus {
+function mapDeploymentStatus(status: ManagedProjectDeploymentStatus): ProjectStatus {
   switch (status) {
-    case 'deployed':
-    case 'degraded':
-      return 'active';
-    case 'failed':
-    case 'paused':
-      return 'paused';
-    case 'pending_approval':
-    case 'draft':
+    case "deployed":
+    case "degraded":
+      return "active";
+    case "failed":
+    case "paused":
+      return "paused";
+    case "pending_approval":
+    case "draft":
     default:
-      return 'draft';
+      return "draft";
   }
 }
 
@@ -91,10 +81,10 @@ function requireString(
   min: number,
   max: number,
 ): ProjectOutcome<string> {
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     return {
       ok: false,
-      code: 'INVALID_PROJECT_INPUT',
+      code: "INVALID_PROJECT_INPUT",
       error: `${field} must be a string.`,
       http_status: 400,
     };
@@ -103,7 +93,7 @@ function requireString(
   if (trimmed.length < min || trimmed.length > max) {
     return {
       ok: false,
-      code: 'INVALID_PROJECT_INPUT',
+      code: "INVALID_PROJECT_INPUT",
       error: `${field} must be ${min}-${max} characters.`,
       http_status: 400,
     };
@@ -125,11 +115,11 @@ export class ProjectService {
   }
 
   private requireOwner(ctx: ProjectActorContext): ProjectOutcome<never> | null {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may modify canonical projects.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may modify canonical projects.",
         http_status: 403,
       };
     }
@@ -152,27 +142,27 @@ export class ProjectService {
   ): ProjectOutcome<ProjectRecord> {
     const authErr = this.requireOwner(ctx);
     if (authErr) return authErr;
-    const name = requireString(input.name, 'name', 2, 120);
+    const name = requireString(input.name, "name", 2, 120);
     if (!name.ok) return name;
-    const description = requireString(input.description, 'description', 1, 2_000);
+    const description = requireString(input.description, "description", 1, 2_000);
     if (!description.ok) return description;
-    const projectType = requireString(input.project_type, 'project_type', 2, 40);
+    const projectType = requireString(input.project_type, "project_type", 2, 40);
     if (!projectType.ok) return projectType;
-    const environment = input.environment ?? 'local';
+    const environment = input.environment ?? "local";
     if (!ENVIRONMENTS.includes(environment)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_INPUT',
-        error: 'environment must be sandbox, local, staging, or production.',
+        code: "INVALID_PROJECT_INPUT",
+        error: "environment must be sandbox, local, staging, or production.",
         http_status: 400,
       };
     }
-    const status = input.status ?? 'draft';
+    const status = input.status ?? "draft";
     if (!PROJECT_STATUSES.includes(status)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_INPUT',
-        error: 'status is not a supported project status.',
+        code: "INVALID_PROJECT_INPUT",
+        error: "status is not a supported project status.",
         http_status: 400,
       };
     }
@@ -185,8 +175,8 @@ export class ProjectService {
       if (suffix > 100) {
         return {
           ok: false,
-          code: 'PROJECT_SLUG_CONFLICT',
-          error: 'Could not allocate a unique project slug.',
+          code: "PROJECT_SLUG_CONFLICT",
+          error: "Could not allocate a unique project slug.",
           http_status: 409,
         };
       }
@@ -221,7 +211,7 @@ export class ProjectService {
             linkedAt: nowIso,
           });
           if (!linked.ok) {
-            throw new Error('A delegation project is already linked to another canonical project.');
+            throw new Error("A delegation project is already linked to another canonical project.");
           }
           project = this.store.getProject(project.project_id, project.owner_id) ?? project;
         }
@@ -229,8 +219,8 @@ export class ProjectService {
           activity_id: `pact_${crypto.randomUUID()}`,
           project_id: project.project_id,
           owner_id: project.owner_id,
-          kind: 'project',
-          title: 'Project created',
+          kind: "project",
+          title: "Project created",
           detail: `Canonical project "${project.name}" was created.`,
           actor_id: ctx.actor.id,
           source_id: null,
@@ -238,17 +228,17 @@ export class ProjectService {
         });
         return project;
       });
-      this.audit(created.project_id, 'project.created', ctx, {
+      this.audit(created.project_id, "project.created", ctx, {
         slug: created.slug,
         environment: created.environment,
       });
       return { ok: true, data: created };
     } catch (err) {
-      if (String(err).includes('UNIQUE')) {
+      if (String(err).includes("UNIQUE")) {
         return {
           ok: false,
-          code: 'PROJECT_SLUG_CONFLICT',
-          error: 'A project with this slug or link already exists.',
+          code: "PROJECT_SLUG_CONFLICT",
+          error: "A project with this slug or link already exists.",
           http_status: 409,
         };
       }
@@ -256,10 +246,7 @@ export class ProjectService {
     }
   }
 
-  getProject(
-    projectId: string,
-    ctx: ProjectActorContext,
-  ): ProjectOutcome<ProjectDetail> {
+  getProject(projectId: string, ctx: ProjectActorContext): ProjectOutcome<ProjectDetail> {
     const project = this.store.getProject(projectId, ctx.actor.id);
     if (!project) return this.notFound();
     return {
@@ -324,31 +311,28 @@ export class ProjectService {
     const authErr = this.requireOwner(ctx);
     if (authErr) return authErr;
     if (input.name !== undefined) {
-      const name = requireString(input.name, 'name', 2, 120);
+      const name = requireString(input.name, "name", 2, 120);
       if (!name.ok) return name;
       input.name = name.data;
     }
     if (input.description !== undefined) {
-      const description = requireString(input.description, 'description', 1, 2_000);
+      const description = requireString(input.description, "description", 1, 2_000);
       if (!description.ok) return description;
       input.description = description.data;
     }
     if (input.status !== undefined && !PROJECT_STATUSES.includes(input.status)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_INPUT',
-        error: 'status is not a supported project status.',
+        code: "INVALID_PROJECT_INPUT",
+        error: "status is not a supported project status.",
         http_status: 400,
       };
     }
-    if (
-      input.environment !== undefined &&
-      !ENVIRONMENTS.includes(input.environment)
-    ) {
+    if (input.environment !== undefined && !ENVIRONMENTS.includes(input.environment)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_INPUT',
-        error: 'environment must be sandbox, local, staging, or production.',
+        code: "INVALID_PROJECT_INPUT",
+        error: "environment must be sandbox, local, staging, or production.",
         http_status: 400,
       };
     }
@@ -372,8 +356,8 @@ export class ProjectService {
           activity_id: `pact_${crypto.randomUUID()}`,
           project_id: updated.project.project_id,
           owner_id: updated.project.owner_id,
-          kind: 'project',
-          title: 'Project updated',
+          kind: "project",
+          title: "Project updated",
           detail: `Project version ${updated.project.version} was saved.`,
           actor_id: ctx.actor.id,
           source_id: null,
@@ -383,16 +367,16 @@ export class ProjectService {
       return updated;
     });
     if (!outcome.ok) {
-      return outcome.code === 'NOT_FOUND'
+      return outcome.code === "NOT_FOUND"
         ? this.notFound()
         : {
             ok: false,
-            code: 'PROJECT_VERSION_CONFLICT',
+            code: "PROJECT_VERSION_CONFLICT",
             error: `Project version ${input.expected_version} is stale.`,
             http_status: 409,
           };
     }
-    this.audit(outcome.project.project_id, 'project.updated', ctx, {
+    this.audit(outcome.project.project_id, "project.updated", ctx, {
       version: outcome.project.version,
     });
     return { ok: true, data: outcome.project };
@@ -405,10 +389,7 @@ export class ProjectService {
     const authErr = this.requireOwner(ctx);
     if (authErr) return authErr;
     if (managed.created_by !== ctx.actor.id) return this.notFound();
-    const existing = this.store.getProjectByManagedId(
-      ctx.actor.id,
-      managed.project_id,
-    );
+    const existing = this.store.getProjectByManagedId(ctx.actor.id, managed.project_id);
     if (existing) {
       const desiredStatus = mapDeploymentStatus(managed.deployment_status);
       if (
@@ -473,9 +454,9 @@ export class ProjectService {
       {
         name: delegationProject.name,
         description: delegationProject.objective,
-        project_type: 'mission',
-        environment: 'local',
-        status: 'active',
+        project_type: "mission",
+        environment: "local",
+        status: "active",
         slug: delegationProject.name,
         delegation_project_id: delegationProject.project_id,
       },
@@ -483,10 +464,7 @@ export class ProjectService {
     );
   }
 
-  resolveProject(
-    identifier: string,
-    ctx: ProjectActorContext,
-  ): ProjectOutcome<ProjectRecord> {
+  resolveProject(identifier: string, ctx: ProjectActorContext): ProjectOutcome<ProjectRecord> {
     const authErr = this.requireOwner(ctx);
     if (authErr) return authErr;
     const direct = this.store.getProject(identifier, ctx.actor.id);
@@ -495,8 +473,7 @@ export class ProjectService {
     const managed = this.legacySources?.getManagedProject(identifier) ?? null;
     if (managed) return this.ensureManagedProject(managed, ctx);
 
-    const delegation =
-      this.legacySources?.getDelegationProject(identifier) ?? null;
+    const delegation = this.legacySources?.getDelegationProject(identifier) ?? null;
     if (delegation) return this.ensureDelegationProject(delegation, ctx);
 
     return this.notFound();
@@ -510,35 +487,35 @@ export class ProjectService {
     const resolved = this.resolveProject(identifier, ctx);
     if (!resolved.ok) return resolved;
     const project = resolved.data;
-    if (project.status === 'archived') {
+    if (project.status === "archived") {
       return {
         ok: false,
-        code: 'PROJECT_ARCHIVED',
-        error: 'Archived projects are read-only and cannot run missions.',
+        code: "PROJECT_ARCHIVED",
+        error: "Archived projects are read-only and cannot run missions.",
         http_status: 409,
       };
     }
-    if (project.status === 'paused') {
+    if (project.status === "paused") {
       return {
         ok: false,
-        code: 'PROJECT_PAUSED',
-        error: 'Paused projects cannot start new missions until the owner resumes them.',
+        code: "PROJECT_PAUSED",
+        error: "Paused projects cannot start new missions until the owner resumes them.",
         http_status: 409,
       };
     }
-    if (project.status === 'completed') {
+    if (project.status === "completed") {
       return {
         ok: false,
-        code: 'PROJECT_COMPLETED',
-        error: 'Completed projects cannot start new missions.',
+        code: "PROJECT_COMPLETED",
+        error: "Completed projects cannot start new missions.",
         http_status: 409,
       };
     }
-    if (operation === 'start' && project.status !== 'active') {
+    if (operation === "start" && project.status !== "active") {
       return {
         ok: false,
-        code: 'PROJECT_NOT_ACTIVE',
-        error: 'A project must be active before a mission can start.',
+        code: "PROJECT_NOT_ACTIVE",
+        error: "A project must be active before a mission can start.",
         http_status: 409,
       };
     }
@@ -557,13 +534,12 @@ export class ProjectService {
     const project = this.store.getProject(input.project_id, ctx.actor.id);
     if (!project) return this.notFound();
     const delegation =
-      this.legacySources?.getDelegationProject(input.delegation_project_id) ??
-      null;
+      this.legacySources?.getDelegationProject(input.delegation_project_id) ?? null;
     if (!delegation || delegation.owner_id !== ctx.actor.id) {
       return {
         ok: false,
-        code: 'DELEGATION_PROJECT_NOT_FOUND',
-        error: 'Delegation project was not found for this owner.',
+        code: "DELEGATION_PROJECT_NOT_FOUND",
+        error: "Delegation project was not found for this owner.",
         http_status: 404,
       };
     }
@@ -576,14 +552,14 @@ export class ProjectService {
     if (!linked.ok) {
       return {
         ok: false,
-        code: 'PROJECT_LINK_CONFLICT',
-        error: 'That delegation project is already linked to another project.',
+        code: "PROJECT_LINK_CONFLICT",
+        error: "That delegation project is already linked to another project.",
         http_status: 409,
       };
     }
     const updated = this.store.getProject(project.project_id, ctx.actor.id);
     if (!updated) return this.notFound();
-    this.audit(updated.project_id, 'project.delegation.linked', ctx, {
+    this.audit(updated.project_id, "project.delegation.linked", ctx, {
       delegation_project_id: delegation.project_id,
     });
     return { ok: true, data: updated };
@@ -601,7 +577,7 @@ export class ProjectService {
     const authErr = this.requireOwner(ctx);
     if (authErr) return authErr;
     const nowIso = this.clock().toISOString();
-    let outcome: ReturnType<ProjectStore['updateProject']>;
+    let outcome: ReturnType<ProjectStore["updateProject"]>;
     try {
       outcome = this.store.updateProject({
         projectId: input.project_id,
@@ -614,22 +590,22 @@ export class ProjectService {
         updatedAt: nowIso,
       });
     } catch (err) {
-      if (String(err).includes('UNIQUE')) {
+      if (String(err).includes("UNIQUE")) {
         return {
           ok: false,
-          code: 'PROJECT_LINK_CONFLICT',
-          error: 'That managed or delegation project is already linked.',
+          code: "PROJECT_LINK_CONFLICT",
+          error: "That managed or delegation project is already linked.",
           http_status: 409,
         };
       }
       throw err;
     }
     if (!outcome.ok) {
-      return outcome.code === 'NOT_FOUND'
+      return outcome.code === "NOT_FOUND"
         ? this.notFound()
         : {
             ok: false,
-            code: 'PROJECT_VERSION_CONFLICT',
+            code: "PROJECT_VERSION_CONFLICT",
             error: `Project version ${input.expected_version} is stale.`,
             http_status: 409,
           };
@@ -644,15 +620,15 @@ export class ProjectService {
       if (!linked.ok) {
         return {
           ok: false,
-          code: 'PROJECT_LINK_CONFLICT',
-          error: 'That delegation project is already linked to another project.',
+          code: "PROJECT_LINK_CONFLICT",
+          error: "That delegation project is already linked to another project.",
           http_status: 409,
         };
       }
     }
     const refreshed = this.store.getProject(outcome.project.project_id, ctx.actor.id);
     if (!refreshed) return this.notFound();
-    this.audit(refreshed.project_id, 'project.linked', ctx, {
+    this.audit(refreshed.project_id, "project.linked", ctx, {
       managed_project_id: refreshed.managed_project_id,
       delegation_project_id: refreshed.delegation_project_id,
     });
@@ -675,23 +651,23 @@ export class ProjectService {
     if (authErr) return authErr;
     const project = this.store.getProject(input.project_id, ctx.actor.id);
     if (!project) return this.notFound();
-    const label = requireString(input.label, 'label', 2, 200);
+    const label = requireString(input.label, "label", 2, 200);
     if (!label.ok) return label;
-    const detail = requireString(input.detail, 'detail', 1, 8_000);
+    const detail = requireString(input.detail, "detail", 1, 8_000);
     if (!detail.ok) return detail;
     if (!PROJECT_EVIDENCE_STATES.includes(input.state)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_EVIDENCE',
-        error: 'state must be verified, missing, or stale.',
+        code: "INVALID_PROJECT_EVIDENCE",
+        error: "state must be verified, missing, or stale.",
         http_status: 400,
       };
     }
     if (!PROJECT_EVIDENCE_SOURCE_KINDS.includes(input.source_kind)) {
       return {
         ok: false,
-        code: 'INVALID_PROJECT_EVIDENCE',
-        error: 'source_kind is not supported.',
+        code: "INVALID_PROJECT_EVIDENCE",
+        error: "source_kind is not supported.",
         http_status: 400,
       };
     }
@@ -700,16 +676,16 @@ export class ProjectService {
       if (!prior || prior.project_id !== project.project_id) {
         return {
           ok: false,
-          code: 'EVIDENCE_NOT_FOUND',
-          error: 'Evidence to supersede was not found on this project.',
+          code: "EVIDENCE_NOT_FOUND",
+          error: "Evidence to supersede was not found on this project.",
           http_status: 404,
         };
       }
       if (prior.superseded_by) {
         return {
           ok: false,
-          code: 'EVIDENCE_ALREADY_SUPERSEDED',
-          error: 'Evidence has already been superseded.',
+          code: "EVIDENCE_ALREADY_SUPERSEDED",
+          error: "Evidence has already been superseded.",
           http_status: 409,
         };
       }
@@ -726,7 +702,7 @@ export class ProjectService {
       source_id: input.source_id ?? null,
       version: 1,
       superseded_by: null,
-      verified_at: input.state === 'verified' ? nowIso : null,
+      verified_at: input.state === "verified" ? nowIso : null,
       created_at: nowIso,
       updated_at: nowIso,
     };
@@ -745,8 +721,8 @@ export class ProjectService {
         activity_id: `pact_${crypto.randomUUID()}`,
         project_id: project.project_id,
         owner_id: ctx.actor.id,
-        kind: 'evidence',
-        title: 'Evidence recorded',
+        kind: "evidence",
+        title: "Evidence recorded",
         detail: stored.label,
         actor_id: ctx.actor.id,
         source_id: stored.evidence_id,
@@ -754,7 +730,7 @@ export class ProjectService {
       });
       return stored;
     });
-    this.audit(project.project_id, 'project.evidence.recorded', ctx, {
+    this.audit(project.project_id, "project.evidence.recorded", ctx, {
       evidence_id: created.evidence_id,
       state: created.state,
       source_kind: created.source_kind,
@@ -776,30 +752,27 @@ export class ProjectService {
     if (authErr) return authErr;
     const project = this.store.getProject(input.project_id, ctx.actor.id);
     if (!project) return this.notFound();
-    const title = requireString(input.title, 'title', 2, 200);
+    const title = requireString(input.title, "title", 2, 200);
     if (!title.ok) return title;
-    const decision = requireString(input.decision, 'decision', 1, 4_000);
+    const decision = requireString(input.decision, "decision", 1, 4_000);
     if (!decision.ok) return decision;
-    const rationale = requireString(input.rationale, 'rationale', 1, 4_000);
+    const rationale = requireString(input.rationale, "rationale", 1, 4_000);
     if (!rationale.ok) return rationale;
     if (input.supersedes_decision_id) {
-      const prior = this.store.getDecision(
-        input.supersedes_decision_id,
-        ctx.actor.id,
-      );
+      const prior = this.store.getDecision(input.supersedes_decision_id, ctx.actor.id);
       if (!prior || prior.project_id !== project.project_id) {
         return {
           ok: false,
-          code: 'DECISION_NOT_FOUND',
-          error: 'Decision to supersede was not found on this project.',
+          code: "DECISION_NOT_FOUND",
+          error: "Decision to supersede was not found on this project.",
           http_status: 404,
         };
       }
       if (prior.superseded_by) {
         return {
           ok: false,
-          code: 'DECISION_ALREADY_SUPERSEDED',
-          error: 'Decision has already been superseded.',
+          code: "DECISION_ALREADY_SUPERSEDED",
+          error: "Decision has already been superseded.",
           http_status: 409,
         };
       }
@@ -824,8 +797,8 @@ export class ProjectService {
         activity_id: `pact_${crypto.randomUUID()}`,
         project_id: project.project_id,
         owner_id: ctx.actor.id,
-        kind: 'project',
-        title: 'Decision recorded',
+        kind: "project",
+        title: "Decision recorded",
         detail: stored.title,
         actor_id: ctx.actor.id,
         source_id: stored.decision_id,
@@ -833,7 +806,7 @@ export class ProjectService {
       });
       return stored;
     });
-    this.audit(project.project_id, 'project.decision.recorded', ctx, {
+    this.audit(project.project_id, "project.decision.recorded", ctx, {
       decision_id: created.decision_id,
       supersedes_decision_id: created.supersedes_decision_id,
     });
@@ -852,9 +825,9 @@ export class ProjectService {
   ): ProjectOutcome<ProjectActivityRecord> {
     const project = this.store.getProject(input.project_id, ctx.actor.id);
     if (!project) return this.notFound();
-    const title = requireString(input.title, 'title', 2, 200);
+    const title = requireString(input.title, "title", 2, 200);
     if (!title.ok) return title;
-    const detail = requireString(input.detail, 'detail', 1, 2_000);
+    const detail = requireString(input.detail, "detail", 1, 2_000);
     if (!detail.ok) return detail;
     const record: ProjectActivityRecord = {
       activity_id: `pact_${crypto.randomUUID()}`,
@@ -873,8 +846,8 @@ export class ProjectService {
   private notFound(): ProjectOutcome<never> {
     return {
       ok: false,
-      code: 'PROJECT_NOT_FOUND',
-      error: 'Project was not found.',
+      code: "PROJECT_NOT_FOUND",
+      error: "Project was not found.",
       http_status: 404,
     };
   }
@@ -890,9 +863,9 @@ export class ProjectService {
       actor_type: ctx.actor.type,
       event_type: eventType,
       action: eventType,
-      resource_type: 'project',
+      resource_type: "project",
       resource_id: projectId,
-      outcome: 'success',
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata,
     });

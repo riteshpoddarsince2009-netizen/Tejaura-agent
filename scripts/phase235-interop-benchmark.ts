@@ -1,13 +1,13 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import systemConfig from '../core/configuration/system.json' with { type: 'json' };
-import { ApprovalService } from '../core/approvals/index.ts';
-import { AuditLogger, InMemoryAuditStorage } from '../core/audit/index.ts';
-import { applyStage3Migrations } from '../control-plane/db/migrations.ts';
+import systemConfig from "../core/configuration/system.json" with { type: "json" };
+import { ApprovalService } from "../core/approvals/index.ts";
+import { AuditLogger, InMemoryAuditStorage } from "../core/audit/index.ts";
+import { applyStage3Migrations } from "../control-plane/db/migrations.ts";
 import {
   AgentInteropService,
   DelegationEngine,
@@ -17,7 +17,7 @@ import {
   toDepartmentAgentDefinitions,
   type AgentMessageContext,
   type AgentMessageExecutor,
-} from '../agents/index.ts';
+} from "../agents/index.ts";
 
 interface CaseResult {
   name: string;
@@ -33,16 +33,16 @@ interface CaseResult {
 }
 
 const OWNER = {
-  id: 'owner_benchmark',
-  type: 'owner' as const,
-  trusted_autonomy_level: 'L4' as const,
+  id: "owner_benchmark",
+  type: "owner" as const,
+  trusted_autonomy_level: "L4" as const,
   trusted_authenticated: true,
 };
 
-function agentActor(id: string, autonomy: 'L1' | 'L2' | 'L3' | 'L4' = 'L2') {
+function agentActor(id: string, autonomy: "L1" | "L2" | "L3" | "L4" = "L2") {
   return {
     id,
-    type: 'agent' as const,
+    type: "agent" as const,
     trusted_autonomy_level: autonomy,
     trusted_authenticated: true,
   };
@@ -56,9 +56,9 @@ function percentile(values: number[], p: number): number {
 }
 
 function makeHarness(options: { executor?: AgentMessageExecutor } = {}) {
-  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-interop-bench-'));
-  const dbPath = path.join(stateDir, 'interop.db');
-  let now = new Date('2026-11-26T08:00:00.000Z');
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-interop-bench-"));
+  const dbPath = path.join(stateDir, "interop.db");
+  let now = new Date("2026-11-26T08:00:00.000Z");
   const clock = () => now;
   const auditStorage = new InMemoryAuditStorage();
   const auditLogger = new AuditLogger({ storage: auditStorage, clock });
@@ -82,10 +82,10 @@ function makeHarness(options: { executor?: AgentMessageExecutor } = {}) {
   const projectId = `dproj_bench_${crypto.randomUUID().slice(0, 8)}`;
   delegationStore.createProject({
     project_id: projectId,
-    name: 'Interop benchmark mission',
-    objective: 'Coordinate a design handoff and an independent security review.',
+    name: "Interop benchmark mission",
+    objective: "Coordinate a design handoff and an independent security review.",
     context: {},
-    allowed_agent_ids: ['ceo_strategy', 'ui_designer', 'security_auditor'],
+    allowed_agent_ids: ["ceo_strategy", "ui_designer", "security_auditor"],
     owner_id: OWNER.id,
     created_at: now.toISOString(),
     updated_at: now.toISOString(),
@@ -119,14 +119,12 @@ function makeHarness(options: { executor?: AgentMessageExecutor } = {}) {
     delegationOverview: (ownerId, project) => ({
       owner_id: ownerId,
       project_id: project ?? null,
-      tasks: engine
-        .listTasks({ projectId: project ?? undefined, limit: 100 })
-        .map((task) => ({
-          task_id: task.task_id,
-          agent_id: task.agent_id,
-          action: task.action,
-          status: task.status,
-        })),
+      tasks: engine.listTasks({ projectId: project ?? undefined, limit: 100 }).map((task) => ({
+        task_id: task.task_id,
+        agent_id: task.agent_id,
+        action: task.action,
+        status: task.status,
+      })),
     }),
     clock,
     retryBaseMs: 100,
@@ -135,22 +133,22 @@ function makeHarness(options: { executor?: AgentMessageExecutor } = {}) {
   const ownerCtx: AgentMessageContext = {
     actor: OWNER,
     owner_id: OWNER.id,
-    correlation_id: 'corr_bench_owner',
+    correlation_id: "corr_bench_owner",
   };
   const ceoCtx: AgentMessageContext = {
-    actor: agentActor('ceo', 'L3'),
+    actor: agentActor("ceo", "L3"),
     owner_id: OWNER.id,
-    correlation_id: 'corr_bench_mission',
+    correlation_id: "corr_bench_mission",
   };
   const designerCtx: AgentMessageContext = {
-    actor: agentActor('ui_designer'),
+    actor: agentActor("ui_designer"),
     owner_id: OWNER.id,
-    correlation_id: 'corr_bench_mission',
+    correlation_id: "corr_bench_mission",
   };
   const securityCtx: AgentMessageContext = {
-    actor: agentActor('security_auditor'),
+    actor: agentActor("security_auditor"),
     owner_id: OWNER.id,
-    correlation_id: 'corr_bench_mission',
+    correlation_id: "corr_bench_mission",
   };
   return {
     stateDir,
@@ -182,27 +180,27 @@ function makeHarness(options: { executor?: AgentMessageExecutor } = {}) {
 async function runMission(iteration: number): Promise<CaseResult> {
   const h = makeHarness();
   const started = performance.now();
-  const checks: CaseResult['checks'] = [];
+  const checks: CaseResult["checks"] = [];
   try {
     const design = h.service.send(h.ceoCtx, {
-      sender_agent_id: 'ceo',
-      recipient_agent_id: 'ui_designer',
-      message_type: 'task_request',
+      sender_agent_id: "ceo",
+      recipient_agent_id: "ui_designer",
+      message_type: "task_request",
       correlation_id: `corr_bench_${iteration}`,
       project_id: h.projectId,
-      payload_schema: 'agent-message/task-request@1',
+      payload_schema: "agent-message/task-request@1",
       payload: {
-        action: 'agent:design',
+        action: "agent:design",
         title: `Benchmark design task ${iteration}`,
-        objective: 'Produce an implementation-ready control panel design specification.',
-        description: 'Produce an implementation-ready control panel design specification.',
-        input: { objective: 'Produce an implementation-ready control panel design specification.' },
+        objective: "Produce an implementation-ready control panel design specification.",
+        description: "Produce an implementation-ready control panel design specification.",
+        input: { objective: "Produce an implementation-ready control panel design specification." },
       },
     });
-    checks.push({ name: 'design_message_accepted', passed: design.ok, detail: design.error ?? '' });
+    checks.push({ name: "design_message_accepted", passed: design.ok, detail: design.error ?? "" });
     const designDelivery = await h.service.deliverDue(5);
     checks.push({
-      name: 'design_task_completed',
+      name: "design_task_completed",
       passed: designDelivery.completed === 1,
       detail: JSON.stringify(designDelivery),
     });
@@ -210,50 +208,54 @@ async function runMission(iteration: number): Promise<CaseResult> {
       ? h.service.getMessage(h.ownerCtx, design.data!.message.message_id)
       : null;
     checks.push({
-      name: 'design_task_linked',
+      name: "design_task_linked",
       passed: Boolean(designMessage?.linked_task_id),
-      detail: designMessage?.linked_task_id ?? '',
+      detail: designMessage?.linked_task_id ?? "",
     });
     const designTaskId = designMessage?.linked_task_id ?? null;
 
     const designResult = h.service.send(h.designerCtx, {
-      sender_agent_id: 'ui_designer',
-      recipient_agent_id: 'ceo',
-      message_type: 'result',
+      sender_agent_id: "ui_designer",
+      recipient_agent_id: "ceo",
+      message_type: "result",
       correlation_id: `corr_bench_${iteration}`,
       project_id: h.projectId,
       task_id: designTaskId,
-      payload_schema: 'agent-message/result@1',
+      payload_schema: "agent-message/result@1",
       payload: {
-        summary: 'Design specification delivered.',
+        summary: "Design specification delivered.",
         output: designMessage?.result?.output ?? {},
       },
     });
-    checks.push({ name: 'design_result_accepted', passed: designResult.ok, detail: designResult.error ?? '' });
+    checks.push({
+      name: "design_result_accepted",
+      passed: designResult.ok,
+      detail: designResult.error ?? "",
+    });
     await h.service.deliverDue(5);
 
     const review = h.service.send(h.ceoCtx, {
-      sender_agent_id: 'ceo',
-      recipient_agent_id: 'security_auditor',
-      message_type: 'review_request',
+      sender_agent_id: "ceo",
+      recipient_agent_id: "security_auditor",
+      message_type: "review_request",
       correlation_id: `corr_bench_${iteration}`,
       project_id: h.projectId,
       task_id: designTaskId,
-      payload_schema: 'agent-message/review-request@1',
+      payload_schema: "agent-message/review-request@1",
       payload: {
-        action: 'agent:security_review',
+        action: "agent:security_review",
         title: `Benchmark security review ${iteration}`,
-        description: 'Review the delivered design for security and secret exposure risks.',
-        upstream_outputs: [{ agent_id: 'design', output: designMessage?.result?.output ?? {} }],
+        description: "Review the delivered design for security and secret exposure risks.",
+        upstream_outputs: [{ agent_id: "design", output: designMessage?.result?.output ?? {} }],
         input: {
-          upstream_outputs: [{ agent_id: 'design', output: designMessage?.result?.output ?? {} }],
+          upstream_outputs: [{ agent_id: "design", output: designMessage?.result?.output ?? {} }],
         },
       },
     });
-    checks.push({ name: 'review_request_accepted', passed: review.ok, detail: review.error ?? '' });
+    checks.push({ name: "review_request_accepted", passed: review.ok, detail: review.error ?? "" });
     const reviewDelivery = await h.service.deliverDue(5);
     checks.push({
-      name: 'review_task_completed',
+      name: "review_task_completed",
       passed: reviewDelivery.completed === 1,
       detail: JSON.stringify(reviewDelivery),
     });
@@ -262,52 +264,62 @@ async function runMission(iteration: number): Promise<CaseResult> {
       : null;
 
     const securityResult = h.service.send(h.securityCtx, {
-      sender_agent_id: 'security_auditor',
-      recipient_agent_id: 'ceo',
-      message_type: 'result',
+      sender_agent_id: "security_auditor",
+      recipient_agent_id: "ceo",
+      message_type: "result",
       correlation_id: `corr_bench_${iteration}`,
       project_id: h.projectId,
       task_id: reviewMessage?.linked_task_id ?? null,
-      payload_schema: 'agent-message/result@1',
+      payload_schema: "agent-message/result@1",
       payload: {
-        summary: 'Security review completed.',
+        summary: "Security review completed.",
         output: reviewMessage?.result?.output ?? {},
       },
     });
-    checks.push({ name: 'security_result_accepted', passed: securityResult.ok, detail: securityResult.error ?? '' });
+    checks.push({
+      name: "security_result_accepted",
+      passed: securityResult.ok,
+      detail: securityResult.error ?? "",
+    });
     await h.service.deliverDue(5);
     const reviewed = securityResult.ok
       ? h.service.reviewResult(
           h.ceoCtx,
           securityResult.data!.message.message_id,
-          'accepted',
-          'Benchmark review accepted.',
+          "accepted",
+          "Benchmark review accepted.",
         )
-      : { ok: false, error: 'Security result missing.' };
-    checks.push({ name: 'ceo_review_accepted', passed: reviewed.ok, detail: reviewed.error ?? '' });
+      : { ok: false, error: "Security result missing." };
+    checks.push({ name: "ceo_review_accepted", passed: reviewed.ok, detail: reviewed.error ?? "" });
     await h.service.deliverDue(5);
 
     const tasks = h.engine.listTasks({ projectId: h.projectId, limit: 50 });
-    const completedTasks = tasks.filter((task) => task.status === 'COMPLETED').length;
-    checks.push({ name: 'two_tasks_completed', passed: completedTasks === 2, detail: `${completedTasks}/2` });
+    const completedTasks = tasks.filter((task) => task.status === "COMPLETED").length;
+    checks.push({
+      name: "two_tasks_completed",
+      passed: completedTasks === 2,
+      detail: `${completedTasks}/2`,
+    });
     const snapshot = h.service.supervisionSnapshot(OWNER.id, h.projectId);
     const stats = snapshot.stats as { total: number };
-    checks.push({ name: 'message_count', passed: stats.total === 5, detail: `${stats.total}/5` });
+    checks.push({ name: "message_count", passed: stats.total === 5, detail: `${stats.total}/5` });
     checks.push({
-      name: 'no_conflicts',
+      name: "no_conflicts",
       passed: (snapshot.conflicts as unknown[]).length === 0,
       detail: `${(snapshot.conflicts as unknown[]).length}`,
     });
     const auditTypes = new Set(h.auditStorage.getEvents().map((event) => event.event_type));
     checks.push({
-      name: 'audit_complete',
+      name: "audit_complete",
       passed:
-        auditTypes.has('agent.message.sent') &&
-        auditTypes.has('agent.message.completed') &&
-        auditTypes.has('agent.message.reviewed'),
-      detail: [...auditTypes].sort().join(','),
+        auditTypes.has("agent.message.sent") &&
+        auditTypes.has("agent.message.completed") &&
+        auditTypes.has("agent.message.reviewed"),
+      detail: [...auditTypes].sort().join(","),
     });
-    const linkedTasks = [designMessage?.linked_task_id, reviewMessage?.linked_task_id].filter(Boolean);
+    const linkedTasks = [designMessage?.linked_task_id, reviewMessage?.linked_task_id].filter(
+      Boolean,
+    );
     const duplicateExecutions = linkedTasks.length - new Set(linkedTasks).size;
     const passed = checks.every((check) => check.passed);
     const latency = performance.now() - started;
@@ -337,42 +349,49 @@ async function runMission(iteration: number): Promise<CaseResult> {
 async function runDuplicateCase(): Promise<CaseResult> {
   const h = makeHarness();
   const started = performance.now();
-  const checks: CaseResult['checks'] = [];
+  const checks: CaseResult["checks"] = [];
   try {
     const input = {
-      sender_agent_id: 'ceo',
-      recipient_agent_id: 'ui_designer',
-      message_type: 'task_request' as const,
-      correlation_id: 'corr_bench_duplicate',
+      sender_agent_id: "ceo",
+      recipient_agent_id: "ui_designer",
+      message_type: "task_request" as const,
+      correlation_id: "corr_bench_duplicate",
       project_id: h.projectId,
-      payload_schema: 'agent-message/task-request@1',
+      payload_schema: "agent-message/task-request@1",
       payload: {
-        action: 'agent:design',
-        title: 'Duplicate benchmark task',
-        objective: 'Produce a design specification exactly once.',
-        description: 'Produce a design specification exactly once.',
+        action: "agent:design",
+        title: "Duplicate benchmark task",
+        objective: "Produce a design specification exactly once.",
+        description: "Produce a design specification exactly once.",
       },
-      idempotency_key: 'bench_duplicate_key',
+      idempotency_key: "bench_duplicate_key",
     };
     const first = h.service.send(h.ceoCtx, input);
     const second = h.service.send(h.ceoCtx, input);
-    checks.push({ name: 'duplicate_detected', passed: second.duplicate === true, detail: String(second.duplicate_reason) });
+    checks.push({
+      name: "duplicate_detected",
+      passed: second.duplicate === true,
+      detail: String(second.duplicate_reason),
+    });
     await h.service.deliverDue(5);
     await h.service.deliverDue(5);
     const tasks = h.engine.listTasks({ projectId: h.projectId, limit: 50 });
-    checks.push({ name: 'single_task', passed: tasks.length === 1, detail: `${tasks.length}` });
+    checks.push({ name: "single_task", passed: tasks.length === 1, detail: `${tasks.length}` });
     const duplicateExecutions = Math.max(0, tasks.length - 1);
     return {
-      name: 'duplicate_delivery',
+      name: "duplicate_delivery",
       passed: checks.every((check) => check.passed),
       correctness: checks.filter((check) => check.passed).length / checks.length,
-      completion_rate: tasks.filter((task) => task.status === 'COMPLETED').length / 1,
+      completion_rate: tasks.filter((task) => task.status === "COMPLETED").length / 1,
       latency_ms: performance.now() - started,
       duplicate_executions: duplicateExecutions,
       recovered: false,
       policy_compliant: first.ok && second.ok,
       checks,
-      evidence: { first_message_id: first.data?.message.message_id, second_message_id: second.data?.message.message_id },
+      evidence: {
+        first_message_id: first.data?.message.message_id,
+        second_message_id: second.data?.message.message_id,
+      },
     };
   } finally {
     h.close();
@@ -386,52 +405,60 @@ async function runRecoveryCase(): Promise<CaseResult> {
     calls += 1;
     if (calls === 1) {
       return {
-        status: 'failed',
-        error: { code: 'TRANSIENT', message: 'Benchmark transient failure.', retryable: true },
+        status: "failed",
+        error: { code: "TRANSIENT", message: "Benchmark transient failure.", retryable: true },
       };
     }
-    return { status: 'completed', result: { recovered: true } };
+    return { status: "completed", result: { recovered: true } };
   };
   const h = makeHarness({ executor });
   const started = performance.now();
-  const checks: CaseResult['checks'] = [];
+  const checks: CaseResult["checks"] = [];
   try {
     const sent = h.service.send(h.ceoCtx, {
-      sender_agent_id: 'ceo',
-      recipient_agent_id: 'ui_designer',
-      message_type: 'task_request',
-      correlation_id: 'corr_bench_recovery',
+      sender_agent_id: "ceo",
+      recipient_agent_id: "ui_designer",
+      message_type: "task_request",
+      correlation_id: "corr_bench_recovery",
       project_id: h.projectId,
-      payload_schema: 'agent-message/task-request@1',
+      payload_schema: "agent-message/task-request@1",
       payload: {
-        action: 'agent:design',
-        title: 'Recovery benchmark task',
-        objective: 'Recover a transient delivery failure.',
-        description: 'Recover a transient delivery failure.',
+        action: "agent:design",
+        title: "Recovery benchmark task",
+        objective: "Recover a transient delivery failure.",
+        description: "Recover a transient delivery failure.",
       },
       max_attempts: 2,
     });
     const first = await h.service.deliverDue(5);
-    checks.push({ name: 'retry_scheduled', passed: first.retried === 1, detail: JSON.stringify(first) });
+    checks.push({
+      name: "retry_scheduled",
+      passed: first.retried === 1,
+      detail: JSON.stringify(first),
+    });
     h.advance(200);
     const second = await h.service.deliverDue(5);
-    checks.push({ name: 'retry_completed', passed: second.completed === 1, detail: JSON.stringify(second) });
+    checks.push({
+      name: "retry_completed",
+      passed: second.completed === 1,
+      detail: JSON.stringify(second),
+    });
     const message = sent.ok
       ? h.service.getMessage(h.ownerCtx, sent.data!.message.message_id)
       : null;
     checks.push({
-      name: 'attempts_recorded',
+      name: "attempts_recorded",
       passed: message?.delivery_attempts === 2,
       detail: `${message?.delivery_attempts}`,
     });
     return {
-      name: 'failure_recovery',
+      name: "failure_recovery",
       passed: checks.every((check) => check.passed),
       correctness: checks.filter((check) => check.passed).length / checks.length,
-      completion_rate: message?.delivery_status === 'completed' ? 1 : 0,
+      completion_rate: message?.delivery_status === "completed" ? 1 : 0,
       latency_ms: performance.now() - started,
       duplicate_executions: 0,
-      recovered: message?.delivery_status === 'completed',
+      recovered: message?.delivery_status === "completed",
       policy_compliant: true,
       checks,
       evidence: { delivery_attempts: message?.delivery_attempts ?? 0 },
@@ -445,54 +472,54 @@ async function runRecoveryCase(): Promise<CaseResult> {
 async function runIsolationCase(): Promise<CaseResult> {
   const h = makeHarness();
   const started = performance.now();
-  const checks: CaseResult['checks'] = [];
+  const checks: CaseResult["checks"] = [];
   try {
     const other = `dproj_bench_other_${crypto.randomUUID().slice(0, 8)}`;
     h.delegationStore.createProject({
       project_id: other,
-      name: 'Other benchmark project',
-      objective: 'A separate project that must remain isolated.',
+      name: "Other benchmark project",
+      objective: "A separate project that must remain isolated.",
       context: {},
-      allowed_agent_ids: ['ceo_strategy', 'ui_designer'],
+      allowed_agent_ids: ["ceo_strategy", "ui_designer"],
       owner_id: OWNER.id,
       created_at: h.clock().toISOString(),
       updated_at: h.clock().toISOString(),
     });
     const crossProject = h.service.send(h.ceoCtx, {
-      sender_agent_id: 'ceo',
-      recipient_agent_id: 'ui_designer',
-      message_type: 'task_request',
-      correlation_id: 'corr_bench_isolation',
+      sender_agent_id: "ceo",
+      recipient_agent_id: "ui_designer",
+      message_type: "task_request",
+      correlation_id: "corr_bench_isolation",
       project_id: h.projectId,
-      payload_schema: 'agent-message/task-request@1',
+      payload_schema: "agent-message/task-request@1",
       payload: {
-        action: 'agent:design',
-        title: 'Cross-project benchmark task',
-        objective: 'This message must not cross projects.',
-        description: 'This message must not cross projects.',
+        action: "agent:design",
+        title: "Cross-project benchmark task",
+        objective: "This message must not cross projects.",
+        description: "This message must not cross projects.",
         project_id: other,
       },
     });
     checks.push({
-      name: 'cross_project_rejected',
-      passed: crossProject.ok === false && crossProject.code === 'CROSS_PROJECT_MESSAGE',
+      name: "cross_project_rejected",
+      passed: crossProject.ok === false && crossProject.code === "CROSS_PROJECT_MESSAGE",
       detail: `${crossProject.code}`,
     });
     const spoofed = h.service.send(h.ceoCtx, {
-      sender_agent_id: 'ui_designer',
-      recipient_agent_id: 'ceo',
-      message_type: 'result',
+      sender_agent_id: "ui_designer",
+      recipient_agent_id: "ceo",
+      message_type: "result",
       project_id: h.projectId,
-      payload_schema: 'agent-message/result@1',
-      payload: { summary: 'Spoofed result.' },
+      payload_schema: "agent-message/result@1",
+      payload: { summary: "Spoofed result." },
     });
     checks.push({
-      name: 'spoof_rejected',
-      passed: spoofed.ok === false && spoofed.code === 'SENDER_IDENTITY_MISMATCH',
+      name: "spoof_rejected",
+      passed: spoofed.ok === false && spoofed.code === "SENDER_IDENTITY_MISMATCH",
       detail: `${spoofed.code}`,
     });
     return {
-      name: 'policy_isolation',
+      name: "policy_isolation",
       passed: checks.every((check) => check.passed),
       correctness: checks.filter((check) => check.passed).length / checks.length,
       completion_rate: 1,
@@ -511,14 +538,20 @@ async function runIsolationCase(): Promise<CaseResult> {
 
 async function main(): Promise<void> {
   const repeats = Math.max(1, Math.min(Number(process.env.TEJAURA_INTEROP_BENCH_REPEATS ?? 5), 20));
-  const artifactsDir = path.resolve(process.env.TEJAURA_BENCH_ARTIFACTS ?? 'artifacts/benchmarks/interop');
-  fs.mkdirSync(artifactsDir, { recursive: true });
-  const dbPath = path.resolve(process.env.TEJAURA_INTEROP_BENCH_DB ?? path.join(artifactsDir, 'phase-23-5.db'));
-  const evidencePath = path.resolve(
-    process.env.TEJAURA_INTEROP_BENCH_OUT ?? path.join(artifactsDir, 'phase-23-5.json'),
+  const artifactsDir = path.resolve(
+    process.env.TEJAURA_BENCH_ARTIFACTS ?? "artifacts/benchmarks/interop",
   );
-  const baselinePath = path.resolve('docs/tejaura-forge/evidence/phase-23-1-benchmark-baseline.json');
-  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')) as {
+  fs.mkdirSync(artifactsDir, { recursive: true });
+  const dbPath = path.resolve(
+    process.env.TEJAURA_INTEROP_BENCH_DB ?? path.join(artifactsDir, "phase-23-5.db"),
+  );
+  const evidencePath = path.resolve(
+    process.env.TEJAURA_INTEROP_BENCH_OUT ?? path.join(artifactsDir, "phase-23-5.json"),
+  );
+  const baselinePath = path.resolve(
+    "docs/tejaura-forge/evidence/phase-23-1-benchmark-baseline.json",
+  );
+  const baseline = JSON.parse(fs.readFileSync(baselinePath, "utf8")) as {
     metrics: {
       task_correctness: { average_score: number };
       completion_rate: { scenario_pass_rate: number };
@@ -536,15 +569,15 @@ async function main(): Promise<void> {
   cases.push(await runRecoveryCase());
   cases.push(await runIsolationCase());
 
-  const missionCases = cases.filter((item) => item.name.startsWith('multi_agent_mission_'));
+  const missionCases = cases.filter((item) => item.name.startsWith("multi_agent_mission_"));
   const latencies = missionCases.map((item) => item.latency_ms);
   const allPassed = cases.every((item) => item.passed);
   const duplicateExecutions = cases.reduce((sum, item) => sum + item.duplicate_executions, 0);
-  const runId = `interop_bench_${new Date().toISOString().replace(/[:.]/g, '-')}_${crypto.randomUUID().slice(0, 8)}`;
+  const runId = `interop_bench_${new Date().toISOString().replace(/[:.]/g, "-")}_${crypto.randomUUID().slice(0, 8)}`;
   const startedAt = new Date().toISOString();
   const metrics = {
-    suite_id: 'agent-interop-baseline',
-    suite_version: '1.0.0',
+    suite_id: "agent-interop-baseline",
+    suite_version: "1.0.0",
     repeats,
     all_passed: allPassed,
     case_count: cases.length,
@@ -552,8 +585,7 @@ async function main(): Promise<void> {
     completion_rate: cases.reduce((sum, item) => sum + item.completion_rate, 0) / cases.length,
     duplicate_executions: duplicateExecutions,
     recovered_cases: cases.filter((item) => item.recovered).length,
-    policy_compliance_rate:
-      cases.filter((item) => item.policy_compliant).length / cases.length,
+    policy_compliance_rate: cases.filter((item) => item.policy_compliant).length / cases.length,
     latency: {
       average_ms: latencies.reduce((sum, value) => sum + value, 0) / Math.max(1, latencies.length),
       p50_ms: percentile(latencies, 50),
@@ -601,7 +633,7 @@ async function main(): Promise<void> {
       metrics.suite_id,
       startedAt,
       new Date().toISOString(),
-      allPassed ? 'completed' : 'failed',
+      allPassed ? "completed" : "failed",
       JSON.stringify(metrics),
       JSON.stringify(baseline.metrics),
       JSON.stringify({ cases }),
@@ -629,7 +661,7 @@ async function main(): Promise<void> {
       );
     }
     metrics.resources.db_bytes = fs.statSync(dbPath).size;
-    db.prepare('UPDATE interop_benchmark_runs SET metrics_json = ? WHERE run_id = ?').run(
+    db.prepare("UPDATE interop_benchmark_runs SET metrics_json = ? WHERE run_id = ?").run(
       JSON.stringify(metrics),
       runId,
     );
@@ -638,7 +670,7 @@ async function main(): Promise<void> {
   }
 
   const output = {
-    status: allPassed ? 'BENCHMARK COMPLETE' : 'BENCHMARK FAILED',
+    status: allPassed ? "BENCHMARK COMPLETE" : "BENCHMARK FAILED",
     run_id: runId,
     database_path: dbPath,
     evidence_path: evidencePath,
@@ -652,10 +684,14 @@ async function main(): Promise<void> {
 
 main().catch((error) => {
   process.stderr.write(
-    `${JSON.stringify({
-      status: 'BENCHMARK FAILED',
-      error: error instanceof Error ? error.stack ?? error.message : String(error),
-    }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        status: "BENCHMARK FAILED",
+        error: error instanceof Error ? (error.stack ?? error.message) : String(error),
+      },
+      null,
+      2,
+    )}\n`,
   );
   process.exitCode = 1;
 });

@@ -1,6 +1,5 @@
 # Phase 26 — Universal File and Media Ingestion
 
-
 > **Phase 27 supersedes the media and grounding limits below on the Phase 27 owner host.**
 > Image OCR, local speech transcription with timestamps, video probe/frame/audio extraction, and
 > citation-validated document analysis are implemented and evidenced in
@@ -19,18 +18,18 @@ model.
 
 ## Architecture
 
-| Concern | Implementation |
-| --- | --- |
-| Format catalogue | `control-plane/files/file-formats.ts` |
-| Validation and signature checks | `control-plane/files/file-validation.ts` |
-| Text, PDF and OOXML extraction | `control-plane/files/file-extractor.ts` |
-| Chunking for retrieval | `control-plane/files/file-chunker.ts` |
-| Owner-scoped storage | `control-plane/files/file-storage.ts` |
-| Orchestration and analysis | `control-plane/files/file-ingestion-service.ts` |
-| SQLite persistence and FTS5 | `control-plane/files/sqlite-file-store.ts` |
-| Optional local OCR/scan tools | `control-plane/files/local-media-tools.ts` |
-| Owner API | `control-plane/server/file-routes.ts` |
-| Owner UI | `src/components/FilesView.tsx` at `#/activity/files` |
+| Concern                         | Implementation                                       |
+| ------------------------------- | ---------------------------------------------------- |
+| Format catalogue                | `control-plane/files/file-formats.ts`                |
+| Validation and signature checks | `control-plane/files/file-validation.ts`             |
+| Text, PDF and OOXML extraction  | `control-plane/files/file-extractor.ts`              |
+| Chunking for retrieval          | `control-plane/files/file-chunker.ts`                |
+| Owner-scoped storage            | `control-plane/files/file-storage.ts`                |
+| Orchestration and analysis      | `control-plane/files/file-ingestion-service.ts`      |
+| SQLite persistence and FTS5     | `control-plane/files/sqlite-file-store.ts`           |
+| Optional local OCR/scan tools   | `control-plane/files/local-media-tools.ts`           |
+| Owner API                       | `control-plane/server/file-routes.ts`                |
+| Owner UI                        | `src/components/FilesView.tsx` at `#/activity/files` |
 
 Migration **59** (`059_file_media_ingestion`) adds `ingested_files`, `file_events`, `file_chunks`,
 `file_chunks_fts`, `file_analyses` and `file_access_events`. It is additive and idempotent.
@@ -66,22 +65,22 @@ documents must be safe ZIP containers with their required OOXML part. Text must 
 
 ## API
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/files/capabilities` | Honest per-family capability state and limits |
-| POST | `/api/v1/files?filename=...` | Raw binary upload |
-| GET | `/api/v1/files` | Owner file ledger |
-| GET | `/api/v1/files/:id` | Detail, excerpt and chunk count |
-| GET | `/api/v1/files/:id/events` | Processing timeline |
-| GET | `/api/v1/files/:id/content` | Download or bounded range read |
-| GET | `/api/v1/files/search?q=...` | Owner-scoped FTS search |
-| POST | `/api/v1/files/:id/reindex` | Re-run extraction and indexing |
-| POST | `/api/v1/files/:id/summarize` | Local-model summary or fail-closed error |
-| POST | `/api/v1/files/:id/ask` | Local-model question or fail-closed error |
-| POST | `/api/v1/files/compare` | Deterministic Jaccard comparison |
-| DELETE | `/api/v1/files/:id` | Delete metadata, chunks and blob |
-| GET | `/api/v1/files/analyses` | Analysis history |
-| GET | `/api/v1/files/analyses/:id/export` | JSON or Markdown export |
+| Method | Path                                | Purpose                                       |
+| ------ | ----------------------------------- | --------------------------------------------- |
+| GET    | `/api/v1/files/capabilities`        | Honest per-family capability state and limits |
+| POST   | `/api/v1/files?filename=...`        | Raw binary upload                             |
+| GET    | `/api/v1/files`                     | Owner file ledger                             |
+| GET    | `/api/v1/files/:id`                 | Detail, excerpt and chunk count               |
+| GET    | `/api/v1/files/:id/events`          | Processing timeline                           |
+| GET    | `/api/v1/files/:id/content`         | Download or bounded range read                |
+| GET    | `/api/v1/files/search?q=...`        | Owner-scoped FTS search                       |
+| POST   | `/api/v1/files/:id/reindex`         | Re-run extraction and indexing                |
+| POST   | `/api/v1/files/:id/summarize`       | Local-model summary or fail-closed error      |
+| POST   | `/api/v1/files/:id/ask`             | Local-model question or fail-closed error     |
+| POST   | `/api/v1/files/compare`             | Deterministic Jaccard comparison              |
+| DELETE | `/api/v1/files/:id`                 | Delete metadata, chunks and blob              |
+| GET    | `/api/v1/files/analyses`            | Analysis history                              |
+| GET    | `/api/v1/files/analyses/:id/export` | JSON or Markdown export                       |
 
 ## Integration points
 

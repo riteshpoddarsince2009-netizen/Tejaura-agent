@@ -1,13 +1,13 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   BenchmarkRun,
   BenchmarkRunStatus,
   BenchmarkScenarioResult,
-} from './benchmark-types.ts';
+} from "./benchmark-types.ts";
 
 interface RawRunRow {
   run_id: string;
@@ -34,7 +34,7 @@ interface RawRunRow {
 interface RawScenarioResultRow {
   result_id: string;
   run_id: string;
-  scenario_id: BenchmarkScenarioResult['scenario_id'];
+  scenario_id: BenchmarkScenarioResult["scenario_id"];
   scenario_version: string;
   repeat_index: number;
   expected_outcome: string;
@@ -64,15 +64,19 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
 }
 
 function safePath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
+  if (dbPath === ":memory:") return dbPath;
   const resolved = path.resolve(dbPath);
   const segments = path
     .dirname(resolved)
     .split(path.sep)
     .map((segment) => segment.toLowerCase())
     .filter(Boolean);
-  if (segments.some((segment) => ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment))) {
-    throw new Error('Refusing to place the benchmark database in a web-served directory.');
+  if (
+    segments.some((segment) =>
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
+    )
+  ) {
+    throw new Error("Refusing to place the benchmark database in a web-served directory.");
   }
   return resolved;
 }
@@ -114,13 +118,16 @@ function hydrateScenarioResult(row: RawScenarioResultRow): BenchmarkScenarioResu
     mission_id: row.mission_id,
     mission_status: row.mission_status,
     completion_rate: row.completion_rate === null ? null : Number(row.completion_rate),
-    correctness_score:
-      row.correctness_score === null ? null : Number(row.correctness_score),
+    correctness_score: row.correctness_score === null ? null : Number(row.correctness_score),
     latency_ms: Number(row.latency_ms),
-    resource: parseJson(row.resource_json, {} as BenchmarkScenarioResult['resource']),
-    policy: parseJson(row.policy_json, {} as BenchmarkScenarioResult['policy']),
-    evidence: parseJson(row.evidence_json, {} as BenchmarkScenarioResult['evidence']),
-    checks: parseJson<BenchmarkScenarioResult['evidence']>(row.evidence_json, {} as BenchmarkScenarioResult['evidence']).checks ?? [],
+    resource: parseJson(row.resource_json, {} as BenchmarkScenarioResult["resource"]),
+    policy: parseJson(row.policy_json, {} as BenchmarkScenarioResult["policy"]),
+    evidence: parseJson(row.evidence_json, {} as BenchmarkScenarioResult["evidence"]),
+    checks:
+      parseJson<BenchmarkScenarioResult["evidence"]>(
+        row.evidence_json,
+        {} as BenchmarkScenarioResult["evidence"],
+      ).checks ?? [],
     error: row.error,
     started_at: row.started_at,
     finished_at: row.finished_at,
@@ -133,12 +140,12 @@ export class SqliteBenchmarkStore {
 
   constructor(options: { dbPath: string }) {
     const dbPath = safePath(options.dbPath);
-    if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    if (dbPath !== ":memory:") fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     this.db = new DatabaseSync(dbPath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -182,7 +189,7 @@ export class SqliteBenchmarkStore {
   finishRun(
     runId: string,
     input: {
-      status: Exclude<BenchmarkRunStatus, 'running'>;
+      status: Exclude<BenchmarkRunStatus, "running">;
       finished_at: string;
       metrics: Record<string, unknown>;
       evidence_path?: string | null;
@@ -207,9 +214,8 @@ export class SqliteBenchmarkStore {
   }
 
   getRun(runId: string): BenchmarkRun | null {
-    const row = this.db
-      .prepare('SELECT * FROM benchmark_runs WHERE run_id = ?')
-      .get(runId) as RawRunRow | undefined;
+    const row = this.db.prepare("SELECT * FROM benchmark_runs WHERE run_id = ?").get(runId) as
+      RawRunRow | undefined;
     return row ? hydrateRun(row) : null;
   }
 
@@ -217,12 +223,11 @@ export class SqliteBenchmarkStore {
     const row = suiteId
       ? (this.db
           .prepare(
-            'SELECT * FROM benchmark_runs WHERE suite_id = ? ORDER BY started_at DESC LIMIT 1',
+            "SELECT * FROM benchmark_runs WHERE suite_id = ? ORDER BY started_at DESC LIMIT 1",
           )
           .get(suiteId) as RawRunRow | undefined)
-      : (this.db
-          .prepare('SELECT * FROM benchmark_runs ORDER BY started_at DESC LIMIT 1')
-          .get() as RawRunRow | undefined);
+      : (this.db.prepare("SELECT * FROM benchmark_runs ORDER BY started_at DESC LIMIT 1").get() as
+          RawRunRow | undefined);
     return row ? hydrateRun(row) : null;
   }
 
@@ -230,11 +235,11 @@ export class SqliteBenchmarkStore {
     const rows = suiteId
       ? (this.db
           .prepare(
-            'SELECT * FROM benchmark_runs WHERE suite_id = ? ORDER BY started_at DESC LIMIT ?',
+            "SELECT * FROM benchmark_runs WHERE suite_id = ? ORDER BY started_at DESC LIMIT ?",
           )
           .all(suiteId, Math.min(Math.max(limit, 1), 500)) as unknown as RawRunRow[])
       : (this.db
-          .prepare('SELECT * FROM benchmark_runs ORDER BY started_at DESC LIMIT ?')
+          .prepare("SELECT * FROM benchmark_runs ORDER BY started_at DESC LIMIT ?")
           .all(Math.min(Math.max(limit, 1), 500)) as unknown as RawRunRow[]);
     return rows.map(hydrateRun);
   }
@@ -276,7 +281,7 @@ export class SqliteBenchmarkStore {
 
   getScenarioResult(resultId: string): BenchmarkScenarioResult | null {
     const row = this.db
-      .prepare('SELECT * FROM benchmark_scenario_results WHERE result_id = ?')
+      .prepare("SELECT * FROM benchmark_scenario_results WHERE result_id = ?")
       .get(resultId) as RawScenarioResultRow | undefined;
     return row ? hydrateScenarioResult(row) : null;
   }

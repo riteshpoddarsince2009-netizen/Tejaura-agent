@@ -1,11 +1,6 @@
-import type {
-  Agent,
-  Approval,
-  ExecutionEnvironment,
-  Tool,
-} from '../contracts/types/index.ts';
-import type { ApprovalRecord } from '../core/approvals/index.ts';
-import type { PolicyActor } from '../core/policy/index.ts';
+import type { Agent, Approval, ExecutionEnvironment, Tool } from "../contracts/types/index.ts";
+import type { ApprovalRecord } from "../core/approvals/index.ts";
+import type { PolicyActor } from "../core/policy/index.ts";
 import type {
   AgentExecutionError,
   AgentExecutionJobRecord,
@@ -15,20 +10,19 @@ import type {
   SandboxBrowserMode,
   SandboxIsolationLevel,
   SandboxNetworkMode,
-} from '../control-plane/db/index.ts';
+} from "../control-plane/db/index.ts";
 
 export const SUPPORTED_AGENT_DEPARTMENTS = [
-  'research',
-  'engineering',
-  'seo',
-  'design',
-  'content',
-  'analytics',
-  'customer_support',
+  "research",
+  "engineering",
+  "seo",
+  "design",
+  "content",
+  "analytics",
+  "customer_support",
 ] as const;
 
-export type SupportedAgentDepartment =
-  (typeof SUPPORTED_AGENT_DEPARTMENTS)[number];
+export type SupportedAgentDepartment = (typeof SUPPORTED_AGENT_DEPARTMENTS)[number];
 
 export interface SandboxPolicyConfig {
   workspaceRoot: string;
@@ -42,7 +36,7 @@ export interface SubmitAgentExecutionInput {
   task_id?: string;
   task?: OrchestratedTaskRecord;
   attempt_id?: string | null;
-  origin?: 'direct' | 'delegation';
+  origin?: "direct" | "delegation";
   title: string;
   description: string;
   agent: Agent;
@@ -52,9 +46,9 @@ export interface SubmitAgentExecutionInput {
   environment: ExecutionEnvironment;
   declared_scopes: string[];
   requested_paths?: string[];
-  requested_network_mode?: SandboxNetworkMode | 'unrestricted';
+  requested_network_mode?: SandboxNetworkMode | "unrestricted";
   requested_network_urls?: string[];
-  requested_browser_mode?: SandboxBrowserMode | 'unrestricted';
+  requested_browser_mode?: SandboxBrowserMode | "unrestricted";
   requested_browser_urls?: string[];
   requested_shell_command?: string;
   approval_id?: string | null;
@@ -117,10 +111,7 @@ export interface SandboxAdapter {
   readonly isolationLevel: SandboxIsolationLevel;
   readonly supportsOsIsolation: boolean;
   readonly isolationDisclaimer: string;
-  execute(
-    context: SandboxExecutionContext,
-    signal: AbortSignal,
-  ): Promise<SandboxAdapterOutcome>;
+  execute(context: SandboxExecutionContext, signal: AbortSignal): Promise<SandboxAdapterOutcome>;
 }
 
 export type SubmitAgentExecutionResult =
@@ -132,7 +123,7 @@ export type SubmitAgentExecutionResult =
     }
   | {
       ok: false;
-      decision: 'deny' | 'require_approval';
+      decision: "deny" | "require_approval";
       code: string;
       error: string;
       task_id?: string;

@@ -1,12 +1,7 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type {
-  DeviceContext,
-  DeviceOutcome,
-  DeviceRecord,
-  DeviceStore,
-} from './device-types.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { DeviceContext, DeviceOutcome, DeviceRecord, DeviceStore } from "./device-types.ts";
 
 export interface DeviceServiceOptions {
   store: DeviceStore;
@@ -42,12 +37,12 @@ export function signDeviceRequest(input: {
   nonce: string;
 }): string {
   return crypto
-    .sign('sha256', Buffer.from(deviceSignaturePayload(input)), input.private_key)
-    .toString('base64');
+    .sign("sha256", Buffer.from(deviceSignaturePayload(input)), input.private_key)
+    .toString("base64");
 }
 
 function hashPairingCode(code: string): string {
-  return crypto.createHash('sha256').update(code).digest('hex');
+  return crypto.createHash("sha256").update(code).digest("hex");
 }
 
 export class DeviceService {
@@ -66,13 +61,11 @@ export class DeviceService {
     this.maxClockSkewMs = options.maxClockSkewMs ?? 5 * 60_000;
   }
 
-  createPairingCode(
-    ctx: DeviceContext,
-  ): DeviceOutcome<{ code: string; expires_at: string }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'OWNER_ONLY', error: 'Only the owner can create a pairing code.' };
+  createPairingCode(ctx: DeviceContext): DeviceOutcome<{ code: string; expires_at: string }> {
+    if (ctx.actor.type !== "owner") {
+      return { ok: false, code: "OWNER_ONLY", error: "Only the owner can create a pairing code." };
     }
-    const code = crypto.randomBytes(24).toString('base64url');
+    const code = crypto.randomBytes(24).toString("base64url");
     const now = this.clock();
     const expiresAt = new Date(now.getTime() + this.pairingTtlMs).toISOString();
     this.store.createPairingCode({
@@ -81,7 +74,7 @@ export class DeviceService {
       expires_at: expiresAt,
       created_at: now.toISOString(),
     });
-    this.audit(ctx, 'device.pairing_code.created', 'success', 'pairing_code', {
+    this.audit(ctx, "device.pairing_code.created", "success", "pairing_code", {
       expires_at: expiresAt,
     });
     return { ok: true, data: { code, expires_at: expiresAt } };
@@ -91,33 +84,41 @@ export class DeviceService {
     ctx: DeviceContext,
     input: { code: string; device_name: string; public_key: string },
   ): DeviceOutcome<{ device: DeviceRecord }> {
-    const code = typeof input.code === 'string' ? input.code.trim() : '';
-    const deviceName = typeof input.device_name === 'string' ? input.device_name.trim() : '';
+    const code = typeof input.code === "string" ? input.code.trim() : "";
+    const deviceName = typeof input.device_name === "string" ? input.device_name.trim() : "";
     if (!code || deviceName.length < 2 || deviceName.length > 120) {
-      return { ok: false, code: 'INVALID_PAIRING', error: 'code and device_name are required.' };
+      return { ok: false, code: "INVALID_PAIRING", error: "code and device_name are required." };
     }
     let publicKey: crypto.KeyObject;
     try {
       publicKey = crypto.createPublicKey(input.public_key);
     } catch {
-      return { ok: false, code: 'INVALID_PUBLIC_KEY', error: 'public_key is not a valid public key.' };
+      return {
+        ok: false,
+        code: "INVALID_PUBLIC_KEY",
+        error: "public_key is not a valid public key.",
+      };
     }
     if (
-      publicKey.asymmetricKeyType !== 'rsa' ||
+      publicKey.asymmetricKeyType !== "rsa" ||
       (publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
     ) {
-      return { ok: false, code: 'INVALID_PUBLIC_KEY', error: 'public_key must be RSA with at least 2048 bits.' };
+      return {
+        ok: false,
+        code: "INVALID_PUBLIC_KEY",
+        error: "public_key must be RSA with at least 2048 bits.",
+      };
     }
     const codeHash = hashPairingCode(code);
     const stored = this.store.getPairingCode(codeHash, ctx.owner_id);
     if (!stored) {
-      return { ok: false, code: 'PAIRING_CODE_INVALID', error: 'Pairing code is invalid.' };
+      return { ok: false, code: "PAIRING_CODE_INVALID", error: "Pairing code is invalid." };
     }
     if (stored.consumed_at) {
-      return { ok: false, code: 'PAIRING_CODE_CONSUMED', error: 'Pairing code was already used.' };
+      return { ok: false, code: "PAIRING_CODE_CONSUMED", error: "Pairing code was already used." };
     }
     if (stored.expires_at < this.clock().toISOString()) {
-      return { ok: false, code: 'PAIRING_CODE_EXPIRED', error: 'Pairing code expired.' };
+      return { ok: false, code: "PAIRING_CODE_EXPIRED", error: "Pairing code expired." };
     }
     const consumed = this.store.consumePairingCode({
       codeHash,
@@ -125,15 +126,15 @@ export class DeviceService {
       consumedAt: this.clock().toISOString(),
     });
     if (!consumed) {
-      return { ok: false, code: 'PAIRING_CODE_CONSUMED', error: 'Pairing code was already used.' };
+      return { ok: false, code: "PAIRING_CODE_CONSUMED", error: "Pairing code was already used." };
     }
     const now = this.clock().toISOString();
     const device: DeviceRecord = {
       device_id: `dev_${crypto.randomUUID()}`,
       owner_id: ctx.owner_id,
       device_name: deviceName,
-      public_key: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-      status: 'active',
+      public_key: publicKey.export({ type: "spki", format: "pem" }).toString(),
+      status: "active",
       session_id: `ds_${crypto.randomUUID()}`,
       created_at: now,
       updated_at: now,
@@ -141,7 +142,7 @@ export class DeviceService {
       revoked_at: null,
     };
     this.store.createDevice(device);
-    this.audit(ctx, 'device.paired', 'success', device.device_id, {
+    this.audit(ctx, "device.paired", "success", device.device_id, {
       device_name: device.device_name,
     });
     return { ok: true, data: { device } };
@@ -152,33 +153,41 @@ export class DeviceService {
     device_name: string;
     public_key: string;
   }): DeviceOutcome<{ device: DeviceRecord }> {
-    const code = typeof input.code === 'string' ? input.code.trim() : '';
-    const deviceName = typeof input.device_name === 'string' ? input.device_name.trim() : '';
+    const code = typeof input.code === "string" ? input.code.trim() : "";
+    const deviceName = typeof input.device_name === "string" ? input.device_name.trim() : "";
     if (!code || deviceName.length < 2 || deviceName.length > 120) {
-      return { ok: false, code: 'INVALID_PAIRING', error: 'code and device_name are required.' };
+      return { ok: false, code: "INVALID_PAIRING", error: "code and device_name are required." };
     }
     let publicKey: crypto.KeyObject;
     try {
       publicKey = crypto.createPublicKey(input.public_key);
     } catch {
-      return { ok: false, code: 'INVALID_PUBLIC_KEY', error: 'public_key is not a valid public key.' };
+      return {
+        ok: false,
+        code: "INVALID_PUBLIC_KEY",
+        error: "public_key is not a valid public key.",
+      };
     }
     if (
-      publicKey.asymmetricKeyType !== 'rsa' ||
+      publicKey.asymmetricKeyType !== "rsa" ||
       (publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
     ) {
-      return { ok: false, code: 'INVALID_PUBLIC_KEY', error: 'public_key must be RSA with at least 2048 bits.' };
+      return {
+        ok: false,
+        code: "INVALID_PUBLIC_KEY",
+        error: "public_key must be RSA with at least 2048 bits.",
+      };
     }
     const codeHash = hashPairingCode(code);
     const stored = this.store.getPairingCodeByHash(codeHash);
     if (!stored) {
-      return { ok: false, code: 'PAIRING_CODE_INVALID', error: 'Pairing code is invalid.' };
+      return { ok: false, code: "PAIRING_CODE_INVALID", error: "Pairing code is invalid." };
     }
     if (stored.consumed_at) {
-      return { ok: false, code: 'PAIRING_CODE_CONSUMED', error: 'Pairing code was already used.' };
+      return { ok: false, code: "PAIRING_CODE_CONSUMED", error: "Pairing code was already used." };
     }
     if (stored.expires_at < this.clock().toISOString()) {
-      return { ok: false, code: 'PAIRING_CODE_EXPIRED', error: 'Pairing code expired.' };
+      return { ok: false, code: "PAIRING_CODE_EXPIRED", error: "Pairing code expired." };
     }
     const consumed = this.store.consumePairingCode({
       codeHash,
@@ -186,15 +195,15 @@ export class DeviceService {
       consumedAt: this.clock().toISOString(),
     });
     if (!consumed) {
-      return { ok: false, code: 'PAIRING_CODE_CONSUMED', error: 'Pairing code was already used.' };
+      return { ok: false, code: "PAIRING_CODE_CONSUMED", error: "Pairing code was already used." };
     }
     const now = this.clock().toISOString();
     const device: DeviceRecord = {
       device_id: `dev_${crypto.randomUUID()}`,
       owner_id: stored.owner_id,
       device_name: deviceName,
-      public_key: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-      status: 'active',
+      public_key: publicKey.export({ type: "spki", format: "pem" }).toString(),
+      status: "active",
       session_id: `ds_${crypto.randomUUID()}`,
       created_at: now,
       updated_at: now,
@@ -204,14 +213,14 @@ export class DeviceService {
     this.store.createDevice(device);
     this.audit(
       {
-        actor: { id: 'device_pairing', type: 'system' },
+        actor: { id: "device_pairing", type: "system" },
         owner_id: stored.owner_id,
         correlation_id: `corr_device_pair_${device.device_id}`,
       },
-      'device.paired',
-      'success',
+      "device.paired",
+      "success",
       device.device_id,
-      { device_name: device.device_name, pairing_channel: 'phone_agent' },
+      { device_name: device.device_name, pairing_channel: "phone_agent" },
     );
     return { ok: true, data: { device } };
   }
@@ -220,31 +229,23 @@ export class DeviceService {
     return this.store.listDevices(ctx.owner_id, limit);
   }
 
-  getDevice(
-    ctx: DeviceContext,
-    deviceId: string,
-  ): DeviceOutcome<{ device: DeviceRecord }> {
+  getDevice(ctx: DeviceContext, deviceId: string): DeviceOutcome<{ device: DeviceRecord }> {
     const device = this.store.getDevice(deviceId, ctx.owner_id);
-    if (!device) return { ok: false, code: 'DEVICE_NOT_FOUND', error: 'Device not found.' };
+    if (!device) return { ok: false, code: "DEVICE_NOT_FOUND", error: "Device not found." };
     return { ok: true, data: { device } };
   }
 
-  revokeDevice(
-    ctx: DeviceContext,
-    deviceId: string,
-  ): DeviceOutcome<{ device: DeviceRecord }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'OWNER_ONLY', error: 'Only the owner can revoke a device.' };
+  revokeDevice(ctx: DeviceContext, deviceId: string): DeviceOutcome<{ device: DeviceRecord }> {
+    if (ctx.actor.type !== "owner") {
+      return { ok: false, code: "OWNER_ONLY", error: "Only the owner can revoke a device." };
     }
     const device = this.store.revokeDevice(deviceId, ctx.owner_id, this.clock().toISOString());
-    if (!device) return { ok: false, code: 'DEVICE_NOT_FOUND', error: 'Device not found.' };
-    this.audit(ctx, 'device.revoked', 'success', deviceId, {});
+    if (!device) return { ok: false, code: "DEVICE_NOT_FOUND", error: "Device not found." };
+    this.audit(ctx, "device.revoked", "success", deviceId, {});
     return { ok: true, data: { device } };
   }
 
-  createPairing(
-    ctx: DeviceContext,
-  ): DeviceOutcome<{ code: string; expires_at: string }> {
+  createPairing(ctx: DeviceContext): DeviceOutcome<{ code: string; expires_at: string }> {
     return this.createPairingCode(ctx);
   }
 
@@ -269,34 +270,42 @@ export class DeviceService {
 
   verifyRequest(input: VerifyDeviceRequestInput): DeviceOutcome<{ device: DeviceRecord }> {
     const device = this.store.getDeviceById(input.device_id);
-    if (!device || device.status !== 'active') {
-      return { ok: false, code: 'DEVICE_NOT_FOUND', error: 'Device is not active.' };
+    if (!device || device.status !== "active") {
+      return { ok: false, code: "DEVICE_NOT_FOUND", error: "Device is not active." };
     }
     const timestampMs = Date.parse(input.timestamp);
     if (!Number.isFinite(timestampMs)) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_INVALID', error: 'Invalid request timestamp.' };
+      return { ok: false, code: "DEVICE_SIGNATURE_INVALID", error: "Invalid request timestamp." };
     }
     if (Math.abs(this.clock().getTime() - timestampMs) > this.maxClockSkewMs) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_EXPIRED', error: 'Request timestamp is outside the allowed window.' };
+      return {
+        ok: false,
+        code: "DEVICE_SIGNATURE_EXPIRED",
+        error: "Request timestamp is outside the allowed window.",
+      };
     }
     const nonceKey = `${input.device_id}:${input.nonce}`;
     this.pruneNonces();
     if (this.seenNonces.has(nonceKey)) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_REPLAYED', error: 'Request nonce was already used.' };
+      return {
+        ok: false,
+        code: "DEVICE_SIGNATURE_REPLAYED",
+        error: "Request nonce was already used.",
+      };
     }
     let valid = false;
     try {
       valid = crypto.verify(
-        'sha256',
+        "sha256",
         Buffer.from(deviceSignaturePayload(input)),
         crypto.createPublicKey(device.public_key),
-        Buffer.from(input.signature, 'base64'),
+        Buffer.from(input.signature, "base64"),
       );
     } catch {
       valid = false;
     }
     if (!valid) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_INVALID', error: 'Device signature is invalid.' };
+      return { ok: false, code: "DEVICE_SIGNATURE_INVALID", error: "Device signature is invalid." };
     }
     this.seenNonces.set(nonceKey, this.clock().getTime());
     this.store.touchDevice(device.device_id, this.clock().toISOString());
@@ -308,17 +317,17 @@ export class DeviceService {
     method: string,
     path: string,
   ): DeviceOutcome<{ device: DeviceRecord }> {
-    const first = header.indexOf(':');
-    const last = header.lastIndexOf(':');
+    const first = header.indexOf(":");
+    const last = header.lastIndexOf(":");
     if (first <= 0 || last <= first) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_INVALID', error: 'Malformed device header.' };
+      return { ok: false, code: "DEVICE_SIGNATURE_INVALID", error: "Malformed device header." };
     }
     const deviceId = header.slice(0, first);
     const signature = header.slice(last + 1);
     const middle = header.slice(first + 1, last);
-    const nonceSeparator = middle.lastIndexOf(':');
+    const nonceSeparator = middle.lastIndexOf(":");
     if (nonceSeparator <= 0) {
-      return { ok: false, code: 'DEVICE_SIGNATURE_INVALID', error: 'Malformed device header.' };
+      return { ok: false, code: "DEVICE_SIGNATURE_INVALID", error: "Malformed device header." };
     }
     const timestamp = middle.slice(0, nonceSeparator);
     const nonce = middle.slice(nonceSeparator + 1);
@@ -335,7 +344,7 @@ export class DeviceService {
   private audit(
     ctx: DeviceContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied',
+    outcome: "success" | "failure" | "denied",
     resourceId: string,
     metadata: Record<string, unknown>,
   ): void {
@@ -343,9 +352,9 @@ export class DeviceService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'device',
+      resource_type: "device",
       resource_id: resourceId,
-      action: 'device:manage',
+      action: "device:manage",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

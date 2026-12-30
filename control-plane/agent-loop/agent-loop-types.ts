@@ -1,29 +1,24 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { BusinessService } from '../business/business-service.ts';
-import type { ContextService } from '../context/context-service.ts';
-import type { ContextMemoryAccess } from '../context/context-types.ts';
-import type { SkillCatalogEntry } from '../skills/skill-types.ts';
-import type { AgentLoopGuardOptions } from './loop-guard.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { BusinessService } from "../business/business-service.ts";
+import type { ContextService } from "../context/context-service.ts";
+import type { ContextMemoryAccess } from "../context/context-types.ts";
+import type { SkillCatalogEntry } from "../skills/skill-types.ts";
+import type { AgentLoopGuardOptions } from "./loop-guard.ts";
 
 export const AGENT_RUN_STATUSES = [
-  'queued',
-  'running',
-  'done',
-  'needs_owner_input',
-  'approval_required',
-  'budget_exhausted',
-  'blocked',
-  'cancelled',
+  "queued",
+  "running",
+  "done",
+  "needs_owner_input",
+  "approval_required",
+  "budget_exhausted",
+  "blocked",
+  "cancelled",
 ] as const;
 
 export type AgentRunStatus = (typeof AGENT_RUN_STATUSES)[number];
 
-export const AGENT_STEP_STATUSES = [
-  'running',
-  'complete',
-  'failed',
-  'blocked',
-] as const;
+export const AGENT_STEP_STATUSES = ["running", "complete", "failed", "blocked"] as const;
 
 export type AgentStepStatus = (typeof AGENT_STEP_STATUSES)[number];
 
@@ -71,17 +66,17 @@ export interface AgentEventRecord {
 
 export type AgentDecision =
   | {
-      type: 'tool';
+      type: "tool";
       tool: string;
       args: Record<string, unknown>;
       rationale: string;
     }
   | {
-      type: 'final';
+      type: "final";
       answer: string;
     }
   | {
-      type: 'needs_owner_input';
+      type: "needs_owner_input";
       question: string;
     };
 
@@ -121,17 +116,13 @@ export interface AgentToolDescriptor {
   tool_id: string;
   name: string;
   description: string;
-  risk_level: 'low' | 'medium' | 'high' | 'destructive';
+  risk_level: "low" | "medium" | "high" | "destructive";
   input_schema: Record<string, unknown>;
   destructive: boolean;
   requires_approval: boolean;
 }
 
-export type ToolExecutionStatus =
-  | 'success'
-  | 'error'
-  | 'denied'
-  | 'approval_required';
+export type ToolExecutionStatus = "success" | "error" | "denied" | "approval_required";
 
 export interface ToolExecutionResult {
   status: ToolExecutionStatus;
@@ -150,7 +141,7 @@ export interface ToolExecutionRequest {
   owner_id: string;
   correlation_id: string;
   approval_id?: string | null;
-  environment?: 'sandbox' | 'local' | 'staging' | 'production';
+  environment?: "sandbox" | "local" | "staging" | "production";
   signal?: AbortSignal;
 }
 
@@ -194,33 +185,33 @@ export interface AgentLoopStore {
     finishedAt: string;
   }): AgentStepRecord | null;
   listSteps(runId: string): AgentStepRecord[];
-  appendEvent(event: Omit<AgentEventRecord, 'event_id'>): AgentEventRecord;
+  appendEvent(event: Omit<AgentEventRecord, "event_id">): AgentEventRecord;
   listEvents(runId: string, afterEventId?: number, limit?: number): AgentEventRecord[];
 }
 
 export interface AgentAuditLogger {
   logEvent: (input: {
-    actor_type: 'owner' | 'agent' | 'system' | 'policy_engine' | 'adapter';
+    actor_type: "owner" | "agent" | "system" | "policy_engine" | "adapter";
     actor_id: string;
     event_type: string;
     resource_type:
-      | 'task'
-      | 'agent'
-      | 'tool'
-      | 'approval'
-      | 'model'
-      | 'configuration'
-      | 'governance'
-      | 'conversation'
-      | 'mission'
-      | 'context'
-      | 'provider'
-      | 'project'
-      | 'business'
-      | 'system';
+      | "task"
+      | "agent"
+      | "tool"
+      | "approval"
+      | "model"
+      | "configuration"
+      | "governance"
+      | "conversation"
+      | "mission"
+      | "context"
+      | "provider"
+      | "project"
+      | "business"
+      | "system";
     resource_id: string;
     action: string;
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled';
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled";
     approval_id?: string | null;
     metadata?: Record<string, unknown>;
     correlation_id: string;
@@ -235,13 +226,15 @@ export interface AgentLoopOptions {
   businessService?: BusinessService;
   contextService?: ContextService;
   memoryAccessResolver?: (agentId: string) => ContextMemoryAccess | null;
-  skillCatalog?: { listForAgent(ownerId: string, agentId: string, objective?: string): SkillCatalogEntry[] } | null;
+  skillCatalog?: {
+    listForAgent(ownerId: string, agentId: string, objective?: string): SkillCatalogEntry[];
+  } | null;
   clock?: () => Date;
   defaultMaxSteps?: number;
   defaultDeadlineMs?: number;
   maxConsecutiveErrors?: number;
   loopGuard?: AgentLoopGuardOptions;
-  lifecycleHooks?: import('../../core/hooks/index.ts').LifecycleHookRegistry;
+  lifecycleHooks?: import("../../core/hooks/index.ts").LifecycleHookRegistry;
   onRunCompleted?: (run: AgentRunRecord, steps: AgentStepRecord[]) => void;
   repositoryContextProvider?: AgentRepositoryContextProvider | null;
 }

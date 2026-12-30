@@ -10,24 +10,24 @@ implemented.
 At `3c7c253`, `STAGE3_MIGRATIONS` in `control-plane/db/migrations.ts` contains versions
 **1–4** only:
 
-| Version | Contents |
-|---|---|
-| 1 | `tasks`, `task_events`, `schedules`, `execution_attempts`, approvals, audit index |
-| 2 | Stage 3 execution and recovery additions |
-| 3 | Stage 4.5 management center: managed agents, models, workers, projects, config |
-| 4 | Stage 4.6 delegation, worker heartbeats, execution alerts |
+| Version | Contents                                                                          |
+| ------- | --------------------------------------------------------------------------------- |
+| 1       | `tasks`, `task_events`, `schedules`, `execution_attempts`, approvals, audit index |
+| 2       | Stage 3 execution and recovery additions                                          |
+| 3       | Stage 4.5 management center: managed agents, models, workers, projects, config    |
+| 4       | Stage 4.6 delegation, worker heartbeats, execution alerts                         |
 
 Migrations **5–10** exist only in the Phase 2.4 design. Product Operations proposed 8–11,
 which collides with that block. This package corrects the order.
 
 ## 2. Migration registry
 
-| Block | Versions | Contents | Gate |
-|---|---|---|---|
-| Core remediation | 5–10 | Conversations, idempotency, approval subject/version, canonical projects, audit index, backup metadata | H1–H6 closure; owner schema approval |
-| Product Operations | 11–14 | Product registry, teams, schedules/tasks, incidents, knowledge/reports | Core 5–10 applied; H3/H5/H6 closed for mutations |
-| Continuous Operations | 15–20 | Execution substrate, product context, growth metrics, self-improvement, publishing grants, control state | Core 5–10 and Product Operations 11–14 applied; runtime flags may stay off; owner approval |
-| Future | 21+ | Requires a new registry entry and ADR | Owner approval |
+| Block                 | Versions | Contents                                                                                                 | Gate                                                                                       |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Core remediation      | 5–10     | Conversations, idempotency, approval subject/version, canonical projects, audit index, backup metadata   | H1–H6 closure; owner schema approval                                                       |
+| Product Operations    | 11–14    | Product registry, teams, schedules/tasks, incidents, knowledge/reports                                   | Core 5–10 applied; H3/H5/H6 closed for mutations                                           |
+| Continuous Operations | 15–20    | Execution substrate, product context, growth metrics, self-improvement, publishing grants, control state | Core 5–10 and Product Operations 11–14 applied; runtime flags may stay off; owner approval |
+| Future                | 21+      | Requires a new registry entry and ADR                                                                    | Owner approval                                                                             |
 
 Every migration is additive, idempotent, transactional, and backed up before apply. A
 migration that cannot be rolled back must have a tested forward-fix and an owner-approved
@@ -35,23 +35,23 @@ maintenance window.
 
 ## 3. Reuse map
 
-| Need | Existing asset | Decision |
-|---|---|---|
-| Product identity | `managed_projects` | Link via `product_id`; no duplicate product table |
-| Tasks | `tasks` | Extend; one queue |
-| Task events | `task_events` | Lifecycle only |
-| Leases | `execution_attempts` | Extend; do not duplicate |
-| Schedules | `schedules` | Extend recurrence and scope |
-| Delegation | `delegation_projects`, `delegation_tasks` | Reuse for dependency graphs |
-| Agents | `managed_agents`, `department_agent_state` | Reference by id |
-| Agent jobs/logs | `agent_execution_jobs`, `agent_execution_logs` | Reuse |
-| Approvals | `core/approvals` | Reuse; no second service |
-| Audit | `core/audit` | Reuse; extend event metadata |
-| Alerts | `execution_alerts` | Link to incidents |
-| Models | `intelligence/model-registry` | Reuse |
-| Secrets | `core/secrets` | Reuse |
-| Product Operations | `product_operations_profile`, `product_teams`, etc. | Reuse; do not duplicate |
-| AI Connections | design only | Consume when implemented |
+| Need               | Existing asset                                      | Decision                                          |
+| ------------------ | --------------------------------------------------- | ------------------------------------------------- |
+| Product identity   | `managed_projects`                                  | Link via `product_id`; no duplicate product table |
+| Tasks              | `tasks`                                             | Extend; one queue                                 |
+| Task events        | `task_events`                                       | Lifecycle only                                    |
+| Leases             | `execution_attempts`                                | Extend; do not duplicate                          |
+| Schedules          | `schedules`                                         | Extend recurrence and scope                       |
+| Delegation         | `delegation_projects`, `delegation_tasks`           | Reuse for dependency graphs                       |
+| Agents             | `managed_agents`, `department_agent_state`          | Reference by id                                   |
+| Agent jobs/logs    | `agent_execution_jobs`, `agent_execution_logs`      | Reuse                                             |
+| Approvals          | `core/approvals`                                    | Reuse; no second service                          |
+| Audit              | `core/audit`                                        | Reuse; extend event metadata                      |
+| Alerts             | `execution_alerts`                                  | Link to incidents                                 |
+| Models             | `intelligence/model-registry`                       | Reuse                                             |
+| Secrets            | `core/secrets`                                      | Reuse                                             |
+| Product Operations | `product_operations_profile`, `product_teams`, etc. | Reuse; do not duplicate                           |
+| AI Connections     | design only                                         | Consume when implemented                          |
 
 ## 4. Migration 15 — Execution substrate
 
@@ -510,14 +510,14 @@ CREATE TABLE retention_policies (
 
 ### 10.1 Common headers
 
-| Header | Use |
-|---|---|
-| `Cookie` | Owner session |
-| `X-TEJAURA-CSRF: 1` | Non-GET mutations |
-| `Origin` or `Referer` | Browser mutations |
-| `Idempotency-Key` | Declared mutations |
-| `If-Match` | Versioned update/delete |
-| `Accept: text/event-stream` | Progress stream |
+| Header                      | Use                     |
+| --------------------------- | ----------------------- |
+| `Cookie`                    | Owner session           |
+| `X-TEJAURA-CSRF: 1`         | Non-GET mutations       |
+| `Origin` or `Referer`       | Browser mutations       |
+| `Idempotency-Key`           | Declared mutations      |
+| `If-Match`                  | Versioned update/delete |
+| `Accept: text/event-stream` | Progress stream         |
 
 H5 must be closed before the UI can send `If-Match`, `Idempotency-Key`, or read `ETag`.
 
@@ -525,135 +525,135 @@ H5 must be closed before the UI can send `If-Match`, `Idempotency-Key`, or read 
 
 ### 11.1 Operations and queue
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/v1/ops/overview` | Central operations read model |
-| GET | `/api/v1/ops/queue` | Queue depth, oldest age, classes |
-| GET | `/api/v1/ops/workers` | Worker health and capacity |
-| POST | `/api/v1/ops/workers/:id/drain` | Owner drains a worker |
-| GET | `/api/v1/tasks/:id/progress` | SSE progress attach/replay |
-| GET | `/api/v1/tasks/:id/checkpoints` | Checkpoint list |
-| POST | `/api/v1/tasks/:id/retry` | Owner retry |
-| POST | `/api/v1/tasks/:id/cancel` | Owner cancel |
-| POST | `/api/v1/system/pause` | Owner emergency pause |
-| POST | `/api/v1/system/resume` | Owner resume |
+| Method | Route                           | Purpose                          |
+| ------ | ------------------------------- | -------------------------------- |
+| GET    | `/api/v1/ops/overview`          | Central operations read model    |
+| GET    | `/api/v1/ops/queue`             | Queue depth, oldest age, classes |
+| GET    | `/api/v1/ops/workers`           | Worker health and capacity       |
+| POST   | `/api/v1/ops/workers/:id/drain` | Owner drains a worker            |
+| GET    | `/api/v1/tasks/:id/progress`    | SSE progress attach/replay       |
+| GET    | `/api/v1/tasks/:id/checkpoints` | Checkpoint list                  |
+| POST   | `/api/v1/tasks/:id/retry`       | Owner retry                      |
+| POST   | `/api/v1/tasks/:id/cancel`      | Owner cancel                     |
+| POST   | `/api/v1/system/pause`          | Owner emergency pause            |
+| POST   | `/api/v1/system/resume`         | Owner resume                     |
 
 ### 11.2 Product operations
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/v1/products/:id/operations` | Product operations read model |
-| GET | `/api/v1/products/:id/objectives` | Objectives |
-| POST | `/api/v1/products/:id/objectives` | Create objective |
-| PATCH | `/api/v1/products/:id/objectives/:objectiveId` | Update objective |
-| GET | `/api/v1/products/:id/incidents` | Incidents |
-| POST | `/api/v1/products/:id/incidents` | Open incident |
-| POST | `/api/v1/incidents/:id/transition` | Incident transition |
-| GET | `/api/v1/products/:id/reports` | Reports |
+| Method | Route                                          | Purpose                       |
+| ------ | ---------------------------------------------- | ----------------------------- |
+| GET    | `/api/v1/products/:id/operations`              | Product operations read model |
+| GET    | `/api/v1/products/:id/objectives`              | Objectives                    |
+| POST   | `/api/v1/products/:id/objectives`              | Create objective              |
+| PATCH  | `/api/v1/products/:id/objectives/:objectiveId` | Update objective              |
+| GET    | `/api/v1/products/:id/incidents`               | Incidents                     |
+| POST   | `/api/v1/products/:id/incidents`               | Open incident                 |
+| POST   | `/api/v1/incidents/:id/transition`             | Incident transition           |
+| GET    | `/api/v1/products/:id/reports`                 | Reports                       |
 
 ### 11.3 Growth
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/v1/products/:id/growth` | Growth read model |
-| GET | `/api/v1/products/:id/metrics` | Metric definitions and samples |
-| POST | `/api/v1/products/:id/metrics` | Define metric |
-| GET | `/api/v1/products/:id/opportunities` | Opportunities |
-| POST | `/api/v1/products/:id/opportunities` | Create opportunity |
-| GET | `/api/v1/products/:id/experiments` | Experiments |
-| POST | `/api/v1/products/:id/experiments` | Create experiment |
-| POST | `/api/v1/experiments/:id/start` | Start approved experiment |
-| POST | `/api/v1/experiments/:id/stop` | Stop experiment |
+| Method | Route                                | Purpose                        |
+| ------ | ------------------------------------ | ------------------------------ |
+| GET    | `/api/v1/products/:id/growth`        | Growth read model              |
+| GET    | `/api/v1/products/:id/metrics`       | Metric definitions and samples |
+| POST   | `/api/v1/products/:id/metrics`       | Define metric                  |
+| GET    | `/api/v1/products/:id/opportunities` | Opportunities                  |
+| POST   | `/api/v1/products/:id/opportunities` | Create opportunity             |
+| GET    | `/api/v1/products/:id/experiments`   | Experiments                    |
+| POST   | `/api/v1/products/:id/experiments`   | Create experiment              |
+| POST   | `/api/v1/experiments/:id/start`      | Start approved experiment      |
+| POST   | `/api/v1/experiments/:id/stop`       | Stop experiment                |
 
 ### 11.4 Self-improvement
 
 Implemented routes use the `/api` prefix.
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/improvements` | Proposal list |
-| POST | `/api/improvements` | Propose change |
-| POST | `/api/improvements/detect` | Scan stored failure signals |
-| GET/POST | `/api/improvements/:id/experiments` | Read or record experiments |
-| POST | `/api/improvements/:id/evaluate` | Run a fixed-case evaluation |
-| GET/POST | `/api/improvements/:id/reviews` | Read or record QA/security/owner reviews |
-| POST | `/api/improvements/:id/apply` | Apply within permission |
-| GET/POST | `/api/improvements/standing-policies` | List or create owner policies |
-| POST | `/api/improvements/standing-policies/:id/revoke` | Revoke a policy |
-| POST | `/api/improvements/applications/:id/monitor` | Record a post-apply check |
-| GET | `/api/improvements/applications/:id/monitor-checks` | List post-apply checks |
-| POST | `/api/improvements/applications/:id/rollback` | Roll back |
+| Method   | Route                                               | Purpose                                  |
+| -------- | --------------------------------------------------- | ---------------------------------------- |
+| GET      | `/api/improvements`                                 | Proposal list                            |
+| POST     | `/api/improvements`                                 | Propose change                           |
+| POST     | `/api/improvements/detect`                          | Scan stored failure signals              |
+| GET/POST | `/api/improvements/:id/experiments`                 | Read or record experiments               |
+| POST     | `/api/improvements/:id/evaluate`                    | Run a fixed-case evaluation              |
+| GET/POST | `/api/improvements/:id/reviews`                     | Read or record QA/security/owner reviews |
+| POST     | `/api/improvements/:id/apply`                       | Apply within permission                  |
+| GET/POST | `/api/improvements/standing-policies`               | List or create owner policies            |
+| POST     | `/api/improvements/standing-policies/:id/revoke`    | Revoke a policy                          |
+| POST     | `/api/improvements/applications/:id/monitor`        | Record a post-apply check                |
+| GET      | `/api/improvements/applications/:id/monitor-checks` | List post-apply checks                   |
+| POST     | `/api/improvements/applications/:id/rollback`       | Roll back                                |
 
 ### 11.5 Publishing and connectors
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/v1/publishing/grants` | Grants |
-| POST | `/api/v1/publishing/grants` | Owner creates grant |
-| POST | `/api/v1/publishing/grants/:id/revoke` | Owner revokes grant |
-| GET | `/api/v1/publishing/jobs` | Jobs |
-| POST | `/api/v1/publishing/jobs` | Create draft/schedule |
-| POST | `/api/v1/publishing/jobs/:id/approve` | Owner approves |
-| POST | `/api/v1/publishing/jobs/:id/revoke` | Revoke before publish |
-| GET | `/api/v1/connectors` | Connector grants and health |
-| POST | `/api/v1/connectors/:id/revoke` | Owner revokes connector |
+| Method | Route                                  | Purpose                     |
+| ------ | -------------------------------------- | --------------------------- |
+| GET    | `/api/v1/publishing/grants`            | Grants                      |
+| POST   | `/api/v1/publishing/grants`            | Owner creates grant         |
+| POST   | `/api/v1/publishing/grants/:id/revoke` | Owner revokes grant         |
+| GET    | `/api/v1/publishing/jobs`              | Jobs                        |
+| POST   | `/api/v1/publishing/jobs`              | Create draft/schedule       |
+| POST   | `/api/v1/publishing/jobs/:id/approve`  | Owner approves              |
+| POST   | `/api/v1/publishing/jobs/:id/revoke`   | Revoke before publish       |
+| GET    | `/api/v1/connectors`                   | Connector grants and health |
+| POST   | `/api/v1/connectors/:id/revoke`        | Owner revokes connector     |
 
 ## 12. Event catalog additions
 
-| Event | Producer | Consumers |
-|---|---|---|
-| `task.queued` | task service | queue UI, audit |
-| `task.claimed` | worker | UI, audit |
-| `task.progress` | worker | UI stream |
-| `task.checkpointed` | worker | recovery, UI |
-| `task.completed` | worker | product, audit |
-| `task.failed` | worker | incident, audit |
-| `task.dead_lettered` | worker | owner, audit |
-| `worker.registered` | worker | ops UI |
-| `worker.degraded` | watchdog | incident |
-| `schedule.due` | scheduler | task service |
-| `schedule.missed` | scheduler | incident, audit |
-| `incident.opened` | monitoring | product, owner |
-| `incident.updated` | incident service | product, audit |
-| `metric.sampled` | connector | growth read model |
-| `metric.invalidated` | connector | growth UI |
-| `experiment.started` | experiment service | product, audit |
-| `experiment.completed` | experiment service | improvement engine |
-| `improvement.proposed` | improvement engine | owner, audit |
-| `improvement.applied` | change service | product, audit |
-| `improvement.rolled_back` | change service | incident, audit |
-| `publish.requested` | publishing | owner inbox |
-| `publish.approved` | owner | publishing |
-| `publish.executed` | publishing | audit |
-| `publish.revoked` | owner | publishing |
-| `system.paused` | owner | every worker |
-| `system.resumed` | owner | every worker |
+| Event                     | Producer           | Consumers          |
+| ------------------------- | ------------------ | ------------------ |
+| `task.queued`             | task service       | queue UI, audit    |
+| `task.claimed`            | worker             | UI, audit          |
+| `task.progress`           | worker             | UI stream          |
+| `task.checkpointed`       | worker             | recovery, UI       |
+| `task.completed`          | worker             | product, audit     |
+| `task.failed`             | worker             | incident, audit    |
+| `task.dead_lettered`      | worker             | owner, audit       |
+| `worker.registered`       | worker             | ops UI             |
+| `worker.degraded`         | watchdog           | incident           |
+| `schedule.due`            | scheduler          | task service       |
+| `schedule.missed`         | scheduler          | incident, audit    |
+| `incident.opened`         | monitoring         | product, owner     |
+| `incident.updated`        | incident service   | product, audit     |
+| `metric.sampled`          | connector          | growth read model  |
+| `metric.invalidated`      | connector          | growth UI          |
+| `experiment.started`      | experiment service | product, audit     |
+| `experiment.completed`    | experiment service | improvement engine |
+| `improvement.proposed`    | improvement engine | owner, audit       |
+| `improvement.applied`     | change service     | product, audit     |
+| `improvement.rolled_back` | change service     | incident, audit    |
+| `publish.requested`       | publishing         | owner inbox        |
+| `publish.approved`        | owner              | publishing         |
+| `publish.executed`        | publishing         | audit              |
+| `publish.revoked`         | owner              | publishing         |
+| `system.paused`           | owner              | every worker       |
+| `system.resumed`          | owner              | every worker       |
 
 ## 13. Error catalogue additions
 
-| Code | Meaning |
-|---|---|
-| `QUEUE_PAUSED` | Global or scoped pause is active |
-| `TASK_LEASE_LOST` | Worker no longer holds the lease |
-| `TASK_CHECKPOINT_INVALID` | Checkpoint checksum or schema failed |
-| `TASK_NOT_RESUMABLE` | No safe checkpoint or non-idempotent effect |
-| `WORKER_CAPACITY_EXHAUSTED` | Pool has no capacity |
-| `RESOURCE_LEASE_CONFLICT` | Model/sandbox/connector resource is leased |
-| `IDEMPOTENCY_KEY_REUSED` | Same key with a different body |
-| `VERSION_CONFLICT` | Stale `If-Match` |
-| `APPROVAL_REQUIRED` | Action needs approval |
-| `APPROVAL_EXPIRED` | Approval expired |
-| `SELF_APPROVAL_FORBIDDEN` | Requester is reviewer |
-| `PUBLISH_NOT_PREAUTHORIZED` | No valid grant or approval |
-| `PUBLISH_GRANT_EXPIRED` | Grant expired |
-| `PUBLISH_CONTENT_MISMATCH` | Content hash/product/channel mismatch |
-| `EXPERIMENT_NOT_ISOLATED` | Experiment lacks isolation |
-| `EVIDENCE_REQUIRED` | Claim or change lacks evidence |
-| `DATA_STALE` | Source data exceeds freshness SLA |
-| `CONNECTOR_UNAVAILABLE` | Connector failed |
-| `BUDGET_EXCEEDED` | Cost or rate budget exceeded |
-| `EMERGENCY_PAUSE_ACTIVE` | Owner pause blocks work |
-| `ROLLBACK_UNAVAILABLE` | No tested rollback artifact |
+| Code                        | Meaning                                     |
+| --------------------------- | ------------------------------------------- |
+| `QUEUE_PAUSED`              | Global or scoped pause is active            |
+| `TASK_LEASE_LOST`           | Worker no longer holds the lease            |
+| `TASK_CHECKPOINT_INVALID`   | Checkpoint checksum or schema failed        |
+| `TASK_NOT_RESUMABLE`        | No safe checkpoint or non-idempotent effect |
+| `WORKER_CAPACITY_EXHAUSTED` | Pool has no capacity                        |
+| `RESOURCE_LEASE_CONFLICT`   | Model/sandbox/connector resource is leased  |
+| `IDEMPOTENCY_KEY_REUSED`    | Same key with a different body              |
+| `VERSION_CONFLICT`          | Stale `If-Match`                            |
+| `APPROVAL_REQUIRED`         | Action needs approval                       |
+| `APPROVAL_EXPIRED`          | Approval expired                            |
+| `SELF_APPROVAL_FORBIDDEN`   | Requester is reviewer                       |
+| `PUBLISH_NOT_PREAUTHORIZED` | No valid grant or approval                  |
+| `PUBLISH_GRANT_EXPIRED`     | Grant expired                               |
+| `PUBLISH_CONTENT_MISMATCH`  | Content hash/product/channel mismatch       |
+| `EXPERIMENT_NOT_ISOLATED`   | Experiment lacks isolation                  |
+| `EVIDENCE_REQUIRED`         | Claim or change lacks evidence              |
+| `DATA_STALE`                | Source data exceeds freshness SLA           |
+| `CONNECTOR_UNAVAILABLE`     | Connector failed                            |
+| `BUDGET_EXCEEDED`           | Cost or rate budget exceeded                |
+| `EMERGENCY_PAUSE_ACTIVE`    | Owner pause blocks work                     |
+| `ROLLBACK_UNAVAILABLE`      | No tested rollback artifact                 |
 
 ## 14. Data retention and deletion
 
@@ -669,14 +669,14 @@ Implemented routes use the `/api` prefix.
 
 ## 15. H1–H6 dependencies
 
-| Finding | Dependency |
-|---|---|
-| H1 | Progress/stream attach must not start work |
-| H2 | Task/assistant terminal state exactly once; no duplicate completion |
-| H3 | Versioned resources and typed subjects for approvals/changes |
-| H4 | Request reason and decision reason stored separately |
-| H5 | Client sends `If-Match`, `Idempotency-Key`; reads `ETag` |
-| H6 | Migration 6 assigned before idempotent routes |
+| Finding | Dependency                                                          |
+| ------- | ------------------------------------------------------------------- |
+| H1      | Progress/stream attach must not start work                          |
+| H2      | Task/assistant terminal state exactly once; no duplicate completion |
+| H3      | Versioned resources and typed subjects for approvals/changes        |
+| H4      | Request reason and decision reason stored separately                |
+| H5      | Client sends `If-Match`, `Idempotency-Key`; reads `ETag`            |
+| H6      | Migration 6 assigned before idempotent routes                       |
 
 No route in this document may ship before the relevant finding is closed and tested.
 

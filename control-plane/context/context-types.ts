@@ -1,94 +1,77 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
 export const CONTEXT_SCOPES = [
-  'owner',
-  'company',
-  'business',
-  'project',
-  'conversation',
-  'mission',
-  'task',
-  'research',
-  'agent',
-  'decision',
-  'lesson',
+  "owner",
+  "company",
+  "business",
+  "project",
+  "conversation",
+  "mission",
+  "task",
+  "research",
+  "agent",
+  "decision",
+  "lesson",
 ] as const;
 
 export type ContextScope = (typeof CONTEXT_SCOPES)[number];
 
 export const MEMORY_CATEGORIES = [
-  'owner',
-  'project',
-  'business',
-  'conversation',
-  'operational',
-  'rules',
+  "owner",
+  "project",
+  "business",
+  "conversation",
+  "operational",
+  "rules",
 ] as const;
 
 export type MemoryCategory = (typeof MEMORY_CATEGORIES)[number];
 
-export const MEMORY_VERIFICATION_STATUSES = [
-  'confirmed',
-  'observed',
-  'uncertain',
-] as const;
+export const MEMORY_VERIFICATION_STATUSES = ["confirmed", "observed", "uncertain"] as const;
 
-export type MemoryVerificationStatus =
-  (typeof MEMORY_VERIFICATION_STATUSES)[number];
+export type MemoryVerificationStatus = (typeof MEMORY_VERIFICATION_STATUSES)[number];
 
-export const CONTEXT_SENSITIVITIES = [
-  'public',
-  'internal',
-  'confidential',
-  'restricted',
-] as const;
+export const CONTEXT_SENSITIVITIES = ["public", "internal", "confidential", "restricted"] as const;
 
 export type ContextSensitivity = (typeof CONTEXT_SENSITIVITIES)[number];
 
 export const MEMORY_AUTHORITIES = [
-  'owner_confirmed',
-  'experimentally_verified',
-  'externally_sourced',
-  'agent_observed',
-  'unverified',
+  "owner_confirmed",
+  "experimentally_verified",
+  "externally_sourced",
+  "agent_observed",
+  "unverified",
 ] as const;
 
 export type MemoryAuthority = (typeof MEMORY_AUTHORITIES)[number];
 
-export const RETRIEVAL_STRATEGIES = [
-  'auto',
-  'keyword',
-  'semantic',
-  'hybrid',
-  'recent',
-] as const;
+export const RETRIEVAL_STRATEGIES = ["auto", "keyword", "semantic", "hybrid", "recent"] as const;
 
 export type RetrievalStrategy = (typeof RETRIEVAL_STRATEGIES)[number];
 
 export const MEMORY_CLASSES = [
-  'owner',
-  'business',
-  'project',
-  'conversation',
-  'mission',
-  'agent',
-  'research',
-  'learning',
+  "owner",
+  "business",
+  "project",
+  "conversation",
+  "mission",
+  "agent",
+  "research",
+  "learning",
 ] as const;
 
 export type MemoryClass = (typeof MEMORY_CLASSES)[number];
 
 export const CONTEXT_MEMORY_ACCESS_LEVELS = [
-  'none',
-  'task',
-  'project',
-  'department',
-  'company',
-  'owner',
+  "none",
+  "task",
+  "project",
+  "department",
+  "company",
+  "owner",
 ] as const;
 
-export type ContextMemoryAccess =
-  (typeof CONTEXT_MEMORY_ACCESS_LEVELS)[number];
+export type ContextMemoryAccess = (typeof CONTEXT_MEMORY_ACCESS_LEVELS)[number];
 
 export interface ContextEntryRecord {
   entry_id: string;
@@ -193,7 +176,7 @@ export interface ContextRetrievalTraceEntry {
 
 export interface ContextRetrievalTrace {
   query: string;
-  strategy: Exclude<RetrievalStrategy, 'auto'>;
+  strategy: Exclude<RetrievalStrategy, "auto">;
   candidate_count: number;
   selected_count: number;
   entries: ContextRetrievalTraceEntry[];
@@ -206,7 +189,7 @@ export interface ContextSelection {
   excluded: Array<{ entry_id: string; reason: string }>;
   embedding_model?: string;
   semantic?: boolean;
-  strategy?: Exclude<RetrievalStrategy, 'auto'>;
+  strategy?: Exclude<RetrievalStrategy, "auto">;
   trace?: ContextRetrievalTrace;
 }
 
@@ -227,7 +210,7 @@ export interface ContextEntryVersionRecord {
   superseded_by: string | null;
   expires_at: string | null;
   changed_by: string;
-  change_type: 'created' | 'updated' | 'archived' | 'consolidated';
+  change_type: "created" | "updated" | "archived" | "consolidated";
   change_reason: string | null;
   created_at: string;
 }

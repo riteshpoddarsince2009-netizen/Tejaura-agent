@@ -1,9 +1,4 @@
-export const RESEARCH_TRUTH_CLASSES = [
-  'official',
-  'primary',
-  'secondary',
-  'unverified',
-] as const;
+export const RESEARCH_TRUTH_CLASSES = ["official", "primary", "secondary", "unverified"] as const;
 
 export type ResearchTruthClass = (typeof RESEARCH_TRUTH_CLASSES)[number];
 
@@ -66,27 +61,27 @@ export interface ResearchServiceOptions {
   fetcher: EgressFetcher;
   auditLogger: {
     logEvent: (input: {
-      actor_type: 'owner' | 'agent' | 'system' | 'policy_engine' | 'adapter';
+      actor_type: "owner" | "agent" | "system" | "policy_engine" | "adapter";
       actor_id: string;
       event_type: string;
       resource_type:
-        | 'task'
-        | 'agent'
-        | 'tool'
-        | 'approval'
-        | 'model'
-        | 'configuration'
-        | 'governance'
-        | 'conversation'
-        | 'mission'
-        | 'context'
-        | 'provider'
-        | 'project'
-        | 'business'
-        | 'system';
+        | "task"
+        | "agent"
+        | "tool"
+        | "approval"
+        | "model"
+        | "configuration"
+        | "governance"
+        | "conversation"
+        | "mission"
+        | "context"
+        | "provider"
+        | "project"
+        | "business"
+        | "system";
       resource_id: string;
       action: string;
-      outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled';
+      outcome: "success" | "failure" | "denied" | "pending" | "cancelled";
       approval_id?: string | null;
       metadata?: Record<string, unknown>;
       correlation_id: string;

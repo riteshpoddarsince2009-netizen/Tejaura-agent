@@ -5,9 +5,7 @@
   "external_transmission": false,
   "paid_api_calls": 0,
   "worker": "ollama_live_worker",
-  "models": [
-    "qwen2.5:7b"
-  ],
+  "models": ["qwen2.5:7b"],
   "plan_id": "orgplan_7239affd-09ae-4283-836a-75ba01e89df0",
   "model_assistance": {
     "status": "executed",

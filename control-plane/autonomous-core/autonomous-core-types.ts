@@ -1,45 +1,45 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
 export const AUTONOMOUS_TASK_STATUSES = [
-  'draft',
-  'researching',
-  'planning',
-  'awaiting_owner_input',
-  'awaiting_approval',
-  'queued',
-  'running',
-  'verifying',
-  'completed',
-  'completed_with_findings',
-  'failed',
-  'cancelled',
-  'recovering',
+  "draft",
+  "researching",
+  "planning",
+  "awaiting_owner_input",
+  "awaiting_approval",
+  "queued",
+  "running",
+  "verifying",
+  "completed",
+  "completed_with_findings",
+  "failed",
+  "cancelled",
+  "recovering",
 ] as const;
 
 export type AutonomousTaskStatus = (typeof AUTONOMOUS_TASK_STATUSES)[number];
 
 export const AUTONOMOUS_PHASES = [
-  'intake',
-  'research',
-  'planning',
-  'approval',
-  'execution',
-  'verification',
-  'repair',
-  'memory',
-  'done',
+  "intake",
+  "research",
+  "planning",
+  "approval",
+  "execution",
+  "verification",
+  "repair",
+  "memory",
+  "done",
 ] as const;
 
 export type AutonomousPhase = (typeof AUTONOMOUS_PHASES)[number];
 
 export const AUTONOMOUS_ACTIVE_STATUSES: readonly AutonomousTaskStatus[] = [
-  'researching',
-  'planning',
-  'awaiting_approval',
-  'queued',
-  'running',
-  'verifying',
-  'recovering',
+  "researching",
+  "planning",
+  "awaiting_approval",
+  "queued",
+  "running",
+  "verifying",
+  "recovering",
 ];
 
 export interface AutonomousTaskOptions {
@@ -169,8 +169,7 @@ export interface AutonomousContext {
 }
 
 export type AutonomousOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status: number };
 
 export interface AutonomousSearchResult {
   title: string;
@@ -198,7 +197,7 @@ export interface AutonomousTaskStore {
     limit?: number;
   }): AutonomousTaskRecord[];
   listActiveOwners(): string[];
-  appendEvent(event: Omit<AutonomousTaskEvent, 'event_id'>): AutonomousTaskEvent;
+  appendEvent(event: Omit<AutonomousTaskEvent, "event_id">): AutonomousTaskEvent;
   listEvents(ownerId: string, taskId: string, afterEventId?: number): AutonomousTaskEvent[];
   addCheckpoint(checkpoint: AutonomousTaskCheckpoint): AutonomousTaskCheckpoint;
   listCheckpoints(ownerId: string, taskId: string): AutonomousTaskCheckpoint[];

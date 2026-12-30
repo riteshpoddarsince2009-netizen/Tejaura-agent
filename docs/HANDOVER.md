@@ -41,22 +41,22 @@ Never commit the master key, worker token, or vault file.
 
 ## 3. Commands
 
-| Purpose | Command |
-|---|---|
-| Development server | `npm run dev` |
-| Production build | `npm run build` |
-| Production start | `npm start` |
-| Typecheck | `npx tsc --noEmit` |
-| Node tests | `npm test` |
-| One test file | `npx tsx --test path/to/file.test.ts` |
-| Browser tests | `npm run test:e2e` |
-| Control-plane browser tests | `npx playwright test -c playwright.control-plane.config.ts` |
-| Evolution acceptance workflow | `npx tsx --test control-plane/tests/evolution-routes.test.ts` |
-| Full local QA | `npm run test:qa` |
-| Launch readiness E2E | `npm run verify:launch-readiness` |
-| Local model inference | `npm run verify:local-inference` |
-| Backup/restore drill | `npm run test:backup` |
-| Mission audit | `npx tsx --test control-plane/tests/audit/mission-reliability-audit.test.ts` |
+| Purpose                       | Command                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Development server            | `npm run dev`                                                                |
+| Production build              | `npm run build`                                                              |
+| Production start              | `npm start`                                                                  |
+| Typecheck                     | `npx tsc --noEmit`                                                           |
+| Node tests                    | `npm test`                                                                   |
+| One test file                 | `npx tsx --test path/to/file.test.ts`                                        |
+| Browser tests                 | `npm run test:e2e`                                                           |
+| Control-plane browser tests   | `npx playwright test -c playwright.control-plane.config.ts`                  |
+| Evolution acceptance workflow | `npx tsx --test control-plane/tests/evolution-routes.test.ts`                |
+| Full local QA                 | `npm run test:qa`                                                            |
+| Launch readiness E2E          | `npm run verify:launch-readiness`                                            |
+| Local model inference         | `npm run verify:local-inference`                                             |
+| Backup/restore drill          | `npm run test:backup`                                                        |
+| Mission audit                 | `npx tsx --test control-plane/tests/audit/mission-reliability-audit.test.ts` |
 
 Expected on a Docker-capable host: all Node tests pass. On a host without Docker, the
 real-container tests are skipped and must not be reported as passes.
@@ -69,13 +69,13 @@ loopback or private network. For local model assist, configure `TEJAURA_OLLAMA_U
 
 Default state directory: `.tejaura-state` (mode `0700`).
 
-| Artifact | Purpose |
-|---|---|
-| `identity.enc.json` | Encrypted owner identity and sessions |
-| `secrets.vault.json` | Encrypted vault |
-| `audit.jsonl` | Append-only audit log |
-| `tejaura-control-plane.db` | SQLite control-plane state |
-| `dev-master.key` | Development-only master key; never use in production |
+| Artifact                   | Purpose                                              |
+| -------------------------- | ---------------------------------------------------- |
+| `identity.enc.json`        | Encrypted owner identity and sessions                |
+| `secrets.vault.json`       | Encrypted vault                                      |
+| `audit.jsonl`              | Append-only audit log                                |
+| `tejaura-control-plane.db` | SQLite control-plane state                           |
+| `dev-master.key`           | Development-only master key; never use in production |
 
 Backups are created through the owner management API. Restore verifies the SHA-256
 checksum and refuses missing or corrupt artifacts.

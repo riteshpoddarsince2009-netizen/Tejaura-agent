@@ -28,18 +28,18 @@ File: `control-plane/tests/evolution-routes.test.ts`
 It drives the real HTTP routes and real services with a temporary SQLite database and the local
 process sandbox adapter.
 
-| Step | Acceptance requirement | Evidence in the workflow |
-|---|---|---|
-| 1 | Detect an actual performance weakness | Three real blocked agent runs produce an `agent_failure_rate` signal |
-| 2 | Explain the weakness using evidence | Deterministic analysis creates a finding with a cited signal ID |
-| 3 | Generate an improvement proposal | Proposal is created from the finding |
-| 4 | Run an isolated experiment | 30 real benchmark cases run against baseline and candidate in the local sandbox |
-| 5 | Evaluate against a baseline | Baseline pass rate `0.5`, candidate pass rate `1.0`, 15 wins, 0 losses, 15 ties |
-| 6 | Reject a failed improvement | Separate Phase 3 tests cover guardrail and regression rejection |
-| 7 | Submit a successful improvement for approval | Proposal enters `awaiting_approval`; it is not self-approved |
-| 8 | Integrate an approved change | Owner approves, then applies with a rollback artifact |
-| 9 | Verify the improvement after integration | Post-application monitor check passes and marks the proposal `verified` |
-| 10 | Maintain a complete audit history | The test asserts every expected audit event, including rollback |
+| Step | Acceptance requirement                       | Evidence in the workflow                                                        |
+| ---- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1    | Detect an actual performance weakness        | Three real blocked agent runs produce an `agent_failure_rate` signal            |
+| 2    | Explain the weakness using evidence          | Deterministic analysis creates a finding with a cited signal ID                 |
+| 3    | Generate an improvement proposal             | Proposal is created from the finding                                            |
+| 4    | Run an isolated experiment                   | 30 real benchmark cases run against baseline and candidate in the local sandbox |
+| 5    | Evaluate against a baseline                  | Baseline pass rate `0.5`, candidate pass rate `1.0`, 15 wins, 0 losses, 15 ties |
+| 6    | Reject a failed improvement                  | Separate Phase 3 tests cover guardrail and regression rejection                 |
+| 7    | Submit a successful improvement for approval | Proposal enters `awaiting_approval`; it is not self-approved                    |
+| 8    | Integrate an approved change                 | Owner approves, then applies with a rollback artifact                           |
+| 9    | Verify the improvement after integration     | Post-application monitor check passes and marks the proposal `verified`         |
+| 10   | Maintain a complete audit history            | The test asserts every expected audit event, including rollback                 |
 
 The acceptance run also checks the experiment artifact hash is a 64-character SHA-256 value.
 
@@ -47,15 +47,15 @@ The acceptance run also checks the experiment artifact hash is a 64-character SH
 
 ## 2. Verification matrix
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Lint | `npm run lint` | Pass |
-| Node tests | `npm test` | **342 tests, 331 pass, 0 fail, 11 skipped** |
-| Production build | `npm run build` | Pass |
-| Prototype browser E2E | `npm run test:e2e:preview` | **107 passed** |
-| Control-plane browser E2E | `npx playwright test -c playwright.control-plane.config.ts` | **23 passed** |
-| Full local QA | `npm run test:qa` | Exit 0 |
+| Check                     | Command                                                     | Result                                      |
+| ------------------------- | ----------------------------------------------------------- | ------------------------------------------- |
+| Typecheck                 | `npx tsc --noEmit`                                          | Pass                                        |
+| Lint                      | `npm run lint`                                              | Pass                                        |
+| Node tests                | `npm test`                                                  | **342 tests, 331 pass, 0 fail, 11 skipped** |
+| Production build          | `npm run build`                                             | Pass                                        |
+| Prototype browser E2E     | `npm run test:e2e:preview`                                  | **107 passed**                              |
+| Control-plane browser E2E | `npx playwright test -c playwright.control-plane.config.ts` | **23 passed**                               |
+| Full local QA             | `npm run test:qa`                                           | Exit 0                                      |
 
 The 11 skipped tests require Docker with `node:22-alpine`. They are reported as skipped, not
 passed. A Docker-capable host is still required before production.
@@ -67,10 +67,10 @@ passed. A Docker-capable host is still required before production.
 The control-plane E2E suite runs axe-core with the `wcag2a` and `wcag2aa` tags and fails on
 serious or critical violations.
 
-| Surface | Test | Result |
-|---|---|---|
-| Desktop primary screens | `primary screens have no serious accessibility violations` | 0 serious/critical |
-| Mobile primary screens | `mobile primary screens have no serious accessibility violations` | 0 serious/critical |
+| Surface                                     | Test                                                                                   | Result                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Desktop primary screens                     | `primary screens have no serious accessibility violations`                             | 0 serious/critical                         |
+| Mobile primary screens                      | `mobile primary screens have no serious accessibility violations`                      | 0 serious/critical                         |
 | Evolution Capabilities, Models, Agents tabs | `evolution capability, model, and agent tabs have no serious accessibility violations` | 0 serious/critical at 1440x900 and 390x844 |
 
 A 320px overflow in the visual prototype's agent detail was fixed by allowing the
@@ -84,12 +84,12 @@ passes at 320px after the fix.
 All screenshots are captured from the deterministic control-plane E2E fixture, so they show
 measured data and never placeholder scores.
 
-| Screenshot | What it shows |
-|---|---|
-| `docs/tejaura-evolution/screenshots/phase-7-capabilities.png` | Capability registry with a promoted `Release notes` capability, measured health, and version history |
-| `docs/tejaura-evolution/screenshots/phase-7-models.png` | Measured model performance for `local-coder-7b` on `code_generation` |
-| `docs/tejaura-evolution/screenshots/phase-7-agents.png` | Active agent version with benchmark score, sample size, and owner approval |
-| `docs/tejaura-evolution/screenshots/phase-7-capabilities-mobile.png` | Mobile capability registry and detail pane |
+| Screenshot                                                           | What it shows                                                                                        |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `docs/tejaura-evolution/screenshots/phase-7-capabilities.png`        | Capability registry with a promoted `Release notes` capability, measured health, and version history |
+| `docs/tejaura-evolution/screenshots/phase-7-models.png`              | Measured model performance for `local-coder-7b` on `code_generation`                                 |
+| `docs/tejaura-evolution/screenshots/phase-7-agents.png`              | Active agent version with benchmark score, sample size, and owner approval                           |
+| `docs/tejaura-evolution/screenshots/phase-7-capabilities-mobile.png` | Mobile capability registry and detail pane                                                           |
 
 ---
 
@@ -127,28 +127,28 @@ events, accessibility results, screenshots, preview URL, and owner-review state.
 
 The acceptance experiment produced:
 
-| Metric | Value |
-|---|---|
-| Sample size | 30 |
-| Baseline pass rate | 0.5 |
-| Candidate pass rate | 1.0 |
-| Wins | 15 |
-| Losses | 0 |
-| Ties | 15 |
-| Minimum confidence | 0.95 |
-| Result | `passed` |
-| Artifact hash | 64-character SHA-256 |
+| Metric              | Value                |
+| ------------------- | -------------------- |
+| Sample size         | 30                   |
+| Baseline pass rate  | 0.5                  |
+| Candidate pass rate | 1.0                  |
+| Wins                | 15                   |
+| Losses              | 0                    |
+| Ties                | 15                   |
+| Minimum confidence  | 0.95                 |
+| Result              | `passed`             |
+| Artifact hash       | 64-character SHA-256 |
 
 ---
 
 ## 7. Documentation and runbook updates
 
-| Document | Update |
-|---|---|
-| `AGENTS.md` | Phase 7 status, acceptance command, test counts, evidence paths |
-| `docs/tejaura-evolution/PHASE_0_ARCHITECTURE.md` | Phase 7 status and API contract reference |
-| `docs/HANDOVER.md` | Current migration head, evolution commands, acceptance and evidence paths |
-| `docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md` | This evidence package |
+| Document                                                | Update                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `AGENTS.md`                                             | Phase 7 status, acceptance command, test counts, evidence paths           |
+| `docs/tejaura-evolution/PHASE_0_ARCHITECTURE.md`        | Phase 7 status and API contract reference                                 |
+| `docs/HANDOVER.md`                                      | Current migration head, evolution commands, acceptance and evidence paths |
+| `docs/tejaura-evolution/PHASE_7_ACCEPTANCE_EVIDENCE.md` | This evidence package                                                     |
 
 ---
 

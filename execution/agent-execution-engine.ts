@@ -1,15 +1,9 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { Approval } from '../contracts/types/index.ts';
-import {
-  ApprovalService,
-  type ApprovalRecord,
-} from '../core/approvals/index.ts';
-import type { AuditLogger } from '../core/audit/index.ts';
-import {
-  POLICY_ACTION_CATALOG,
-  type PolicyActor,
-} from '../core/policy/index.ts';
+import type { Approval } from "../contracts/types/index.ts";
+import { ApprovalService, type ApprovalRecord } from "../core/approvals/index.ts";
+import type { AuditLogger } from "../core/audit/index.ts";
+import { POLICY_ACTION_CATALOG, type PolicyActor } from "../core/policy/index.ts";
 import type {
   AgentExecutionError,
   AgentExecutionJobRecord,
@@ -17,7 +11,7 @@ import type {
   AgentExecutionLogRecord,
   AgentExecutionRecoveryReport,
   OrchestrationStore,
-} from '../control-plane/db/index.ts';
+} from "../control-plane/db/index.ts";
 import type {
   AgentExecutionContext,
   AgentExecutionShutdownReport,
@@ -26,13 +20,9 @@ import type {
   SandboxPolicyConfig,
   SubmitAgentExecutionInput,
   SubmitAgentExecutionResult,
-} from './execution-types.ts';
-import { validateSandboxExecution } from './sandbox-policy.ts';
-import {
-  redactAgentError,
-  redactSensitiveText,
-  redactSensitiveValue,
-} from './secret-redactor.ts';
+} from "./execution-types.ts";
+import { validateSandboxExecution } from "./sandbox-policy.ts";
+import { redactAgentError, redactSensitiveText, redactSensitiveValue } from "./secret-redactor.ts";
 
 export interface AgentExecutionEngineOptions {
   store: OrchestrationStore;
@@ -55,17 +45,14 @@ export class AgentExecutionEngine {
   private readonly defaultProviderId: string;
   private readonly clock: () => Date;
   private readonly activeControllers = new Map<string, AbortController>();
-  private readonly activeExecutions = new Map<
-    string,
-    Promise<ExecuteAgentJobOutcome>
-  >();
+  private readonly activeExecutions = new Map<string, Promise<ExecuteAgentJobOutcome>>();
   private shuttingDown = false;
   private shutdownPromise: Promise<AgentExecutionShutdownReport> | null = null;
   private readonly inMemoryExecutionInputs = new Map<
     string,
     {
-      agent: SubmitAgentExecutionInput['agent'];
-      tools: SubmitAgentExecutionInput['tools'];
+      agent: SubmitAgentExecutionInput["agent"];
+      tools: SubmitAgentExecutionInput["tools"];
       browser_allowlist: string[];
       correlation_id: string;
     }
@@ -80,21 +67,16 @@ export class AgentExecutionEngine {
     this.clock = options.clock ?? (() => new Date());
 
     if (!Array.isArray(options.adapters) || options.adapters.length === 0) {
-      throw new Error(
-        'AgentExecutionEngine requires at least one registered SandboxAdapter.',
-      );
+      throw new Error("AgentExecutionEngine requires at least one registered SandboxAdapter.");
     }
 
     for (const adapter of options.adapters) {
       this.adapters.set(adapter.providerId, adapter);
     }
 
-    this.defaultProviderId =
-      options.defaultSandboxProvider ?? options.adapters[0]!.providerId;
+    this.defaultProviderId = options.defaultSandboxProvider ?? options.adapters[0]!.providerId;
     if (!this.adapters.has(this.defaultProviderId)) {
-      throw new Error(
-        `Default sandbox provider "${this.defaultProviderId}" is not registered.`,
-      );
+      throw new Error(`Default sandbox provider "${this.defaultProviderId}" is not registered.`);
     }
   }
 
@@ -108,7 +90,7 @@ export class AgentExecutionEngine {
 
   listAdapters(): Array<{
     providerId: string;
-    isolationLevel: SandboxAdapter['isolationLevel'];
+    isolationLevel: SandboxAdapter["isolationLevel"];
     supportsOsIsolation: boolean;
     isolationDisclaimer: string;
   }> {
@@ -127,12 +109,9 @@ export class AgentExecutionEngine {
 
   private getKnownSecrets(): string[] {
     const secrets = [...(this.policyConfig.knownSecretValues ?? [])];
-    for (const envName of [
-      'TEJAURA_SECRETS_MASTER_KEY',
-      'TEJAURA_AIRLLM_WORKER_TOKEN',
-    ]) {
+    for (const envName of ["TEJAURA_SECRETS_MASTER_KEY", "TEJAURA_AIRLLM_WORKER_TOKEN"]) {
       const val = process.env[envName];
-      if (typeof val === 'string' && val.trim().length >= 8) {
+      if (typeof val === "string" && val.trim().length >= 8) {
         secrets.push(val.trim());
       }
     }
@@ -144,10 +123,10 @@ export class AgentExecutionEngine {
     taskId: string;
     agentId: string;
     requestedAction: string;
-    permissionDecision: AgentExecutionLogRecord['permission_decision'];
+    permissionDecision: AgentExecutionLogRecord["permission_decision"];
     policyReasonCode: string;
     approvalId: string | null;
-    outcome: AgentExecutionLogRecord['outcome'];
+    outcome: AgentExecutionLogRecord["outcome"];
     summary: string;
     details: Record<string, unknown>;
     nowIso: string;
@@ -170,8 +149,7 @@ export class AgentExecutionEngine {
       outcome: params.outcome,
       summary: sumRedacted.value,
       details: detRedacted.value as Record<string, unknown>,
-      secrets_redacted:
-        params.forceSecretsRedacted === true || totalRedacted > 0,
+      secrets_redacted: params.forceSecretsRedacted === true || totalRedacted > 0,
       created_at: params.nowIso,
     };
   }
@@ -184,27 +162,27 @@ export class AgentExecutionEngine {
     const nowIso = now.toISOString();
     const taskId = input.task?.id ?? input.task_id ?? `task_${crypto.randomUUID()}`;
     const agentId =
-      typeof input.agent?.id === 'string' && input.agent.id.trim().length > 0
+      typeof input.agent?.id === "string" && input.agent.id.trim().length > 0
         ? input.agent.id
-        : 'unknown_agent';
+        : "unknown_agent";
 
     if (this.shuttingDown) {
       return {
         ok: false,
-        decision: 'deny',
-        code: 'EXECUTION_ENGINE_SHUTTING_DOWN',
-        error: 'The execution engine is shutting down and cannot accept new work.',
+        decision: "deny",
+        code: "EXECUTION_ENGINE_SHUTTING_DOWN",
+        error: "The execution engine is shutting down and cannot accept new work.",
         task_id: taskId,
         log: this.buildRedactedLog({
           jobId: null,
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'deny',
-          policyReasonCode: 'EXECUTION_ENGINE_SHUTTING_DOWN',
+          permissionDecision: "deny",
+          policyReasonCode: "EXECUTION_ENGINE_SHUTTING_DOWN",
           approvalId: null,
-          outcome: 'denied',
-          summary: 'Execution request rejected because the engine is shutting down.',
+          outcome: "denied",
+          summary: "Execution request rejected because the engine is shutting down.",
           details: {},
           nowIso,
         }),
@@ -212,9 +190,7 @@ export class AgentExecutionEngine {
     }
 
     if (input.idempotency_key) {
-      const existingJob = this.store.getAgentExecutionJobByIdempotencyKey(
-        input.idempotency_key,
-      );
+      const existingJob = this.store.getAgentExecutionJobByIdempotencyKey(input.idempotency_key);
       if (existingJob) {
         const log = this.buildRedactedLog({
           jobId: existingJob.job_id,
@@ -222,9 +198,9 @@ export class AgentExecutionEngine {
           agentId: existingJob.agent_id,
           requestedAction: existingJob.requested_action,
           permissionDecision: existingJob.permission_decision,
-          policyReasonCode: 'IDEMPOTENT_DUPLICATE_REUSED',
+          policyReasonCode: "IDEMPOTENT_DUPLICATE_REUSED",
           approvalId: existingJob.approval_id,
-          outcome: 'queued',
+          outcome: "queued",
           summary: `Idempotent duplicate request reused existing job "${existingJob.job_id}".`,
           details: { idempotency_key: input.idempotency_key },
           nowIso,
@@ -243,10 +219,10 @@ export class AgentExecutionEngine {
         taskId,
         agentId,
         requestedAction: input.requested_action,
-        permissionDecision: 'deny',
-        policyReasonCode: 'UNKNOWN_SANDBOX_PROVIDER',
+        permissionDecision: "deny",
+        policyReasonCode: "UNKNOWN_SANDBOX_PROVIDER",
         approvalId: null,
-        outcome: 'denied',
+        outcome: "denied",
         summary: `Rejected unknown sandbox provider "${providerId}".`,
         details: { sandbox_provider: providerId },
         nowIso,
@@ -254,8 +230,8 @@ export class AgentExecutionEngine {
       this.store.appendAgentExecutionLog(log);
       return {
         ok: false,
-        decision: 'deny',
-        code: 'UNKNOWN_SANDBOX_PROVIDER',
+        decision: "deny",
+        code: "UNKNOWN_SANDBOX_PROVIDER",
         error: `Sandbox provider "${providerId}" is not registered.`,
         log,
       };
@@ -271,10 +247,10 @@ export class AgentExecutionEngine {
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'deny',
-          policyReasonCode: 'APPROVAL_NOT_FOUND',
+          permissionDecision: "deny",
+          policyReasonCode: "APPROVAL_NOT_FOUND",
           approvalId: input.approval_id,
-          outcome: 'denied',
+          outcome: "denied",
           summary: `Referenced approval "${input.approval_id}" was not found in ApprovalService store.`,
           details: {},
           nowIso,
@@ -282,8 +258,8 @@ export class AgentExecutionEngine {
         this.store.appendAgentExecutionLog(log);
         return {
           ok: false,
-          decision: 'deny',
-          code: 'APPROVAL_NOT_FOUND',
+          decision: "deny",
+          code: "APPROVAL_NOT_FOUND",
           error: `Approval "${input.approval_id}" was not found.`,
           log,
         };
@@ -294,10 +270,10 @@ export class AgentExecutionEngine {
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'deny',
-          policyReasonCode: 'APPROVAL_TASK_MISMATCH',
+          permissionDecision: "deny",
+          policyReasonCode: "APPROVAL_TASK_MISMATCH",
           approvalId: stored.id,
-          outcome: 'denied',
+          outcome: "denied",
           summary: `Approval "${stored.id}" belongs to task "${stored.task_id}", not "${taskId}".`,
           details: { approval_task_id: stored.task_id },
           nowIso,
@@ -305,8 +281,8 @@ export class AgentExecutionEngine {
         this.store.appendAgentExecutionLog(log);
         return {
           ok: false,
-          decision: 'deny',
-          code: 'APPROVAL_TASK_MISMATCH',
+          decision: "deny",
+          code: "APPROVAL_TASK_MISMATCH",
           error: `Approval "${stored.id}" does not match task "${taskId}".`,
           log,
         };
@@ -331,18 +307,14 @@ export class AgentExecutionEngine {
     });
 
     if (!validation.allowed) {
-      if (validation.decision === 'require_approval') {
+      if (validation.decision === "require_approval") {
         // Create a real Approval Inbox entry if no existing approval ID was passed.
-        let pendingApprovalId =
-          approvalRecord?.id ?? input.approval_id ?? undefined;
+        let pendingApprovalId = approvalRecord?.id ?? input.approval_id ?? undefined;
         if (!pendingApprovalId) {
           const actionSpec = POLICY_ACTION_CATALOG[input.requested_action];
           const scopePerm =
-            actionSpec?.required_scope ?? input.declared_scopes[0] ?? 'exec:run:sandbox';
-          const requesterId =
-            ctx.initiator.type === 'owner'
-              ? agentId
-              : agentId;
+            actionSpec?.required_scope ?? input.declared_scopes[0] ?? "exec:run:sandbox";
+          const requesterId = ctx.initiator.type === "owner" ? agentId : agentId;
 
           const reqRes = this.approvals.requestApproval({
             task_id: taskId,
@@ -354,9 +326,7 @@ export class AgentExecutionEngine {
               resources: [input.resource_id],
               permissions: [scopePerm],
               single_use: true,
-              expires_at: new Date(
-                now.getTime() + 24 * 60 * 60 * 1000,
-              ).toISOString(),
+              expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
             },
             correlation_id: ctx.correlation_id,
           });
@@ -367,10 +337,10 @@ export class AgentExecutionEngine {
               taskId,
               agentId,
               requestedAction: input.requested_action,
-              permissionDecision: 'deny',
+              permissionDecision: "deny",
               policyReasonCode: reqRes.code,
               approvalId: null,
-              outcome: 'denied',
+              outcome: "denied",
               summary: reqRes.error,
               details: {},
               nowIso,
@@ -378,7 +348,7 @@ export class AgentExecutionEngine {
             this.store.appendAgentExecutionLog(failLog);
             return {
               ok: false,
-              decision: 'deny',
+              decision: "deny",
               code: reqRes.code,
               error: reqRes.error,
               log: failLog,
@@ -392,10 +362,10 @@ export class AgentExecutionEngine {
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'require_approval',
+          permissionDecision: "require_approval",
           policyReasonCode: validation.reason_code,
           approvalId: pendingApprovalId ?? null,
-          outcome: 'approval_required',
+          outcome: "approval_required",
           summary: `Execution paused: ${validation.reason}`,
           details: {
             environment: input.environment,
@@ -406,7 +376,7 @@ export class AgentExecutionEngine {
         this.store.appendAgentExecutionLog(log);
         return {
           ok: false,
-          decision: 'require_approval',
+          decision: "require_approval",
           code: validation.reason_code,
           error: validation.reason,
           task_id: taskId,
@@ -420,10 +390,10 @@ export class AgentExecutionEngine {
         taskId,
         agentId,
         requestedAction: input.requested_action,
-        permissionDecision: 'deny',
+        permissionDecision: "deny",
         policyReasonCode: validation.reason_code,
         approvalId: approvalRecord?.id ?? null,
-        outcome: 'denied',
+        outcome: "denied",
         summary: `Execution denied: ${validation.reason}`,
         details: {
           environment: input.environment,
@@ -434,7 +404,7 @@ export class AgentExecutionEngine {
       this.store.appendAgentExecutionLog(denyLog);
       return {
         ok: false,
-        decision: 'deny',
+        decision: "deny",
         code: validation.reason_code,
         error: validation.reason,
         log: denyLog,
@@ -451,10 +421,10 @@ export class AgentExecutionEngine {
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'deny',
-          policyReasonCode: 'APPROVAL_NOT_IN_STORE',
+          permissionDecision: "deny",
+          policyReasonCode: "APPROVAL_NOT_IN_STORE",
           approvalId: approvalRecord.id,
-          outcome: 'denied',
+          outcome: "denied",
           summary: `Rejected unpersisted or forged approval "${approvalRecord.id}".`,
           details: {},
           nowIso,
@@ -462,8 +432,8 @@ export class AgentExecutionEngine {
         this.store.appendAgentExecutionLog(forgeryLog);
         return {
           ok: false,
-          decision: 'deny',
-          code: 'APPROVAL_NOT_IN_STORE',
+          decision: "deny",
+          code: "APPROVAL_NOT_IN_STORE",
           error: `Approval "${approvalRecord.id}" does not exist in ApprovalService store.`,
           log: forgeryLog,
         };
@@ -471,7 +441,7 @@ export class AgentExecutionEngine {
 
       const actionSpec = POLICY_ACTION_CATALOG[input.requested_action];
       const requiredScope =
-        actionSpec?.required_scope ?? input.declared_scopes[0] ?? 'exec:run:sandbox';
+        actionSpec?.required_scope ?? input.declared_scopes[0] ?? "exec:run:sandbox";
 
       const consumeRes = this.approvals.verifyAndConsumeApproval({
         approval_id: storedApproval.id,
@@ -490,10 +460,10 @@ export class AgentExecutionEngine {
           taskId,
           agentId,
           requestedAction: input.requested_action,
-          permissionDecision: 'deny',
+          permissionDecision: "deny",
           policyReasonCode: consumeRes.code,
           approvalId: storedApproval.id,
-          outcome: 'denied',
+          outcome: "denied",
           summary: consumeRes.error,
           details: {},
           nowIso,
@@ -501,7 +471,7 @@ export class AgentExecutionEngine {
         this.store.appendAgentExecutionLog(consumeFailLog);
         return {
           ok: false,
-          decision: 'deny',
+          decision: "deny",
           code: consumeRes.code,
           error: consumeRes.error,
           log: consumeFailLog,
@@ -515,27 +485,24 @@ export class AgentExecutionEngine {
     const redactedInputRes = redactSensitiveValue(input.input ?? {}, knownSecrets);
 
     const jobId = `job_${crypto.randomUUID()}`;
-    const timeoutMs = Math.min(
-      300_000,
-      Math.max(100, Math.round(input.timeout_ms ?? 30_000)),
-    );
+    const timeoutMs = Math.min(300_000, Math.max(100, Math.round(input.timeout_ms ?? 30_000)));
     const maxRetries = Math.min(5, Math.max(0, Math.round(input.max_retries ?? 0)));
 
     const jobRecord: AgentExecutionJobRecord = {
       job_id: jobId,
       task_id: taskId,
       attempt_id: input.attempt_id ?? null,
-      origin: input.origin ?? 'direct',
+      origin: input.origin ?? "direct",
       agent_id: input.agent.id,
       agent_department: input.agent.department,
       agent_role: input.agent.role,
       sandbox_provider: adapter.providerId,
       isolation_level: adapter.isolationLevel,
-      status: 'queued',
+      status: "queued",
       requested_action: input.requested_action,
       resource_id: input.resource_id,
       environment: input.environment,
-      permission_decision: 'allow',
+      permission_decision: "allow",
       policy_reason_code: validation.reason_code,
       approval_id: consumedApprovalId,
       tool_ids: input.tools.map((t) => t.id),
@@ -564,10 +531,10 @@ export class AgentExecutionEngine {
       taskId,
       agentId: input.agent.id,
       requestedAction: input.requested_action,
-      permissionDecision: 'allow',
+      permissionDecision: "allow",
       policyReasonCode: validation.reason_code,
       approvalId: consumedApprovalId,
-      outcome: 'queued',
+      outcome: "queued",
       summary: `Agent execution job "${jobId}" queued in "${adapter.providerId}".`,
       details: {
         sandbox_provider: adapter.providerId,
@@ -602,13 +569,13 @@ export class AgentExecutionEngine {
     });
 
     this.auditLogger.logEvent({
-      actor_type: 'agent',
+      actor_type: "agent",
       actor_id: input.agent.id,
-      event_type: 'agent.execution.queued',
-      resource_type: 'task',
+      event_type: "agent.execution.queued",
+      resource_type: "task",
       resource_id: taskId,
       action: input.requested_action,
-      outcome: 'pending',
+      outcome: "pending",
       correlation_id: ctx.correlation_id,
       approval_id: consumedApprovalId,
       metadata: {
@@ -629,8 +596,8 @@ export class AgentExecutionEngine {
   async runJob(
     jobId: string,
     runtimeArtifacts?: {
-      agent?: SubmitAgentExecutionInput['agent'];
-      tools?: SubmitAgentExecutionInput['tools'];
+      agent?: SubmitAgentExecutionInput["agent"];
+      tools?: SubmitAgentExecutionInput["tools"];
       correlation_id?: string;
       signal?: AbortSignal;
     },
@@ -645,10 +612,7 @@ export class AgentExecutionEngine {
     if (!claimed) {
       return { executed: false, job: this.store.getAgentExecutionJob(jobId) };
     }
-    return this.trackExecution(
-      claimed.job_id,
-      this.executeClaimedJob(claimed, runtimeArtifacts),
-    );
+    return this.trackExecution(claimed.job_id, this.executeClaimedJob(claimed, runtimeArtifacts));
   }
 
   private async trackExecution(
@@ -667,9 +631,7 @@ export class AgentExecutionEngine {
     return this.shuttingDown;
   }
 
-  async shutdown(
-    options: { abortAfterMs?: number } = {},
-  ): Promise<AgentExecutionShutdownReport> {
+  async shutdown(options: { abortAfterMs?: number } = {}): Promise<AgentExecutionShutdownReport> {
     if (this.shutdownPromise) {
       return this.shutdownPromise;
     }
@@ -677,17 +639,15 @@ export class AgentExecutionEngine {
     const abortAfterMs = Math.max(100, options.abortAfterMs ?? 5_000);
     const aborted = [...this.activeControllers.keys()];
     for (const controller of this.activeControllers.values()) {
-      controller.abort(new Error('Execution engine is shutting down.'));
+      controller.abort(new Error("Execution engine is shutting down."));
     }
     this.shutdownPromise = (async () => {
       const pending = [...this.activeExecutions.entries()];
-      const timeout = new Promise<'timeout'>((resolve) => {
-        setTimeout(() => resolve('timeout'), abortAfterMs).unref?.();
+      const timeout = new Promise<"timeout">((resolve) => {
+        setTimeout(() => resolve("timeout"), abortAfterMs).unref?.();
       });
       const settled = await Promise.race([
-        Promise.allSettled(pending.map(([, promise]) => promise)).then(
-          () => 'settled' as const,
-        ),
+        Promise.allSettled(pending.map(([, promise]) => promise)).then(() => "settled" as const),
         timeout,
       ]);
       const timedOut: string[] = [];
@@ -702,7 +662,7 @@ export class AgentExecutionEngine {
       const cleanupFailures: string[] = [];
       for (const jobId of new Set([...aborted, ...drained])) {
         const job = this.store.getAgentExecutionJob(jobId);
-        if (job?.error?.code === 'CONTAINER_CLEANUP_FAILED') {
+        if (job?.error?.code === "CONTAINER_CLEANUP_FAILED") {
           cleanupFailures.push(jobId);
         }
       }
@@ -710,7 +670,7 @@ export class AgentExecutionEngine {
         accepted_new_work: false,
         aborted_job_ids: aborted,
         drained_job_ids: drained,
-        timed_out_job_ids: settled === 'timeout' ? timedOut : [],
+        timed_out_job_ids: settled === "timeout" ? timedOut : [],
         cleanup_failures: cleanupFailures,
       };
     })();
@@ -718,8 +678,8 @@ export class AgentExecutionEngine {
   }
 
   async runNextQueuedJob(runtimeArtifacts?: {
-    agent?: SubmitAgentExecutionInput['agent'];
-    tools?: SubmitAgentExecutionInput['tools'];
+    agent?: SubmitAgentExecutionInput["agent"];
+    tools?: SubmitAgentExecutionInput["tools"];
     correlation_id?: string;
     signal?: AbortSignal;
   }): Promise<ExecuteAgentJobOutcome> {
@@ -732,17 +692,14 @@ export class AgentExecutionEngine {
     if (!claimed) {
       return { executed: false, job: null };
     }
-    return this.trackExecution(
-      claimed.job_id,
-      this.executeClaimedJob(claimed, runtimeArtifacts),
-    );
+    return this.trackExecution(claimed.job_id, this.executeClaimedJob(claimed, runtimeArtifacts));
   }
 
   private async executeClaimedJob(
     job: AgentExecutionJobRecord,
     runtimeArtifacts?: {
-      agent?: SubmitAgentExecutionInput['agent'];
-      tools?: SubmitAgentExecutionInput['tools'];
+      agent?: SubmitAgentExecutionInput["agent"];
+      tools?: SubmitAgentExecutionInput["tools"];
       correlation_id?: string;
       signal?: AbortSignal;
     },
@@ -751,7 +708,7 @@ export class AgentExecutionEngine {
     if (!adapter) {
       const nowIso = this.clock().toISOString();
       const errObj: AgentExecutionError = {
-        code: 'UNKNOWN_SANDBOX_PROVIDER',
+        code: "UNKNOWN_SANDBOX_PROVIDER",
         message: `Sandbox adapter "${job.sandbox_provider}" is not registered.`,
         retryable: false,
       };
@@ -763,14 +720,14 @@ export class AgentExecutionEngine {
         permissionDecision: job.permission_decision,
         policyReasonCode: job.policy_reason_code,
         approvalId: job.approval_id,
-        outcome: 'failed',
+        outcome: "failed",
         summary: errObj.message,
         details: { error_code: errObj.code },
         nowIso,
       });
       const updated = this.store.completeAgentExecutionJob({
         jobId: job.job_id,
-        status: 'failed',
+        status: "failed",
         nowIso,
         error: errObj,
         log,
@@ -785,31 +742,30 @@ export class AgentExecutionEngine {
         name: job.agent_id,
         department: job.agent_department,
         role: job.agent_role,
-        description: 'Rehydrated agent execution context',
-        status: 'active',
+        description: "Rehydrated agent execution context",
+        status: "active",
         enabled: true,
-        permitted_autonomy_level: 'L2',
+        permitted_autonomy_level: "L2",
         allowed_tool_ids: job.tool_ids,
         preferred_model_ids: [],
         created_at: job.created_at,
       };
-    const tools = runtimeArtifacts?.tools ??
+    const tools =
+      runtimeArtifacts?.tools ??
       cached?.tools ??
       job.tool_ids.map((id, idx) => ({
         id,
         name: id,
-        description: 'Rehydrated tool descriptor',
-        category: 'utility' as const,
-        input_schema_ref: 'contracts/schemas/task.schema.json',
-        output_schema_ref: 'contracts/schemas/task.schema.json',
-        permission_scope: job.declared_scopes[idx] ?? job.declared_scopes[0] ?? 'exec:run:sandbox',
-        risk_level: 'low' as const,
+        description: "Rehydrated tool descriptor",
+        category: "utility" as const,
+        input_schema_ref: "contracts/schemas/task.schema.json",
+        output_schema_ref: "contracts/schemas/task.schema.json",
+        permission_scope: job.declared_scopes[idx] ?? job.declared_scopes[0] ?? "exec:run:sandbox",
+        risk_level: "low" as const,
         enabled: true,
       }));
     const correlationId =
-      runtimeArtifacts?.correlation_id ??
-      cached?.correlation_id ??
-      `corr_job_${job.job_id}`;
+      runtimeArtifacts?.correlation_id ?? cached?.correlation_id ?? `corr_job_${job.job_id}`;
 
     const runningLog = this.buildRedactedLog({
       jobId: job.job_id,
@@ -819,7 +775,7 @@ export class AgentExecutionEngine {
       permissionDecision: job.permission_decision,
       policyReasonCode: job.policy_reason_code,
       approvalId: job.approval_id,
-      outcome: 'running',
+      outcome: "running",
       summary: `Started sandboxed execution in "${adapter.providerId}" (retry ${job.retry_count}/${job.max_retries}).`,
       details: {
         sandbox_provider: adapter.providerId,
@@ -839,14 +795,12 @@ export class AgentExecutionEngine {
     if (externalSignal?.aborted) {
       onExternalAbort();
     } else {
-      externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+      externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
     }
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      controller.abort(
-        new Error(`Sandbox execution timed out after ${job.timeout_ms}ms.`),
-      );
+      controller.abort(new Error(`Sandbox execution timed out after ${job.timeout_ms}ms.`));
     }, job.timeout_ms);
 
     let outcome;
@@ -870,17 +824,14 @@ export class AgentExecutionEngine {
       outcome = {
         ok: false as const,
         error: {
-          code: timedOut ? 'EXECUTION_TIMEOUT' : 'SANDBOX_UNHANDLED_ERROR',
-          message:
-            err instanceof Error
-              ? err.message
-              : 'Unhandled sandbox execution exception.',
+          code: timedOut ? "EXECUTION_TIMEOUT" : "SANDBOX_UNHANDLED_ERROR",
+          message: err instanceof Error ? err.message : "Unhandled sandbox execution exception.",
           retryable: !timedOut,
         },
       };
     } finally {
       clearTimeout(timer);
-      externalSignal?.removeEventListener('abort', onExternalAbort);
+      externalSignal?.removeEventListener("abort", onExternalAbort);
       this.activeControllers.delete(job.job_id);
     }
 
@@ -888,7 +839,7 @@ export class AgentExecutionEngine {
     const finishIso = finishNow.toISOString();
     const latestPersisted = this.store.getAgentExecutionJob(job.job_id);
 
-    if (latestPersisted?.status === 'cancelled') {
+    if (latestPersisted?.status === "cancelled") {
       const cancelLog = this.buildRedactedLog({
         jobId: job.job_id,
         taskId: job.task_id,
@@ -897,8 +848,8 @@ export class AgentExecutionEngine {
         permissionDecision: job.permission_decision,
         policyReasonCode: job.policy_reason_code,
         approvalId: job.approval_id,
-        outcome: 'cancelled',
-        summary: 'Execution terminated because job was cancelled by owner.',
+        outcome: "cancelled",
+        summary: "Execution terminated because job was cancelled by owner.",
         details: {},
         nowIso: finishIso,
       });
@@ -910,9 +861,9 @@ export class AgentExecutionEngine {
       const rawReason =
         externalSignal.reason instanceof Error
           ? externalSignal.reason.message
-          : 'Execution was aborted by the calling task.';
+          : "Execution was aborted by the calling task.";
       const redactedReason = redactAgentError(
-        { code: 'EXECUTION_CANCELLED', message: rawReason, retryable: false },
+        { code: "EXECUTION_CANCELLED", message: rawReason, retryable: false },
         this.getKnownSecrets(),
       ).value;
       const cancelLog = this.buildRedactedLog({
@@ -923,7 +874,7 @@ export class AgentExecutionEngine {
         permissionDecision: job.permission_decision,
         policyReasonCode: job.policy_reason_code,
         approvalId: job.approval_id,
-        outcome: 'cancelled',
+        outcome: "cancelled",
         summary: `Sandbox job "${job.job_id}" cancelled by the calling task.`,
         details: { error: redactedReason },
         nowIso: finishIso,
@@ -935,19 +886,19 @@ export class AgentExecutionEngine {
         log: cancelLog,
       });
       this.auditLogger.logEvent({
-        actor_type: 'system',
-        actor_id: 'system:delegation_engine',
-        event_type: 'agent.execution.cancelled',
-        resource_type: 'task',
+        actor_type: "system",
+        actor_id: "system:delegation_engine",
+        event_type: "agent.execution.cancelled",
+        resource_type: "task",
         resource_id: job.task_id,
         action: job.requested_action,
-        outcome: 'cancelled',
+        outcome: "cancelled",
         correlation_id: correlationId,
         approval_id: job.approval_id,
         metadata: {
           job_id: job.job_id,
           reason: redactedReason.message,
-          source: 'task_cancellation',
+          source: "task_cancellation",
         },
       });
       return { executed: true, job: updated, log: cancelLog };
@@ -965,20 +916,19 @@ export class AgentExecutionEngine {
         permissionDecision: job.permission_decision,
         policyReasonCode: job.policy_reason_code,
         approvalId: job.approval_id,
-        outcome: 'completed',
+        outcome: "completed",
         summary: `Sandbox job "${job.job_id}" completed successfully.`,
         details: {
           sandbox_provider: job.sandbox_provider,
           result: redactedResult.value,
         },
         nowIso: finishIso,
-        forceSecretsRedacted:
-          outcome.secrets_redacted === true || redactedResult.redactedCount > 0,
+        forceSecretsRedacted: outcome.secrets_redacted === true || redactedResult.redactedCount > 0,
       });
 
       const updated = this.store.completeAgentExecutionJob({
         jobId: job.job_id,
-        status: 'completed',
+        status: "completed",
         nowIso: finishIso,
         result: redactedResult.value as Record<string, unknown>,
         error: null,
@@ -986,13 +936,13 @@ export class AgentExecutionEngine {
       });
 
       this.auditLogger.logEvent({
-        actor_type: 'agent',
+        actor_type: "agent",
         actor_id: job.agent_id,
-        event_type: 'agent.execution.completed',
-        resource_type: 'task',
+        event_type: "agent.execution.completed",
+        resource_type: "task",
         resource_id: job.task_id,
         action: job.requested_action,
-        outcome: 'success',
+        outcome: "success",
         correlation_id: correlationId,
         approval_id: job.approval_id,
         metadata: {
@@ -1007,7 +957,7 @@ export class AgentExecutionEngine {
     const redactedErrRes = redactAgentError(
       timedOut
         ? {
-            code: 'EXECUTION_TIMEOUT',
+            code: "EXECUTION_TIMEOUT",
             message: outcome.error.message,
             retryable: false,
           }
@@ -1015,8 +965,7 @@ export class AgentExecutionEngine {
       knownSecrets,
     );
     const redactedErr = redactedErrRes.value;
-    const anySecretRedacted =
-      outcome.secrets_redacted === true || redactedErrRes.redactedCount > 0;
+    const anySecretRedacted = outcome.secrets_redacted === true || redactedErrRes.redactedCount > 0;
 
     const canRetry =
       !timedOut &&
@@ -1034,7 +983,7 @@ export class AgentExecutionEngine {
         permissionDecision: job.permission_decision,
         policyReasonCode: job.policy_reason_code,
         approvalId: job.approval_id,
-        outcome: 'queued',
+        outcome: "queued",
         summary: `Sandbox job "${job.job_id}" failed (${redactedErr.code}); re-queued for retry ${nextRetry}/${job.max_retries}.`,
         details: {
           error: redactedErr,
@@ -1047,7 +996,7 @@ export class AgentExecutionEngine {
 
       const updated = this.store.completeAgentExecutionJob({
         jobId: job.job_id,
-        status: 'queued',
+        status: "queued",
         nowIso: finishIso,
         error: redactedErr,
         retryCount: nextRetry,
@@ -1066,7 +1015,7 @@ export class AgentExecutionEngine {
       permissionDecision: job.permission_decision,
       policyReasonCode: job.policy_reason_code,
       approvalId: job.approval_id,
-      outcome: 'failed',
+      outcome: "failed",
       summary: `Sandbox job "${job.job_id}" failed (${redactedErr.code}): ${redactedErr.message}`,
       details: {
         error: redactedErr,
@@ -1079,16 +1028,16 @@ export class AgentExecutionEngine {
 
     const updated = this.store.completeAgentExecutionJob({
       jobId: job.job_id,
-      status: 'failed',
+      status: "failed",
       nowIso: finishIso,
       error: redactedErr,
       log: failedLog,
     });
 
     this.auditLogger.logFailure({
-      actor_type: 'agent',
+      actor_type: "agent",
       actor_id: job.agent_id,
-      resource_type: 'task',
+      resource_type: "task",
       resource_id: job.task_id,
       action: job.requested_action,
       error_code: redactedErr.code,
@@ -1108,17 +1057,12 @@ export class AgentExecutionEngine {
     actor: PolicyActor;
     reason: string;
     correlation_id: string;
-  }):
-    | { ok: true; job: AgentExecutionJobRecord }
-    | { ok: false; code: string; error: string } {
-    if (
-      params.actor.type !== 'owner' ||
-      params.actor.trusted_authenticated !== true
-    ) {
+  }): { ok: true; job: AgentExecutionJobRecord } | { ok: false; code: string; error: string } {
+    if (params.actor.type !== "owner" || params.actor.trusted_authenticated !== true) {
       return {
         ok: false,
-        code: 'OWNER_AUTHENTICATION_REQUIRED',
-        error: 'Only the authenticated human owner may cancel agent execution jobs.',
+        code: "OWNER_AUTHENTICATION_REQUIRED",
+        error: "Only the authenticated human owner may cancel agent execution jobs.",
       };
     }
 
@@ -1126,28 +1070,28 @@ export class AgentExecutionEngine {
     if (!existing) {
       return {
         ok: false,
-        code: 'JOB_NOT_FOUND',
+        code: "JOB_NOT_FOUND",
         error: `Execution job "${params.jobId}" was not found.`,
       };
     }
 
-    if (['completed', 'failed', 'cancelled'].includes(existing.status)) {
+    if (["completed", "failed", "cancelled"].includes(existing.status)) {
       return {
         ok: false,
-        code: 'JOB_ALREADY_TERMINAL',
+        code: "JOB_ALREADY_TERMINAL",
         error: `Execution job "${existing.job_id}" is already "${existing.status}".`,
       };
     }
 
     const activeController = this.activeControllers.get(existing.job_id);
     if (activeController) {
-      activeController.abort(new Error(params.reason || 'Cancelled by owner.'));
+      activeController.abort(new Error(params.reason || "Cancelled by owner."));
     }
 
     const nowIso = this.clock().toISOString();
-    const cancelReason = params.reason || 'Cancelled by human owner.';
+    const cancelReason = params.reason || "Cancelled by human owner.";
     const errorObj: AgentExecutionError = {
-      code: 'CANCELLED_BY_OWNER',
+      code: "CANCELLED_BY_OWNER",
       message: cancelReason,
       retryable: false,
     };
@@ -1160,7 +1104,7 @@ export class AgentExecutionEngine {
       permissionDecision: existing.permission_decision,
       policyReasonCode: existing.policy_reason_code,
       approvalId: existing.approval_id,
-      outcome: 'cancelled',
+      outcome: "cancelled",
       summary: `Job "${existing.job_id}" cancelled by owner: ${cancelReason}`,
       details: { cancelled_by: params.actor.id },
       nowIso,
@@ -1174,13 +1118,13 @@ export class AgentExecutionEngine {
     })!;
 
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: params.actor.id,
-      event_type: 'agent.execution.cancelled',
-      resource_type: 'task',
+      event_type: "agent.execution.cancelled",
+      resource_type: "task",
       resource_id: existing.task_id,
       action: existing.requested_action,
-      outcome: 'cancelled',
+      outcome: "cancelled",
       correlation_id: params.correlation_id,
       approval_id: existing.approval_id,
       metadata: { job_id: existing.job_id },

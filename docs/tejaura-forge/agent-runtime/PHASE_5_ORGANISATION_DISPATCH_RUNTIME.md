@@ -14,18 +14,18 @@ dedicated dispatch worker exists, or that automated browser/accessibility covera
 
 ## What changed
 
-| Item | Status | Evidence |
-|---|---|---|
-| Background dispatch reconciliation | `REAL PASS` | `MissionRuntime` calls `OrganisationExecutionService.reconcilePendingDispatches()` each tick; live smoke reached 3/3 completed without a manual process click |
-| Queued/running dispatch status refresh | `REAL PASS` | `reconcilePendingDispatches()` reads real delegation project tasks and updates `organisation_dispatches` |
-| Dispatch reconciliation audit | `REAL PASS` | `organisation.dispatch.reconciled` system event on status change |
-| Audit schema for Phase 4 resources | `REAL PASS` | `personalization`, `organisation_plan`, `organisation_dispatch` added to the audit event schema |
-| Owner Organisation UI | `REAL PASS` for browser smoke | `src/components/OrganisationView.tsx`, tab `#/missions/organisation`; loaded, routed, dispatched and auto-reconciled a live plan |
-| Automated Playwright/accessibility coverage | `NOT TESTED` | no spec or axe run was added for the Organisation screen |
-| Specialist execution aliases | `REAL PARTIAL PASS` | 19 specialist IDs resolve to a legacy adapter; only `workflow_manager` becomes newly ready |
-| Chief action selection against the app catalogue | `REAL PASS` | regression test covers all nine chiefs with `toDepartmentAgentDefinitions()` |
-| All 61 agents execute | `REAL FAIL` | most specialists remain blocked by `NO_MODEL_POLICY` or `NO_EXECUTION_ADAPTER` |
-| Local model execution | `BLOCKED BY ENVIRONMENT` | `local-models.json` remains empty |
+| Item                                             | Status                        | Evidence                                                                                                                                                      |
+| ------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Background dispatch reconciliation               | `REAL PASS`                   | `MissionRuntime` calls `OrganisationExecutionService.reconcilePendingDispatches()` each tick; live smoke reached 3/3 completed without a manual process click |
+| Queued/running dispatch status refresh           | `REAL PASS`                   | `reconcilePendingDispatches()` reads real delegation project tasks and updates `organisation_dispatches`                                                      |
+| Dispatch reconciliation audit                    | `REAL PASS`                   | `organisation.dispatch.reconciled` system event on status change                                                                                              |
+| Audit schema for Phase 4 resources               | `REAL PASS`                   | `personalization`, `organisation_plan`, `organisation_dispatch` added to the audit event schema                                                               |
+| Owner Organisation UI                            | `REAL PASS` for browser smoke | `src/components/OrganisationView.tsx`, tab `#/missions/organisation`; loaded, routed, dispatched and auto-reconciled a live plan                              |
+| Automated Playwright/accessibility coverage      | `NOT TESTED`                  | no spec or axe run was added for the Organisation screen                                                                                                      |
+| Specialist execution aliases                     | `REAL PARTIAL PASS`           | 19 specialist IDs resolve to a legacy adapter; only `workflow_manager` becomes newly ready                                                                    |
+| Chief action selection against the app catalogue | `REAL PASS`                   | regression test covers all nine chiefs with `toDepartmentAgentDefinitions()`                                                                                  |
+| All 61 agents execute                            | `REAL FAIL`                   | most specialists remain blocked by `NO_MODEL_POLICY` or `NO_EXECUTION_ADAPTER`                                                                                |
+| Local model execution                            | `BLOCKED BY ENVIRONMENT`      | `local-models.json` remains empty                                                                                                                             |
 
 ## Runtime flow
 
@@ -67,16 +67,16 @@ The screen uses existing owner-authenticated routes. It does not add a new privi
 only when the canonical permission ceiling already contains the selected action. The mapping is
 deterministic and local:
 
-| Specialist ID | Legacy adapter | Action |
-|---|---|---|
-| `backend_engineer`, `frontend_engineer`, `devops_engineer`, `platform_engineer` | `engineering` | `agent:write_code` |
-| `ui_designer`, `brand_designer`, `ux_researcher` | `design` | `agent:design` |
-| `content_strategist`, `growth_analyst`, `brand_manager` | `content_social` | `agent:draft_content` |
-| `business_development_rep`, `partnerships_manager`, `operations_manager` | `analytics` | `agent:monitor` |
-| `pricing_analyst`, `billing_operations_analyst` | `analytics` | `agent:analyze` |
-| `compliance_analyst`, `incident_reviewer` | `security` | `agent:security_review` |
-| `support_escalation_specialist` | `customer_support` | `agent:support_draft` |
-| `evidence_auditor` | `research` | `agent:research` |
+| Specialist ID                                                                   | Legacy adapter     | Action                  |
+| ------------------------------------------------------------------------------- | ------------------ | ----------------------- |
+| `backend_engineer`, `frontend_engineer`, `devops_engineer`, `platform_engineer` | `engineering`      | `agent:write_code`      |
+| `ui_designer`, `brand_designer`, `ux_researcher`                                | `design`           | `agent:design`          |
+| `content_strategist`, `growth_analyst`, `brand_manager`                         | `content_social`   | `agent:draft_content`   |
+| `business_development_rep`, `partnerships_manager`, `operations_manager`        | `analytics`        | `agent:monitor`         |
+| `pricing_analyst`, `billing_operations_analyst`                                 | `analytics`        | `agent:analyze`         |
+| `compliance_analyst`, `incident_reviewer`                                       | `security`         | `agent:security_review` |
+| `support_escalation_specialist`                                                 | `customer_support` | `agent:support_draft`   |
+| `evidence_auditor`                                                              | `research`         | `agent:research`        |
 
 `workflow_manager` is the only alias that becomes newly execution-ready, because it is a
 `mission_handler` and now has `agent:monitor` in the business-operations permission ceiling. The
@@ -93,19 +93,19 @@ generic delegation bridge.
 
 Executed on 2026-11-22:
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | `REAL PASS` (exit 0) |
-| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (9/9) |
-| `npx tsx --test control-plane/tests/m2-mission-engine.test.ts` | `REAL PASS` (16 pass, 2 Docker skips) |
-| `npx tsx --test contracts/tests/contracts.test.ts` | `REAL PASS` (23/23) |
-| `npm test` | `REAL PASS` for available suite: 586 tests, 575 pass, 0 fail, 11 Docker skips |
-| `npm run build` | `REAL PASS` |
-| `npm run test:backup` | `REAL PASS` |
-| Browser smoke for Organisation screen | `REAL PASS` (9/9 ready, route, dispatch, auto-reconcile to 3/3 completed) |
-| Automated Playwright/accessibility for Organisation screen | `NOT TESTED` |
-| Dedicated dispatch worker process | `NOT TESTED` / not built; reconciliation runs inside `MissionRuntime` |
-| All 61 agents execute | `REAL FAIL` |
+| Check                                                               | Result                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                                  | `REAL PASS` (exit 0)                                                          |
+| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (9/9)                                                             |
+| `npx tsx --test control-plane/tests/m2-mission-engine.test.ts`      | `REAL PASS` (16 pass, 2 Docker skips)                                         |
+| `npx tsx --test contracts/tests/contracts.test.ts`                  | `REAL PASS` (23/23)                                                           |
+| `npm test`                                                          | `REAL PASS` for available suite: 586 tests, 575 pass, 0 fail, 11 Docker skips |
+| `npm run build`                                                     | `REAL PASS`                                                                   |
+| `npm run test:backup`                                               | `REAL PASS`                                                                   |
+| Browser smoke for Organisation screen                               | `REAL PASS` (9/9 ready, route, dispatch, auto-reconcile to 3/3 completed)     |
+| Automated Playwright/accessibility for Organisation screen          | `NOT TESTED`                                                                  |
+| Dedicated dispatch worker process                                   | `NOT TESTED` / not built; reconciliation runs inside `MissionRuntime`         |
+| All 61 agents execute                                               | `REAL FAIL`                                                                   |
 
 Machine-readable evidence: `docs/tejaura-forge/evidence/phase-5-organisation-dispatch-runtime.json`.
 

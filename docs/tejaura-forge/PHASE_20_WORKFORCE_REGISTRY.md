@@ -19,17 +19,17 @@ permissions. Every employee is capped at L3; only the human owner is L4.
 
 ## Departments and role counts
 
-| Department | Roles | Director |
-| --- | ---: | --- |
-| Executive | 5 | `chief_operating_officer` |
-| Security | 7 | `security_director` |
-| Engineering | 8 | `engineering_director` |
-| Business | 7 | `business_director` |
-| Operations | 6 | `operations_director` |
-| Design | 7 | `design_director` |
-| Quality | 6 | `quality_director` |
-| Research | 6 | `research_director` |
-| Marketing | 9 | `marketing_director` |
+| Department  | Roles | Director                  |
+| ----------- | ----: | ------------------------- |
+| Executive   |     5 | `chief_operating_officer` |
+| Security    |     7 | `security_director`       |
+| Engineering |     8 | `engineering_director`    |
+| Business    |     7 | `business_director`       |
+| Operations  |     6 | `operations_director`     |
+| Design      |     7 | `design_director`         |
+| Quality     |     6 | `quality_director`        |
+| Research    |     6 | `research_director`       |
+| Marketing   |     9 | `marketing_director`      |
 
 Total: **61 roles**, **9 departments**.
 
@@ -82,29 +82,29 @@ Total: **61 roles**, **9 departments**.
 All routes require an owner session. Reads use `governance:read`; mutations use
 `governance:write`.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/workforce/org` | Seeded org chart, departments, employees, roles, active-specialist count |
-| GET | `/api/v1/workforce/roles` | Role catalogue, optional `department_id` |
-| GET | `/api/v1/workforce/employees` | Employee list with optional department/status/role filters |
-| GET | `/api/v1/workforce/employees/:id` | Employee profile |
-| POST | `/api/v1/workforce/employees` | Instantiate a specialist in idle state |
-| POST | `/api/v1/workforce/employees/:id/activate` | Activate a specialist within the cap |
-| POST | `/api/v1/workforce/employees/:id/idle` | Return an employee to idle |
-| POST | `/api/v1/workforce/employees/:id/block` | Block an employee |
-| POST | `/api/v1/workforce/employees/:id/retire` | Retire an employee; the AI CEO is protected |
-| PATCH | `/api/v1/workforce/employees/:id/policy` | Narrow policy within the role ceiling |
-| POST | `/api/v1/workforce/employees/:id/sweep-idle` | Idle stale employees with zero workload |
-| GET | `/api/v1/workforce/assignments` | Delegation records with filters |
-| POST | `/api/v1/workforce/assignments` | Assign bounded work |
-| POST | `/api/v1/workforce/assignments/:id/start` | Mark work in progress |
-| POST | `/api/v1/workforce/assignments/:id/complete` | Complete with evidence references |
-| POST | `/api/v1/workforce/assignments/:id/cancel` | Cancel with a reason |
-| POST | `/api/v1/workforce/assignments/:id/reassign` | Reassign open work to another active employee |
-| GET | `/api/v1/workforce/reviews` | Review history |
-| POST | `/api/v1/workforce/reviews` | Record an independent review |
-| GET | `/api/v1/workforce/employees/:id/performance` | On-time, first-pass, rework, cost, evidence summary |
-| POST | `/api/v1/workforce/departments/:id/cycle` | Run a department cycle and return a provisional report |
+| Method | Route                                         | Purpose                                                                  |
+| ------ | --------------------------------------------- | ------------------------------------------------------------------------ |
+| GET    | `/api/v1/workforce/org`                       | Seeded org chart, departments, employees, roles, active-specialist count |
+| GET    | `/api/v1/workforce/roles`                     | Role catalogue, optional `department_id`                                 |
+| GET    | `/api/v1/workforce/employees`                 | Employee list with optional department/status/role filters               |
+| GET    | `/api/v1/workforce/employees/:id`             | Employee profile                                                         |
+| POST   | `/api/v1/workforce/employees`                 | Instantiate a specialist in idle state                                   |
+| POST   | `/api/v1/workforce/employees/:id/activate`    | Activate a specialist within the cap                                     |
+| POST   | `/api/v1/workforce/employees/:id/idle`        | Return an employee to idle                                               |
+| POST   | `/api/v1/workforce/employees/:id/block`       | Block an employee                                                        |
+| POST   | `/api/v1/workforce/employees/:id/retire`      | Retire an employee; the AI CEO is protected                              |
+| PATCH  | `/api/v1/workforce/employees/:id/policy`      | Narrow policy within the role ceiling                                    |
+| POST   | `/api/v1/workforce/employees/:id/sweep-idle`  | Idle stale employees with zero workload                                  |
+| GET    | `/api/v1/workforce/assignments`               | Delegation records with filters                                          |
+| POST   | `/api/v1/workforce/assignments`               | Assign bounded work                                                      |
+| POST   | `/api/v1/workforce/assignments/:id/start`     | Mark work in progress                                                    |
+| POST   | `/api/v1/workforce/assignments/:id/complete`  | Complete with evidence references                                        |
+| POST   | `/api/v1/workforce/assignments/:id/cancel`    | Cancel with a reason                                                     |
+| POST   | `/api/v1/workforce/assignments/:id/reassign`  | Reassign open work to another active employee                            |
+| GET    | `/api/v1/workforce/reviews`                   | Review history                                                           |
+| POST   | `/api/v1/workforce/reviews`                   | Record an independent review                                             |
+| GET    | `/api/v1/workforce/employees/:id/performance` | On-time, first-pass, rework, cost, evidence summary                      |
+| POST   | `/api/v1/workforce/departments/:id/cycle`     | Run a department cycle and return a provisional report                   |
 
 ## UI
 

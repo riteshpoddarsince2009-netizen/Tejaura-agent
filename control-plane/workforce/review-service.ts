@@ -1,12 +1,12 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import type {
   WorkforceContext,
   WorkforceOutcome,
   WorkforceReviewRecord,
   WorkforceStore,
-} from './workforce-types.ts';
+} from "./workforce-types.ts";
 
 export interface WorkforceReviewServiceOptions {
   store: WorkforceStore;
@@ -25,7 +25,7 @@ export interface CreateWorkforceReviewInput {
   rework_count?: number;
   cost_usd?: number;
   evidence_quality?: number;
-  verdict: WorkforceReviewRecord['verdict'];
+  verdict: WorkforceReviewRecord["verdict"];
   summary: string;
   security_fix?: boolean;
 }
@@ -38,7 +38,7 @@ export interface EmployeePerformance {
   rework_total: number;
   cost_usd_total: number;
   evidence_quality_avg: number;
-  verdicts: Record<WorkforceReviewRecord['verdict'], number>;
+  verdicts: Record<WorkforceReviewRecord["verdict"], number>;
 }
 
 export class WorkforceReviewService {
@@ -54,9 +54,9 @@ export class WorkforceReviewService {
 
   listReviews(
     ctx: WorkforceContext,
-    filters: Parameters<WorkforceStore['listReviews']>[1] = {},
+    filters: Parameters<WorkforceStore["listReviews"]>[1] = {},
   ): WorkforceReviewRecord[] {
-    if (ctx.actor.type !== 'owner') return [];
+    if (ctx.actor.type !== "owner") return [];
     return this.store.listReviews(ctx.owner_id, filters);
   }
 
@@ -64,12 +64,16 @@ export class WorkforceReviewService {
     ctx: WorkforceContext,
     employeeId: string,
   ): WorkforceOutcome<{ performance: EmployeePerformance }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'WORKFORCE_OWNER_ONLY', error: 'Only the owner can read performance.' };
+    if (ctx.actor.type !== "owner") {
+      return {
+        ok: false,
+        code: "WORKFORCE_OWNER_ONLY",
+        error: "Only the owner can read performance.",
+      };
     }
     const employee = this.store.getEmployee(ctx.owner_id, employeeId);
     if (!employee) {
-      return { ok: false, code: 'WORKFORCE_EMPLOYEE_NOT_FOUND', error: 'Employee not found.' };
+      return { ok: false, code: "WORKFORCE_EMPLOYEE_NOT_FOUND", error: "Employee not found." };
     }
     const reviews = this.store.listReviews(ctx.owner_id, { employee_id: employeeId, limit: 200 });
     return { ok: true, data: { performance: summarize(employeeId, reviews) } };
@@ -83,17 +87,21 @@ export class WorkforceReviewService {
     if (denied) return denied;
     const employee = this.store.getEmployee(ctx.owner_id, input?.employee_id);
     if (!employee) {
-      return { ok: false, code: 'WORKFORCE_EMPLOYEE_NOT_FOUND', error: 'Employee not found.' };
+      return { ok: false, code: "WORKFORCE_EMPLOYEE_NOT_FOUND", error: "Employee not found." };
     }
     const reviewer = this.store.getEmployee(ctx.owner_id, input.reviewer_employee_id);
     if (!reviewer) {
-      return { ok: false, code: 'WORKFORCE_REVIEWER_NOT_FOUND', error: 'Reviewer employee not found.' };
+      return {
+        ok: false,
+        code: "WORKFORCE_REVIEWER_NOT_FOUND",
+        error: "Reviewer employee not found.",
+      };
     }
     if (reviewer.employee_id === employee.employee_id) {
       return {
         ok: false,
-        code: 'WORKFORCE_SELF_REVIEW_FORBIDDEN',
-        error: 'An employee cannot review itself.',
+        code: "WORKFORCE_SELF_REVIEW_FORBIDDEN",
+        error: "An employee cannot review itself.",
       };
     }
     if (input.security_fix === true) {
@@ -105,34 +113,34 @@ export class WorkforceReviewService {
       ) {
         return {
           ok: false,
-          code: 'WORKFORCE_SELF_DEPARTMENT_APPROVAL',
-          error: 'A director cannot approve a security fix from its own department.',
+          code: "WORKFORCE_SELF_DEPARTMENT_APPROVAL",
+          error: "A director cannot approve a security fix from its own department.",
         };
       }
     }
     if (
-      typeof input.period_start !== 'string' ||
-      typeof input.period_end !== 'string' ||
+      typeof input.period_start !== "string" ||
+      typeof input.period_end !== "string" ||
       Number.isNaN(Date.parse(input.period_start)) ||
       Number.isNaN(Date.parse(input.period_end)) ||
       Date.parse(input.period_end) < Date.parse(input.period_start)
     ) {
       return {
         ok: false,
-        code: 'WORKFORCE_REVIEW_PERIOD_INVALID',
-        error: 'A valid review period is required.',
+        code: "WORKFORCE_REVIEW_PERIOD_INVALID",
+        error: "A valid review period is required.",
       };
     }
     if (
-      !['pass', 'pass_with_findings', 'fail'].includes(input.verdict) ||
-      typeof input.summary !== 'string' ||
+      !["pass", "pass_with_findings", "fail"].includes(input.verdict) ||
+      typeof input.summary !== "string" ||
       input.summary.trim().length < 10 ||
       input.summary.length > 2_000
     ) {
       return {
         ok: false,
-        code: 'WORKFORCE_REVIEW_INVALID',
-        error: 'Verdict and a summary of 10-2000 characters are required.',
+        code: "WORKFORCE_REVIEW_INVALID",
+        error: "Verdict and a summary of 10-2000 characters are required.",
       };
     }
     const assignmentId = input.assignment_id ?? null;
@@ -141,8 +149,8 @@ export class WorkforceReviewService {
       if (!assignment || assignment.employee_id !== employee.employee_id) {
         return {
           ok: false,
-          code: 'WORKFORCE_ASSIGNMENT_NOT_FOUND',
-          error: 'Review assignment does not belong to this employee.',
+          code: "WORKFORCE_ASSIGNMENT_NOT_FOUND",
+          error: "Review assignment does not belong to this employee.",
         };
       }
     }
@@ -172,7 +180,7 @@ export class WorkforceReviewService {
       summary: input.summary.trim(),
       created_at: this.now(),
     });
-    this.audit(ctx, 'workforce.review.recorded', 'success', review.review_id, {
+    this.audit(ctx, "workforce.review.recorded", "success", review.review_id, {
       employee_id: review.employee_id,
       reviewer_employee_id: review.reviewer_employee_id,
       verdict: review.verdict,
@@ -181,14 +189,12 @@ export class WorkforceReviewService {
     return { ok: true, data: { review } };
   }
 
-  private requireOwner(
-    ctx: WorkforceContext,
-  ): { ok: false; code: string; error: string } | null {
-    if (ctx.actor.type === 'owner') return null;
+  private requireOwner(ctx: WorkforceContext): { ok: false; code: string; error: string } | null {
+    if (ctx.actor.type === "owner") return null;
     return {
       ok: false,
-      code: 'WORKFORCE_OWNER_ONLY',
-      error: 'Only the owner can record reviews.',
+      code: "WORKFORCE_OWNER_ONLY",
+      error: "Only the owner can record reviews.",
     };
   }
 
@@ -199,7 +205,7 @@ export class WorkforceReviewService {
   private audit(
     ctx: WorkforceContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled",
     resourceId: string,
     metadata: Record<string, unknown>,
   ): void {
@@ -207,9 +213,9 @@ export class WorkforceReviewService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'workforce',
+      resource_type: "workforce",
       resource_id: resourceId,
-      action: 'workforce:review',
+      action: "workforce:review",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,
@@ -218,7 +224,7 @@ export class WorkforceReviewService {
 }
 
 function summarize(employeeId: string, reviews: WorkforceReviewRecord[]): EmployeePerformance {
-  const verdicts: EmployeePerformance['verdicts'] = {
+  const verdicts: EmployeePerformance["verdicts"] = {
     pass: 0,
     pass_with_findings: 0,
     fail: 0,

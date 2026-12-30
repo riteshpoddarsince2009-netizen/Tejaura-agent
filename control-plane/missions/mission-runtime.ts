@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { DelegationEngine } from '../../agents/index.ts';
-import type { CeoOrchestrator } from './ceo-orchestrator.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { DelegationEngine } from "../../agents/index.ts";
+import type { CeoOrchestrator } from "./ceo-orchestrator.ts";
 
 export interface MissionRuntimeOptions {
   delegationEngine: DelegationEngine;
@@ -58,11 +58,11 @@ export interface MissionRuntimeOptions {
       traceId: string,
       input: {
         owner_id?: string;
-        status: 'running' | 'completed' | 'failed' | 'blocked' | 'cancelled';
+        status: "running" | "completed" | "failed" | "blocked" | "cancelled";
         output_summary?: string | null;
         error_code?: string | null;
         error_message?: string | null;
-        verification_status?: 'unknown' | 'pending' | 'verified' | 'failed' | 'not_required';
+        verification_status?: "unknown" | "pending" | "verified" | "failed" | "not_required";
         metadata?: Record<string, unknown>;
       },
     ): unknown;
@@ -104,10 +104,10 @@ export class MissionRuntime {
   private readonly maxTasksPerTick: number;
   private readonly pauseTaskWorker: (() => void) | null;
   private readonly resumeTaskWorker: (() => void) | null;
-  private readonly reconcileOrganisationDispatches: MissionRuntimeOptions['reconcileOrganisationDispatches'];
-  private readonly reconcileAutonomousTasks: MissionRuntimeOptions['reconcileAutonomousTasks'];
-  private readonly deliverInteropMessages: MissionRuntimeOptions['deliverInteropMessages'];
-  private readonly traceRecorder: MissionRuntimeOptions['traceRecorder'];
+  private readonly reconcileOrganisationDispatches: MissionRuntimeOptions["reconcileOrganisationDispatches"];
+  private readonly reconcileAutonomousTasks: MissionRuntimeOptions["reconcileAutonomousTasks"];
+  private readonly deliverInteropMessages: MissionRuntimeOptions["deliverInteropMessages"];
+  private readonly traceRecorder: MissionRuntimeOptions["traceRecorder"];
   private timer: ReturnType<typeof setInterval> | null = null;
   private currentTick: Promise<MissionRuntimeTickReport> | null = null;
   private tickLock: Promise<void> = Promise.resolve();
@@ -129,8 +129,7 @@ export class MissionRuntime {
     this.maxTasksPerTick = Math.max(1, Math.min(20, options.maxTasksPerTick ?? 6));
     this.pauseTaskWorker = options.pauseTaskWorker ?? null;
     this.resumeTaskWorker = options.resumeTaskWorker ?? null;
-    this.reconcileOrganisationDispatches =
-      options.reconcileOrganisationDispatches;
+    this.reconcileOrganisationDispatches = options.reconcileOrganisationDispatches;
     this.reconcileAutonomousTasks = options.reconcileAutonomousTasks;
     this.deliverInteropMessages = options.deliverInteropMessages;
     this.traceRecorder = options.traceRecorder;
@@ -160,45 +159,45 @@ export class MissionRuntime {
     if (!this.currentTick) {
       return { drained: true, timed_out: false };
     }
-    const timeout = new Promise<'timeout'>((resolve) => {
-      setTimeout(() => resolve('timeout'), Math.max(100, timeoutMs)).unref?.();
+    const timeout = new Promise<"timeout">((resolve) => {
+      setTimeout(() => resolve("timeout"), Math.max(100, timeoutMs)).unref?.();
     });
     const result = await Promise.race([
-      this.currentTick.then(() => 'drained' as const).catch(() => 'drained' as const),
+      this.currentTick.then(() => "drained" as const).catch(() => "drained" as const),
       timeout,
     ]);
-    return { drained: result === 'drained', timed_out: result === 'timeout' };
+    return { drained: result === "drained", timed_out: result === "timeout" };
   }
 
-  pause(reason: string, actorId = 'owner'): void {
+  pause(reason: string, actorId = "owner"): void {
     this.paused = true;
     this.pauseReason = reason;
     this.pauseTaskWorker?.();
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: actorId,
-      event_type: 'runtime.paused',
-      resource_type: 'system',
-      resource_id: 'mission_runtime',
-      action: 'runtime:pause',
-      outcome: 'cancelled',
+      event_type: "runtime.paused",
+      resource_type: "system",
+      resource_id: "mission_runtime",
+      action: "runtime:pause",
+      outcome: "cancelled",
       correlation_id: `corr_runtime_pause_${crypto.randomUUID().slice(0, 8)}`,
       metadata: { reason },
     });
   }
 
-  resume(actorId = 'owner'): void {
+  resume(actorId = "owner"): void {
     this.paused = false;
     this.pauseReason = null;
     this.resumeTaskWorker?.();
     this.auditLogger.logEvent({
-      actor_type: 'owner',
+      actor_type: "owner",
       actor_id: actorId,
-      event_type: 'runtime.resumed',
-      resource_type: 'system',
-      resource_id: 'mission_runtime',
-      action: 'runtime:resume',
-      outcome: 'success',
+      event_type: "runtime.resumed",
+      resource_type: "system",
+      resource_id: "mission_runtime",
+      action: "runtime:resume",
+      outcome: "success",
       correlation_id: `corr_runtime_resume_${crypto.randomUUID().slice(0, 8)}`,
       metadata: {},
     });
@@ -227,23 +226,24 @@ export class MissionRuntime {
   tick(): Promise<MissionRuntimeTickReport> {
     const next = this.tickLock.then(async () => {
       const ownerId = this.ownerId();
-      const trace = ownerId && this.traceRecorder
-        ? this.traceRecorder.startTrace({
-            owner_id: ownerId,
-            correlation_id: `corr_runtime_tick_${crypto.randomUUID().slice(0, 8)}`,
-            root_kind: 'mission_runtime_tick',
-            root_id: 'mission_runtime',
-            input_summary: 'Mission runtime tick',
-          })
-        : null;
+      const trace =
+        ownerId && this.traceRecorder
+          ? this.traceRecorder.startTrace({
+              owner_id: ownerId,
+              correlation_id: `corr_runtime_tick_${crypto.randomUUID().slice(0, 8)}`,
+              root_kind: "mission_runtime_tick",
+              root_id: "mission_runtime",
+              input_summary: "Mission runtime tick",
+            })
+          : null;
       try {
         const report = await this.tickInner();
         if (trace) {
           this.traceRecorder?.finishTrace(trace.trace_id, {
             owner_id: ownerId,
-            status: report.errors.length > 0 ? 'failed' : 'completed',
+            status: report.errors.length > 0 ? "failed" : "completed",
             output_summary: `Tick processed ${report.processed_tasks} task(s), ${report.failed_tasks} failed, ${report.triggered_schedules} schedule(s) triggered.`,
-            verification_status: report.errors.length > 0 ? 'failed' : 'not_required',
+            verification_status: report.errors.length > 0 ? "failed" : "not_required",
             metadata: { ...report },
           });
         }
@@ -252,10 +252,10 @@ export class MissionRuntime {
         if (trace) {
           this.traceRecorder?.finishTrace(trace.trace_id, {
             owner_id: ownerId,
-            status: 'failed',
-            error_code: 'RUNTIME_TICK_FAILED',
-            error_message: error instanceof Error ? error.message : 'Runtime tick failed.',
-            verification_status: 'failed',
+            status: "failed",
+            error_code: "RUNTIME_TICK_FAILED",
+            error_message: error instanceof Error ? error.message : "Runtime tick failed.",
+            verification_status: "failed",
           });
         }
         throw error;
@@ -320,9 +320,7 @@ export class MissionRuntime {
         report.interop_messages_delivered = interop.delivered;
         report.interop_messages_failed = interop.failed;
       } catch (err) {
-        errors.push(
-          err instanceof Error ? `interop: ${err.message}` : 'interop: unknown error',
-        );
+        errors.push(err instanceof Error ? `interop: ${err.message}` : "interop: unknown error");
       }
     }
     try {
@@ -336,9 +334,7 @@ export class MissionRuntime {
       report.failed_tasks = summary.failed;
       report.waiting_for_approval = summary.waiting_for_approval;
     } catch (err) {
-      errors.push(
-        err instanceof Error ? `queue: ${err.message}` : 'queue: unknown error',
-      );
+      errors.push(err instanceof Error ? `queue: ${err.message}` : "queue: unknown error");
     }
 
     if (this.reconcileOrganisationDispatches) {
@@ -352,7 +348,7 @@ export class MissionRuntime {
         errors.push(
           err instanceof Error
             ? `organisation dispatch reconciliation: ${err.message}`
-            : 'organisation dispatch reconciliation: unknown error',
+            : "organisation dispatch reconciliation: unknown error",
         );
       }
     }
@@ -370,7 +366,7 @@ export class MissionRuntime {
       errors.push(
         err instanceof Error
           ? `autonomous task reconciliation: ${err.message}`
-          : 'autonomous task reconciliation: unknown error',
+          : "autonomous task reconciliation: unknown error",
       );
     }
 
@@ -385,18 +381,10 @@ export class MissionRuntime {
         if (recovered.failed > 0) {
           errors.push(`mission start recovery: ${recovered.failed} failed`);
         }
-        const missions = this.ceoOrchestrator.reconcileActiveMissions(
-          ownerId,
-          correlationId,
-        );
+        const missions = this.ceoOrchestrator.reconcileActiveMissions(ownerId, correlationId);
         report.reconciled_missions = missions.length;
-        const schedules = this.ceoOrchestrator.tickMissionSchedules(
-          ownerId,
-          correlationId,
-        );
-        report.triggered_schedules = schedules.filter(
-          (item) => item.mission_id !== null,
-        ).length;
+        const schedules = this.ceoOrchestrator.tickMissionSchedules(ownerId, correlationId);
+        report.triggered_schedules = schedules.filter((item) => item.mission_id !== null).length;
         for (const item of schedules) {
           if (item.error) {
             errors.push(`schedule ${item.schedule.schedule_id}: ${item.error}`);
@@ -405,9 +393,7 @@ export class MissionRuntime {
       }
     } catch (err) {
       errors.push(
-        err instanceof Error
-          ? `orchestrator: ${err.message}`
-          : 'orchestrator: unknown error',
+        err instanceof Error ? `orchestrator: ${err.message}` : "orchestrator: unknown error",
       );
     }
 

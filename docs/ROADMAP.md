@@ -1,11 +1,12 @@
 # TEJAURA Development Roadmap
 
-**Current Position:** Stage 6 — Business Operations Runtime Complete *(Automated-Test Verified; Physical GPU Verification and Manual HTTPS QA Remaining)*
+**Current Position:** Stage 6 — Business Operations Runtime Complete _(Automated-Test Verified; Physical GPU Verification and Manual HTTPS QA Remaining)_
 **Guiding Constraints:** Human-governed, open-source-first, local-model-first (AirLLM primary), model-provider agnostic, phone-first control plane, free-first, modular, and testable.
 
 ---
 
-## Stage 0 — Foundational Repository & Governance *(Complete)*
+## Stage 0 — Foundational Repository & Governance _(Complete)_
+
 **Status:** Implemented
 
 - [x] Establish repository overview and honest status reporting (`README.md`)
@@ -19,7 +20,8 @@
 
 ---
 
-## Milestone 1 — Core Contracts & Validation Engine *(Complete)*
+## Milestone 1 — Core Contracts & Validation Engine _(Complete)_
+
 **Status:** Implemented & Tested
 
 - [x] Define JSON Schema Draft 2020-12 contracts for `task`, `agent`, `tool`, `approval`, and `audit-event` (`contracts/schemas/`)
@@ -31,7 +33,8 @@
 
 ---
 
-## Stage 1 — Configuration Validation & Core Policy Engine *(Complete)*
+## Stage 1 — Configuration Validation & Core Policy Engine _(Complete)_
+
 **Status:** Implemented & Tested
 
 - [x] Build JSON Schema Draft 2020-12 validators for `system.json` and `models.json` (`core/configuration/`, `intelligence/model-registry/`)
@@ -43,8 +46,9 @@
 
 ---
 
-## Stage 2 & 2A — AirLLM Primary Runtime & Local Model Infrastructure *(Complete — Mock-Verified)*
-**Status:** Implemented & Tested Against Mock AirLLM Worker & Local Runtime Stubs *(Real GPU/Weight Inference Not Yet Executed)*
+## Stage 2 & 2A — AirLLM Primary Runtime & Local Model Infrastructure _(Complete — Mock-Verified)_
+
+**Status:** Implemented & Tested Against Mock AirLLM Worker & Local Runtime Stubs _(Real GPU/Weight Inference Not Yet Executed)_
 
 - [x] Implement strict Draft 2020-12 Local Model Registry (`intelligence/model-registry/local-model*`)
 - [x] Integrate `AirLlmRuntimeAdapter` as TEJAURA's primary local inference runtime (`PRIMARY_LOCAL_RUNTIME = 'airllm'`) alongside secondary local adapters (`intelligence/runtime/`)
@@ -55,7 +59,8 @@
 
 ---
 
-## Stage 2B — Private Identity, Authentication & Security Foundation *(Complete)*
+## Stage 2B — Private Identity, Authentication & Security Foundation _(Complete)_
+
 **Status:** Implemented & Tested
 
 - [x] Independent owner identity (`setupInitialOwner`, username/email login, Argon2id hashing) (`core/auth/`, `core/security/`)
@@ -66,8 +71,9 @@
 
 ---
 
-## Stage 3 — Core Control Plane & Phone-First Owner Dashboard *(Complete — Automated-Test Verified)*
-**Status:** Implemented & Tested Against Automated Suite *(Manual Android Browser QA & Live HTTPS Deployment Pending)*
+## Stage 3 — Core Control Plane & Phone-First Owner Dashboard _(Complete — Automated-Test Verified)_
+
+**Status:** Implemented & Tested Against Automated Suite _(Manual Android Browser QA & Live HTTPS Deployment Pending)_
 
 - [x] Implement schema-migrated SQLite persistent orchestration store (`control-plane/db/`) for tasks, task events, execution attempts, leases, schedules, and approvals
 - [x] Build priority-ordered `TaskOrchestrator` (`control-plane/orchestrator/`) with idempotency keys, deadlines, bounded retries, abortable cancellation, abandoned lease recovery, and non-idempotent external retry guards
@@ -78,7 +84,8 @@
 
 ---
 
-## Stage 4 — Sandboxed Agent Execution Foundation & Modular Agents *(Complete via Stage 4.6)*
+## Stage 4 — Sandboxed Agent Execution Foundation & Modular Agents _(Complete via Stage 4.6)_
+
 **Status:** Execution Infrastructure Implemented & Automated-Test Verified (`MockSandboxAdapter` for dev/test; real `ContainerSandboxAdapter` added in Stage 4.6)
 
 - [x] Implement `AgentExecutionEngine` (`execution/agent-execution-engine.ts`) converting approved tasks into persistent SQLite jobs (`queued -> running -> completed | failed | cancelled`) with migration `002_stage4_agent_execution`
@@ -93,7 +100,8 @@
 
 ---
 
-## Stage 4.6 — Real Isolated Execution & Multi-Agent Orchestration *(Complete)*
+## Stage 4.6 — Real Isolated Execution & Multi-Agent Orchestration _(Complete)_
+
 **Status:** Implemented & Automated-Test Verified
 
 - [x] Real Docker container sandbox (`execution/container-sandbox-adapter.ts`, `execution/container-runner.mjs`): non-root, read-only rootfs, capability drop, `no-new-privileges`, `--network=none`, PID/memory/CPU limits, path-confined writes, closed test-command allowlist, secret redaction
@@ -107,7 +115,8 @@
 
 ---
 
-## Stage 5 — Supervised External Integrations & Release Readiness *(Partially Complete)*
+## Stage 5 — Supervised External Integrations & Release Readiness _(Partially Complete)_
+
 **Status:** Connectors, publishing, production deployment, and billing approval gates implemented; release audit remains
 
 - [x] Support optional supervised (`L3`) external connectors behind explicit owner approval
@@ -117,8 +126,9 @@
 
 ---
 
-## Stage 6 — Business Operations Runtime *(Complete — Automated-Test Verified)*
-**Status:** Implemented & Tested *(Dashboard browser E2E, physical GPU checks, and manual HTTPS QA remain)*
+## Stage 6 — Business Operations Runtime _(Complete — Automated-Test Verified)_
+
+**Status:** Implemented & Tested _(Dashboard browser E2E, physical GPU checks, and manual HTTPS QA remain)_
 
 - [x] Agent loop, tool gateway, business brief grounding, research, publishing, support, metrics, health, daily brief, lessons, skills, triggers, improvement, and connectors
 - [x] Memory consolidation, scope TTLs, corrected-retry and approval-rejection lessons, and one-way `MEMORY.md`/`USER.md` projection

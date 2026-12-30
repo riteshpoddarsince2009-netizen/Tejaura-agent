@@ -56,10 +56,7 @@
     "POST /api/self-build/jobs/:id/complete",
     "POST /api/self-build/jobs/:id/cancel"
   ],
-  "tables": [
-    "self_build_briefs",
-    "self_build_jobs"
-  ],
+  "tables": ["self_build_briefs", "self_build_jobs"],
   "limitations": [
     "the owner still needs to choose the external builder exception, local builder, or human-triggered default",
     "the service prepares and tracks briefs; it does not edit acceptance tests or merge code",

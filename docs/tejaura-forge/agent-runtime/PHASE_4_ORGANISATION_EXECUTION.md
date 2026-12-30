@@ -12,38 +12,38 @@ or that local model inference is verified.
 
 ## What was connected
 
-| Item | Status | Evidence |
-|---|---|---|
-| Nine department chiefs bound to a real execution adapter | `REAL PASS` | `chief_*` records are `mission_handler` with `execution_agent_id` |
-| CEO plan execution | `REAL PASS` | `ceo` -> `ceo_strategy`, action `agent:plan` |
-| Canonical readiness check | `REAL PASS` | `OrganisationExecutionService.checkAgent()` |
-| Plan readiness check | `REAL PASS` | `checkPlan()`; routing uses it through `executionCheck` |
-| Dispatch persistence | `REAL PASS` | migration 51 `organisation_dispatches`; unique `(owner_id, plan_id)` |
-| Dispatch idempotency | `REAL PASS` | one dispatch per plan; repeated dispatch returns the existing record |
-| Owner-triggered execution | `REAL PASS` | `processDispatch()` calls `DelegationEngine.processQueue()` and records real project task counts |
-| Autonomous background execution | `NOT TESTED` / not built | no scheduler calls `processDispatch()`; the owner triggers it |
-| All 61 canonical agents executable | `REAL FAIL` | only 9 chiefs + CEO are bridged; many departmental agents have no adapter |
-| Local model execution for `agent_loop` roles | `BLOCKED BY ENVIRONMENT` | `local-models.json` is still empty; `NO_MODEL_POLICY` |
-| Memory ACL runtime enforcement | `NOT TESTED` | contract field exists; ContextService enforcement is later work |
-| Inter-agent communication allowlists | `NOT TESTED` | no message transport in this phase |
-| Organisation dispatch UI | `NOT TESTED` | API only |
+| Item                                                     | Status                   | Evidence                                                                                         |
+| -------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| Nine department chiefs bound to a real execution adapter | `REAL PASS`              | `chief_*` records are `mission_handler` with `execution_agent_id`                                |
+| CEO plan execution                                       | `REAL PASS`              | `ceo` -> `ceo_strategy`, action `agent:plan`                                                     |
+| Canonical readiness check                                | `REAL PASS`              | `OrganisationExecutionService.checkAgent()`                                                      |
+| Plan readiness check                                     | `REAL PASS`              | `checkPlan()`; routing uses it through `executionCheck`                                          |
+| Dispatch persistence                                     | `REAL PASS`              | migration 51 `organisation_dispatches`; unique `(owner_id, plan_id)`                             |
+| Dispatch idempotency                                     | `REAL PASS`              | one dispatch per plan; repeated dispatch returns the existing record                             |
+| Owner-triggered execution                                | `REAL PASS`              | `processDispatch()` calls `DelegationEngine.processQueue()` and records real project task counts |
+| Autonomous background execution                          | `NOT TESTED` / not built | no scheduler calls `processDispatch()`; the owner triggers it                                    |
+| All 61 canonical agents executable                       | `REAL FAIL`              | only 9 chiefs + CEO are bridged; many departmental agents have no adapter                        |
+| Local model execution for `agent_loop` roles             | `BLOCKED BY ENVIRONMENT` | `local-models.json` is still empty; `NO_MODEL_POLICY`                                            |
+| Memory ACL runtime enforcement                           | `NOT TESTED`             | contract field exists; ContextService enforcement is later work                                  |
+| Inter-agent communication allowlists                     | `NOT TESTED`             | no message transport in this phase                                                               |
+| Organisation dispatch UI                                 | `NOT TESTED`             | API only                                                                                         |
 
 ## Chief execution map
 
 Every chief uses a deterministic legacy handler; no paid or external model is called.
 
-| Canonical chief | Execution agent | Action |
-|---|---|---|
-| `chief_intelligence_officer` | `research` | `agent:research` |
-| `chief_technology_officer` | `engineering` | `agent:write_code` |
-| `chief_design_officer` | `design` | `agent:design` |
-| `chief_product_officer` | `analytics` | `agent:analyze` |
-| `chief_marketing_officer` | `content_social` | `agent:draft_content` |
-| `chief_operating_officer` | `analytics` | `agent:analyze` |
-| `chief_financial_officer` | `analytics` | `agent:analyze` |
-| `chief_security_officer` | `security` | `agent:security_review` |
-| `chief_customer_officer` | `customer_support` | `agent:support_draft` |
-| `ceo` | `ceo_strategy` | `agent:plan` |
+| Canonical chief              | Execution agent    | Action                  |
+| ---------------------------- | ------------------ | ----------------------- |
+| `chief_intelligence_officer` | `research`         | `agent:research`        |
+| `chief_technology_officer`   | `engineering`      | `agent:write_code`      |
+| `chief_design_officer`       | `design`           | `agent:design`          |
+| `chief_product_officer`      | `analytics`        | `agent:analyze`         |
+| `chief_marketing_officer`    | `content_social`   | `agent:draft_content`   |
+| `chief_operating_officer`    | `analytics`        | `agent:analyze`         |
+| `chief_financial_officer`    | `analytics`        | `agent:analyze`         |
+| `chief_security_officer`     | `security`         | `agent:security_review` |
+| `chief_customer_officer`     | `customer_support` | `agent:support_draft`   |
+| `ceo`                        | `ceo_strategy`     | `agent:plan`            |
 
 Each chief's canonical `permission_ceiling` now contains the selected action. The readiness
 check fails with `CANONICAL_ACTION_NOT_PERMITTED` if the action is outside that ceiling.
@@ -134,18 +134,18 @@ Owner-authenticated routes added or changed:
 
 Executed on 2026-11-22:
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | `REAL PASS` (exit 0) |
-| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (7/7) |
-| `npx tsx --test control-plane/tests/organisation-registry.test.ts` | `REAL PASS` (7/7) |
-| `npx tsx --test control-plane/tests/m1-migrations.test.ts` | `REAL PASS` (3/3) |
-| `npm test` | `REAL PASS` for available suite: 582 tests, 571 pass, 0 fail, 11 Docker skips |
-| `npm run build` | `REAL PASS` |
-| `npm run test:backup` | `REAL PASS` |
-| Live local-model chief execution | `BLOCKED BY ENVIRONMENT`: `local-models.json` is empty |
-| Autonomous dispatch processing | `NOT TESTED`: no background worker calls `processDispatch()` |
-| All 61 agents execute | `REAL FAIL`: only the 9 chiefs and CEO are bridged |
+| Check                                                               | Result                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                                  | `REAL PASS` (exit 0)                                                          |
+| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (7/7)                                                             |
+| `npx tsx --test control-plane/tests/organisation-registry.test.ts`  | `REAL PASS` (7/7)                                                             |
+| `npx tsx --test control-plane/tests/m1-migrations.test.ts`          | `REAL PASS` (3/3)                                                             |
+| `npm test`                                                          | `REAL PASS` for available suite: 582 tests, 571 pass, 0 fail, 11 Docker skips |
+| `npm run build`                                                     | `REAL PASS`                                                                   |
+| `npm run test:backup`                                               | `REAL PASS`                                                                   |
+| Live local-model chief execution                                    | `BLOCKED BY ENVIRONMENT`: `local-models.json` is empty                        |
+| Autonomous dispatch processing                                      | `NOT TESTED`: no background worker calls `processDispatch()`                  |
+| All 61 agents execute                                               | `REAL FAIL`: only the 9 chiefs and CEO are bridged                            |
 
 Machine-readable evidence: `docs/tejaura-forge/evidence/phase-4-organisation-execution.json`.
 

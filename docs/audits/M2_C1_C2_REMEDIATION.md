@@ -40,13 +40,13 @@ Docker CLI and runs `docker rm -f` in `finally`.
 
 ## 2. Files changed
 
-| File | Change |
-|---|---|
-| `agents/delegation-engine.ts` | Added owner-authorized `cancelProjectTasks(projectId, ctx, reason)`; cancels all non-terminal tasks and emits one project-cancellation audit event. |
-| `control-plane/missions/ceo-orchestrator.ts` | `cancelMission` now calls `cancelProjectTasks` instead of cancelling only the root task; returns `MISSION_CANCEL_FAILED` (HTTP 409) if delegation cancellation fails. |
-| `agents/sandbox-executor.ts` | Passes the delegation `AbortSignal` into `executionEngine.runJob`. |
-| `execution/agent-execution-engine.ts` | Added optional caller signal to `runJob`/`runNextQueuedJob`; linked it to the execution controller; persists externally aborted jobs as `cancelled`. |
-| `control-plane/tests/audit/mission-reliability-audit.test.ts` | Renamed the two cancellation tests and changed them to assert task cancellation, container cleanup, no completed execution job, and a cancelled execution job. |
+| File                                                          | Change                                                                                                                                                                |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agents/delegation-engine.ts`                                 | Added owner-authorized `cancelProjectTasks(projectId, ctx, reason)`; cancels all non-terminal tasks and emits one project-cancellation audit event.                   |
+| `control-plane/missions/ceo-orchestrator.ts`                  | `cancelMission` now calls `cancelProjectTasks` instead of cancelling only the root task; returns `MISSION_CANCEL_FAILED` (HTTP 409) if delegation cancellation fails. |
+| `agents/sandbox-executor.ts`                                  | Passes the delegation `AbortSignal` into `executionEngine.runJob`.                                                                                                    |
+| `execution/agent-execution-engine.ts`                         | Added optional caller signal to `runJob`/`runNextQueuedJob`; linked it to the execution controller; persists externally aborted jobs as `cancelled`.                  |
+| `control-plane/tests/audit/mission-reliability-audit.test.ts` | Renamed the two cancellation tests and changed them to assert task cancellation, container cleanup, no completed execution job, and a cancelled execution job.        |
 
 No schema migration, authentication, policy, approval, or owner-authority change
 was made.
@@ -57,14 +57,14 @@ was made.
 
 All commands were run in this workspace after the changes.
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Full unit/integration/API/Docker suite | `npm test` | **166 tests, 166 pass, 0 fail, 0 skipped** |
-| Dedicated reliability audit | `npx tsx --test control-plane/tests/audit/mission-reliability-audit.test.ts` | **10 tests, 10 pass, 0 fail, 0 skipped** |
-| Production build | `npm run build` | Pass; 1,722 modules transformed |
-| Browser suite | `PLAYWRIGHT_PREVIEW=1 npx playwright test --reporter=line` | **107 passed** |
-| M2 benchmark | `npm run bench:m2` | 30 missions, 30 completed, 0 failed; ~9.87 missions/sec |
+| Check                                  | Command                                                                      | Result                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Typecheck                              | `npx tsc --noEmit`                                                           | Pass                                                    |
+| Full unit/integration/API/Docker suite | `npm test`                                                                   | **166 tests, 166 pass, 0 fail, 0 skipped**              |
+| Dedicated reliability audit            | `npx tsx --test control-plane/tests/audit/mission-reliability-audit.test.ts` | **10 tests, 10 pass, 0 fail, 0 skipped**                |
+| Production build                       | `npm run build`                                                              | Pass; 1,722 modules transformed                         |
+| Browser suite                          | `PLAYWRIGHT_PREVIEW=1 npx playwright test --reporter=line`                   | **107 passed**                                          |
+| M2 benchmark                           | `npm run bench:m2`                                                           | 30 missions, 30 completed, 0 failed; ~9.87 missions/sec |
 
 The two previously failing audit tests now pass:
 

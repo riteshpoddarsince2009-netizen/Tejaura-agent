@@ -1,11 +1,11 @@
-export type BenchmarkRunStatus = 'running' | 'completed' | 'failed';
+export type BenchmarkRunStatus = "running" | "completed" | "failed";
 
 export type BenchmarkScenarioId =
-  | 'mission0_success'
-  | 'mission0_failure'
-  | 'mission0_interruption'
-  | 'mission0_recovery'
-  | 'memory_retrieval';
+  | "mission0_success"
+  | "mission0_failure"
+  | "mission0_interruption"
+  | "mission0_recovery"
+  | "memory_retrieval";
 
 export interface BenchmarkCheck {
   name: string;
@@ -122,8 +122,8 @@ export interface BenchmarkConfig {
   repeats: number;
   max_ticks: number;
   owner_id: string;
-  model_mode: 'scripted_local_fixture';
+  model_mode: "scripted_local_fixture";
   live_policy_gates: boolean;
-  sandbox_mode: 'deterministic_host_handlers';
+  sandbox_mode: "deterministic_host_handlers";
   scenario_ids: BenchmarkScenarioId[];
 }

@@ -1,10 +1,15 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import { WARM_ROLE_IDS } from '../../agents/role-catalogue.ts';
-import type { WorkforceAssignmentRecord, WorkforceContext, WorkforceOutcome, WorkforceStore } from './workforce-types.ts';
-import type { WorkforceAssignmentService } from './assignment-service.ts';
-import type { WorkforceEmployeeService } from './employee-service.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { WARM_ROLE_IDS } from "../../agents/role-catalogue.ts";
+import type {
+  WorkforceAssignmentRecord,
+  WorkforceContext,
+  WorkforceOutcome,
+  WorkforceStore,
+} from "./workforce-types.ts";
+import type { WorkforceAssignmentService } from "./assignment-service.ts";
+import type { WorkforceEmployeeService } from "./employee-service.ts";
 
 export interface WorkforceDepartmentServiceOptions {
   store: WorkforceStore;
@@ -26,7 +31,7 @@ export interface DepartmentCycleReport {
   objective: string;
   director_employee_id: string;
   assignments: WorkforceAssignmentRecord[];
-  stages: Array<{ stage: string; status: 'completed' | 'escalated'; detail: string }>;
+  stages: Array<{ stage: string; status: "completed" | "escalated"; detail: string }>;
   escalated: boolean;
   verified: boolean;
   report: string;
@@ -52,28 +57,36 @@ export class WorkforceDepartmentService {
     departmentId: string,
     input: RunDepartmentCycleInput,
   ): WorkforceOutcome<{ cycle: DepartmentCycleReport }> {
-    if (ctx.actor.type !== 'owner') {
-      return { ok: false, code: 'WORKFORCE_OWNER_ONLY', error: 'Only the owner can run a department cycle.' };
+    if (ctx.actor.type !== "owner") {
+      return {
+        ok: false,
+        code: "WORKFORCE_OWNER_ONLY",
+        error: "Only the owner can run a department cycle.",
+      };
     }
-    const objective = typeof input?.objective === 'string' ? input.objective.trim() : '';
+    const objective = typeof input?.objective === "string" ? input.objective.trim() : "";
     if (objective.length < 8 || objective.length > 2_000) {
       return {
         ok: false,
-        code: 'WORKFORCE_OBJECTIVE_INVALID',
-        error: 'Department objective must be 8-2000 characters.',
+        code: "WORKFORCE_OBJECTIVE_INVALID",
+        error: "Department objective must be 8-2000 characters.",
       };
     }
     this.employees.ensureWarmStaff(ctx.owner_id);
     const department = this.store.getDepartment(ctx.owner_id, departmentId);
     if (!department) {
-      return { ok: false, code: 'WORKFORCE_DEPARTMENT_NOT_FOUND', error: 'Department not found.' };
+      return { ok: false, code: "WORKFORCE_DEPARTMENT_NOT_FOUND", error: "Department not found." };
     }
     const director = this.store.findEmployeeByRole(ctx.owner_id, department.director_role_id);
     if (!director) {
-      return { ok: false, code: 'WORKFORCE_DIRECTOR_NOT_FOUND', error: 'Department director is missing.' };
+      return {
+        ok: false,
+        code: "WORKFORCE_DIRECTOR_NOT_FOUND",
+        error: "Department director is missing.",
+      };
     }
     const active = this.store
-      .listEmployees(ctx.owner_id, { department_id: department.department_id, status: 'active' })
+      .listEmployees(ctx.owner_id, { department_id: department.department_id, status: "active" })
       .filter((employee) => employee.employee_id !== director.employee_id);
     const specialists = active.filter(
       (employee) =>
@@ -82,17 +95,18 @@ export class WorkforceDepartmentService {
     );
     const selected = specialists.slice(0, Math.max(1, Math.min(3, specialists.length)));
     const created: WorkforceAssignmentRecord[] = [];
-    const stages: DepartmentCycleReport['stages'] = [];
+    const stages: DepartmentCycleReport["stages"] = [];
     stages.push({
-      stage: 'decompose',
-      status: 'completed',
+      stage: "decompose",
+      status: "completed",
       detail: `Objective split into ${Math.max(1, selected.length)} bounded department assignment(s).`,
     });
     if (selected.length === 0) {
       stages.push({
-        stage: 'escalate',
-        status: 'escalated',
-        detail: 'No active specialist is available. The owner must activate one or handle the objective directly.',
+        stage: "escalate",
+        status: "escalated",
+        detail:
+          "No active specialist is available. The owner must activate one or handle the objective directly.",
       });
       const report: DepartmentCycleReport = {
         cycle_id: `wcyc_${crypto.randomUUID()}`,
@@ -103,11 +117,11 @@ export class WorkforceDepartmentService {
         stages,
         escalated: true,
         verified: false,
-        report: 'Department cycle escalated: no active specialist.',
+        report: "Department cycle escalated: no active specialist.",
       };
-      this.audit(ctx, 'workforce.department.cycle_escalated', 'pending', report.cycle_id, {
+      this.audit(ctx, "workforce.department.cycle_escalated", "pending", report.cycle_id, {
         department_id: department.department_id,
-        reason: 'no_active_specialist',
+        reason: "no_active_specialist",
       });
       return { ok: true, data: { cycle: report } };
     }
@@ -126,24 +140,24 @@ export class WorkforceDepartmentService {
       created.push(assigned.data.assignment);
     }
     stages.push({
-      stage: 'assign',
-      status: 'completed',
+      stage: "assign",
+      status: "completed",
       detail: `Assigned ${created.length} task(s) to active specialists.`,
     });
     stages.push({
-      stage: 'coordinate',
-      status: 'completed',
+      stage: "coordinate",
+      status: "completed",
       detail: `Director ${director.display_name} owns dependency and escalation review.`,
     });
     stages.push({
-      stage: 'review',
-      status: 'completed',
-      detail: 'Independent review is required before any report is accepted.',
+      stage: "review",
+      status: "completed",
+      detail: "Independent review is required before any report is accepted.",
     });
     stages.push({
-      stage: 'verified_report',
-      status: 'completed',
-      detail: 'Report is provisional until evidence references are attached to each assignment.',
+      stage: "verified_report",
+      status: "completed",
+      detail: "Report is provisional until evidence references are attached to each assignment.",
     });
     const report: DepartmentCycleReport = {
       cycle_id: `wcyc_${crypto.randomUUID()}`,
@@ -158,10 +172,10 @@ export class WorkforceDepartmentService {
         `Department: ${department.name}`,
         `Objective: ${objective}`,
         `Assignments: ${created.length}`,
-        'Status: provisional; evidence and independent review are still required.',
-      ].join('\n'),
+        "Status: provisional; evidence and independent review are still required.",
+      ].join("\n"),
     };
-    this.audit(ctx, 'workforce.department.cycle_started', 'success', report.cycle_id, {
+    this.audit(ctx, "workforce.department.cycle_started", "success", report.cycle_id, {
       department_id: department.department_id,
       assignments: created.length,
     });
@@ -171,7 +185,7 @@ export class WorkforceDepartmentService {
   private audit(
     ctx: WorkforceContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled",
     resourceId: string,
     metadata: Record<string, unknown>,
   ): void {
@@ -179,9 +193,9 @@ export class WorkforceDepartmentService {
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'workforce',
+      resource_type: "workforce",
       resource_id: resourceId,
-      action: 'workforce:coordinate',
+      action: "workforce:coordinate",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

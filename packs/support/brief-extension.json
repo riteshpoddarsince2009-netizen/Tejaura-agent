@@ -1,7 +1,3 @@
 {
-  "keys": [
-    "support_hours",
-    "refund_window",
-    "escalation_path"
-  ]
+  "keys": ["support_hours", "refund_window", "escalation_path"]
 }

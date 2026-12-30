@@ -5,11 +5,8 @@ export {
   inspectSensitiveData,
   redactSensitiveData,
   sensitiveDataError,
-} from './sensitive-data-guard.ts';
-export type {
-  SensitiveDataCategory,
-  SensitiveDataInspection,
-} from './sensitive-data-guard.ts';
+} from "./sensitive-data-guard.ts";
+export type { SensitiveDataCategory, SensitiveDataInspection } from "./sensitive-data-guard.ts";
 
 export {
   DATA_CLASSES,
@@ -18,5 +15,5 @@ export {
   dataClassBlockedMessage,
   isDataClass,
   parseDataClass,
-} from './data-class.ts';
-export type { DataClass, DataClassification } from './data-class.ts';
+} from "./data-class.ts";
+export type { DataClass, DataClassification } from "./data-class.ts";

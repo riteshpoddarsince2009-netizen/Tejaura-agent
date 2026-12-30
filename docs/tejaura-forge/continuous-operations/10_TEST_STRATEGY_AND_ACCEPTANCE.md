@@ -18,16 +18,16 @@ not the continuous-operations features described here.
 
 ## 2. Test layers
 
-| Layer | Scope | Examples |
-|---|---|---|
-| Unit | Pure logic and service rules | priority aging, retry classification, checkpoint checksum |
-| Contract | Types, schemas, events, error codes | task event schema, approval subject, metric sample |
-| Integration | API + DB + worker + supervisor | two workers, lease expiry, outbox delivery |
-| Fault injection | Crash, timeout, lock, disk, network | kill after claim, kill after checkpoint |
-| Security | Negative paths and isolation | cross-product denial, self-approval, secret redaction |
-| Browser E2E | Owner flows and accessibility | live progress, pause, approve, mobile |
-| Load/soak | Throughput and stability | queue depth, p95 claim, 24h soak |
-| Evaluation | Self-improvement correctness | baseline vs candidate, holdout, rollback |
+| Layer           | Scope                               | Examples                                                  |
+| --------------- | ----------------------------------- | --------------------------------------------------------- |
+| Unit            | Pure logic and service rules        | priority aging, retry classification, checkpoint checksum |
+| Contract        | Types, schemas, events, error codes | task event schema, approval subject, metric sample        |
+| Integration     | API + DB + worker + supervisor      | two workers, lease expiry, outbox delivery                |
+| Fault injection | Crash, timeout, lock, disk, network | kill after claim, kill after checkpoint                   |
+| Security        | Negative paths and isolation        | cross-product denial, self-approval, secret redaction     |
+| Browser E2E     | Owner flows and accessibility       | live progress, pause, approve, mobile                     |
+| Load/soak       | Throughput and stability            | queue depth, p95 claim, 24h soak                          |
+| Evaluation      | Self-improvement correctness        | baseline vs candidate, holdout, rollback                  |
 
 ## 3. Unit tests
 
@@ -143,26 +143,26 @@ H1–H6 contract tests from the core plan remain mandatory.
 
 ## 6. Fault injection
 
-| Fault | Expected behavior |
-|---|---|
-| Kill worker after claim, before checkpoint | Lease expires; task requeues; no duplicate external effect |
-| Kill worker after checkpoint | Task resumes from checkpoint |
-| Kill API during task | Worker continues if separate; API recovers read state |
-| Stop host | Work stops; on restart, leases recover and schedules catch up by policy |
-| Database locked | Claim/complete fails closed or retries; no lost task |
-| Disk full | Audit/checkpoint failure blocks privileged action |
-| Model timeout | Retry or fail honestly; no fabricated answer |
-| Connector 500 | Retry with backoff; mark stale |
-| Connector 429 | Respect rate limit; no hammering |
-| Audit write failure | Deny action |
-| Approval store failure | Deny action |
-| Clock skew | Reject invalid timestamps; do not reorder incorrectly |
-| Duplicate event | One effect |
-| Duplicate idempotency key with different body | `IDEMPOTENCY_KEY_REUSED` |
-| Stale `If-Match` | `VERSION_CONFLICT` |
-| Emergency pause during run | Stop claim; cancel/checkpoint running work |
-| Publish grant expires before execution | `PUBLISH_GRANT_EXPIRED` |
-| Content hash changes after approval | `PUBLISH_CONTENT_MISMATCH` |
+| Fault                                         | Expected behavior                                                       |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| Kill worker after claim, before checkpoint    | Lease expires; task requeues; no duplicate external effect              |
+| Kill worker after checkpoint                  | Task resumes from checkpoint                                            |
+| Kill API during task                          | Worker continues if separate; API recovers read state                   |
+| Stop host                                     | Work stops; on restart, leases recover and schedules catch up by policy |
+| Database locked                               | Claim/complete fails closed or retries; no lost task                    |
+| Disk full                                     | Audit/checkpoint failure blocks privileged action                       |
+| Model timeout                                 | Retry or fail honestly; no fabricated answer                            |
+| Connector 500                                 | Retry with backoff; mark stale                                          |
+| Connector 429                                 | Respect rate limit; no hammering                                        |
+| Audit write failure                           | Deny action                                                             |
+| Approval store failure                        | Deny action                                                             |
+| Clock skew                                    | Reject invalid timestamps; do not reorder incorrectly                   |
+| Duplicate event                               | One effect                                                              |
+| Duplicate idempotency key with different body | `IDEMPOTENCY_KEY_REUSED`                                                |
+| Stale `If-Match`                              | `VERSION_CONFLICT`                                                      |
+| Emergency pause during run                    | Stop claim; cancel/checkpoint running work                              |
+| Publish grant expires before execution        | `PUBLISH_GRANT_EXPIRED`                                                 |
+| Content hash changes after approval           | `PUBLISH_CONTENT_MISMATCH`                                              |
 
 ## 7. Security tests
 
@@ -237,17 +237,17 @@ Use test data, not production data. A load test is not a production readiness cl
 The existing CI runs typecheck, unit tests, production build, and browser tests. Continuous
 operations needs additional jobs:
 
-| Job | Purpose |
-|---|---|
-| `typecheck` | TypeScript |
-| `unit` | Node test suites |
-| `contract` | Schema and event contracts |
-| `integration-sqlite` | Two-worker, lease, outbox |
-| `fault-injection` | Crash/recovery |
-| `security` | Negative tests |
-| `browser` | Playwright |
-| `load` | Bounded load test |
-| `docs-lint` | Links and status labels |
+| Job                  | Purpose                    |
+| -------------------- | -------------------------- |
+| `typecheck`          | TypeScript                 |
+| `unit`               | Node test suites           |
+| `contract`           | Schema and event contracts |
+| `integration-sqlite` | Two-worker, lease, outbox  |
+| `fault-injection`    | Crash/recovery             |
+| `security`           | Negative tests             |
+| `browser`            | Playwright                 |
+| `load`               | Bounded load test          |
+| `docs-lint`          | Links and status labels    |
 
 CI must not deploy or publish. CI artifacts are test evidence, not production releases.
 

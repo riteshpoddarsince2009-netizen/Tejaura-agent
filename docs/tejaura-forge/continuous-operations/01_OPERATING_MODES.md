@@ -9,11 +9,11 @@
 The same governance kernel can serve very different latency and durability needs. A mode is
 an execution policy, not a separate security path.
 
-| Mode | Optimise for | Not optimise for |
-|---|---|---|
-| Interactive | Time to first useful feedback | Maximum throughput |
-| Background | Durability and steady progress | Sub-second response |
-| Self-Improvement | Evidence and safety | Speed of application |
+| Mode             | Optimise for                   | Not optimise for     |
+| ---------------- | ------------------------------ | -------------------- |
+| Interactive      | Time to first useful feedback  | Maximum throughput   |
+| Background       | Durability and steady progress | Sub-second response  |
+| Self-Improvement | Evidence and safety            | Speed of application |
 
 All three modes use the same task record, policy evaluator, approval service, audit logger,
 model router, sandbox, and evidence ledger.
@@ -35,14 +35,14 @@ model router, sandbox, and evidence ledger.
 
 These are design targets, not current guarantees:
 
-| Stage | Target |
-|---|---|
-| Acknowledgement after durable persist | ≤ 250 ms p95 |
-| First progress event | ≤ 500 ms p95 |
-| First model token, when a model is used | ≤ 2 s p95 on a warm local runtime |
-| Tool acknowledgement | ≤ 500 ms p95 |
-| Cancel acknowledgement | ≤ 250 ms p95 |
-| Terminal result | Bounded by task timeout, default 30 s, maximum 5 min |
+| Stage                                   | Target                                               |
+| --------------------------------------- | ---------------------------------------------------- |
+| Acknowledgement after durable persist   | ≤ 250 ms p95                                         |
+| First progress event                    | ≤ 500 ms p95                                         |
+| First model token, when a model is used | ≤ 2 s p95 on a warm local runtime                    |
+| Tool acknowledgement                    | ≤ 500 ms p95                                         |
+| Cancel acknowledgement                  | ≤ 250 ms p95                                         |
+| Terminal result                         | Bounded by task timeout, default 30 s, maximum 5 min |
 
 The budget is measured on the owner's actual host. It is not a cloud SLA.
 
@@ -90,14 +90,14 @@ change the task's autonomy ceiling or approval requirements.
 
 ### 3.2 Trigger sources
 
-| Trigger | Example | Deduplication |
-|---|---|---|
-| Interval schedule | Every 15 minutes, check product health | Schedule slot key |
-| Calendar schedule | Daily report at 07:00 owner time | Schedule slot key plus timezone |
-| Domain event | Incident opened, deployment completed | Event id plus consumer id |
-| Approval resume | Owner approved a production deploy | Approval id plus task id |
-| Manual owner action | Run a maintenance task now | Idempotency key |
-| Threshold alert | Error rate above threshold | Alert id plus cooldown window |
+| Trigger             | Example                                | Deduplication                   |
+| ------------------- | -------------------------------------- | ------------------------------- |
+| Interval schedule   | Every 15 minutes, check product health | Schedule slot key               |
+| Calendar schedule   | Daily report at 07:00 owner time       | Schedule slot key plus timezone |
+| Domain event        | Incident opened, deployment completed  | Event id plus consumer id       |
+| Approval resume     | Owner approved a production deploy     | Approval id plus task id        |
+| Manual owner action | Run a maintenance task now             | Idempotency key                 |
+| Threshold alert     | Error rate above threshold             | Alert id plus cooldown window   |
 
 ### 3.3 Background guarantees
 
@@ -137,26 +137,26 @@ It must:
 
 ### 4.2 Role separation
 
-| Role | May do | May not do |
-|---|---|---|
-| Detector | Read signals, open a proposal | Change code or approve |
-| Diagnostician | Analyze evidence, propose causes | Apply a change |
-| Implementer | Produce a candidate in isolation | Approve its own candidate |
-| Evaluator | Run fixed tests and compare results | Edit the tests to pass |
-| QA reviewer | Independently verify behavior | Be the implementer |
-| Security reviewer | Check policy, secrets, egress, permissions | Be the implementer |
-| Owner | Approve L3/L4 changes, grant exceptions | Delegate sovereignty to an agent |
+| Role              | May do                                     | May not do                       |
+| ----------------- | ------------------------------------------ | -------------------------------- |
+| Detector          | Read signals, open a proposal              | Change code or approve           |
+| Diagnostician     | Analyze evidence, propose causes           | Apply a change                   |
+| Implementer       | Produce a candidate in isolation           | Approve its own candidate        |
+| Evaluator         | Run fixed tests and compare results        | Edit the tests to pass           |
+| QA reviewer       | Independently verify behavior              | Be the implementer               |
+| Security reviewer | Check policy, secrets, egress, permissions | Be the implementer               |
+| Owner             | Approve L3/L4 changes, grant exceptions    | Delegate sovereignty to an agent |
 
 A single agent identity cannot hold two conflicting roles for the same change.
 
 ### 4.3 Permission levels
 
-| Change | Default ceiling | Requirement |
-|---|---|---|
-| Read-only analysis, report, proposal | L1 | Policy allow; evidence recorded |
-| Reversible sandbox change, experiment | L2 | Isolated environment; no production effect |
-| Staging deployment or external side effect | L3 | Explicit owner approval |
-| Production deploy, public publish, payment, credential, governance | L4 | Owner only; no agent approval |
+| Change                                                             | Default ceiling | Requirement                                |
+| ------------------------------------------------------------------ | --------------- | ------------------------------------------ |
+| Read-only analysis, report, proposal                               | L1              | Policy allow; evidence recorded            |
+| Reversible sandbox change, experiment                              | L2              | Isolated environment; no production effect |
+| Staging deployment or external side effect                         | L3              | Explicit owner approval                    |
+| Production deploy, public publish, payment, credential, governance | L4              | Owner only; no agent approval              |
 
 A self-improvement agent may not raise its own ceiling, grant itself a tool, disable audit,
 change the policy catalog, or modify the evaluator.
@@ -173,15 +173,15 @@ change the policy catalog, or modify the evaluator.
 
 ## 5. Mode isolation and fairness
 
-| Rule | Purpose |
-|---|---|
-| Interactive work gets reserved worker capacity | Prevent background backlog from blocking the owner |
-| Background work has a maximum share of model slots | Prevent starvation of interactive work |
-| Low-priority work has an aging rule | Prevent indefinite starvation |
-| A paused product gets no new background tasks | Respect product state |
-| A global pause stops all claims | Emergency control |
-| A self-improvement experiment cannot use production credentials | Contain blast radius |
-| A background task cannot read another product's memory | Preserve isolation |
+| Rule                                                            | Purpose                                            |
+| --------------------------------------------------------------- | -------------------------------------------------- |
+| Interactive work gets reserved worker capacity                  | Prevent background backlog from blocking the owner |
+| Background work has a maximum share of model slots              | Prevent starvation of interactive work             |
+| Low-priority work has an aging rule                             | Prevent indefinite starvation                      |
+| A paused product gets no new background tasks                   | Respect product state                              |
+| A global pause stops all claims                                 | Emergency control                                  |
+| A self-improvement experiment cannot use production credentials | Contain blast radius                               |
+| A background task cannot read another product's memory          | Preserve isolation                                 |
 
 ## 6. Mode state machine
 

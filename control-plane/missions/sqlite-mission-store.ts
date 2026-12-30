@@ -1,19 +1,19 @@
-import crypto from 'node:crypto';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   ContextEmbeddingRecord,
   ContextEntryRecord,
   ContextEntryVersionRecord,
   ContextScope,
-} from '../context/context-types.ts';
+} from "../context/context-types.ts";
 import type {
   ModelProviderRecord,
   ProviderUsageRecord,
-} from '../../intelligence/providers/m2/provider-types.ts';
-import type { MissionStore } from './mission-store.ts';
+} from "../../intelligence/providers/m2/provider-types.ts";
+import type { MissionStore } from "./mission-store.ts";
 import type {
   MissionCheckpointRecord,
   MissionEventRecord,
@@ -22,7 +22,7 @@ import type {
   MissionStatus,
   MissionStepRecord,
   MissionStepStatus,
-} from './mission-types.ts';
+} from "./mission-types.ts";
 
 function parseJson<T>(value: string | null, fallback: T): T {
   if (value === null) return fallback;
@@ -34,9 +34,9 @@ function parseJson<T>(value: string | null, fallback: T): T {
 }
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Mission database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Mission database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -46,10 +46,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the mission database in a web-served directory.');
+    throw new Error("Refusing to place the mission database in a web-served directory.");
   }
   return resolved;
 }
@@ -63,12 +63,12 @@ function rowToMission(row: Record<string, unknown>): MissionRecord {
     delegation_project_id: (row.delegation_project_id as string | null) ?? null,
     objective: String(row.objective),
     instruction: String(row.instruction),
-    mission_type: row.mission_type as MissionRecord['mission_type'],
+    mission_type: row.mission_type as MissionRecord["mission_type"],
     status: row.status as MissionStatus,
     confidence: Number(row.confidence),
-    environment: row.environment as MissionRecord['environment'],
-    autonomy_level: row.autonomy_level as MissionRecord['autonomy_level'],
-    plan: parseJson(String(row.plan_json), {} as MissionRecord['plan']),
+    environment: row.environment as MissionRecord["environment"],
+    autonomy_level: row.autonomy_level as MissionRecord["autonomy_level"],
+    plan: parseJson(String(row.plan_json), {} as MissionRecord["plan"]),
     clarification_questions: parseJson(String(row.clarification_questions_json), []),
     assumptions: parseJson(String(row.assumptions_json), []),
     required_capabilities: parseJson(String(row.required_capabilities_json), []),
@@ -159,14 +159,15 @@ function rowToContextEntry(row: Record<string, unknown>): ContextEntryRecord {
     title: String(row.title),
     content: String(row.content),
     tags: parseJson(String(row.tags_json), []),
-    sensitivity: row.sensitivity as ContextEntryRecord['sensitivity'],
+    sensitivity: row.sensitivity as ContextEntryRecord["sensitivity"],
     source: String(row.source),
     source_reference: (row.source_reference as string | null) ?? null,
-    authority:
-      (row.authority as ContextEntryRecord['authority']) ?? 'agent_observed',
+    authority: (row.authority as ContextEntryRecord["authority"]) ?? "agent_observed",
     confidence: Number(row.confidence),
-    memory_category: (row.memory_category as ContextEntryRecord['memory_category']) ?? 'operational',
-    verification_status: (row.verification_status as ContextEntryRecord['verification_status']) ?? 'confirmed',
+    memory_category:
+      (row.memory_category as ContextEntryRecord["memory_category"]) ?? "operational",
+    verification_status:
+      (row.verification_status as ContextEntryRecord["verification_status"]) ?? "confirmed",
     superseded_by: (row.superseded_by as string | null) ?? null,
     expires_at: (row.expires_at as string | null) ?? null,
     version: Number(row.version),
@@ -183,18 +184,18 @@ function rowToContextVersion(row: Record<string, unknown>): ContextEntryVersionR
     title: String(row.title),
     content: String(row.content),
     tags: parseJson(String(row.tags_json), []),
-    sensitivity: row.sensitivity as ContextEntryVersionRecord['sensitivity'],
+    sensitivity: row.sensitivity as ContextEntryVersionRecord["sensitivity"],
     source: String(row.source),
     source_reference: (row.source_reference as string | null) ?? null,
-    authority: row.authority as ContextEntryVersionRecord['authority'],
+    authority: row.authority as ContextEntryVersionRecord["authority"],
     confidence: Number(row.confidence),
-    memory_category: row.memory_category as ContextEntryVersionRecord['memory_category'],
+    memory_category: row.memory_category as ContextEntryVersionRecord["memory_category"],
     verification_status:
-      row.verification_status as ContextEntryVersionRecord['verification_status'],
+      row.verification_status as ContextEntryVersionRecord["verification_status"],
     superseded_by: (row.superseded_by as string | null) ?? null,
     expires_at: (row.expires_at as string | null) ?? null,
     changed_by: String(row.changed_by),
-    change_type: row.change_type as ContextEntryVersionRecord['change_type'],
+    change_type: row.change_type as ContextEntryVersionRecord["change_type"],
     change_reason: (row.change_reason as string | null) ?? null,
     created_at: String(row.created_at),
   };
@@ -216,20 +217,20 @@ function rowToContextEmbedding(row: Record<string, unknown>): ContextEmbeddingRe
 function rowToProvider(row: Record<string, unknown>): ModelProviderRecord {
   return {
     provider_id: String(row.provider_id),
-    provider_type: row.provider_type as ModelProviderRecord['provider_type'],
+    provider_type: row.provider_type as ModelProviderRecord["provider_type"],
     name: String(row.name),
     base_url: (row.base_url as string | null) ?? null,
     auth_secret_name: (row.auth_secret_name as string | null) ?? null,
     enabled: Number(row.enabled) === 1,
-    health_status: row.health_status as ModelProviderRecord['health_status'],
+    health_status: row.health_status as ModelProviderRecord["health_status"],
     declared_capabilities: parseJson(String(row.declared_capabilities_json), []),
     verified_capabilities: parseJson(String(row.verified_capabilities_json), []),
     model_ids: parseJson(String(row.model_ids_json), []),
-    model_metadata: parseJson(String(row.model_metadata_json ?? '{}'), {}),
+    model_metadata: parseJson(String(row.model_metadata_json ?? "{}"), {}),
     latency_ms: row.latency_ms === null ? null : Number(row.latency_ms),
     last_checked_at: (row.last_checked_at as string | null) ?? null,
     last_error: (row.last_error as string | null) ?? null,
-    failure_category: (row.failure_category as ModelProviderRecord['failure_category']) ?? 'none',
+    failure_category: (row.failure_category as ModelProviderRecord["failure_category"]) ?? "none",
     consecutive_failures: Number(row.consecutive_failures ?? 0),
     last_failure_at: (row.last_failure_at as string | null) ?? null,
     cooldown_until: (row.cooldown_until as string | null) ?? null,
@@ -283,10 +284,10 @@ export class SqliteMissionStore implements MissionStore {
   constructor(options: { dbPath: string }) {
     const safePath = assertSafeDbPath(options.dbPath);
     this.db = new DatabaseSync(safePath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -297,7 +298,7 @@ export class SqliteMissionStore implements MissionStore {
   createMission(params: {
     mission: MissionRecord;
     steps: MissionStepRecord[];
-    event: Omit<MissionEventRecord, 'event_id'>;
+    event: Omit<MissionEventRecord, "event_id">;
   }): { created: boolean; mission: MissionRecord; steps: MissionStepRecord[] } {
     if (params.mission.idempotency_key) {
       const existing = this.getMissionByIdempotencyKey(
@@ -313,7 +314,7 @@ export class SqliteMissionStore implements MissionStore {
       }
     }
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const m = params.mission;
       this.db
@@ -405,9 +406,9 @@ export class SqliteMissionStore implements MissionStore {
       }
 
       this.appendMissionEvent(params.event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       if (params.mission.idempotency_key) {
         const existing = this.getMissionByIdempotencyKey(
           params.mission.owner_id,
@@ -433,19 +434,14 @@ export class SqliteMissionStore implements MissionStore {
 
   getMission(missionId: string, ownerId: string): MissionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM missions WHERE mission_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM missions WHERE mission_id = ? AND owner_id = ?")
       .get(missionId, ownerId) as Record<string, unknown> | undefined;
     return row ? rowToMission(row) : null;
   }
 
-  getMissionByIdempotencyKey(
-    ownerId: string,
-    idempotencyKey: string,
-  ): MissionRecord | null {
+  getMissionByIdempotencyKey(ownerId: string, idempotencyKey: string): MissionRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM missions WHERE owner_id = ? AND idempotency_key = ?',
-      )
+      .prepare("SELECT * FROM missions WHERE owner_id = ? AND idempotency_key = ?")
       .get(ownerId, idempotencyKey) as Record<string, unknown> | undefined;
     return row ? rowToMission(row) : null;
   }
@@ -459,13 +455,11 @@ export class SqliteMissionStore implements MissionStore {
     const rows = params.status
       ? (this.db
           .prepare(
-            'SELECT * FROM missions WHERE owner_id = ? AND status = ? ORDER BY updated_at DESC LIMIT ?',
+            "SELECT * FROM missions WHERE owner_id = ? AND status = ? ORDER BY updated_at DESC LIMIT ?",
           )
           .all(params.ownerId, params.status, limit) as Record<string, unknown>[])
       : (this.db
-          .prepare(
-            'SELECT * FROM missions WHERE owner_id = ? ORDER BY updated_at DESC LIMIT ?',
-          )
+          .prepare("SELECT * FROM missions WHERE owner_id = ? ORDER BY updated_at DESC LIMIT ?")
           .all(params.ownerId, limit) as Record<string, unknown>[]);
     return rows.map(rowToMission);
   }
@@ -488,7 +482,7 @@ export class SqliteMissionStore implements MissionStore {
     status?: MissionStatus;
     parentMissionId?: string | null;
     delegationProjectId?: string | null;
-    plan?: MissionRecord['plan'];
+    plan?: MissionRecord["plan"];
     clarificationQuestions?: string[];
     assumptions?: string[];
     requiredCapabilities?: string[];
@@ -496,9 +490,9 @@ export class SqliteMissionStore implements MissionStore {
     approvalCheckpoints?: string[];
     acceptanceCriteria?: string[];
     expectedOutputs?: string[];
-    contextSnapshot?: MissionRecord['context_snapshot'];
+    contextSnapshot?: MissionRecord["context_snapshot"];
     result?: Record<string, unknown> | null;
-    error?: MissionRecord['error'];
+    error?: MissionRecord["error"];
     checkpoint?: Record<string, unknown> | null;
     compiledAt?: string | null;
     startedAt?: string | null;
@@ -507,10 +501,7 @@ export class SqliteMissionStore implements MissionStore {
   }): MissionRecord | null {
     const existing = this.getMission(params.missionId, params.ownerId);
     if (!existing) return null;
-    if (
-      params.expectedVersion !== undefined &&
-      existing.version !== params.expectedVersion
-    ) {
+    if (params.expectedVersion !== undefined && existing.version !== params.expectedVersion) {
       return null;
     }
     this.db
@@ -527,20 +518,14 @@ export class SqliteMissionStore implements MissionStore {
       )
       .run(
         params.status ?? existing.status,
-        params.parentMissionId !== undefined
-          ? params.parentMissionId
-          : existing.parent_mission_id,
+        params.parentMissionId !== undefined ? params.parentMissionId : existing.parent_mission_id,
         params.delegationProjectId !== undefined
           ? params.delegationProjectId
           : existing.delegation_project_id,
         JSON.stringify(params.plan ?? existing.plan),
-        JSON.stringify(
-          params.clarificationQuestions ?? existing.clarification_questions,
-        ),
+        JSON.stringify(params.clarificationQuestions ?? existing.clarification_questions),
         JSON.stringify(params.assumptions ?? existing.assumptions),
-        JSON.stringify(
-          params.requiredCapabilities ?? existing.required_capabilities,
-        ),
+        JSON.stringify(params.requiredCapabilities ?? existing.required_capabilities),
         JSON.stringify(params.requiredPermissions ?? existing.required_permissions),
         JSON.stringify(params.approvalCheckpoints ?? existing.approval_checkpoints),
         JSON.stringify(params.acceptanceCriteria ?? existing.acceptance_criteria),
@@ -586,10 +571,10 @@ export class SqliteMissionStore implements MissionStore {
     startedAt: string;
     updatedAt: string;
     queuedStepIds: string[];
-    event: Omit<MissionEventRecord, 'event_id'>;
+    event: Omit<MissionEventRecord, "event_id">;
     checkpointRecord: MissionCheckpointRecord;
   }): MissionRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const update = this.db
         .prepare(
@@ -609,7 +594,7 @@ export class SqliteMissionStore implements MissionStore {
           params.expectedVersion,
         );
       if (update.changes === 0) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
       const queueStep = this.db.prepare(
@@ -624,7 +609,7 @@ export class SqliteMissionStore implements MissionStore {
         (
           this.db
             .prepare(
-              'SELECT COALESCE(MAX(sequence), 0) + 1 AS next FROM mission_checkpoints WHERE mission_id = ?',
+              "SELECT COALESCE(MAX(sequence), 0) + 1 AS next FROM mission_checkpoints WHERE mission_id = ?",
             )
             .get(params.missionId) as { next: number | bigint }
         ).next,
@@ -633,18 +618,18 @@ export class SqliteMissionStore implements MissionStore {
         ...params.checkpointRecord,
         sequence,
       });
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
     return this.getMission(params.missionId, params.ownerId);
   }
 
   replaceMissionSteps(missionId: string, steps: MissionStepRecord[]): void {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
-      this.db.prepare('DELETE FROM mission_steps WHERE mission_id = ?').run(missionId);
+      this.db.prepare("DELETE FROM mission_steps WHERE mission_id = ?").run(missionId);
       const insertStep = this.db.prepare(
         `INSERT INTO mission_steps (
           step_id, mission_id, step_key, sequence, title, description, department,
@@ -685,25 +670,23 @@ export class SqliteMissionStore implements MissionStore {
           step.updated_at,
         );
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
   getMissionSteps(missionId: string): MissionStepRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM mission_steps WHERE mission_id = ? ORDER BY sequence ASC')
+      .prepare("SELECT * FROM mission_steps WHERE mission_id = ? ORDER BY sequence ASC")
       .all(missionId) as Record<string, unknown>[];
     return rows.map(rowToStep);
   }
 
   getMissionStep(missionId: string, stepId: string): MissionStepRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM mission_steps WHERE mission_id = ? AND step_id = ?',
-      )
+      .prepare("SELECT * FROM mission_steps WHERE mission_id = ? AND step_id = ?")
       .get(missionId, stepId) as Record<string, unknown> | undefined;
     return row ? rowToStep(row) : null;
   }
@@ -715,7 +698,7 @@ export class SqliteMissionStore implements MissionStore {
     delegationTaskId?: string | null;
     orchestrationTaskId?: string | null;
     result?: Record<string, unknown> | null;
-    error?: MissionStepRecord['error'];
+    error?: MissionStepRecord["error"];
     startedAt?: string | null;
     finishedAt?: string | null;
     updatedAt: string;
@@ -760,7 +743,7 @@ export class SqliteMissionStore implements MissionStore {
     return this.getMissionStep(params.missionId, params.stepId);
   }
 
-  appendMissionEvent(event: Omit<MissionEventRecord, 'event_id'>): MissionEventRecord {
+  appendMissionEvent(event: Omit<MissionEventRecord, "event_id">): MissionEventRecord {
     const result = this.db
       .prepare(
         `INSERT INTO mission_events (mission_id, event_type, actor_id, data_json, created_at)
@@ -774,16 +757,12 @@ export class SqliteMissionStore implements MissionStore {
         event.created_at,
       );
     const row = this.db
-      .prepare('SELECT * FROM mission_events WHERE event_id = ?')
+      .prepare("SELECT * FROM mission_events WHERE event_id = ?")
       .get(Number(result.lastInsertRowid)) as Record<string, unknown>;
     return rowToEvent(row);
   }
 
-  listMissionEvents(
-    missionId: string,
-    afterEventId = 0,
-    limit = 500,
-  ): MissionEventRecord[] {
+  listMissionEvents(missionId: string, afterEventId = 0, limit = 500): MissionEventRecord[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM mission_events
@@ -797,9 +776,7 @@ export class SqliteMissionStore implements MissionStore {
     return rows.map(rowToEvent);
   }
 
-  addMissionCheckpoint(
-    checkpoint: MissionCheckpointRecord,
-  ): MissionCheckpointRecord {
+  addMissionCheckpoint(checkpoint: MissionCheckpointRecord): MissionCheckpointRecord {
     this.db
       .prepare(
         `INSERT INTO mission_checkpoints (checkpoint_id, mission_id, sequence, state_json, created_at)
@@ -817,16 +794,16 @@ export class SqliteMissionStore implements MissionStore {
 
   runInTransaction<T>(fn: () => T): T {
     const outer = this.transactionDepth === 0;
-    if (outer) this.db.exec('BEGIN IMMEDIATE');
+    if (outer) this.db.exec("BEGIN IMMEDIATE");
     this.transactionDepth += 1;
     try {
       const result = fn();
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('COMMIT');
+      if (outer) this.db.exec("COMMIT");
       return result;
     } catch (err) {
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('ROLLBACK');
+      if (outer) this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -838,7 +815,7 @@ export class SqliteMissionStore implements MissionStore {
     created_at: string;
   }): MissionCheckpointRecord {
     const outer = this.transactionDepth === 0;
-    if (outer) this.db.exec('BEGIN IMMEDIATE');
+    if (outer) this.db.exec("BEGIN IMMEDIATE");
     this.transactionDepth += 1;
     try {
       this.db
@@ -854,10 +831,10 @@ export class SqliteMissionStore implements MissionStore {
           params.created_at,
         );
       const row = this.db
-        .prepare('SELECT sequence FROM mission_checkpoints WHERE checkpoint_id = ?')
+        .prepare("SELECT sequence FROM mission_checkpoints WHERE checkpoint_id = ?")
         .get(params.checkpoint_id) as { sequence: number | bigint };
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('COMMIT');
+      if (outer) this.db.exec("COMMIT");
       return {
         checkpoint_id: params.checkpoint_id,
         mission_id: params.mission_id,
@@ -867,15 +844,12 @@ export class SqliteMissionStore implements MissionStore {
       };
     } catch (err) {
       this.transactionDepth -= 1;
-      if (outer) this.db.exec('ROLLBACK');
+      if (outer) this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
-  listMissionCheckpoints(
-    missionId: string,
-    limit = 50,
-  ): MissionCheckpointRecord[] {
+  listMissionCheckpoints(missionId: string, limit = 50): MissionCheckpointRecord[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM mission_checkpoints
@@ -924,14 +898,14 @@ export class SqliteMissionStore implements MissionStore {
 
   listContextOwnerIds(): string[] {
     const rows = this.db
-      .prepare('SELECT DISTINCT owner_id FROM context_entries ORDER BY owner_id')
+      .prepare("SELECT DISTINCT owner_id FROM context_entries ORDER BY owner_id")
       .all() as Array<{ owner_id: string }>;
     return rows.map((row) => row.owner_id);
   }
 
   getContextEntry(entryId: string, ownerId: string): ContextEntryRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM context_entries WHERE entry_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM context_entries WHERE entry_id = ? AND owner_id = ?")
       .get(entryId, ownerId) as Record<string, unknown> | undefined;
     return row ? rowToContextEntry(row) : null;
   }
@@ -939,9 +913,9 @@ export class SqliteMissionStore implements MissionStore {
   listContextEntries(params: {
     ownerId: string;
     scopes?: ContextScope[];
-    categories?: ContextEntryRecord['memory_category'][];
-    verificationStatuses?: ContextEntryRecord['verification_status'][];
-    authorities?: ContextEntryRecord['authority'][];
+    categories?: ContextEntryRecord["memory_category"][];
+    verificationStatuses?: ContextEntryRecord["verification_status"][];
+    authorities?: ContextEntryRecord["authority"][];
     query?: string;
     projectId?: string | null;
     missionId?: string | null;
@@ -950,50 +924,50 @@ export class SqliteMissionStore implements MissionStore {
     includeRestricted?: boolean;
     limit?: number;
   }): ContextEntryRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [params.ownerId];
     if (params.scopes && params.scopes.length > 0) {
-      clauses.push(`scope IN (${params.scopes.map(() => '?').join(',')})`);
+      clauses.push(`scope IN (${params.scopes.map(() => "?").join(",")})`);
       values.push(...params.scopes);
     }
     if (params.categories && params.categories.length > 0) {
-      clauses.push(`memory_category IN (${params.categories.map(() => '?').join(',')})`);
+      clauses.push(`memory_category IN (${params.categories.map(() => "?").join(",")})`);
       values.push(...params.categories);
     }
     if (params.verificationStatuses && params.verificationStatuses.length > 0) {
       clauses.push(
-        `verification_status IN (${params.verificationStatuses.map(() => '?').join(',')})`,
+        `verification_status IN (${params.verificationStatuses.map(() => "?").join(",")})`,
       );
       values.push(...params.verificationStatuses);
     }
     if (params.authorities && params.authorities.length > 0) {
-      clauses.push(`authority IN (${params.authorities.map(() => '?').join(',')})`);
+      clauses.push(`authority IN (${params.authorities.map(() => "?").join(",")})`);
       values.push(...params.authorities);
     }
     if (params.query && params.query.trim()) {
-      clauses.push('(title LIKE ? OR content LIKE ? OR tags_json LIKE ?)');
+      clauses.push("(title LIKE ? OR content LIKE ? OR tags_json LIKE ?)");
       const pattern = `%${params.query.trim()}%`;
       values.push(pattern, pattern, pattern);
     }
-    clauses.push('superseded_by IS NULL');
+    clauses.push("superseded_by IS NULL");
     if (params.projectId !== undefined) {
       if (params.projectId) {
-        clauses.push('(project_id = ? OR project_id IS NULL)');
+        clauses.push("(project_id = ? OR project_id IS NULL)");
         values.push(params.projectId);
       } else {
-        clauses.push('project_id IS NULL');
+        clauses.push("project_id IS NULL");
       }
     }
     if (params.missionId) {
-      clauses.push('(mission_id = ? OR mission_id IS NULL)');
+      clauses.push("(mission_id = ? OR mission_id IS NULL)");
       values.push(params.missionId);
     }
     if (params.conversationId) {
-      clauses.push('(conversation_id = ? OR conversation_id IS NULL)');
+      clauses.push("(conversation_id = ? OR conversation_id IS NULL)");
       values.push(params.conversationId);
     }
     if (params.agentId) {
-      clauses.push('(agent_id = ? OR agent_id IS NULL)');
+      clauses.push("(agent_id = ? OR agent_id IS NULL)");
       values.push(params.agentId);
     }
     if (!params.includeRestricted) {
@@ -1002,7 +976,7 @@ export class SqliteMissionStore implements MissionStore {
     const limit = Math.min(Math.max(params.limit ?? 200, 1), 500);
     const rows = this.db
       .prepare(
-        `SELECT * FROM context_entries WHERE ${clauses.join(' AND ')}
+        `SELECT * FROM context_entries WHERE ${clauses.join(" AND ")}
          ORDER BY updated_at DESC, created_at DESC, entry_id DESC LIMIT ?`,
       )
       .all(...values, limit) as Record<string, unknown>[];
@@ -1013,8 +987,8 @@ export class SqliteMissionStore implements MissionStore {
     ownerId: string;
     query: string;
     scopes?: ContextScope[];
-    categories?: ContextEntryRecord['memory_category'][];
-    authorities?: ContextEntryRecord['authority'][];
+    categories?: ContextEntryRecord["memory_category"][];
+    authorities?: ContextEntryRecord["authority"][];
     projectId?: string | null;
     missionId?: string | null;
     conversationId?: string | null;
@@ -1028,42 +1002,40 @@ export class SqliteMissionStore implements MissionStore {
       .filter((token) => token.length >= 2)
       .slice(0, 16);
     if (tokens.length === 0) return [];
-    const ftsQuery = tokens
-      .map((token) => `"${token.replace(/"/g, '""')}"`)
-      .join(' OR ');
-    const clauses = ['c.owner_id = ?'];
+    const ftsQuery = tokens.map((token) => `"${token.replace(/"/g, '""')}"`).join(" OR ");
+    const clauses = ["c.owner_id = ?"];
     const values: Array<string | number> = [params.ownerId];
     if (params.scopes && params.scopes.length > 0) {
-      clauses.push(`c.scope IN (${params.scopes.map(() => '?').join(',')})`);
+      clauses.push(`c.scope IN (${params.scopes.map(() => "?").join(",")})`);
       values.push(...params.scopes);
     }
     if (params.categories && params.categories.length > 0) {
-      clauses.push(`c.memory_category IN (${params.categories.map(() => '?').join(',')})`);
+      clauses.push(`c.memory_category IN (${params.categories.map(() => "?").join(",")})`);
       values.push(...params.categories);
     }
     if (params.authorities && params.authorities.length > 0) {
-      clauses.push(`c.authority IN (${params.authorities.map(() => '?').join(',')})`);
+      clauses.push(`c.authority IN (${params.authorities.map(() => "?").join(",")})`);
       values.push(...params.authorities);
     }
-    clauses.push('c.superseded_by IS NULL');
+    clauses.push("c.superseded_by IS NULL");
     if (params.projectId !== undefined) {
       if (params.projectId) {
-        clauses.push('(c.project_id = ? OR c.project_id IS NULL)');
+        clauses.push("(c.project_id = ? OR c.project_id IS NULL)");
         values.push(params.projectId);
       } else {
-        clauses.push('c.project_id IS NULL');
+        clauses.push("c.project_id IS NULL");
       }
     }
     if (params.missionId) {
-      clauses.push('(c.mission_id = ? OR c.mission_id IS NULL)');
+      clauses.push("(c.mission_id = ? OR c.mission_id IS NULL)");
       values.push(params.missionId);
     }
     if (params.conversationId) {
-      clauses.push('(c.conversation_id = ? OR c.conversation_id IS NULL)');
+      clauses.push("(c.conversation_id = ? OR c.conversation_id IS NULL)");
       values.push(params.conversationId);
     }
     if (params.agentId) {
-      clauses.push('(c.agent_id = ? OR c.agent_id IS NULL)');
+      clauses.push("(c.agent_id = ? OR c.agent_id IS NULL)");
       values.push(params.agentId);
     }
     if (!params.includeRestricted) {
@@ -1074,7 +1046,7 @@ export class SqliteMissionStore implements MissionStore {
       .prepare(
         `SELECT c.* FROM context_entries_fts f
          JOIN context_entries c ON c.entry_id = f.entry_id
-         WHERE context_entries_fts MATCH ? AND ${clauses.join(' AND ')}
+         WHERE context_entries_fts MATCH ? AND ${clauses.join(" AND ")}
          ORDER BY bm25(context_entries_fts), c.updated_at DESC
          LIMIT ?`,
       )
@@ -1134,7 +1106,11 @@ export class SqliteMissionStore implements MissionStore {
         `SELECT * FROM context_entry_versions
          WHERE entry_id = ? AND owner_id = ? AND version = ?`,
       )
-      .get(version.entry_id, version.owner_id, version.version) as unknown as ContextEntryVersionRecord;
+      .get(
+        version.entry_id,
+        version.owner_id,
+        version.version,
+      ) as unknown as ContextEntryVersionRecord;
   }
 
   listContextEntryVersions(params: {
@@ -1160,22 +1136,19 @@ export class SqliteMissionStore implements MissionStore {
     title?: string;
     content?: string;
     tags?: string[];
-    sensitivity?: ContextEntryRecord['sensitivity'];
+    sensitivity?: ContextEntryRecord["sensitivity"];
     sourceReference?: string | null;
-    authority?: ContextEntryRecord['authority'];
+    authority?: ContextEntryRecord["authority"];
     confidence?: number;
-    memoryCategory?: ContextEntryRecord['memory_category'];
-    verificationStatus?: ContextEntryRecord['verification_status'];
+    memoryCategory?: ContextEntryRecord["memory_category"];
+    verificationStatus?: ContextEntryRecord["verification_status"];
     supersededBy?: string | null;
     expiresAt?: string | null;
     updatedAt: string;
   }): ContextEntryRecord | null {
     const existing = this.getContextEntry(params.entryId, params.ownerId);
     if (!existing) return null;
-    if (
-      params.expectedVersion !== undefined &&
-      existing.version !== params.expectedVersion
-    ) {
+    if (params.expectedVersion !== undefined && existing.version !== params.expectedVersion) {
       return null;
     }
     this.db
@@ -1191,9 +1164,7 @@ export class SqliteMissionStore implements MissionStore {
         params.content ?? existing.content,
         JSON.stringify(params.tags ?? existing.tags),
         params.sensitivity ?? existing.sensitivity,
-        params.sourceReference !== undefined
-          ? params.sourceReference
-          : existing.source_reference,
+        params.sourceReference !== undefined ? params.sourceReference : existing.source_reference,
         params.authority ?? existing.authority,
         params.confidence ?? existing.confidence,
         params.memoryCategory ?? existing.memory_category,
@@ -1231,9 +1202,7 @@ export class SqliteMissionStore implements MissionStore {
         embedding.updated_at,
       );
     const row = this.db
-      .prepare(
-        'SELECT * FROM context_embeddings WHERE entry_id = ? AND model_id = ?',
-      )
+      .prepare("SELECT * FROM context_embeddings WHERE entry_id = ? AND model_id = ?")
       .get(embedding.entry_id, embedding.model_id) as Record<string, unknown>;
     return rowToContextEmbedding(row);
   }
@@ -1243,17 +1212,15 @@ export class SqliteMissionStore implements MissionStore {
     modelId: string;
     entryIds?: string[];
   }): ContextEmbeddingRecord[] {
-    const clauses = ['owner_id = ?', 'model_id = ?'];
+    const clauses = ["owner_id = ?", "model_id = ?"];
     const values: string[] = [params.ownerId, params.modelId];
     if (params.entryIds && params.entryIds.length > 0) {
       const unique = Array.from(new Set(params.entryIds)).slice(0, 500);
-      clauses.push(`entry_id IN (${unique.map(() => '?').join(',')})`);
+      clauses.push(`entry_id IN (${unique.map(() => "?").join(",")})`);
       values.push(...unique);
     }
     const rows = this.db
-      .prepare(
-        `SELECT * FROM context_embeddings WHERE ${clauses.join(' AND ')}`,
-      )
+      .prepare(`SELECT * FROM context_embeddings WHERE ${clauses.join(" AND ")}`)
       .all(...values) as Record<string, unknown>[];
     return rows.map(rowToContextEmbedding);
   }
@@ -1261,7 +1228,7 @@ export class SqliteMissionStore implements MissionStore {
   countContextEmbeddings(ownerId: string, modelId: string): number {
     const row = this.db
       .prepare(
-        'SELECT COUNT(*) AS count FROM context_embeddings WHERE owner_id = ? AND model_id = ?',
+        "SELECT COUNT(*) AS count FROM context_embeddings WHERE owner_id = ? AND model_id = ?",
       )
       .get(ownerId, modelId) as { count?: number } | undefined;
     return Number(row?.count ?? 0);
@@ -1306,14 +1273,14 @@ export class SqliteMissionStore implements MissionStore {
 
   getProvider(providerId: string): ModelProviderRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM model_providers WHERE provider_id = ?')
+      .prepare("SELECT * FROM model_providers WHERE provider_id = ?")
       .get(providerId) as Record<string, unknown> | undefined;
     return row ? rowToProvider(row) : null;
   }
 
   listProviders(): ModelProviderRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM model_providers ORDER BY provider_type ASC, name ASC')
+      .prepare("SELECT * FROM model_providers ORDER BY provider_type ASC, name ASC")
       .all() as Record<string, unknown>[];
     return rows.map(rowToProvider);
   }
@@ -1322,15 +1289,15 @@ export class SqliteMissionStore implements MissionStore {
     providerId: string;
     expectedVersion?: number;
     enabled?: boolean;
-    healthStatus?: ModelProviderRecord['health_status'];
-    declaredCapabilities?: ModelProviderRecord['declared_capabilities'];
-    verifiedCapabilities?: ModelProviderRecord['verified_capabilities'];
+    healthStatus?: ModelProviderRecord["health_status"];
+    declaredCapabilities?: ModelProviderRecord["declared_capabilities"];
+    verifiedCapabilities?: ModelProviderRecord["verified_capabilities"];
     modelIds?: string[];
-    modelMetadata?: ModelProviderRecord['model_metadata'];
+    modelMetadata?: ModelProviderRecord["model_metadata"];
     latencyMs?: number | null;
     lastCheckedAt?: string | null;
     lastError?: string | null;
-    failureCategory?: ModelProviderRecord['failure_category'];
+    failureCategory?: ModelProviderRecord["failure_category"];
     consecutiveFailures?: number;
     lastFailureAt?: string | null;
     cooldownUntil?: string | null;
@@ -1338,10 +1305,7 @@ export class SqliteMissionStore implements MissionStore {
   }): ModelProviderRecord | null {
     const existing = this.getProvider(params.providerId);
     if (!existing) return null;
-    if (
-      params.expectedVersion !== undefined &&
-      existing.version !== params.expectedVersion
-    ) {
+    if (params.expectedVersion !== undefined && existing.version !== params.expectedVersion) {
       return null;
     }
     this.db
@@ -1362,9 +1326,7 @@ export class SqliteMissionStore implements MissionStore {
         JSON.stringify(params.modelIds ?? existing.model_ids),
         JSON.stringify(params.modelMetadata ?? existing.model_metadata),
         params.latencyMs !== undefined ? params.latencyMs : existing.latency_ms,
-        params.lastCheckedAt !== undefined
-          ? params.lastCheckedAt
-          : existing.last_checked_at,
+        params.lastCheckedAt !== undefined ? params.lastCheckedAt : existing.last_checked_at,
         params.lastError !== undefined ? params.lastError : existing.last_error,
         params.failureCategory ?? existing.failure_category,
         params.consecutiveFailures !== undefined
@@ -1389,9 +1351,7 @@ export class SqliteMissionStore implements MissionStore {
     usedAt: string;
   }): ProviderUsageRecord {
     const existing = this.db
-      .prepare(
-        'SELECT * FROM model_provider_usage WHERE provider_id = ? AND model_id = ?',
-      )
+      .prepare("SELECT * FROM model_provider_usage WHERE provider_id = ? AND model_id = ?")
       .get(params.providerId, params.modelId) as Record<string, unknown> | undefined;
     if (!existing) {
       const usageId = `usage_${crypto.randomUUID()}`;
@@ -1418,7 +1378,7 @@ export class SqliteMissionStore implements MissionStore {
           params.usedAt,
         );
       const row = this.db
-        .prepare('SELECT * FROM model_provider_usage WHERE usage_id = ?')
+        .prepare("SELECT * FROM model_provider_usage WHERE usage_id = ?")
         .get(usageId) as Record<string, unknown>;
       return rowToUsage(row);
     }
@@ -1448,9 +1408,7 @@ export class SqliteMissionStore implements MissionStore {
         params.modelId,
       );
     const row = this.db
-      .prepare(
-        'SELECT * FROM model_provider_usage WHERE provider_id = ? AND model_id = ?',
-      )
+      .prepare("SELECT * FROM model_provider_usage WHERE provider_id = ? AND model_id = ?")
       .get(params.providerId, params.modelId) as Record<string, unknown>;
     return rowToUsage(row);
   }
@@ -1459,11 +1417,11 @@ export class SqliteMissionStore implements MissionStore {
     const rows = providerId
       ? (this.db
           .prepare(
-            'SELECT * FROM model_provider_usage WHERE provider_id = ? ORDER BY last_used_at DESC',
+            "SELECT * FROM model_provider_usage WHERE provider_id = ? ORDER BY last_used_at DESC",
           )
           .all(providerId) as Record<string, unknown>[])
       : (this.db
-          .prepare('SELECT * FROM model_provider_usage ORDER BY last_used_at DESC')
+          .prepare("SELECT * FROM model_provider_usage ORDER BY last_used_at DESC")
           .all() as Record<string, unknown>[]);
     return rows.map(rowToUsage);
   }
@@ -1494,20 +1452,20 @@ export class SqliteMissionStore implements MissionStore {
       );
   }
 
-  getProviderBudgetUsage(params: {
-    sinceIso: string;
-    missionId?: string | null;
-  }): { requests: number; tokens: number } {
-    const clauses = ['created_at >= ?'];
+  getProviderBudgetUsage(params: { sinceIso: string; missionId?: string | null }): {
+    requests: number;
+    tokens: number;
+  } {
+    const clauses = ["created_at >= ?"];
     const values: string[] = [params.sinceIso];
     if (params.missionId) {
-      clauses.push('mission_id = ?');
+      clauses.push("mission_id = ?");
       values.push(params.missionId);
     }
     const row = this.db
       .prepare(
         `SELECT COUNT(*) AS requests, COALESCE(SUM(total_tokens), 0) AS tokens
-         FROM provider_budget_events WHERE ${clauses.join(' AND ')}`,
+         FROM provider_budget_events WHERE ${clauses.join(" AND ")}`,
       )
       .get(...values) as { requests?: number; tokens?: number } | undefined;
     return {
@@ -1545,16 +1503,14 @@ export class SqliteMissionStore implements MissionStore {
 
   getMissionSchedule(scheduleId: string): MissionScheduleRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM mission_schedules WHERE schedule_id = ?')
+      .prepare("SELECT * FROM mission_schedules WHERE schedule_id = ?")
       .get(scheduleId) as Record<string, unknown> | undefined;
     return row ? rowToSchedule(row) : null;
   }
 
   listMissionSchedules(ownerId: string): MissionScheduleRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM mission_schedules WHERE created_by = ? ORDER BY created_at DESC',
-      )
+      .prepare("SELECT * FROM mission_schedules WHERE created_by = ? ORDER BY created_at DESC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(rowToSchedule);
   }
@@ -1588,9 +1544,7 @@ export class SqliteMissionStore implements MissionStore {
       .run(
         params.nextRunAt ?? existing.next_run_at,
         params.enabled === undefined ? (existing.enabled ? 1 : 0) : params.enabled ? 1 : 0,
-        params.lastMissionId !== undefined
-          ? params.lastMissionId
-          : existing.last_mission_id,
+        params.lastMissionId !== undefined ? params.lastMissionId : existing.last_mission_id,
         params.lastRunAt !== undefined ? params.lastRunAt : existing.last_run_at,
         params.updatedAt,
         params.scheduleId,

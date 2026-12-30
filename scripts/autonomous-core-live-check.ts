@@ -1,36 +1,40 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import systemConfig from '../core/configuration/system.json' with { type: 'json' };
-import { ApprovalService } from '../core/approvals/index.ts';
-import { AuditLogger, InMemoryAuditStorage } from '../core/audit/index.ts';
-import type { PolicyActor } from '../core/policy/index.ts';
-import { DelegationEngine, SqliteDelegationStore, ToolSelector } from '../agents/index.ts';
+import systemConfig from "../core/configuration/system.json" with { type: "json" };
+import { ApprovalService } from "../core/approvals/index.ts";
+import { AuditLogger, InMemoryAuditStorage } from "../core/audit/index.ts";
+import type { PolicyActor } from "../core/policy/index.ts";
+import { DelegationEngine, SqliteDelegationStore, ToolSelector } from "../agents/index.ts";
 import {
   AutonomousCoreService,
   SqliteAutonomousCoreStore,
   WikipediaSearchProvider,
-} from '../control-plane/autonomous-core/index.ts';
-import { ContextService } from '../control-plane/context/index.ts';
-import { HttpEgressFetcher, ResearchService, SqliteResearchStore } from '../control-plane/research/index.ts';
+} from "../control-plane/autonomous-core/index.ts";
+import { ContextService } from "../control-plane/context/index.ts";
+import {
+  HttpEgressFetcher,
+  ResearchService,
+  SqliteResearchStore,
+} from "../control-plane/research/index.ts";
 import {
   CeoOrchestrator,
   MissionCompiler,
   MissionRuntime,
   SqliteMissionStore,
-} from '../control-plane/missions/index.ts';
+} from "../control-plane/missions/index.ts";
 
-const OWNER_ID = 'owner_autonomous_live';
+const OWNER_ID = "owner_autonomous_live";
 const actor: PolicyActor = {
   id: OWNER_ID,
-  type: 'owner',
+  type: "owner",
   trusted_authenticated: true,
-  trusted_autonomy_level: 'L4',
+  trusted_autonomy_level: "L4",
 };
 
 async function main(): Promise<void> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-acore-live-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-acore-live-"));
   const clock = () => new Date();
   let seq = 0;
   const auditLogger = new AuditLogger({
@@ -45,14 +49,14 @@ async function main(): Promise<void> {
     idGenerator: () => `apr_acore_live_${++seq}`,
   });
   const delegationStore = new SqliteDelegationStore({
-    dbPath: path.join(dir, 'delegation.db'),
+    dbPath: path.join(dir, "delegation.db"),
   });
-  const missionStore = new SqliteMissionStore({ dbPath: path.join(dir, 'mission.db') });
+  const missionStore = new SqliteMissionStore({ dbPath: path.join(dir, "mission.db") });
   const researchStore = new SqliteResearchStore({
-    dbPath: path.join(dir, 'research.db'),
+    dbPath: path.join(dir, "research.db"),
   });
   const coreStore = new SqliteAutonomousCoreStore({
-    dbPath: path.join(dir, 'autonomous.db'),
+    dbPath: path.join(dir, "autonomous.db"),
   });
   try {
     const delegationEngine = new DelegationEngine({
@@ -90,7 +94,7 @@ async function main(): Promise<void> {
     });
     const research = new ResearchService({
       store: researchStore,
-      fetcher: new HttpEgressFetcher({ allowedDomains: ['en.wikipedia.org'] }),
+      fetcher: new HttpEgressFetcher({ allowedDomains: ["en.wikipedia.org"] }),
       auditLogger,
       clock,
     });
@@ -103,23 +107,23 @@ async function main(): Promise<void> {
       research,
       context: contextService,
       search: new WikipediaSearchProvider({
-        fetcher: new HttpEgressFetcher({ allowedDomains: ['en.wikipedia.org'] }),
+        fetcher: new HttpEgressFetcher({ allowedDomains: ["en.wikipedia.org"] }),
       }),
       clock,
       defaults: {
-        use_local_model: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === '1',
-        engineering_model: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === '1',
-        live_test: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === '1',
+        use_local_model: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === "1",
+        engineering_model: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === "1",
+        live_test: process.env.TEJAURA_AUTONOMOUS_USE_MODEL === "1",
         auto_approve_plan: false,
         research_limit: 3,
       },
     });
-    const ctx = { actor, correlation_id: 'corr_autonomous_live' };
+    const ctx = { actor, correlation_id: "corr_autonomous_live" };
     const created = core.ingest(
       {
         objective:
-          'Research the trade-offs of local-first software and produce an evidence brief with adoption risks and a clear recommendation.',
-        research_query: 'local-first software architecture',
+          "Research the trade-offs of local-first software and produce an evidence brief with adoption risks and a clear recommendation.",
+        research_query: "local-first software architecture",
       },
       ctx,
     );
@@ -134,7 +138,7 @@ async function main(): Promise<void> {
       const current = coreStore.getTask(OWNER_ID, created.data.task_id);
       if (
         current &&
-        ['completed', 'completed_with_findings', 'failed', 'cancelled'].includes(current.status)
+        ["completed", "completed_with_findings", "failed", "cancelled"].includes(current.status)
       ) {
         terminal = true;
         break;
@@ -144,7 +148,7 @@ async function main(): Promise<void> {
     if (!detail.ok) throw new Error(`${detail.code}: ${detail.error}`);
     const evidence = {
       generated_at: new Date().toISOString(),
-      status: terminal ? detail.data.task.status : 'timeout',
+      status: terminal ? detail.data.task.status : "timeout",
       task_id: detail.data.task.task_id,
       mission_ids: detail.data.task.mission_ids,
       research: {
@@ -160,17 +164,18 @@ async function main(): Promise<void> {
       },
       verification: detail.data.task.result.verification ?? null,
       error: detail.data.task.error,
-      memory_entries: contextService.list(OWNER_ID, { scopes: ['research', 'mission', 'lesson'] }).length,
+      memory_entries: contextService.list(OWNER_ID, { scopes: ["research", "mission", "lesson"] })
+        .length,
       events: detail.data.events.length,
       checkpoints: detail.data.checkpoints.length,
     };
     console.log(JSON.stringify(evidence, null, 2));
-    const output = process.argv.find((arg) => arg.startsWith('--write='))?.slice('--write='.length);
+    const output = process.argv.find((arg) => arg.startsWith("--write="))?.slice("--write=".length);
     if (output) {
       fs.mkdirSync(path.dirname(output), { recursive: true });
       fs.writeFileSync(output, `${JSON.stringify(evidence, null, 2)}\n`);
     }
-    if (!terminal || !['completed', 'completed_with_findings'].includes(detail.data.task.status)) {
+    if (!terminal || !["completed", "completed_with_findings"].includes(detail.data.task.status)) {
       process.exitCode = 2;
     }
   } finally {
@@ -183,6 +188,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.stack ?? err.message : String(err));
+  console.error(err instanceof Error ? (err.stack ?? err.message) : String(err));
   process.exitCode = 1;
 });

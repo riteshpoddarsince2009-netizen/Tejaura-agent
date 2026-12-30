@@ -40,7 +40,7 @@ export function SkillForgeView({ agents }: { agents: ManagedAgentItem[] }) {
   const [showCreate, setShowCreate] = useState(false);
   const [showVersion, setShowVersion] = useState(false);
   const [assignmentAgent, setAssignmentAgent] = useState('');
-  const [benchmarkCases, setBenchmarkCases] = useState('[\n  { \"case_id\": \"baseline\", \"input\": {} }\n]');
+  const [benchmarkCases, setBenchmarkCases] = useState('[\n  { "case_id": "baseline", "input": {} }\n]');
   const [createForm, setCreateForm] = useState({ name: '', description: '', category: 'general', risk_level: 'low', min_autonomy: 'L1', supported_tasks: '', required_tools: '', required_models: '', required_permissions: '', compatible_agents: '', compatible_departments: '' });
   const [versionForm, setVersionForm] = useState({
     input_schema: '{\n  "type": "object",\n  "properties": {},\n  "additionalProperties": false\n}',

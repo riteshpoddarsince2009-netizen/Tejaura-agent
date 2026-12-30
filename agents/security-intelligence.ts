@@ -1,6 +1,6 @@
-import { DEPARTMENT_AGENT_DEFINITIONS } from './agent-definitions.ts';
-import { DEPARTMENT_TOOLS } from './department-tools.ts';
-import { ToolSelector, type ToolVerification } from './tool-selector.ts';
+import { DEPARTMENT_AGENT_DEFINITIONS } from "./agent-definitions.ts";
+import { DEPARTMENT_TOOLS } from "./department-tools.ts";
+import { ToolSelector, type ToolVerification } from "./tool-selector.ts";
 
 export interface BlockedToolPosture {
   tool_id: string;
@@ -29,7 +29,7 @@ export function getSecurityIntelligencePosture(
     .filter((item) => !item.available)
     .map((item) => ({
       tool_id: item.tool_id,
-      reason: item.reason ?? 'unavailable',
+      reason: item.reason ?? "unavailable",
     }));
 
   return {
@@ -41,8 +41,8 @@ export function getSecurityIntelligencePosture(
     blocked_tools: blockedTools,
     tool_verifications: toolVerifications,
     scope_limitations: [
-      'Catalogue-level read-only posture only; does not grant permissions or execute tools.',
-      'Does not verify live model-worker reachability, Docker sandbox isolation, host hardening, or production readiness.',
+      "Catalogue-level read-only posture only; does not grant permissions or execute tools.",
+      "Does not verify live model-worker reachability, Docker sandbox isolation, host hardening, or production readiness.",
     ],
   };
 }

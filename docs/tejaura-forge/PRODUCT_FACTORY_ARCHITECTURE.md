@@ -75,20 +75,20 @@ factory is a set of reusable workflows, not a single autonomous loop.
 
 ## 3. Stage responsibilities
 
-| Stage | Owner-visible output | Required evidence | Gate |
-|---|---|---|---|
-| **Discover** | Opportunity record | sources, uncertainty, alternatives | owner decides to validate |
-| **Validate** | Validation plan/result | customer/problem evidence, not fabricated demand | owner approves build |
-| **Architect** | Architecture + ADRs | trade-offs, benchmark plan, risk | architecture review |
-| **Design** | PRD, UX, UI spec, accessibility | design review, prototypes | design review |
-| **Build** | Code/artifacts in sandbox | diff, tests, build | engineering review |
-| **Test** | Test report | reproducible evidence | QA gate |
-| **Review** | Independent verdicts | functional/security/performance/usability | no self-approval |
-| **Approve** | Owner release decision | full evidence bundle | L4 owner approval |
-| **Release** | Staging/production deployment | deploy log, health, rollback | staging L3; production L4 |
-| **Operate** | Health, incidents, support | monitoring, runbooks | owner-defined SLO |
-| **Improve** | Improvement mission | measured outcome | owner prioritisation |
-| **Retire** | Archived product | data/credential cleanup | L4 destructive approval |
+| Stage         | Owner-visible output            | Required evidence                                | Gate                      |
+| ------------- | ------------------------------- | ------------------------------------------------ | ------------------------- |
+| **Discover**  | Opportunity record              | sources, uncertainty, alternatives               | owner decides to validate |
+| **Validate**  | Validation plan/result          | customer/problem evidence, not fabricated demand | owner approves build      |
+| **Architect** | Architecture + ADRs             | trade-offs, benchmark plan, risk                 | architecture review       |
+| **Design**    | PRD, UX, UI spec, accessibility | design review, prototypes                        | design review             |
+| **Build**     | Code/artifacts in sandbox       | diff, tests, build                               | engineering review        |
+| **Test**      | Test report                     | reproducible evidence                            | QA gate                   |
+| **Review**    | Independent verdicts            | functional/security/performance/usability        | no self-approval          |
+| **Approve**   | Owner release decision          | full evidence bundle                             | L4 owner approval         |
+| **Release**   | Staging/production deployment   | deploy log, health, rollback                     | staging L3; production L4 |
+| **Operate**   | Health, incidents, support      | monitoring, runbooks                             | owner-defined SLO         |
+| **Improve**   | Improvement mission             | measured outcome                                 | owner prioritisation      |
+| **Retire**    | Archived product                | data/credential cleanup                          | L4 destructive approval   |
 
 ---
 
@@ -201,16 +201,16 @@ Every product release should include:
 
 ## 9. Failure handling
 
-| Failure | Behaviour |
-|---|---|
-| Staging unhealthy | Block production; rollback staging |
-| Production unhealthy | Rollback; owner alert |
-| Missing approval | No deploy/publish |
-| Missing evidence | No release |
-| Cross-project access attempt | Deny + incident |
-| Budget exceeded | Stop new work; owner decision |
-| Credential leak | Revoke, rotate, incident, audit |
-| Product retired | Archive data per policy; revoke credentials; owner approval |
+| Failure                      | Behaviour                                                   |
+| ---------------------------- | ----------------------------------------------------------- |
+| Staging unhealthy            | Block production; rollback staging                          |
+| Production unhealthy         | Rollback; owner alert                                       |
+| Missing approval             | No deploy/publish                                           |
+| Missing evidence             | No release                                                  |
+| Cross-project access attempt | Deny + incident                                             |
+| Budget exceeded              | Stop new work; owner decision                               |
+| Credential leak              | Revoke, rotate, incident, audit                             |
+| Product retired              | Archive data per policy; revoke credentials; owner approval |
 
 ---
 

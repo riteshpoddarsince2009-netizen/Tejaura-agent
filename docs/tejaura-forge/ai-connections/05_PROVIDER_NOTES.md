@@ -17,15 +17,15 @@ before implementation and before claiming a capability.
 
 ### Connection profile
 
-| Field | Value |
-|---|---|
-| Provider ID | `groq` |
-| Base URL | `https://api.groq.com/openai/v1` |
-| Credential header | `Authorization: Bearer <GROQ_API_KEY>` |
-| Model discovery | `GET https://api.groq.com/openai/v1/models` |
-| Response probe | `POST https://api.groq.com/openai/v1/chat/completions` |
-| API shape | OpenAI-compatible |
-| Custom endpoint | No for the Groq profile |
+| Field             | Value                                                  |
+| ----------------- | ------------------------------------------------------ |
+| Provider ID       | `groq`                                                 |
+| Base URL          | `https://api.groq.com/openai/v1`                       |
+| Credential header | `Authorization: Bearer <GROQ_API_KEY>`                 |
+| Model discovery   | `GET https://api.groq.com/openai/v1/models`            |
+| Response probe    | `POST https://api.groq.com/openai/v1/chat/completions` |
+| API shape         | OpenAI-compatible                                      |
+| Custom endpoint   | No for the Groq profile                                |
 
 ### Discovery mapping
 
@@ -62,16 +62,16 @@ before implementation and before claiming a capability.
 
 ### Connection profile
 
-| Field | Value |
-|---|---|
-| Provider ID | `google-gemini` |
-| Base URL | `https://generativelanguage.googleapis.com/v1beta` |
-| Credential header | `x-goog-api-key: <GEMINI_API_KEY>` |
-| Model discovery | `GET https://generativelanguage.googleapis.com/v1beta/models` |
-| Response probe | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
-| Streaming | `POST .../models/{model}:streamGenerateContent` |
-| API shape | Gemini, not OpenAI-compatible |
-| Custom endpoint | No for the Gemini profile |
+| Field             | Value                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| Provider ID       | `google-gemini`                                                                        |
+| Base URL          | `https://generativelanguage.googleapis.com/v1beta`                                     |
+| Credential header | `x-goog-api-key: <GEMINI_API_KEY>`                                                     |
+| Model discovery   | `GET https://generativelanguage.googleapis.com/v1beta/models`                          |
+| Response probe    | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
+| Streaming         | `POST .../models/{model}:streamGenerateContent`                                        |
+| API shape         | Gemini, not OpenAI-compatible                                                          |
+| Custom endpoint   | No for the Gemini profile                                                              |
 
 ### Discovery mapping
 
@@ -132,15 +132,15 @@ Use the `x-goog-api-key` header. Do not put the key in a query string.
 
 ### Connection profile
 
-| Field | Value |
-|---|---|
-| Provider ID | `openai-compatible` |
-| Base URL | Owner-supplied, for example `https://host.example/v1` |
+| Field             | Value                                                  |
+| ----------------- | ------------------------------------------------------ |
+| Provider ID       | `openai-compatible`                                    |
+| Base URL          | Owner-supplied, for example `https://host.example/v1`  |
 | Credential header | `Authorization: Bearer <key>` by default; configurable |
-| Model discovery | `GET {base}/models` if supported |
-| Response probe | `POST {base}/chat/completions` if supported |
-| API shape | OpenAI-compatible |
-| Custom endpoint | Yes, after SSRF validation |
+| Model discovery   | `GET {base}/models` if supported                       |
+| Response probe    | `POST {base}/chat/completions` if supported            |
+| API shape         | OpenAI-compatible                                      |
+| Custom endpoint   | Yes, after SSRF validation                             |
 
 ### Rules
 
@@ -165,15 +165,15 @@ Use the `x-goog-api-key` header. Do not put the key in a query string.
 
 ### Connection profile
 
-| Field | Value |
-|---|---|
-| Provider ID | `custom` |
-| Base URL | Owner-supplied |
+| Field             | Value                         |
+| ----------------- | ----------------------------- |
+| Provider ID       | `custom`                      |
+| Base URL          | Owner-supplied                |
 | Credential header | Owner-selected or unsupported |
-| Model discovery | None by default |
-| Response probe | None by default |
-| API shape | Owner-defined |
-| Custom endpoint | Yes, after SSRF validation |
+| Model discovery   | None by default               |
+| Response probe    | None by default               |
+| API shape         | Owner-defined                 |
+| Custom endpoint   | Yes, after SSRF validation    |
 
 A custom provider can be stored with owner-provided metadata, but it cannot be marked
 `verified` or routed until an adapter or an explicit test path exists. This is deliberate:
@@ -199,16 +199,16 @@ Do not add a provider by hardcoding it in the UI or the database schema.
 
 Use one vocabulary across providers:
 
-| Capability | Meaning |
-|---|---|
-| `text_generation` | Can generate text |
-| `reasoning` | Provider documents or tests reasoning behavior |
-| `streaming` | Can stream output |
-| `tool_calling` | Can call tools/functions |
-| `structured_output` | Can return a declared JSON/schema shape |
-| `vision` | Can accept images |
-| `embeddings` | Can produce embeddings |
-| `audio` | Can accept or produce audio |
+| Capability          | Meaning                                        |
+| ------------------- | ---------------------------------------------- |
+| `text_generation`   | Can generate text                              |
+| `reasoning`         | Provider documents or tests reasoning behavior |
+| `streaming`         | Can stream output                              |
+| `tool_calling`      | Can call tools/functions                       |
+| `structured_output` | Can return a declared JSON/schema shape        |
+| `vision`            | Can accept images                              |
+| `embeddings`        | Can produce embeddings                         |
+| `audio`             | Can accept or produce audio                    |
 
 A provider may use different words. The adapter maps them, and the registry stores the
 source of the mapping.

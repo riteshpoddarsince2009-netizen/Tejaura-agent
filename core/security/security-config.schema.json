@@ -28,13 +28,7 @@
     "argon2id": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "memoryCostKiB",
-        "timeCost",
-        "parallelism",
-        "saltBytes",
-        "hashLength"
-      ],
+      "required": ["memoryCostKiB", "timeCost", "parallelism", "saltBytes", "hashLength"],
       "properties": {
         "memoryCostKiB": {
           "type": "integer",
@@ -66,11 +60,7 @@
     "passwordPolicy": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "minLength",
-        "maxLength",
-        "requireCharacterClasses"
-      ],
+      "required": ["minLength", "maxLength", "requireCharacterClasses"],
       "properties": {
         "minLength": {
           "type": "integer",
@@ -140,11 +130,7 @@
     "rateLimit": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "maxAttempts",
-        "windowSeconds",
-        "lockoutSeconds"
-      ],
+      "required": ["maxAttempts", "windowSeconds", "lockoutSeconds"],
       "properties": {
         "maxAttempts": {
           "type": "integer",
@@ -186,11 +172,7 @@
     "mfa": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "allowTotpModule",
-        "allowPasskeyModule",
-        "requireMfaWhenEnrolled"
-      ],
+      "required": ["allowTotpModule", "allowPasskeyModule", "requireMfaWhenEnrolled"],
       "properties": {
         "allowTotpModule": {
           "type": "boolean"
@@ -206,11 +188,7 @@
     "recovery": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "codeCount",
-        "singleUse",
-        "revokeAllSessionsOnRecovery"
-      ],
+      "required": ["codeCount", "singleUse", "revokeAllSessionsOnRecovery"],
       "properties": {
         "codeCount": {
           "type": "integer",

@@ -1,8 +1,8 @@
-import type { EvolutionBenchmarkFile, EvolutionBenchmarkTestCommand } from './evolution-types.ts';
+import type { EvolutionBenchmarkFile, EvolutionBenchmarkTestCommand } from "./evolution-types.ts";
 
 export interface SandboxExperimentRunInput {
   experiment_id: string;
-  variant: 'baseline' | 'candidate';
+  variant: "baseline" | "candidate";
   case_id: string;
   files: EvolutionBenchmarkFile[];
   test_command: EvolutionBenchmarkTestCommand;

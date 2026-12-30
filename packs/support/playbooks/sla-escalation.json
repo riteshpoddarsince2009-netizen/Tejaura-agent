@@ -3,9 +3,7 @@
   "description": "Draft an SLA escalation for owner review.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "ticket_id"
-    ],
+    "required": ["ticket_id"],
     "properties": {
       "ticket_id": {
         "type": "string"

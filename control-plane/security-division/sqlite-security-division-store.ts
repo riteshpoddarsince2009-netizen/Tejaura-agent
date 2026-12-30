@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   SecurityAssetRecord,
   SecurityDivisionEngagement,
@@ -8,12 +8,14 @@ import type {
   SecurityDivisionStore,
   SecurityFindingStatus,
   SecurityRetestRecord,
-} from './security-division-types.ts';
+} from "./security-division-types.ts";
 
 function jsonArray(value: unknown): string[] {
   try {
     const parsed = JSON.parse(String(value));
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
   } catch {
     return [];
   }
@@ -24,12 +26,14 @@ function toAsset(row: Record<string, unknown>): SecurityAssetRecord {
     asset_id: String(row.asset_id),
     owner_id: String(row.owner_id),
     name: String(row.name),
-    kind: row.kind as SecurityAssetRecord['kind'],
+    kind: row.kind as SecurityAssetRecord["kind"],
     target: String(row.target),
-    environment: row.environment as SecurityAssetRecord['environment'],
-    ownership_proof: JSON.parse(String(row.ownership_proof_json)) as SecurityAssetRecord['ownership_proof'],
+    environment: row.environment as SecurityAssetRecord["environment"],
+    ownership_proof: JSON.parse(
+      String(row.ownership_proof_json),
+    ) as SecurityAssetRecord["ownership_proof"],
     excluded_paths: jsonArray(row.excluded_paths_json),
-    status: row.status as SecurityAssetRecord['status'],
+    status: row.status as SecurityAssetRecord["status"],
     owner_approved: Number(row.owner_approved) === 1,
     approved_at: row.approved_at === null ? null : String(row.approved_at),
     created_at: String(row.created_at),
@@ -41,10 +45,10 @@ function toEngagement(row: Record<string, unknown>): SecurityDivisionEngagement 
   return {
     engagement_id: String(row.engagement_id),
     owner_id: String(row.owner_id),
-    status: row.status as SecurityDivisionEngagement['status'],
+    status: row.status as SecurityDivisionEngagement["status"],
     asset_ids: jsonArray(row.asset_ids_json),
     production_approved: Number(row.production_approved ?? 0) === 1,
-    manifest: JSON.parse(String(row.manifest_json)) as SecurityDivisionEngagement['manifest'],
+    manifest: JSON.parse(String(row.manifest_json)) as SecurityDivisionEngagement["manifest"],
     emergency_stopped_at:
       row.emergency_stopped_at === null || row.emergency_stopped_at === undefined
         ? null
@@ -68,14 +72,14 @@ function toFinding(row: Record<string, unknown>): SecurityDivisionFinding {
     asset_id: row.asset_id === null || row.asset_id === undefined ? null : String(row.asset_id),
     target: String(row.target),
     path: String(row.path),
-    capability: row.capability as SecurityDivisionFinding['capability'],
-    severity: row.severity as SecurityDivisionFinding['severity'],
+    capability: row.capability as SecurityDivisionFinding["capability"],
+    severity: row.severity as SecurityDivisionFinding["severity"],
     title: String(row.title),
     detail: String(row.detail),
     reproduction: jsonArray(row.reproduction_json),
     reproduction_evidence: jsonArray(row.reproduction_evidence_json),
     evidence: jsonArray(row.evidence_json),
-    status: String(row.status ?? 'open') as SecurityFindingStatus,
+    status: String(row.status ?? "open") as SecurityFindingStatus,
     assigned_to_employee_id:
       row.assigned_to_employee_id === null || row.assigned_to_employee_id === undefined
         ? null
@@ -91,7 +95,7 @@ function toFinding(row: Record<string, unknown>): SecurityDivisionFinding {
     retest_result:
       row.retest_result === null || row.retest_result === undefined
         ? null
-        : (String(row.retest_result) as SecurityDivisionFinding['retest_result']),
+        : (String(row.retest_result) as SecurityDivisionFinding["retest_result"]),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at ?? row.created_at),
     closed_at: row.closed_at === null || row.closed_at === undefined ? null : String(row.closed_at),
@@ -105,9 +109,9 @@ function toRetest(row: Record<string, unknown>): SecurityRetestRecord {
     engagement_id: String(row.engagement_id),
     owner_id: String(row.owner_id),
     performed_by_employee_id: String(row.performed_by_employee_id),
-    status: row.status as SecurityRetestRecord['status'],
+    status: row.status as SecurityRetestRecord["status"],
     evidence: jsonArray(row.evidence_json),
-    notes: String(row.notes ?? ''),
+    notes: String(row.notes ?? ""),
     created_at: String(row.created_at),
     completed_at: row.completed_at === null ? null : String(row.completed_at),
   };
@@ -117,8 +121,8 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Security division store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Security division store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -156,14 +160,14 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
 
   getAsset(ownerId: string, assetId: string): SecurityAssetRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM security_assets WHERE owner_id = ? AND asset_id = ?')
+      .prepare("SELECT * FROM security_assets WHERE owner_id = ? AND asset_id = ?")
       .get(ownerId, assetId) as Record<string, unknown> | undefined;
     return row ? toAsset(row) : null;
   }
 
   getAssetByTarget(ownerId: string, target: string): SecurityAssetRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM security_assets WHERE owner_id = ? AND target = ?')
+      .prepare("SELECT * FROM security_assets WHERE owner_id = ? AND target = ?")
       .get(ownerId, target) as Record<string, unknown> | undefined;
     return row ? toAsset(row) : null;
   }
@@ -171,7 +175,7 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
   listAssets(ownerId: string, limit = 100): SecurityAssetRecord[] {
     const bounded = Math.max(1, Math.min(200, Math.round(limit)));
     const rows = this.db
-      .prepare('SELECT * FROM security_assets WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM security_assets WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, bounded) as Record<string, unknown>[];
     return rows.map(toAsset);
   }
@@ -180,7 +184,7 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
     ownerId: string,
     assetId: string,
     patch: Partial<
-      Pick<SecurityAssetRecord, 'status' | 'owner_approved' | 'approved_at' | 'updated_at'>
+      Pick<SecurityAssetRecord, "status" | "owner_approved" | "approved_at" | "updated_at">
     >,
   ): SecurityAssetRecord | null {
     const current = this.getAsset(ownerId, assetId);
@@ -227,7 +231,7 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
 
   getEngagement(ownerId: string, engagementId: string): SecurityDivisionEngagement | null {
     const row = this.db
-      .prepare('SELECT * FROM security_engagements WHERE engagement_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM security_engagements WHERE engagement_id = ? AND owner_id = ?")
       .get(engagementId, ownerId) as Record<string, unknown> | undefined;
     return row ? toEngagement(row) : null;
   }
@@ -235,7 +239,9 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
   listEngagements(ownerId: string, limit = 50): SecurityDivisionEngagement[] {
     const bounded = Math.max(1, Math.min(200, Math.round(limit)));
     const rows = this.db
-      .prepare('SELECT * FROM security_engagements WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare(
+        "SELECT * FROM security_engagements WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
+      )
       .all(ownerId, bounded) as Record<string, unknown>[];
     return rows.map(toEngagement);
   }
@@ -311,7 +317,7 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
 
   getFinding(ownerId: string, findingId: string): SecurityDivisionFinding | null {
     const row = this.db
-      .prepare('SELECT * FROM security_findings WHERE owner_id = ? AND finding_id = ?')
+      .prepare("SELECT * FROM security_findings WHERE owner_id = ? AND finding_id = ?")
       .get(ownerId, findingId) as Record<string, unknown> | undefined;
     return row ? toFinding(row) : null;
   }
@@ -321,20 +327,20 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
     filter: { engagementId?: string; status?: SecurityFindingStatus; limit?: number } = {},
   ): SecurityDivisionFinding[] {
     const limit = Math.max(1, Math.min(500, Math.round(filter.limit ?? 200)));
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (filter.engagementId) {
-      clauses.push('engagement_id = ?');
+      clauses.push("engagement_id = ?");
       values.push(filter.engagementId);
     }
     if (filter.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(filter.status);
     }
     values.push(limit);
     const rows = this.db
       .prepare(
-        `SELECT * FROM security_findings WHERE ${clauses.join(' AND ')}
+        `SELECT * FROM security_findings WHERE ${clauses.join(" AND ")}
          ORDER BY created_at DESC LIMIT ?`,
       )
       .all(...values) as Record<string, unknown>[];
@@ -347,15 +353,15 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
     patch: Partial<
       Pick<
         SecurityDivisionFinding,
-        | 'status'
-        | 'assigned_to_employee_id'
-        | 'fixed_by_employee_id'
-        | 'verified_by_employee_id'
-        | 'evidence'
-        | 'reproduction_evidence'
-        | 'retest_result'
-        | 'updated_at'
-        | 'closed_at'
+        | "status"
+        | "assigned_to_employee_id"
+        | "fixed_by_employee_id"
+        | "verified_by_employee_id"
+        | "evidence"
+        | "reproduction_evidence"
+        | "retest_result"
+        | "updated_at"
+        | "closed_at"
       >
     >,
   ): SecurityDivisionFinding | null {
@@ -414,20 +420,20 @@ export class SqliteSecurityDivisionStore implements SecurityDivisionStore {
     filter: { findingId?: string; engagementId?: string; limit?: number } = {},
   ): SecurityRetestRecord[] {
     const limit = Math.max(1, Math.min(500, Math.round(filter.limit ?? 200)));
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const values: Array<string | number> = [ownerId];
     if (filter.findingId) {
-      clauses.push('finding_id = ?');
+      clauses.push("finding_id = ?");
       values.push(filter.findingId);
     }
     if (filter.engagementId) {
-      clauses.push('engagement_id = ?');
+      clauses.push("engagement_id = ?");
       values.push(filter.engagementId);
     }
     values.push(limit);
     const rows = this.db
       .prepare(
-        `SELECT * FROM security_retests WHERE ${clauses.join(' AND ')}
+        `SELECT * FROM security_retests WHERE ${clauses.join(" AND ")}
          ORDER BY created_at DESC LIMIT ?`,
       )
       .all(...values) as Record<string, unknown>[];

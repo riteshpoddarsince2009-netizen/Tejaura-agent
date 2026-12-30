@@ -65,8 +65,8 @@ interface ToolInvocation {
   project_id: string;
   tool_id: string;
   grant_id: string;
-  arguments: unknown;          // schema-validated
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  arguments: unknown; // schema-validated
+  environment: "sandbox" | "local" | "staging" | "production";
   idempotency_key: string;
   deadline_ms: number;
   approval_id?: string;
@@ -132,20 +132,20 @@ Manifest rules:
 
 ## 4. Tool adapters
 
-| Adapter | Capabilities | Isolation | Credential model | Default level |
-|---|---|---|---|---|
-| **Workspace/artifact** | read/write files inside a per-task workspace; store artifacts | per-task directory, path confinement | none | L2 |
-| **Terminal/sandbox** | run allowlisted commands inside container | Docker, non-root, no network | none | L2 |
-| **Browser/search** | navigate, extract, screenshot, limited interactions | isolated Chromium worker + egress proxy | scoped browsing credential (if required) | L1 read / L3 interact |
-| **GitHub** | read repo/issues; create branch/PR; merge only owner | GitHub App installation token | GitHub App, short-lived | L1/L2/L3/L4 |
-| **Database** | read project data; migrations; no arbitrary SQL | project-scoped DB user, read/write split | short-lived DB credential | L1/L3 |
-| **File storage** | upload/download project artifacts | object-store prefix per project | scoped token | L2 |
-| **Cloud** | read inventory; staging deploy; production deploy owner-only | provider API, least-privilege role | short-lived role/credential | L1/L3/L4 |
-| **External API** | approved endpoints only | egress proxy + per-endpoint adapter | per-project credential | L3 |
-| **Design** | design tokens, asset export, review | API or local tool; no personal account | scoped token | L1/L2 |
-| **Testing** | unit/integration/e2e/performance/accessibility | sandbox/browser | none | L2 |
-| **Monitoring** | metrics, logs, alerts read | read-only API | scoped read token | L1 |
-| **Documentation** | generate docs, update docs branch | workspace/GitHub | none/scoped | L2 |
+| Adapter                | Capabilities                                                  | Isolation                                | Credential model                         | Default level         |
+| ---------------------- | ------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- | --------------------- |
+| **Workspace/artifact** | read/write files inside a per-task workspace; store artifacts | per-task directory, path confinement     | none                                     | L2                    |
+| **Terminal/sandbox**   | run allowlisted commands inside container                     | Docker, non-root, no network             | none                                     | L2                    |
+| **Browser/search**     | navigate, extract, screenshot, limited interactions           | isolated Chromium worker + egress proxy  | scoped browsing credential (if required) | L1 read / L3 interact |
+| **GitHub**             | read repo/issues; create branch/PR; merge only owner          | GitHub App installation token            | GitHub App, short-lived                  | L1/L2/L3/L4           |
+| **Database**           | read project data; migrations; no arbitrary SQL               | project-scoped DB user, read/write split | short-lived DB credential                | L1/L3                 |
+| **File storage**       | upload/download project artifacts                             | object-store prefix per project          | scoped token                             | L2                    |
+| **Cloud**              | read inventory; staging deploy; production deploy owner-only  | provider API, least-privilege role       | short-lived role/credential              | L1/L3/L4              |
+| **External API**       | approved endpoints only                                       | egress proxy + per-endpoint adapter      | per-project credential                   | L3                    |
+| **Design**             | design tokens, asset export, review                           | API or local tool; no personal account   | scoped token                             | L1/L2                 |
+| **Testing**            | unit/integration/e2e/performance/accessibility                | sandbox/browser                          | none                                     | L2                    |
+| **Monitoring**         | metrics, logs, alerts read                                    | read-only API                            | scoped read token                        | L1                    |
+| **Documentation**      | generate docs, update docs branch                             | workspace/GitHub                         | none/scoped                              | L2                    |
 
 ### Browser and search
 
@@ -255,16 +255,16 @@ flowchart LR
 
 ## 8. Tool failure and retry
 
-| Failure | Behaviour |
-|---|---|
-| Invalid arguments | Reject; no retry until corrected |
-| Permission denied | Reject; no fallback tool |
-| Timeout | Cancel; retry only if idempotent and within budget |
-| Rate limit | Backoff; respect provider retry-after; no bypass |
-| Auth expired | Refresh via gateway; never expose token |
-| Malicious content | Quarantine; alert; do not execute |
-| Partial success | Return structured partial result; do not claim full success |
-| Gateway crash | In-flight calls fail closed; idempotency keys prevent duplicate side effects |
+| Failure           | Behaviour                                                                    |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Invalid arguments | Reject; no retry until corrected                                             |
+| Permission denied | Reject; no fallback tool                                                     |
+| Timeout           | Cancel; retry only if idempotent and within budget                           |
+| Rate limit        | Backoff; respect provider retry-after; no bypass                             |
+| Auth expired      | Refresh via gateway; never expose token                                      |
+| Malicious content | Quarantine; alert; do not execute                                            |
+| Partial success   | Return structured partial result; do not claim full success                  |
+| Gateway crash     | In-flight calls fail closed; idempotency keys prevent duplicate side effects |
 
 ---
 

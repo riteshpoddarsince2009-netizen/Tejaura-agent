@@ -18,21 +18,21 @@ test.
 
 ## 1. Environment (measured, not assumed)
 
-| Item | Value |
-| --- | --- |
-| OS | Debian GNU/Linux 13 (trixie) |
-| Kernel | Linux 6.8.0-1055-gke x86_64 |
-| CPU | AMD EPYC 9B14, 4 vCPU |
-| RAM | 15 GiB total; 12 GiB available |
-| Disk | 25 GiB volume on `/workspace`; 23 GiB free |
-| Node.js | v24.22.2 |
-| npm | 12.2.2 |
-| Python | 3.13.15 |
-| GPU | None detected |
-| Ollama | 0.40.25 installed and running at `127.0.0.1:11434` |
-| Local model | `qwen2.5:1.5b` (986 MB) |
-| Docker | 29.10.0; daemon started for this validation |
-| Sandbox image | `node:22-alpine` |
+| Item          | Value                                              |
+| ------------- | -------------------------------------------------- |
+| OS            | Debian GNU/Linux 13 (trixie)                       |
+| Kernel        | Linux 6.8.0-1055-gke x86_64                        |
+| CPU           | AMD EPYC 9B14, 4 vCPU                              |
+| RAM           | 15 GiB total; 12 GiB available                     |
+| Disk          | 25 GiB volume on `/workspace`; 23 GiB free         |
+| Node.js       | v24.22.2                                           |
+| npm           | 12.2.2                                             |
+| Python        | 3.13.15                                            |
+| GPU           | None detected                                      |
+| Ollama        | 0.40.25 installed and running at `127.0.0.1:11434` |
+| Local model   | `qwen2.5:1.5b` (986 MB)                            |
+| Docker        | 29.10.0; daemon started for this validation        |
+| Sandbox image | `node:22-alpine`                                   |
 
 Environment changes made to run this validation:
 
@@ -63,12 +63,12 @@ Result: `status: "REAL PARTIAL PASS"`, `execution_status: "REAL PASS"`,
 
 ## 3. Mission lifecycle result
 
-| Step | Agent | Status | Real execution evidence |
-| --- | --- | --- | --- |
-| Research | `research` | succeeded (`REAL PARTIAL PASS` for evidence quality) | `real_local_model`, `qwen2.5:1.5b`; synthetic instruction only |
-| Analytics | `analytics` | succeeded | `real_local_model`, `qwen2.5:1.5b` |
-| Deliverable | `engineering` | succeeded | `real_local_tool`, `bounded_file_writer`, SHA-256 read-back verified |
-| QA | `qa_reviewer` | succeeded | Deterministic host review, verdict `pass_with_findings`; one medium `RESEARCH_SYNTHETIC_ONLY` finding |
+| Step        | Agent         | Status                                               | Real execution evidence                                                                               |
+| ----------- | ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Research    | `research`    | succeeded (`REAL PARTIAL PASS` for evidence quality) | `real_local_model`, `qwen2.5:1.5b`; synthetic instruction only                                        |
+| Analytics   | `analytics`   | succeeded                                            | `real_local_model`, `qwen2.5:1.5b`                                                                    |
+| Deliverable | `engineering` | succeeded                                            | `real_local_tool`, `bounded_file_writer`, SHA-256 read-back verified                                  |
+| QA          | `qa_reviewer` | succeeded                                            | Deterministic host review, verdict `pass_with_findings`; one medium `RESEARCH_SYNTHETIC_ONLY` finding |
 
 The mission completed with `4/4` steps succeeded, `0` failed, and
 `qa_verdict: "pass_with_findings"`. The overall status is partial because the
@@ -99,14 +99,14 @@ provider was used or needed.
 
 ## 5. Deliverable and read-back
 
-| Item | Value |
-| --- | --- |
-| Path | `/workspace/tejaura-live-mission-run5/project-plan.json` |
-| Repository copy | `docs/tejaura-forge/evidence/mission-0-project-plan.json` |
-| Size | 10,860 bytes |
-| SHA-256 | `4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887` |
-| Read-back verified | yes |
-| Parsed as JSON | yes |
+| Item               | Value                                                              |
+| ------------------ | ------------------------------------------------------------------ |
+| Path               | `/workspace/tejaura-live-mission-run5/project-plan.json`           |
+| Repository copy    | `docs/tejaura-forge/evidence/mission-0-project-plan.json`          |
+| Size               | 10,860 bytes                                                       |
+| SHA-256            | `4ecee27d864dd0d4515dec62a31006cf45e9fb5980b5da1ed366afa723119887` |
+| Read-back verified | yes                                                                |
+| Parsed as JSON     | yes                                                                |
 
 The file contains the research brief, the analytics comparison, the project
 plan, limitations, and provenance for research, analysis, deliverable, and plan
@@ -125,19 +125,19 @@ sg docker -c 'TEJAURA_LIVE_OUTPUT_DIR=/workspace/tejaura-live-sandbox-run5 npx t
 
 Result: `status: "REAL SANDBOX PASS"`.
 
-| Item | Value |
-| --- | --- |
-| Provider | `isolated_container_v1` |
-| Isolation | `isolated_container`, `os_isolated: true` |
-| Image | `node:22-alpine` |
-| Network | `none` (`kernel_network_none`) |
-| User | non-root UID 10001 |
-| Root filesystem | read-only |
-| Capabilities | dropped |
-| `no-new-privileges` | enabled |
-| Limits | 256 MB memory, 0.5 CPU, 64 PIDs |
-| Test | `node --test` on `test.mjs` |
-| Result | exit code 0, 1 pass, 0 fail, `simulated: false` |
+| Item                | Value                                           |
+| ------------------- | ----------------------------------------------- |
+| Provider            | `isolated_container_v1`                         |
+| Isolation           | `isolated_container`, `os_isolated: true`       |
+| Image               | `node:22-alpine`                                |
+| Network             | `none` (`kernel_network_none`)                  |
+| User                | non-root UID 10001                              |
+| Root filesystem     | read-only                                       |
+| Capabilities        | dropped                                         |
+| `no-new-privileges` | enabled                                         |
+| Limits              | 256 MB memory, 0.5 CPU, 64 PIDs                 |
+| Test                | `node --test` on `test.mjs`                     |
+| Result              | exit code 0, 1 pass, 0 fail, `simulated: false` |
 
 This proves the real container path works. It is a small arithmetic test, not
 the repository's full test suite.

@@ -4,15 +4,15 @@ Verified 2026-12-22 against the working tree, not against older design notes.
 
 ## Baseline commands
 
-| Command | Result |
-|---|---|
-| `npm run lint` (`tsc --noEmit`) | pass |
-| `npm test` | 592 tests, 581 pass, 11 skipped, 0 fail (Docker-dependent tests skipped in this run) |
-| `npm run build` | pass |
-| `npm run test:backup` | pass |
-| `npx tsx scripts/local-model-smoke.ts` | 3/3 local steps pass |
-| `scripts/live-mission.ts` | `REAL PARTIAL PASS`; `execution_status: REAL PASS`; 4/4 mission steps, real `qwen2.5:1.5b`; research synthetic-only |
-| `scripts/live-sandbox-check.ts` | `REAL SANDBOX PASS`; `isolated_container_v1`; run via `sg docker` |
+| Command                                | Result                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint` (`tsc --noEmit`)        | pass                                                                                                                |
+| `npm test`                             | 592 tests, 581 pass, 11 skipped, 0 fail (Docker-dependent tests skipped in this run)                                |
+| `npm run build`                        | pass                                                                                                                |
+| `npm run test:backup`                  | pass                                                                                                                |
+| `npx tsx scripts/local-model-smoke.ts` | 3/3 local steps pass                                                                                                |
+| `scripts/live-mission.ts`              | `REAL PARTIAL PASS`; `execution_status: REAL PASS`; 4/4 mission steps, real `qwen2.5:1.5b`; research synthetic-only |
+| `scripts/live-sandbox-check.ts`        | `REAL SANDBOX PASS`; `isolated_container_v1`; run via `sg docker`                                                   |
 
 Docker-dependent sandbox and executor tests are skipped in the latest Phase 6 run because the
 daemon was unavailable. The earlier Mission 0 evidence records a run with Docker `29.10.0` and

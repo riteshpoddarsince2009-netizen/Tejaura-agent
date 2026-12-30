@@ -1,29 +1,23 @@
-export type FileStatus =
-  | 'pending'
-  | 'processing'
-  | 'ready'
-  | 'partial'
-  | 'failed'
-  | 'deleted';
+export type FileStatus = "pending" | "processing" | "ready" | "partial" | "failed" | "deleted";
 
 export type FileStage =
-  | 'uploaded'
-  | 'validated'
-  | 'stored'
-  | 'metadata_extracted'
-  | 'content_extracted'
-  | 'indexed'
-  | 'analyzed'
-  | 'failed';
+  | "uploaded"
+  | "validated"
+  | "stored"
+  | "metadata_extracted"
+  | "content_extracted"
+  | "indexed"
+  | "analyzed"
+  | "failed";
 
-export type FileKind = 'document' | 'image' | 'audio' | 'video';
+export type FileKind = "document" | "image" | "audio" | "video";
 
 export type FileCapabilityStatus =
-  | 'VERIFIED OPERATIONAL'
-  | 'PARTIALLY OPERATIONAL'
-  | 'IMPLEMENTED BUT NOT VERIFIED'
-  | 'NOT IMPLEMENTED'
-  | 'BLOCKED';
+  | "VERIFIED OPERATIONAL"
+  | "PARTIALLY OPERATIONAL"
+  | "IMPLEMENTED BUT NOT VERIFIED"
+  | "NOT IMPLEMENTED"
+  | "BLOCKED";
 
 export interface FileFormatDefinition {
   format: string;
@@ -122,13 +116,13 @@ export interface FileGrounding {
 export interface FileAnalysisRecord {
   analysis_id: string;
   owner_id: string;
-  kind: 'summary' | 'question' | 'compare' | 'extract';
+  kind: "summary" | "question" | "compare" | "extract";
   file_ids: string[];
   prompt: string | null;
   output: string;
   model_id: string | null;
   runtime_type: string | null;
-  status: 'complete' | 'unavailable' | 'failed';
+  status: "complete" | "unavailable" | "failed";
   error_code: string | null;
   error_message: string | null;
   created_at: string;
@@ -187,17 +181,16 @@ export interface FileCapabilities {
   transcription_status: FileCapabilityStatus;
   video_status: FileCapabilityStatus;
   frame_extraction_status: FileCapabilityStatus;
-  malware_scanner: 'configured' | 'not_configured';
+  malware_scanner: "configured" | "not_configured";
   limitations: string[];
   families: FileCapabilityFamily[];
 }
 
 export type FileOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status: number };
 
 export interface FileContextInput {
   owner_id: string;
   correlation_id: string;
-  actor: import('../../core/policy/index.ts').PolicyActor;
+  actor: import("../../core/policy/index.ts").PolicyActor;
 }

@@ -1,9 +1,9 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { ApprovalRecord, ApprovalService } from '../../core/approvals/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { ContextService } from '../context/index.ts';
+import type { ApprovalRecord, ApprovalService } from "../../core/approvals/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { ContextService } from "../context/index.ts";
 import type {
   EvolutionApplicationDetail,
   EvolutionApplicationRecord,
@@ -16,14 +16,14 @@ import type {
   EvolutionProposalRecord,
   EvolutionRollbackResult,
   EvolutionStore,
-} from './evolution-types.ts';
+} from "./evolution-types.ts";
 
 export class EvolutionIntegrationError extends Error {
   readonly code: string;
 
   constructor(code: string, message: string) {
     super(message);
-    this.name = 'EvolutionIntegrationError';
+    this.name = "EvolutionIntegrationError";
     this.code = code;
   }
 }
@@ -37,7 +37,7 @@ export interface EvolutionIntegrationServiceOptions {
 }
 
 export interface EvolutionApprovalRequestInput {
-  environment?: 'local' | 'production';
+  environment?: "local" | "production";
   expires_in_hours?: number;
   reason?: string;
 }
@@ -57,16 +57,16 @@ export interface EvolutionRollbackInput {
 const MONITOR_MIN_SAMPLE_SIZE = 3;
 const MONITOR_REGRESSION_TOLERANCE = 0.05;
 
-const NON_APPROVABLE_STATUSES = new Set<EvolutionProposalRecord['status']>([
-  'applied',
-  'monitoring',
-  'verified',
-  'rolled_back',
-  'monitor_failed',
+const NON_APPROVABLE_STATUSES = new Set<EvolutionProposalRecord["status"]>([
+  "applied",
+  "monitoring",
+  "verified",
+  "rolled_back",
+  "monitor_failed",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function stableValue(value: unknown): unknown {
@@ -86,7 +86,7 @@ function stableStringify(value: unknown): string {
 }
 
 function sha256(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
+  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 export class EvolutionIntegrationService {
@@ -112,80 +112,75 @@ export class EvolutionIntegrationService {
     const proposal = this.store.getProposal(proposalId, ctx.owner_id);
     if (!proposal) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_PROPOSAL_NOT_FOUND',
+        "EVOLUTION_PROPOSAL_NOT_FOUND",
         `Evolution proposal "${proposalId}" was not found.`,
       );
     }
     if (NON_APPROVABLE_STATUSES.has(proposal.status)) {
       throw new EvolutionIntegrationError(
-        'PROPOSAL_NOT_APPROVABLE',
+        "PROPOSAL_NOT_APPROVABLE",
         `Proposal status "${proposal.status}" cannot request approval.`,
       );
     }
     if (
-      proposal.status !== 'evaluated' &&
-      proposal.status !== 'awaiting_approval' &&
-      proposal.status !== 'approved'
+      proposal.status !== "evaluated" &&
+      proposal.status !== "awaiting_approval" &&
+      proposal.status !== "approved"
     ) {
       throw new EvolutionIntegrationError(
-        'PROPOSAL_NOT_APPROVABLE',
-        'A passing experiment must be evaluated before owner approval is requested.',
+        "PROPOSAL_NOT_APPROVABLE",
+        "A passing experiment must be evaluated before owner approval is requested.",
       );
     }
     const experiment = this.store.getLatestExperimentForProposal(
       proposal.proposal_id,
       ctx.owner_id,
     );
-    if (!experiment || experiment.result !== 'passed') {
+    if (!experiment || experiment.result !== "passed") {
       throw new EvolutionIntegrationError(
-        'EXPERIMENT_NOT_PASSED',
-        'A passing sandbox experiment is required before owner approval is requested.',
+        "EXPERIMENT_NOT_PASSED",
+        "A passing sandbox experiment is required before owner approval is requested.",
       );
     }
 
     if (proposal.approval_id) {
       const existing = this.approvalsProvider().getApproval(proposal.approval_id);
-      if (existing && (existing.status === 'pending' || existing.status === 'approved')) {
+      if (existing && (existing.status === "pending" || existing.status === "approved")) {
         return { approval: existing, proposal };
       }
     }
 
-    const environment = input.environment ?? 'local';
-    if (environment !== 'local' && environment !== 'production') {
+    const environment = input.environment ?? "local";
+    if (environment !== "local" && environment !== "production") {
       throw new EvolutionIntegrationError(
-        'INVALID_ENVIRONMENT',
+        "INVALID_ENVIRONMENT",
         'Approval environment must be "local" or "production".',
       );
     }
     const expiresInHours = input.expires_in_hours ?? 24;
-    if (
-      !Number.isInteger(expiresInHours) ||
-      expiresInHours < 1 ||
-      expiresInHours > 720
-    ) {
+    if (!Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > 720) {
       throw new EvolutionIntegrationError(
-        'INVALID_EXPIRY',
-        'expires_in_hours must be an integer between 1 and 720.',
+        "INVALID_EXPIRY",
+        "expires_in_hours must be an integer between 1 and 720.",
       );
     }
     const reason = (
-      input.reason?.trim() ||
-      `Owner decision requested for evolution proposal "${proposal.title}".`
+      input.reason?.trim() || `Owner decision requested for evolution proposal "${proposal.title}".`
     ).slice(0, 2_000);
     const now = this.clock();
     const result = this.approvalsProvider().requestApproval({
       task_id: proposal.proposal_id,
-      action: 'improvement:apply',
-      requested_by: 'evolution_engine',
+      action: "improvement:apply",
+      requested_by: "evolution_engine",
       environment,
       reason,
       scope: {
         resources: [proposal.proposal_id],
-        permissions: ['improvement:apply'],
+        permissions: ["improvement:apply"],
         single_use: true,
         expires_at: new Date(now.getTime() + expiresInHours * 3_600_000).toISOString(),
       },
-      subject_type: 'task',
+      subject_type: "task",
       subject_id: proposal.proposal_id,
       correlation_id: ctx.correlation_id,
     });
@@ -196,17 +191,17 @@ export class EvolutionIntegrationService {
     const proposalWithApproval = this.store.updateProposalApproval(
       proposal.proposal_id,
       ctx.owner_id,
-      'awaiting_approval',
+      "awaiting_approval",
       result.record.id,
       now.toISOString(),
     );
     if (!proposalWithApproval) {
       throw new EvolutionIntegrationError(
-        'PROPOSAL_UPDATE_FAILED',
-        'Approval was created but the proposal status could not be updated.',
+        "PROPOSAL_UPDATE_FAILED",
+        "Approval was created but the proposal status could not be updated.",
       );
     }
-    this.audit(ctx, 'evolution.approval.requested', 'pending', {
+    this.audit(ctx, "evolution.approval.requested", "pending", {
       proposal_id: proposal.proposal_id,
       approval_id: result.record.id,
       environment,
@@ -218,37 +213,37 @@ export class EvolutionIntegrationService {
   reconcileProposal(proposalId: string, ownerId: string): EvolutionProposalRecord | null {
     const proposal = this.store.getProposal(proposalId, ownerId);
     if (!proposal || !proposal.approval_id) return proposal;
-    if (proposal.status !== 'awaiting_approval' && proposal.status !== 'approved') {
+    if (proposal.status !== "awaiting_approval" && proposal.status !== "approved") {
       return proposal;
     }
     const approval = this.approvalsProvider().getApproval(proposal.approval_id);
     if (!approval) return proposal;
     const nowIso = this.clock().toISOString();
     const ctx = this.reconcileContext(ownerId);
-    if (approval.status === 'approved' && proposal.status !== 'approved') {
+    if (approval.status === "approved" && proposal.status !== "approved") {
       const updated = this.store.updateProposalStatus(
         proposal.proposal_id,
         ownerId,
-        'approved',
+        "approved",
         nowIso,
       );
-      this.audit(ctx, 'evolution.approval.granted', 'success', {
+      this.audit(ctx, "evolution.approval.granted", "success", {
         proposal_id: proposal.proposal_id,
         approval_id: approval.id,
       });
       return updated ?? proposal;
     }
-    if (approval.status === 'rejected' || approval.status === 'expired') {
+    if (approval.status === "rejected" || approval.status === "expired") {
       const updated = this.store.updateProposalStatus(
         proposal.proposal_id,
         ownerId,
-        'rejected',
+        "rejected",
         nowIso,
       );
       if (proposal.finding_id) {
-        this.store.updateFindingStatus(proposal.finding_id, ownerId, 'open', nowIso);
+        this.store.updateFindingStatus(proposal.finding_id, ownerId, "open", nowIso);
       }
-      this.audit(ctx, 'evolution.approval.rejected', 'denied', {
+      this.audit(ctx, "evolution.approval.rejected", "denied", {
         proposal_id: proposal.proposal_id,
         approval_id: approval.id,
         approval_status: approval.status,
@@ -260,7 +255,7 @@ export class EvolutionIntegrationService {
 
   reconcileApprovals(ownerId: string): number {
     const pending = this.store.listProposals(ownerId, {
-      status: 'awaiting_approval',
+      status: "awaiting_approval",
       limit: 500,
     });
     let changed = 0;
@@ -283,16 +278,16 @@ export class EvolutionIntegrationService {
     proposalId: string,
     input: EvolutionApplyInput,
   ): EvolutionApplyResult {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       throw new EvolutionIntegrationError(
-        'OWNER_EXCLUSIVE_ACTION_DENIED',
-        'Only an authenticated owner can apply an evolution change.',
+        "OWNER_EXCLUSIVE_ACTION_DENIED",
+        "Only an authenticated owner can apply an evolution change.",
       );
     }
     const proposal = this.store.getProposal(proposalId, ctx.owner_id);
     if (!proposal) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_PROPOSAL_NOT_FOUND',
+        "EVOLUTION_PROPOSAL_NOT_FOUND",
         `Evolution proposal "${proposalId}" was not found.`,
       );
     }
@@ -303,31 +298,31 @@ export class EvolutionIntegrationService {
       return { application: existing, proposal };
     }
     if (
-      proposal.status !== 'evaluated' &&
-      proposal.status !== 'awaiting_approval' &&
-      proposal.status !== 'approved'
+      proposal.status !== "evaluated" &&
+      proposal.status !== "awaiting_approval" &&
+      proposal.status !== "approved"
     ) {
       throw new EvolutionIntegrationError(
-        'PROPOSAL_NOT_APPLICABLE',
+        "PROPOSAL_NOT_APPLICABLE",
         `Proposal status "${proposal.status}" cannot be applied.`,
       );
     }
     if (!proposal.approval_id) {
       throw new EvolutionIntegrationError(
-        'APPROVAL_REQUIRED',
-        'An owner approval request is required before applying a change.',
+        "APPROVAL_REQUIRED",
+        "An owner approval request is required before applying a change.",
       );
     }
     const approval = this.approvalsProvider().getApproval(proposal.approval_id);
     if (!approval) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_APPROVAL_NOT_FOUND',
-        'The linked owner approval record was not found.',
+        "EVOLUTION_APPROVAL_NOT_FOUND",
+        "The linked owner approval record was not found.",
       );
     }
-    if (approval.status !== 'approved' || !approval.reviewed_by) {
+    if (approval.status !== "approved" || !approval.reviewed_by) {
       throw new EvolutionIntegrationError(
-        'APPROVAL_NOT_APPROVED',
+        "APPROVAL_NOT_APPROVED",
         `Approval status is "${approval.status}"; an owner-approved decision is required.`,
       );
     }
@@ -335,37 +330,40 @@ export class EvolutionIntegrationService {
       proposal.proposal_id,
       ctx.owner_id,
     );
-    if (!experiment || experiment.result !== 'passed') {
+    if (!experiment || experiment.result !== "passed") {
       throw new EvolutionIntegrationError(
-        'EXPERIMENT_NOT_PASSED',
-        'A passing sandbox experiment is required before applying a change.',
+        "EXPERIMENT_NOT_PASSED",
+        "A passing sandbox experiment is required before applying a change.",
       );
     }
-    if (!isPlainObject(input.rollback_artifact) || Object.keys(input.rollback_artifact).length === 0) {
+    if (
+      !isPlainObject(input.rollback_artifact) ||
+      Object.keys(input.rollback_artifact).length === 0
+    ) {
       throw new EvolutionIntegrationError(
-        'ROLLBACK_ARTIFACT_REQUIRED',
-        'A non-empty rollback_artifact object is required.',
+        "ROLLBACK_ARTIFACT_REQUIRED",
+        "A non-empty rollback_artifact object is required.",
       );
     }
     if (input.artifact !== undefined && !isPlainObject(input.artifact)) {
       throw new EvolutionIntegrationError(
-        'INVALID_ARTIFACT',
-        'artifact must be a JSON object when supplied.',
+        "INVALID_ARTIFACT",
+        "artifact must be a JSON object when supplied.",
       );
     }
     const rollbackJson = JSON.stringify(input.rollback_artifact);
-    const artifactJson = input.artifact === undefined ? '' : JSON.stringify(input.artifact);
+    const artifactJson = input.artifact === undefined ? "" : JSON.stringify(input.artifact);
     if (rollbackJson.length > 100_000 || artifactJson.length > 100_000) {
       throw new EvolutionIntegrationError(
-        'INVALID_ARTIFACT',
-        'Rollback and change artifacts must each be at most 100 KB.',
+        "INVALID_ARTIFACT",
+        "Rollback and change artifacts must each be at most 100 KB.",
       );
     }
-    const artifactType = (input.artifact_type?.trim() || 'evolution_change_v1').slice(0, 100);
+    const artifactType = (input.artifact_type?.trim() || "evolution_change_v1").slice(0, 100);
     if (artifactType.length < 2) {
       throw new EvolutionIntegrationError(
-        'INVALID_ARTIFACT',
-        'artifact_type must be between 2 and 100 characters.',
+        "INVALID_ARTIFACT",
+        "artifact_type must be between 2 and 100 characters.",
       );
     }
     const monitorWindowHours = input.monitor_window_hours ?? 24;
@@ -375,15 +373,15 @@ export class EvolutionIntegrationService {
       monitorWindowHours > 720
     ) {
       throw new EvolutionIntegrationError(
-        'INVALID_MONITOR_WINDOW',
-        'monitor_window_hours must be an integer between 1 and 720.',
+        "INVALID_MONITOR_WINDOW",
+        "monitor_window_hours must be an integer between 1 and 720.",
       );
     }
 
     const nowIso = this.clock().toISOString();
     const artifact: Record<string, unknown> = {
-      schema_version: '1.0.0',
-      kind: 'evolution_change',
+      schema_version: "1.0.0",
+      kind: "evolution_change",
       proposal_id: proposal.proposal_id,
       finding_id: proposal.finding_id,
       title: proposal.title,
@@ -418,11 +416,11 @@ export class EvolutionIntegrationService {
     const consumed = this.approvalsProvider().verifyAndConsumeApproval({
       approval_id: approval.id,
       task_id: proposal.proposal_id,
-      action: 'improvement:apply',
+      action: "improvement:apply",
       resource_id: proposal.proposal_id,
-      required_scope: 'improvement:apply',
+      required_scope: "improvement:apply",
       environment: approval.environment,
-      actor_id: 'evolution_integrator',
+      actor_id: "evolution_integrator",
       correlation_id: ctx.correlation_id,
     });
     if (!consumed.ok) {
@@ -442,14 +440,14 @@ export class EvolutionIntegrationService {
       artifact_hash: artifactHash,
       rollback_artifact: input.rollback_artifact,
       monitor_window_hours: monitorWindowHours,
-      monitor_status: 'pending',
+      monitor_status: "pending",
       applied_at: nowIso,
-      status: 'applied',
+      status: "applied",
     });
     const updatedProposal =
-      this.store.updateProposalStatus(proposal.proposal_id, ctx.owner_id, 'applied', nowIso) ??
+      this.store.updateProposalStatus(proposal.proposal_id, ctx.owner_id, "applied", nowIso) ??
       proposal;
-    this.audit(ctx, 'evolution.change.applied', 'success', {
+    this.audit(ctx, "evolution.change.applied", "success", {
       proposal_id: proposal.proposal_id,
       application_id: application.application_id,
       approval_id: approval.id,
@@ -467,10 +465,7 @@ export class EvolutionIntegrationService {
     return this.store.listApplications(ownerId, limit);
   }
 
-  getApplicationDetail(
-    applicationId: string,
-    ownerId: string,
-  ): EvolutionApplicationDetail | null {
+  getApplicationDetail(applicationId: string, ownerId: string): EvolutionApplicationDetail | null {
     const application = this.store.getApplication(applicationId, ownerId);
     if (!application) return null;
     return {
@@ -494,21 +489,21 @@ export class EvolutionIntegrationService {
     const application = this.store.getApplication(applicationId, ctx.owner_id);
     if (!application) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_APPLICATION_NOT_FOUND',
+        "EVOLUTION_APPLICATION_NOT_FOUND",
         `Evolution application "${applicationId}" was not found.`,
       );
     }
-    if (application.status === 'rolled_back') {
+    if (application.status === "rolled_back") {
       throw new EvolutionIntegrationError(
-        'APPLICATION_ALREADY_ROLLED_BACK',
-        'A rolled-back application cannot be monitored.',
+        "APPLICATION_ALREADY_ROLLED_BACK",
+        "A rolled-back application cannot be monitored.",
       );
     }
     const proposal = this.store.getProposal(application.proposal_id, ctx.owner_id);
     if (!proposal) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_PROPOSAL_NOT_FOUND',
-        'The proposal linked to this application was not found.',
+        "EVOLUTION_PROPOSAL_NOT_FOUND",
+        "The proposal linked to this application was not found.",
       );
     }
 
@@ -516,15 +511,15 @@ export class EvolutionIntegrationService {
     const baseline = this.monitorBaseline(proposal);
     const direction = this.monitorDirection(proposal);
     const nowIso = this.clock().toISOString();
-    let status: EvolutionMonitorCheckStatus = 'inconclusive';
+    let status: EvolutionMonitorCheckStatus = "inconclusive";
     let observed: number | null = null;
     let sampleSize = 0;
-    let detail = '';
+    let detail = "";
 
     if (!metricKey || baseline === null) {
       detail = metricKey
         ? `No approved baseline value is available for metric "${metricKey}".`
-        : 'The proposal has no measurable expected-benefit metric.';
+        : "The proposal has no measurable expected-benefit metric.";
     } else {
       const signals = this.store.listSignals(ctx.owner_id, {
         metricKey,
@@ -543,17 +538,17 @@ export class EvolutionIntegrationService {
           0,
         );
         observed = Number((weighted / sampleSize).toFixed(6));
-        const critical = signals.find((signal) => signal.severity === 'critical');
+        const critical = signals.find((signal) => signal.severity === "critical");
         if (critical) {
-          status = 'regressed';
+          status = "regressed";
           detail = `Guardrail breach: critical "${metricKey}" signal after application.`;
         } else if (sampleSize < MONITOR_MIN_SAMPLE_SIZE) {
           detail = `Only ${sampleSize} post-application samples; at least ${MONITOR_MIN_SAMPLE_SIZE} are required.`;
         } else if (this.isRegression(observed, baseline, direction)) {
-          status = 'regressed';
+          status = "regressed";
           detail = `Observed ${observed} is worse than baseline ${baseline} for "${metricKey}" (n=${sampleSize}).`;
         } else if (this.meetsBaseline(observed, baseline, direction)) {
-          status = 'passed';
+          status = "passed";
           detail = `Observed ${observed} meets baseline ${baseline} for "${metricKey}" (n=${sampleSize}).`;
         } else {
           detail = `Observed ${observed} is within the regression tolerance of baseline ${baseline} for "${metricKey}" (n=${sampleSize}).`;
@@ -565,7 +560,7 @@ export class EvolutionIntegrationService {
       check_id: `check_${crypto.randomUUID()}`,
       application_id: application.application_id,
       owner_id: ctx.owner_id,
-      metric_key: metricKey ?? 'unknown',
+      metric_key: metricKey ?? "unknown",
       baseline_value: baseline,
       observed_value: observed,
       sample_size: sampleSize,
@@ -574,9 +569,9 @@ export class EvolutionIntegrationService {
       checked_at: nowIso,
     });
     const monitorStatus =
-      status === 'passed' ? 'verified' : status === 'regressed' ? 'regressed' : 'monitoring';
+      status === "passed" ? "verified" : status === "regressed" ? "regressed" : "monitoring";
     const proposalStatus =
-      status === 'passed' ? 'verified' : status === 'regressed' ? 'monitor_failed' : 'monitoring';
+      status === "passed" ? "verified" : status === "regressed" ? "monitor_failed" : "monitoring";
     const applicationWithState = this.store.updateApplicationState(
       application.application_id,
       ctx.owner_id,
@@ -584,8 +579,8 @@ export class EvolutionIntegrationService {
     );
     if (!applicationWithState) {
       throw new EvolutionIntegrationError(
-        'APPLICATION_UPDATE_FAILED',
-        'The monitor check was recorded but the application state could not be updated.',
+        "APPLICATION_UPDATE_FAILED",
+        "The monitor check was recorded but the application state could not be updated.",
       );
     }
     const proposalWithStatus =
@@ -595,20 +590,20 @@ export class EvolutionIntegrationService {
     let finalApplication = applicationWithState;
     let finalProposal = proposalWithStatus;
     let rolledBack = false;
-    if (status === 'regressed' && this.autoRollbackEnabled(application)) {
+    if (status === "regressed" && this.autoRollbackEnabled(application)) {
       const rollback = this.performRollback(
         ctx,
         finalApplication,
         finalProposal,
-        'Automatic guardrail rollback: monitor regression.',
-        'monitor',
+        "Automatic guardrail rollback: monitor regression.",
+        "monitor",
       );
       finalApplication = rollback.application;
       finalProposal = rollback.proposal;
       rolledBack = true;
     }
 
-    this.audit(ctx, 'evolution.monitor.checked', status === 'regressed' ? 'failure' : 'success', {
+    this.audit(ctx, "evolution.monitor.checked", status === "regressed" ? "failure" : "success", {
       application_id: application.application_id,
       proposal_id: proposal.proposal_id,
       check_id: check.check_id,
@@ -634,29 +629,29 @@ export class EvolutionIntegrationService {
     applicationId: string,
     input: EvolutionRollbackInput = {},
   ): EvolutionRollbackResult {
-    this.assertOwner(ctx, 'roll back');
+    this.assertOwner(ctx, "roll back");
     const application = this.store.getApplication(applicationId, ctx.owner_id);
     if (!application) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_APPLICATION_NOT_FOUND',
+        "EVOLUTION_APPLICATION_NOT_FOUND",
         `Evolution application "${applicationId}" was not found.`,
       );
     }
     const proposal = this.store.getProposal(application.proposal_id, ctx.owner_id);
     if (!proposal) {
       throw new EvolutionIntegrationError(
-        'EVOLUTION_PROPOSAL_NOT_FOUND',
-        'The proposal linked to this application was not found.',
+        "EVOLUTION_PROPOSAL_NOT_FOUND",
+        "The proposal linked to this application was not found.",
       );
     }
-    if (application.status === 'rolled_back') {
+    if (application.status === "rolled_back") {
       return {
         application,
         proposal,
-        reason: input.reason?.trim() || 'Application was already rolled back.',
+        reason: input.reason?.trim() || "Application was already rolled back.",
       };
     }
-    return this.performRollback(ctx, application, proposal, input.reason, 'owner');
+    return this.performRollback(ctx, application, proposal, input.reason, "owner");
   }
 
   private performRollback(
@@ -664,37 +659,33 @@ export class EvolutionIntegrationService {
     application: EvolutionApplicationRecord,
     proposal: EvolutionProposalRecord,
     requestedReason: string | undefined,
-    trigger: 'owner' | 'monitor',
+    trigger: "owner" | "monitor",
   ): EvolutionRollbackResult {
     const nowIso = this.clock().toISOString();
     const reason = (
       requestedReason?.trim() ||
-      (trigger === 'monitor'
-        ? 'Automatic guardrail rollback.'
-        : 'Owner initiated rollback from the evolution workspace.')
+      (trigger === "monitor"
+        ? "Automatic guardrail rollback."
+        : "Owner initiated rollback from the evolution workspace.")
     ).slice(0, 2_000);
     const updatedApplication = this.store.updateApplicationState(
       application.application_id,
       ctx.owner_id,
-      { status: 'rolled_back' },
+      { status: "rolled_back" },
     );
     if (!updatedApplication) {
       throw new EvolutionIntegrationError(
-        'APPLICATION_UPDATE_FAILED',
-        'The application could not be marked as rolled back.',
+        "APPLICATION_UPDATE_FAILED",
+        "The application could not be marked as rolled back.",
       );
     }
     const updatedProposal =
-      this.store.updateProposalStatus(
-        proposal.proposal_id,
-        ctx.owner_id,
-        'rolled_back',
-        nowIso,
-      ) ?? proposal;
+      this.store.updateProposalStatus(proposal.proposal_id, ctx.owner_id, "rolled_back", nowIso) ??
+      proposal;
     this.audit(
       ctx,
-      trigger === 'monitor' ? 'evolution.change.auto_rolled_back' : 'evolution.change.rolled_back',
-      'success',
+      trigger === "monitor" ? "evolution.change.auto_rolled_back" : "evolution.change.rolled_back",
+      "success",
       {
         application_id: application.application_id,
         proposal_id: proposal.proposal_id,
@@ -708,19 +699,19 @@ export class EvolutionIntegrationService {
   }
 
   private assertOwner(ctx: EvolutionContext, verb: string): void {
-    if (ctx.actor.type !== 'owner' || ctx.actor.trusted_authenticated !== true) {
+    if (ctx.actor.type !== "owner" || ctx.actor.trusted_authenticated !== true) {
       throw new EvolutionIntegrationError(
-        'OWNER_EXCLUSIVE_ACTION_DENIED',
+        "OWNER_EXCLUSIVE_ACTION_DENIED",
         `Only an authenticated owner can ${verb} an evolution change.`,
       );
     }
   }
 
   private assertMonitorActor(ctx: EvolutionContext): void {
-    if (ctx.actor.type !== 'owner' && ctx.actor.type !== 'system') {
+    if (ctx.actor.type !== "owner" && ctx.actor.type !== "system") {
       throw new EvolutionIntegrationError(
-        'MONITOR_ACTION_DENIED',
-        'Only an owner or the evolution monitor can run post-application checks.',
+        "MONITOR_ACTION_DENIED",
+        "Only an owner or the evolution monitor can run post-application checks.",
       );
     }
   }
@@ -729,16 +720,16 @@ export class EvolutionIntegrationService {
     const benefit = proposal.expected_benefit;
     if (!isPlainObject(benefit)) return null;
     const key = benefit.metric_key;
-    return typeof key === 'string' && key.trim().length > 0 ? key.trim() : null;
+    return typeof key === "string" && key.trim().length > 0 ? key.trim() : null;
   }
 
   private monitorBaseline(proposal: EvolutionProposalRecord): number | null {
     const benefit = proposal.expected_benefit;
     if (!isPlainObject(benefit)) return null;
-    for (const key of ['baseline_observed', 'baseline_value']) {
+    for (const key of ["baseline_observed", "baseline_value"]) {
       const value = benefit[key];
-      if (typeof value === 'number' && Number.isFinite(value)) return value;
-      if (typeof value === 'string' && value.trim().length > 0) {
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+      if (typeof value === "string" && value.trim().length > 0) {
         const parsed = Number(value);
         if (Number.isFinite(parsed)) return parsed;
       }
@@ -746,17 +737,17 @@ export class EvolutionIntegrationService {
     return null;
   }
 
-  private monitorDirection(proposal: EvolutionProposalRecord): 'increase' | 'decrease' {
+  private monitorDirection(proposal: EvolutionProposalRecord): "increase" | "decrease" {
     const benefit = proposal.expected_benefit;
-    return isPlainObject(benefit) && benefit.direction === 'increase' ? 'increase' : 'decrease';
+    return isPlainObject(benefit) && benefit.direction === "increase" ? "increase" : "decrease";
   }
 
   private isRegression(
     observed: number,
     baseline: number,
-    direction: 'increase' | 'decrease',
+    direction: "increase" | "decrease",
   ): boolean {
-    return direction === 'increase'
+    return direction === "increase"
       ? observed < baseline * (1 - MONITOR_REGRESSION_TOLERANCE)
       : observed > baseline * (1 + MONITOR_REGRESSION_TOLERANCE);
   }
@@ -764,9 +755,9 @@ export class EvolutionIntegrationService {
   private meetsBaseline(
     observed: number,
     baseline: number,
-    direction: 'increase' | 'decrease',
+    direction: "increase" | "decrease",
   ): boolean {
-    return direction === 'increase' ? observed >= baseline : observed <= baseline;
+    return direction === "increase" ? observed >= baseline : observed <= baseline;
   }
 
   private autoRollbackEnabled(application: EvolutionApplicationRecord): boolean {
@@ -780,23 +771,23 @@ export class EvolutionIntegrationService {
     check: EvolutionMonitorCheckRecord,
   ): void {
     if (!this.contextService) return;
-    if (check.status !== 'passed' && check.status !== 'regressed') return;
-    const label = check.status === 'passed' ? 'verified' : 'regressed';
+    if (check.status !== "passed" && check.status !== "regressed") return;
+    const label = check.status === "passed" ? "verified" : "regressed";
     const result = this.contextService.remember(
       {
-        scope: 'lesson',
+        scope: "lesson",
         title: `Evolution ${label}: ${proposal.title}`.slice(0, 200),
         content: `${check.detail}\n\nMetric: ${check.metric_key}\nBaseline: ${check.baseline_value}\nObserved: ${check.observed_value}\nSamples: ${check.sample_size}`,
-        tags: ['evolution', 'monitor', label, check.metric_key],
+        tags: ["evolution", "monitor", label, check.metric_key],
         project_id: null,
-        sensitivity: 'internal',
+        sensitivity: "internal",
         source: `evolution_monitor:${check.check_id}`,
-        confidence: check.status === 'passed' ? 0.8 : 0.75,
+        confidence: check.status === "passed" ? 0.8 : 0.75,
       },
       ctx,
     );
     if (result.ok) {
-      this.audit(ctx, 'evolution.monitor.lesson_remembered', 'success', {
+      this.audit(ctx, "evolution.monitor.lesson_remembered", "success", {
         application_id: check.application_id,
         check_id: check.check_id,
         context_entry_id: result.entry.entry_id,
@@ -808,30 +799,30 @@ export class EvolutionIntegrationService {
   private reconcileContext(ownerId: string): EvolutionContext {
     const actor: PolicyActor = {
       id: ownerId,
-      type: 'owner',
-      trusted_autonomy_level: 'L4',
+      type: "owner",
+      trusted_autonomy_level: "L4",
       trusted_authenticated: true,
     };
     return {
       actor,
       owner_id: ownerId,
-      correlation_id: 'corr_evolution_reconcile',
+      correlation_id: "corr_evolution_reconcile",
     };
   }
 
   private audit(
     ctx: EvolutionContext,
     eventType: string,
-    outcome: 'success' | 'failure' | 'denied' | 'pending' | 'cancelled',
+    outcome: "success" | "failure" | "denied" | "pending" | "cancelled",
     metadata: Record<string, unknown>,
   ): void {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
       event_type: eventType,
-      resource_type: 'governance',
-      resource_id: String(metadata.proposal_id ?? metadata.application_id ?? 'evolution'),
-      action: 'improvement:apply',
+      resource_type: "governance",
+      resource_id: String(metadata.proposal_id ?? metadata.application_id ?? "evolution"),
+      action: "improvement:apply",
       outcome,
       metadata,
       correlation_id: ctx.correlation_id,

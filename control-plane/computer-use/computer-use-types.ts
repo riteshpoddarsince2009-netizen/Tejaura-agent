@@ -1,17 +1,17 @@
 export const COMPUTER_USE_ACTION_KINDS = [
-  'screenshot',
-  'click',
-  'double_click',
-  'type',
-  'key',
-  'scroll',
-  'move',
-  'wait',
+  "screenshot",
+  "click",
+  "double_click",
+  "type",
+  "key",
+  "scroll",
+  "move",
+  "wait",
 ] as const;
 
 export type ComputerUseActionKind = (typeof COMPUTER_USE_ACTION_KINDS)[number];
-export type ComputerUseSessionStatus = 'active' | 'stopped';
-export type ComputerUseActionStatus = 'pending' | 'executed' | 'denied' | 'failed';
+export type ComputerUseSessionStatus = "active" | "stopped";
+export type ComputerUseActionStatus = "pending" | "executed" | "denied" | "failed";
 
 export interface ComputerUseSessionRecord {
   session_id: string;
@@ -84,7 +84,7 @@ export interface ComputerUseActionInput {
   type?: ComputerUseActionKind;
   x?: number;
   y?: number;
-  button?: 'left' | 'middle' | 'right';
+  button?: "left" | "middle" | "right";
   text?: string;
   key?: string;
   scroll_amount?: number;
@@ -96,14 +96,14 @@ export interface ComputerUseActionInput {
 
 export interface ComputerUseAdapter {
   readonly providerId: string;
-  readonly isolation: 'host_display' | 'isolated_container' | 'mock' | 'unavailable';
+  readonly isolation: "host_display" | "isolated_container" | "mock" | "unavailable";
   isDisplayAvailable(display: string): Promise<boolean>;
   captureScreenshot(display: string): Promise<ComputerUseScreenshot>;
   click(input: {
     display: string;
     x: number;
     y: number;
-    button: 'left' | 'middle' | 'right';
+    button: "left" | "middle" | "right";
     count: number;
   }): Promise<Record<string, unknown>>;
   typeText(input: { display: string; text: string }): Promise<Record<string, unknown>>;
@@ -127,14 +127,13 @@ export interface ComputerUseApprovalVerifier {
 }
 
 export interface ComputerUseContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
 
 export type ComputerUseOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface ComputerUseRecordingEvent {
   at: string;

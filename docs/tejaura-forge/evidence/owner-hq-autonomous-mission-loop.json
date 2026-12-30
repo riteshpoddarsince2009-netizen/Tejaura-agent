@@ -7,18 +7,9 @@
     "plan_approval": {
       "compile_flag": "require_plan_approval",
       "checkpoint": "plan_approval",
-      "start_errors": [
-        "MISSION_PLAN_APPROVAL_REQUIRED",
-        "MISSION_PLAN_CHANGED"
-      ],
-      "routes": [
-        "POST /api/missions/:id/plan/approve",
-        "POST /api/missions/:id/plan/reject"
-      ],
-      "events": [
-        "mission.plan_approved",
-        "mission.plan_rejected"
-      ]
+      "start_errors": ["MISSION_PLAN_APPROVAL_REQUIRED", "MISSION_PLAN_CHANGED"],
+      "routes": ["POST /api/missions/:id/plan/approve", "POST /api/missions/:id/plan/reject"],
+      "events": ["mission.plan_approved", "mission.plan_rejected"]
     },
     "clarification": {
       "route": "POST /api/missions/:id/clarify",

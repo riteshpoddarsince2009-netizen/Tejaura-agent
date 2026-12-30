@@ -1,5 +1,5 @@
-import { redactSensitiveData } from '../../core/privacy/index.ts';
-import type { MissionDetail, MissionStepRecord } from './mission-types.ts';
+import { redactSensitiveData } from "../../core/privacy/index.ts";
+import type { MissionDetail, MissionStepRecord } from "./mission-types.ts";
 
 export interface MissionReportTestResult {
   name: string;
@@ -41,23 +41,23 @@ export interface MissionReport {
 }
 
 const FILE_KEYS = new Set([
-  'files',
-  'files_changed',
-  'changed_files',
-  'deliverables',
-  'artifacts',
-  'output_files',
+  "files",
+  "files_changed",
+  "changed_files",
+  "deliverables",
+  "artifacts",
+  "output_files",
 ]);
-const SECURITY_KEYS = new Set(['security', 'security_findings', 'security_checks']);
-const DECISION_KEYS = new Set(['decisions', 'architecture_decisions', 'design_decisions']);
-const EVIDENCE_KEYS = new Set(['evidence', 'evidence_refs', 'references', 'citations']);
-const BLOCKER_KEYS = new Set(['blockers', 'errors', 'failures']);
-const REMAINING_KEYS = new Set(['remaining_work', 'remaining', 'follow_ups']);
-const NEXT_KEYS = new Set(['next_tasks', 'next_steps', 'recommendations']);
-const LIMITATION_KEYS = new Set(['limitations', 'known_limits', 'constraints']);
+const SECURITY_KEYS = new Set(["security", "security_findings", "security_checks"]);
+const DECISION_KEYS = new Set(["decisions", "architecture_decisions", "design_decisions"]);
+const EVIDENCE_KEYS = new Set(["evidence", "evidence_refs", "references", "citations"]);
+const BLOCKER_KEYS = new Set(["blockers", "errors", "failures"]);
+const REMAINING_KEYS = new Set(["remaining_work", "remaining", "follow_ups"]);
+const NEXT_KEYS = new Set(["next_tasks", "next_steps", "recommendations"]);
+const LIMITATION_KEYS = new Set(["limitations", "known_limits", "constraints"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function clean(value: string): string {
@@ -72,11 +72,11 @@ function pushUnique(target: string[], value: string): void {
 }
 
 function stringValue(value: unknown): string | null {
-  return typeof value === 'string' && value.trim().length > 0 ? value : null;
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
 function numberValue(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function collectByKeys(
@@ -93,11 +93,11 @@ function collectByKeys(
   if (!isRecord(value)) return target;
   for (const [key, entry] of Object.entries(value)) {
     if (keys.has(key)) {
-      if (typeof entry === 'string') {
+      if (typeof entry === "string") {
         pushUnique(target, entry);
       } else if (Array.isArray(entry)) {
         for (const item of entry) {
-          if (typeof item === 'string') pushUnique(target, item);
+          if (typeof item === "string") pushUnique(target, item);
           else if (isRecord(item)) {
             const path =
               stringValue(item.path) ??
@@ -134,10 +134,10 @@ function extractTestResults(
   if (!isRecord(value)) return target;
   const executed =
     value.executed === true ||
-    value.executed === 'true' ||
-    typeof value.exit_code === 'number' ||
-    typeof value.passed === 'number' ||
-    typeof value.failed === 'number';
+    value.executed === "true" ||
+    typeof value.exit_code === "number" ||
+    typeof value.passed === "number" ||
+    typeof value.failed === "number";
   if (executed) {
     const evidence = collectByKeys(value, EVIDENCE_KEYS);
     target.push({
@@ -145,12 +145,12 @@ function extractTestResults(
         stringValue(value.name) ??
         stringValue(value.test) ??
         stringValue(value.command) ??
-        'Test execution',
+        "Test execution",
       status:
         stringValue(value.status) ??
         (numberValue(value.exit_code) === 0 && numberValue(value.failed) === 0
-          ? 'passed'
-          : 'reported'),
+          ? "passed"
+          : "reported"),
       exit_code: numberValue(value.exit_code),
       passed: numberValue(value.passed),
       failed: numberValue(value.failed),
@@ -175,96 +175,96 @@ function stepSummary(step: MissionStepRecord): string | null {
   return step.error?.message ? clean(step.error.message).slice(0, 1_000) : null;
 }
 
-function buildMarkdown(report: Omit<MissionReport, 'markdown'>): string {
+function buildMarkdown(report: Omit<MissionReport, "markdown">): string {
   const lines: string[] = [
     `# Mission report — ${report.objective}`,
-    '',
+    "",
     `- Mission: \`${report.mission_id}\``,
     `- Status: **${report.status}**`,
     `- Type: ${report.mission_type}`,
-    `- Project: ${report.project_id ?? 'none'}`,
+    `- Project: ${report.project_id ?? "none"}`,
     `- Generated: ${report.generated_at}`,
-    `- Git commit: ${report.git_commit ?? 'not recorded'}`,
-    '',
-    '## Executive summary',
-    '',
+    `- Git commit: ${report.git_commit ?? "not recorded"}`,
+    "",
+    "## Executive summary",
+    "",
     report.executive_summary,
-    '',
-    '## Completed tasks',
-    '',
+    "",
+    "## Completed tasks",
+    "",
     ...(report.completed_tasks.length > 0
       ? report.completed_tasks.map(
           (task) =>
-            `- ${task.key} — ${task.title} (${task.agent_id}, ${task.status})${task.summary ? `: ${task.summary}` : ''}`,
+            `- ${task.key} — ${task.title} (${task.agent_id}, ${task.status})${task.summary ? `: ${task.summary}` : ""}`,
         )
-      : ['- No completed task evidence was recorded.']),
-    '',
-    '## Changed files',
-    '',
+      : ["- No completed task evidence was recorded."]),
+    "",
+    "## Changed files",
+    "",
     ...(report.changed_files.length > 0
       ? report.changed_files.map((file) => `- \`${file}\``)
-      : ['- No changed-file evidence was recorded by the mission engine.']),
-    '',
-    '## Tests executed',
-    '',
+      : ["- No changed-file evidence was recorded by the mission engine."]),
+    "",
+    "## Tests executed",
+    "",
     ...(report.test_results.length > 0
       ? report.test_results.map(
           (test) =>
-            `- ${test.name}: ${test.status} (exit ${test.exit_code ?? 'n/a'}, passed ${test.passed ?? 'n/a'}, failed ${test.failed ?? 'n/a'})`,
+            `- ${test.name}: ${test.status} (exit ${test.exit_code ?? "n/a"}, passed ${test.passed ?? "n/a"}, failed ${test.failed ?? "n/a"})`,
         )
-      : ['- No test execution evidence was recorded.']),
-    '',
-    '## Failed tests',
-    '',
+      : ["- No test execution evidence was recorded."]),
+    "",
+    "## Failed tests",
+    "",
     ...(report.failed_tests.length > 0
       ? report.failed_tests.map((test) => `- ${test}`)
-      : ['- None recorded.']),
-    '',
-    '## Security findings',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Security findings",
+    "",
     ...(report.security_findings.length > 0
       ? report.security_findings.map((finding) => `- ${finding}`)
-      : ['- None recorded.']),
-    '',
-    '## Architecture decisions',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Architecture decisions",
+    "",
     ...(report.architecture_decisions.length > 0
       ? report.architecture_decisions.map((decision) => `- ${decision}`)
-      : ['- None recorded.']),
-    '',
-    '## Blockers',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Blockers",
+    "",
     ...(report.blockers.length > 0
       ? report.blockers.map((blocker) => `- ${blocker}`)
-      : ['- None recorded.']),
-    '',
-    '## Remaining work',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Remaining work",
+    "",
     ...(report.remaining_work.length > 0
       ? report.remaining_work.map((item) => `- ${item}`)
-      : ['- None recorded.']),
-    '',
-    '## Next tasks',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Next tasks",
+    "",
     ...(report.next_tasks.length > 0
       ? report.next_tasks.map((item) => `- ${item}`)
-      : ['- None recorded.']),
-    '',
-    '## Evidence references',
-    '',
+      : ["- None recorded."]),
+    "",
+    "## Evidence references",
+    "",
     ...(report.evidence_refs.length > 0
       ? report.evidence_refs.map((item) => `- ${item}`)
-      : ['- No evidence references were recorded.']),
-    '',
-    '## Limitations',
-    '',
+      : ["- No evidence references were recorded."]),
+    "",
+    "## Limitations",
+    "",
     ...(report.limitations.length > 0
       ? report.limitations.map((item) => `- ${item}`)
-      : ['- None recorded.']),
-    '',
-    '_Generated from persisted mission state. Missing evidence is reported as missing, not inferred._',
+      : ["- None recorded."]),
+    "",
+    "_Generated from persisted mission state. Missing evidence is reported as missing, not inferred._",
   ];
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 export function buildMissionReport(detail: MissionDetail, now: Date = new Date()): MissionReport {
@@ -279,9 +279,7 @@ export function buildMissionReport(detail: MissionDetail, now: Date = new Date()
   const limitations: string[] = [];
   const testResults: MissionReportTestResult[] = [];
   let gitCommit =
-    stringValue(mission.checkpoint?.git_commit) ??
-    stringValue(mission.checkpoint?.commit) ??
-    null;
+    stringValue(mission.checkpoint?.git_commit) ?? stringValue(mission.checkpoint?.commit) ?? null;
 
   for (const step of steps) {
     if (!step.result) continue;
@@ -295,15 +293,10 @@ export function buildMissionReport(detail: MissionDetail, now: Date = new Date()
     collectByKeys(step.result, LIMITATION_KEYS, 0, limitations);
     extractTestResults(step.result, 0, testResults);
     gitCommit =
-      gitCommit ??
-      stringValue(step.result.git_commit) ??
-      stringValue(step.result.commit) ??
-      null;
+      gitCommit ?? stringValue(step.result.git_commit) ?? stringValue(step.result.commit) ?? null;
   }
 
-  const finalReport = isRecord(mission.result?.final_report)
-    ? mission.result.final_report
-    : null;
+  const finalReport = isRecord(mission.result?.final_report) ? mission.result.final_report : null;
   if (finalReport) {
     collectByKeys(finalReport, FILE_KEYS, 0, changedFiles);
     collectByKeys(finalReport, SECURITY_KEYS, 0, securityFindings);
@@ -326,21 +319,21 @@ export function buildMissionReport(detail: MissionDetail, now: Date = new Date()
       (test) =>
         (test.failed ?? 0) > 0 ||
         (test.exit_code !== null && test.exit_code !== 0) ||
-        ['failed', 'fail', 'error'].includes(test.status.toLowerCase()),
+        ["failed", "fail", "error"].includes(test.status.toLowerCase()),
     )
     .map((test) => test.name);
   if (testResults.length === 0) {
-    pushUnique(limitations, 'No test execution evidence was recorded by the mission engine.');
+    pushUnique(limitations, "No test execution evidence was recorded by the mission engine.");
   }
   if (!gitCommit) {
-    pushUnique(limitations, 'No git commit or checkpoint commit was recorded for this mission.');
+    pushUnique(limitations, "No git commit or checkpoint commit was recorded for this mission.");
   }
   if (changedFiles.length === 0) {
-    pushUnique(limitations, 'No changed-file evidence was recorded.');
+    pushUnique(limitations, "No changed-file evidence was recorded.");
   }
 
   const completedTasks = steps
-    .filter((step) => step.status === 'succeeded')
+    .filter((step) => step.status === "succeeded")
     .map((step) => ({
       key: step.key,
       title: step.title,
@@ -357,7 +350,7 @@ export function buildMissionReport(detail: MissionDetail, now: Date = new Date()
     ? clean(summarySource).slice(0, 2_000)
     : `${mission.objective} finished with status ${mission.status}. ${completedTasks.length} of ${steps.length} mission steps succeeded. ${blockers.length} blocker(s) and ${testResults.length} test evidence record(s) were found.`;
 
-  const report: Omit<MissionReport, 'markdown'> = {
+  const report: Omit<MissionReport, "markdown"> = {
     mission_id: mission.mission_id,
     objective: clean(mission.objective),
     status: mission.status,

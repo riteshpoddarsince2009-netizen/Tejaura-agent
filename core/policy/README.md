@@ -7,6 +7,7 @@ Deterministic, fail-closed policy evaluation engine enforcing TEJAURA's constitu
 ## Trust Boundary
 
 `evaluatePolicy` **never** treats agent-supplied claims as authoritative:
+
 - `actor.trusted_autonomy_level`, `actor.trusted_authenticated`, `actor.trusted_agent_record`, `declared_scopes`, and `approval` MUST be resolved from trusted host storage before calling the evaluator.
 - If `trusted_agent_record` is supplied, the evaluator takes `min(trusted_autonomy_level, agentRecord.permitted_autonomy_level)` and denies disabled or mismatched agents.
 - An agent claiming `L4` or supplying an invalid/tampered approval object is always denied (`allowed: false`, `decision: "deny"`).

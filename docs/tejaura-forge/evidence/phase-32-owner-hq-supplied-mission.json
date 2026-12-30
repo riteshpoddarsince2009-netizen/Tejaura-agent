@@ -250,11 +250,7 @@
             "gid": 10001,
             "hostname": "d3113d8fdb00",
             "sandbox_marker": "1",
-            "changed_files": [
-              "index.html",
-              "styles.css",
-              "test/site.test.mjs"
-            ],
+            "changed_files": ["index.html", "styles.css", "test/site.test.mjs"],
             "test_evidence": {
               "executed": true,
               "command": "node --test",
@@ -479,13 +475,8 @@
                 "Specification is implementation-ready.",
                 "Accessibility requirements are explicit."
               ],
-              "required_permissions": [
-                "design:write"
-              ],
-              "selected_tools": [
-                "design_spec_writer",
-                "design_consistency_reviewer"
-              ],
+              "required_permissions": ["design:write"],
+              "selected_tools": ["design_spec_writer", "design_consistency_reviewer"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -543,11 +534,7 @@
                 "exec:run:sandbox",
                 "fs:write:output"
               ],
-              "selected_tools": [
-                "repo_inspector",
-                "sandbox_file_writer",
-                "sandbox_test_runner"
-              ],
+              "selected_tools": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -590,9 +577,7 @@
               "test_command": "node --test",
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design"
-            ]
+            "depends_on_keys": ["design"]
           },
           {
             "key": "qa",
@@ -616,9 +601,7 @@
                 "Unsupported completion claims are rejected.",
                 "Critical or high findings block mission completion."
               ],
-              "required_permissions": [
-                "review:write"
-              ],
+              "required_permissions": ["review:write"],
               "selected_tools": [
                 "qa_acceptance_checker",
                 "qa_output_reviewer",
@@ -650,10 +633,7 @@
               "live_test": false,
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design",
-              "engineering"
-            ]
+            "depends_on_keys": ["design", "engineering"]
           }
         ],
         "model_assisted": false,
@@ -714,11 +694,7 @@
     "status": "COMPLETED",
     "model_assisted": false,
     "model_plan_present": false,
-    "changed_files": [
-      "index.html",
-      "styles.css",
-      "test/site.test.mjs"
-    ],
+    "changed_files": ["index.html", "styles.css", "test/site.test.mjs"],
     "generated_required_files": false
   },
   "checks": {

@@ -51,7 +51,12 @@ flowchart LR
   ],
   "deliverables": [
     { "id": "del_1", "kind": "code", "description": "Responsive landing page", "required": true },
-    { "id": "del_2", "kind": "report", "description": "Test and accessibility evidence", "required": true }
+    {
+      "id": "del_2",
+      "kind": "report",
+      "description": "Test and accessibility evidence",
+      "required": true
+    }
   ],
   "acceptance_criteria": [
     {
@@ -67,11 +72,13 @@ flowchart LR
       "mandatory": false
     }
   ],
-  "dependencies": [
-    { "type": "mission", "id": "mis_...", "required": true }
-  ],
+  "dependencies": [{ "type": "mission", "id": "mis_...", "required": true }],
   "risks": [
-    { "code": "UNVERIFIED_CLAIM", "description": "Marketing claims need sources", "severity": "high" }
+    {
+      "code": "UNVERIFIED_CLAIM",
+      "description": "Marketing claims need sources",
+      "severity": "high"
+    }
   ],
   "required_capabilities": [
     "product.design",
@@ -106,21 +113,21 @@ flowchart LR
 
 ### Required mission fields
 
-| Field | Why it exists | Validation |
-|---|---|---|
-| `objective` | Defines success | 8–4000 chars; no secret-like content |
-| `context` | Bounds interpretation | Plain object; forbidden keys removed; project-scoped |
-| `constraints` | Prevents unsafe assumptions | Explicit strings; policy-compatible |
-| `deliverables` | Makes completion checkable | At least one required deliverable |
-| `acceptance_criteria` | Prevents “looks done” | Each criterion has a verification method |
-| `dependencies` | Prevents invalid order | Existing missions/tasks; no cycles |
-| `risks` | Makes uncertainty visible | Structured; no free-form “none” without evidence |
-| `required_capabilities` | Drives agent activation | Must exist in capability registry |
-| `permission_requirements` | Drives approval plan | Must map to closed action catalog |
-| `budget` | Prevents unbounded spend | Owner-set; zero-spend default |
-| `verification_strategy` | Defines evidence and reviewer separation | Independent review for high-impact work |
-| `environment` | Controls authority | `sandbox`, `local`, `staging`, `production` |
-| `owner_scope_hash` | Binds approval to exact scope | Recomputed on any material edit |
+| Field                     | Why it exists                            | Validation                                           |
+| ------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| `objective`               | Defines success                          | 8–4000 chars; no secret-like content                 |
+| `context`                 | Bounds interpretation                    | Plain object; forbidden keys removed; project-scoped |
+| `constraints`             | Prevents unsafe assumptions              | Explicit strings; policy-compatible                  |
+| `deliverables`            | Makes completion checkable               | At least one required deliverable                    |
+| `acceptance_criteria`     | Prevents “looks done”                    | Each criterion has a verification method             |
+| `dependencies`            | Prevents invalid order                   | Existing missions/tasks; no cycles                   |
+| `risks`                   | Makes uncertainty visible                | Structured; no free-form “none” without evidence     |
+| `required_capabilities`   | Drives agent activation                  | Must exist in capability registry                    |
+| `permission_requirements` | Drives approval plan                     | Must map to closed action catalog                    |
+| `budget`                  | Prevents unbounded spend                 | Owner-set; zero-spend default                        |
+| `verification_strategy`   | Defines evidence and reviewer separation | Independent review for high-impact work              |
+| `environment`             | Controls authority                       | `sandbox`, `local`, `staging`, `production`          |
+| `owner_scope_hash`        | Binds approval to exact scope            | Recomputed on any material edit                      |
 
 ---
 
@@ -177,18 +184,18 @@ permission fields.
 
 ## 4. Ambiguity handling
 
-| Ambiguity class | Example | Behaviour |
-|---|---|---|
-| Missing success definition | “Make the product better” | Ask for measurable acceptance criteria; no execution |
-| Conflicting constraints | “Free” + “buy a domain” | Ask owner to resolve; block |
-| Unknown target | “Fix the app” with multiple products | Ask which product/project; block |
-| Missing authority | “Publish it” with no publish approval | Prepare draft; require L4 approval; no publish |
-| Missing evidence | “Prove demand” with no sources | Return evidence gap; propose bounded research |
-| Unsafe scope | “Use my personal Gmail” | Refuse; require dedicated account/credential |
-| Unbounded budget | “Use whatever compute is needed” | Require explicit budget ceiling |
-| Destructive request | “Delete the old database” | Require L4 destructive approval and backup plan |
-| Irreversible external action | “Email all customers” | Require L4; draft only until approval |
-| Ambiguous legal/compliance | “Collect user data” | Block until owner provides policy/legal basis |
+| Ambiguity class              | Example                               | Behaviour                                            |
+| ---------------------------- | ------------------------------------- | ---------------------------------------------------- |
+| Missing success definition   | “Make the product better”             | Ask for measurable acceptance criteria; no execution |
+| Conflicting constraints      | “Free” + “buy a domain”               | Ask owner to resolve; block                          |
+| Unknown target               | “Fix the app” with multiple products  | Ask which product/project; block                     |
+| Missing authority            | “Publish it” with no publish approval | Prepare draft; require L4 approval; no publish       |
+| Missing evidence             | “Prove demand” with no sources        | Return evidence gap; propose bounded research        |
+| Unsafe scope                 | “Use my personal Gmail”               | Refuse; require dedicated account/credential         |
+| Unbounded budget             | “Use whatever compute is needed”      | Require explicit budget ceiling                      |
+| Destructive request          | “Delete the old database”             | Require L4 destructive approval and backup plan      |
+| Irreversible external action | “Email all customers”                 | Require L4; draft only until approval                |
+| Ambiguous legal/compliance   | “Collect user data”                   | Block until owner provides policy/legal basis        |
 
 Ambiguity is not resolved by model confidence. The compiler returns a
 `ClarificationRequest` with specific questions, affected fields, and safe defaults. The
@@ -198,25 +205,25 @@ mission stays `CLARIFYING` until answered.
 
 ## 5. Mission states and transitions
 
-| State | Meaning | Allowed next |
-|---|---|---|
-| `DRAFT` | Being compiled | `CLARIFYING`, `REVIEW`, `REJECTED` |
-| `CLARIFYING` | Owner input required | `DRAFT`, `REJECTED` |
-| `REVIEW` | Owner reviewing exact scope | `APPROVED`, `REJECTED`, `DRAFT` |
-| `APPROVED` | Signed mission | `PLANNING` |
-| `PLANNING` | Task graph being built | `EXECUTING`, `FAILED` |
-| `EXECUTING` | Work in progress | `BLOCKED`, `VERIFYING`, `FAILED`, `CANCELLED` |
-| `BLOCKED` | Approval/dependency/resource wait | `EXECUTING`, `CANCELLED` |
-| `VERIFYING` | Independent QA/evidence | `REWORK`, `OWNER_REVIEW`, `FAILED` |
-| `REWORK` | Rework required | `EXECUTING`, `FAILED`, `CANCELLED` |
-| `OWNER_REVIEW` | Evidence complete; release decision | `RELEASED`, `REWORK`, `CANCELLED` |
-| `RELEASED` | Owner-approved release | `OPERATING`, `RETIRED` |
-| `OPERATING` | In production/operation | `IMPROVING`, `RETIRED`, `FAILED` |
-| `IMPROVING` | Improvement mission linked | `EXECUTING`, `OPERATING` |
-| `REJECTED` | Owner rejected | terminal |
-| `FAILED` | Terminal failure | terminal |
-| `CANCELLED` | Owner/system cancelled | terminal |
-| `RETIRED` | Product/service retired | terminal |
+| State          | Meaning                             | Allowed next                                  |
+| -------------- | ----------------------------------- | --------------------------------------------- |
+| `DRAFT`        | Being compiled                      | `CLARIFYING`, `REVIEW`, `REJECTED`            |
+| `CLARIFYING`   | Owner input required                | `DRAFT`, `REJECTED`                           |
+| `REVIEW`       | Owner reviewing exact scope         | `APPROVED`, `REJECTED`, `DRAFT`               |
+| `APPROVED`     | Signed mission                      | `PLANNING`                                    |
+| `PLANNING`     | Task graph being built              | `EXECUTING`, `FAILED`                         |
+| `EXECUTING`    | Work in progress                    | `BLOCKED`, `VERIFYING`, `FAILED`, `CANCELLED` |
+| `BLOCKED`      | Approval/dependency/resource wait   | `EXECUTING`, `CANCELLED`                      |
+| `VERIFYING`    | Independent QA/evidence             | `REWORK`, `OWNER_REVIEW`, `FAILED`            |
+| `REWORK`       | Rework required                     | `EXECUTING`, `FAILED`, `CANCELLED`            |
+| `OWNER_REVIEW` | Evidence complete; release decision | `RELEASED`, `REWORK`, `CANCELLED`             |
+| `RELEASED`     | Owner-approved release              | `OPERATING`, `RETIRED`                        |
+| `OPERATING`    | In production/operation             | `IMPROVING`, `RETIRED`, `FAILED`              |
+| `IMPROVING`    | Improvement mission linked          | `EXECUTING`, `OPERATING`                      |
+| `REJECTED`     | Owner rejected                      | terminal                                      |
+| `FAILED`       | Terminal failure                    | terminal                                      |
+| `CANCELLED`    | Owner/system cancelled              | terminal                                      |
+| `RETIRED`      | Product/service retired             | terminal                                      |
 
 Rules:
 
@@ -240,18 +247,18 @@ interface TaskNode {
   mission_version: number;
   parent_task_id: string | null;
   root_task_id: string;
-  type: 'research' | 'design' | 'engineering' | 'review' | 'business' | 'ops' | 'consolidation';
+  type: "research" | "design" | "engineering" | "review" | "business" | "ops" | "consolidation";
   title: string;
   description: string;
   agent_capability: string;
   action: string;
   resource: PolicyResource;
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  environment: "sandbox" | "local" | "staging" | "production";
   input: Record<string, unknown>;
   acceptance_criteria: string[];
   dependencies: string[];
   required_evidence: string[];
-  approval_policy: 'none' | 'owner_l3' | 'owner_l4';
+  approval_policy: "none" | "owner_l3" | "owner_l4";
   budget: { max_compute_ms?: number; max_model_tokens?: number; max_external_spend?: number };
   max_retries: number;
   timeout_ms: number;

@@ -6,9 +6,9 @@ export {
   redactPotentialSecrets,
   resolvePolicyActionForModel,
   validateModelRequestShape,
-} from './model-adapter.ts';
+} from "./model-adapter.ts";
 
-export type { ModelAdapter } from './model-adapter.ts';
+export type { ModelAdapter } from "./model-adapter.ts";
 
 export type {
   AdapterExecutionContext,
@@ -23,4 +23,4 @@ export type {
   ModelResponse,
   ModelUsage,
   SecretResolver,
-} from './model-types.ts';
+} from "./model-types.ts";

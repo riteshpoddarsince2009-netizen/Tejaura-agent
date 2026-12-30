@@ -11,13 +11,13 @@ The catalogue now exposes five distinct security employees. Each is a separate w
 with its own employee id, tool allowlist, permission ceiling, local model policy, and autonomy
 ceiling.
 
-| Role id | Responsibility |
-| --- | --- |
-| `ethical_hacker` | Authorized discovery and minimum proof under the engagement scope. |
-| `vulnerability_researcher` | Research and reproduce suspected issues without contacting out-of-scope targets. |
-| `exploit_validation_specialist` | Validate an exploit in the authorized scope and capture reproduction evidence. |
-| `blue_team_defender` | Implement and evidence the fix. |
-| `security_auditor` | Independently retest the fix and close the finding. |
+| Role id                         | Responsibility                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `ethical_hacker`                | Authorized discovery and minimum proof under the engagement scope.               |
+| `vulnerability_researcher`      | Research and reproduce suspected issues without contacting out-of-scope targets. |
+| `exploit_validation_specialist` | Validate an exploit in the authorized scope and capture reproduction evidence.   |
+| `blue_team_defender`            | Implement and evidence the fix.                                                  |
+| `security_auditor`              | Independently retest the fix and close the finding.                              |
 
 The old `application_security_engineer` role was renamed to `exploit_validation_specialist`; the
 catalogue still has exactly **61 roles across 9 departments**.

@@ -1,41 +1,41 @@
 export const SKILL_CATEGORIES = [
-  'research',
-  'content',
-  'engineering',
-  'design',
-  'analytics',
-  'support',
-  'security',
-  'operations',
-  'general',
+  "research",
+  "content",
+  "engineering",
+  "design",
+  "analytics",
+  "support",
+  "security",
+  "operations",
+  "general",
 ] as const;
 
 export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
 
 export const SKILL_LIFECYCLE_STATES = [
-  'draft',
-  'validated',
-  'tested',
-  'approved',
-  'enabled',
-  'disabled',
-  'deprecated',
-  'quarantined',
-  'archived',
+  "draft",
+  "validated",
+  "tested",
+  "approved",
+  "enabled",
+  "disabled",
+  "deprecated",
+  "quarantined",
+  "archived",
 ] as const;
 
 export type SkillLifecycleState = (typeof SKILL_LIFECYCLE_STATES)[number];
-export type SkillValidationStatus = 'unvalidated' | 'valid' | 'invalid';
-export type SkillBenchmarkStatus = 'not_run' | 'passed' | 'failed';
-export type SkillRiskLevel = 'low' | 'medium' | 'high' | 'critical';
-export type SkillAutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3';
+export type SkillValidationStatus = "unvalidated" | "valid" | "invalid";
+export type SkillBenchmarkStatus = "not_run" | "passed" | "failed";
+export type SkillRiskLevel = "low" | "medium" | "high" | "critical";
+export type SkillAutonomyLevel = "L0" | "L1" | "L2" | "L3";
 
 export interface SkillRecord {
   skill_id: string;
   owner_id: string;
   name: string;
   description: string;
-  status: 'draft' | 'healthy' | 'unhealthy' | 'archived';
+  status: "draft" | "healthy" | "unhealthy" | "archived";
   category: SkillCategory;
   supported_tasks: string[];
   output_schema: Record<string, unknown>;
@@ -94,7 +94,7 @@ export interface SkillVersionRecord {
   change_record: string | null;
   replay_input: Record<string, unknown> | null;
   source_run_id: string | null;
-  replay_status: 'pending' | 'passed' | 'failed';
+  replay_status: "pending" | "passed" | "failed";
   validation_status: SkillValidationStatus;
   benchmark_status: SkillBenchmarkStatus;
   created_at: string;
@@ -113,7 +113,7 @@ export interface SkillRunRecord {
   actor_id: string;
   project_id: string | null;
   mission_id: string | null;
-  status: 'success' | 'failed' | 'denied';
+  status: "success" | "failed" | "denied";
   detail: string;
   error_code: string | null;
   duration_ms: number;
@@ -129,7 +129,7 @@ export interface SkillAssignmentRecord {
   owner_id: string;
   agent_id: string;
   department_id: string | null;
-  status: 'requested' | 'approved' | 'denied' | 'revoked';
+  status: "requested" | "approved" | "denied" | "revoked";
   requested_by: string;
   approved_by: string | null;
   reason: string | null;
@@ -153,13 +153,7 @@ export interface SkillChangeRecord {
   skill_id: string;
   from_version: number | null;
   to_version: number | null;
-  change_type:
-    | 'created'
-    | 'updated'
-    | 'rolled_back'
-    | 'deprecated'
-    | 'quarantined'
-    | 'approved';
+  change_type: "created" | "updated" | "rolled_back" | "deprecated" | "quarantined" | "approved";
   change_record: string;
   compatibility: Record<string, unknown>;
   created_by: string;
@@ -202,21 +196,18 @@ export interface SkillStore {
   updateSkill(
     skillId: string,
     ownerId: string,
-    patch: Partial<Omit<SkillRecord, 'skill_id' | 'owner_id' | 'created_at'>>,
+    patch: Partial<Omit<SkillRecord, "skill_id" | "owner_id" | "created_at">>,
     updatedAt: string,
   ): SkillRecord | null;
   updateSkillStatus(
     skillId: string,
     ownerId: string,
-    status: SkillRecord['status'],
+    status: SkillRecord["status"],
     updatedAt: string,
   ): SkillRecord | null;
   createVersion(version: SkillVersionRecord): SkillVersionRecord;
   getVersion(skillId: string, version: number): SkillVersionRecord | null;
-  findVersionBySourceRun(
-    skillId: string,
-    sourceRunId: string,
-  ): SkillVersionRecord | null;
+  findVersionBySourceRun(skillId: string, sourceRunId: string): SkillVersionRecord | null;
   latestPassedVersion(skillId: string): SkillVersionRecord | null;
   listVersions(skillId: string): SkillVersionRecord[];
   updateVersion(
@@ -224,13 +215,13 @@ export interface SkillStore {
     patch: Partial<
       Pick<
         SkillVersionRecord,
-        'replay_status' | 'validation_status' | 'benchmark_status' | 'change_record'
+        "replay_status" | "validation_status" | "benchmark_status" | "change_record"
       >
     >,
   ): SkillVersionRecord | null;
   updateVersionStatus(
     versionId: string,
-    status: SkillVersionRecord['replay_status'],
+    status: SkillVersionRecord["replay_status"],
   ): SkillVersionRecord | null;
   recordRun(run: SkillRunRecord): SkillRunRecord;
   listRuns(skillId: string, limit?: number): SkillRunRecord[];
@@ -239,12 +230,12 @@ export interface SkillStore {
   findAssignment(skillId: string, agentId: string): SkillAssignmentRecord | null;
   listAssignments(
     ownerId: string,
-    filter?: { skillId?: string; agentId?: string; status?: SkillAssignmentRecord['status'] },
+    filter?: { skillId?: string; agentId?: string; status?: SkillAssignmentRecord["status"] },
   ): SkillAssignmentRecord[];
   updateAssignment(
     assignmentId: string,
     ownerId: string,
-    patch: Partial<Pick<SkillAssignmentRecord, 'status' | 'approved_by' | 'reason'>>,
+    patch: Partial<Pick<SkillAssignmentRecord, "status" | "approved_by" | "reason">>,
     updatedAt: string,
   ): SkillAssignmentRecord | null;
   recordBenchmark(result: SkillBenchmarkRecord): SkillBenchmarkRecord;

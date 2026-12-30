@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   SupportChannel,
   SupportDraftRecord,
@@ -9,11 +9,11 @@ import type {
   SupportSlaRecord,
   SupportStore,
   SupportThreadRecord,
-} from './support-types.ts';
+} from "./support-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Support store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Support store requires a safe database path.");
   }
   return dbPath;
 }
@@ -26,7 +26,7 @@ function toThread(row: Record<string, unknown>): SupportThreadRecord {
     external_thread_id: row.external_thread_id === null ? null : String(row.external_thread_id),
     customer_ref: String(row.customer_ref),
     subject: String(row.subject),
-    status: row.status as SupportThreadRecord['status'],
+    status: row.status as SupportThreadRecord["status"],
     intent: String(row.intent),
     sla_due_at: row.sla_due_at === null ? null : String(row.sla_due_at),
     created_at: String(row.created_at),
@@ -38,7 +38,7 @@ function toMessage(row: Record<string, unknown>): SupportMessageRecord {
   return {
     message_id: String(row.message_id),
     thread_id: String(row.thread_id),
-    direction: row.direction as SupportMessageRecord['direction'],
+    direction: row.direction as SupportMessageRecord["direction"],
     body: String(row.body),
     actor_id: String(row.actor_id),
     created_at: String(row.created_at),
@@ -51,7 +51,7 @@ function toDraft(row: Record<string, unknown>): SupportDraftRecord {
     thread_id: String(row.thread_id),
     body: String(row.body),
     policy_citation: String(row.policy_citation),
-    status: row.status as SupportDraftRecord['status'],
+    status: row.status as SupportDraftRecord["status"],
     approval_id: row.approval_id === null ? null : String(row.approval_id),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -77,9 +77,10 @@ export class SqliteSupportStore implements SupportStore {
   }): SupportThreadRecord | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM support_threads WHERE owner_id = ? AND channel = ? AND external_thread_id = ?',
+        "SELECT * FROM support_threads WHERE owner_id = ? AND channel = ? AND external_thread_id = ?",
       )
-      .get(params.ownerId, params.channel, params.externalThreadId) as Record<string, unknown> | undefined;
+      .get(params.ownerId, params.channel, params.externalThreadId) as
+      Record<string, unknown> | undefined;
     return row ? toThread(row) : null;
   }
 
@@ -109,7 +110,7 @@ export class SqliteSupportStore implements SupportStore {
 
   getThread(threadId: string, ownerId: string): SupportThreadRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM support_threads WHERE thread_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM support_threads WHERE thread_id = ? AND owner_id = ?")
       .get(threadId, ownerId) as Record<string, unknown> | undefined;
     return row ? toThread(row) : null;
   }
@@ -117,7 +118,7 @@ export class SqliteSupportStore implements SupportStore {
   updateThread(params: {
     threadId: string;
     ownerId: string;
-    status?: SupportThreadRecord['status'];
+    status?: SupportThreadRecord["status"];
     intent?: string;
     slaDueAt?: string | null;
     updatedAt: string;
@@ -126,7 +127,7 @@ export class SqliteSupportStore implements SupportStore {
     if (!existing) return null;
     this.db
       .prepare(
-        'UPDATE support_threads SET status = ?, intent = ?, sla_due_at = ?, updated_at = ? WHERE thread_id = ? AND owner_id = ?',
+        "UPDATE support_threads SET status = ?, intent = ?, sla_due_at = ?, updated_at = ? WHERE thread_id = ? AND owner_id = ?",
       )
       .run(
         params.status ?? existing.status,
@@ -139,29 +140,43 @@ export class SqliteSupportStore implements SupportStore {
     return this.getThread(params.threadId, params.ownerId);
   }
 
-  listThreads(ownerId: string, status?: SupportThreadRecord['status'], limit = 100): SupportThreadRecord[] {
+  listThreads(
+    ownerId: string,
+    status?: SupportThreadRecord["status"],
+    limit = 100,
+  ): SupportThreadRecord[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM support_threads
          WHERE owner_id = ? AND (? IS NULL OR status = ?)
          ORDER BY created_at DESC LIMIT ?`,
       )
-      .all(ownerId, status ?? null, status ?? null, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
+      .all(ownerId, status ?? null, status ?? null, Math.min(Math.max(limit, 1), 500)) as Record<
+      string,
+      unknown
+    >[];
     return rows.map(toThread);
   }
 
   addMessage(message: SupportMessageRecord): SupportMessageRecord {
     this.db
       .prepare(
-        'INSERT INTO support_messages (message_id, thread_id, direction, body, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        "INSERT INTO support_messages (message_id, thread_id, direction, body, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       )
-      .run(message.message_id, message.thread_id, message.direction, message.body, message.actor_id, message.created_at);
+      .run(
+        message.message_id,
+        message.thread_id,
+        message.direction,
+        message.body,
+        message.actor_id,
+        message.created_at,
+      );
     return message;
   }
 
   listMessages(threadId: string): SupportMessageRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at ASC')
+      .prepare("SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at ASC")
       .all(threadId) as Record<string, unknown>[];
     return rows.map(toMessage);
   }
@@ -199,7 +214,7 @@ export class SqliteSupportStore implements SupportStore {
 
   listDrafts(threadId: string): SupportDraftRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM support_drafts WHERE thread_id = ? ORDER BY created_at DESC')
+      .prepare("SELECT * FROM support_drafts WHERE thread_id = ? ORDER BY created_at DESC")
       .all(threadId) as Record<string, unknown>[];
     return rows.map(toDraft);
   }
@@ -207,7 +222,7 @@ export class SqliteSupportStore implements SupportStore {
   updateDraft(params: {
     draftId: string;
     ownerId: string;
-    status: SupportDraftRecord['status'];
+    status: SupportDraftRecord["status"];
     approvalId?: string | null;
     body?: string;
     updatedAt: string;
@@ -216,7 +231,7 @@ export class SqliteSupportStore implements SupportStore {
     if (!existing) return null;
     this.db
       .prepare(
-        'UPDATE support_drafts SET status = ?, approval_id = ?, body = ?, updated_at = ? WHERE draft_id = ?',
+        "UPDATE support_drafts SET status = ?, approval_id = ?, body = ?, updated_at = ? WHERE draft_id = ?",
       )
       .run(
         params.status,
@@ -251,7 +266,7 @@ export class SqliteSupportStore implements SupportStore {
 
   getIntent(ownerId: string, name: string): SupportIntentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM support_intents WHERE owner_id = ? AND name = ?')
+      .prepare("SELECT * FROM support_intents WHERE owner_id = ? AND name = ?")
       .get(ownerId, name) as Record<string, unknown> | undefined;
     if (!row) return null;
     return {
@@ -271,13 +286,22 @@ export class SqliteSupportStore implements SupportStore {
           sla_id, owner_id, intent, response_minutes, escalation_minutes, created_at
         ) VALUES (?, ?, ?, ?, ?, ?)`,
       )
-      .run(sla.sla_id, sla.owner_id, sla.intent, sla.response_minutes, sla.escalation_minutes, sla.created_at);
+      .run(
+        sla.sla_id,
+        sla.owner_id,
+        sla.intent,
+        sla.response_minutes,
+        sla.escalation_minutes,
+        sla.created_at,
+      );
     return sla;
   }
 
   getSla(ownerId: string, intent: string): SupportSlaRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM support_sla WHERE owner_id = ? AND intent = ? ORDER BY created_at DESC LIMIT 1')
+      .prepare(
+        "SELECT * FROM support_sla WHERE owner_id = ? AND intent = ? ORDER BY created_at DESC LIMIT 1",
+      )
       .get(ownerId, intent) as Record<string, unknown> | undefined;
     if (!row) return null;
     return {

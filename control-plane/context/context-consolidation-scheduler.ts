@@ -1,4 +1,4 @@
-import type { ContextService } from './context-service.ts';
+import type { ContextService } from "./context-service.ts";
 
 export interface ContextConsolidationSchedulerOptions {
   contextService: ContextService;
@@ -49,7 +49,7 @@ export class ContextConsolidationScheduler {
 
   async runNow(): Promise<ContextConsolidationRun> {
     if (this.running) {
-      return { owners: 0, expired: 0, merged: 0, errors: ['consolidation already running'] };
+      return { owners: 0, expired: 0, merged: 0, errors: ["consolidation already running"] };
     }
     this.running = true;
     const result: ContextConsolidationRun = { owners: 0, expired: 0, merged: 0, errors: [] };
@@ -61,8 +61,8 @@ export class ContextConsolidationScheduler {
             {
               actor: {
                 id: ownerId,
-                type: 'owner',
-                trusted_autonomy_level: 'L4',
+                type: "owner",
+                trusted_autonomy_level: "L4",
                 trusted_authenticated: true,
               },
               owner_id: ownerId,

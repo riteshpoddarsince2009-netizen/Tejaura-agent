@@ -8,18 +8,18 @@
 
 ## 1. What was built
 
-| Capability | Implementation |
-|---|---|
-| Capability registry with versions | `EvolutionCapabilityService` + `evolution_capabilities` |
-| Owner-only capability promotion gate | benchmark score >= 0.8 and >= 3 samples |
-| Measured capability health and reliability | derived from the active version's measured score |
-| Model performance by task type | `evolution_model_performance` + `recordModelPerformance` |
-| Bounded router feedback | `ModelRouter` performance callback, maximum +250 score |
-| Agent version registry | `evolution_agent_versions` + `registerAgentVersion` |
-| Agent benchmark gate | `benchmarkAgentVersion` then owner-only `promoteAgentVersion` |
-| One active version per capability or agent | promotion retires the previous active version |
-| Benchmark evidence columns | migration `032_evolution_benchmark_evidence` |
-| Dashboard registries | Capabilities, Models, and Agents tabs in `EvolutionView` |
+| Capability                                 | Implementation                                                |
+| ------------------------------------------ | ------------------------------------------------------------- |
+| Capability registry with versions          | `EvolutionCapabilityService` + `evolution_capabilities`       |
+| Owner-only capability promotion gate       | benchmark score >= 0.8 and >= 3 samples                       |
+| Measured capability health and reliability | derived from the active version's measured score              |
+| Model performance by task type             | `evolution_model_performance` + `recordModelPerformance`      |
+| Bounded router feedback                    | `ModelRouter` performance callback, maximum +250 score        |
+| Agent version registry                     | `evolution_agent_versions` + `registerAgentVersion`           |
+| Agent benchmark gate                       | `benchmarkAgentVersion` then owner-only `promoteAgentVersion` |
+| One active version per capability or agent | promotion retires the previous active version                 |
+| Benchmark evidence columns                 | migration `032_evolution_benchmark_evidence`                  |
+| Dashboard registries                       | Capabilities, Models, and Agents tabs in `EvolutionView`      |
 
 The loop is:
 
@@ -71,12 +71,12 @@ Promotion:
 
 Health mapping:
 
-| Score | Health |
-|---|---|
-| `>= 0.8` | `healthy` |
+| Score                | Health     |
+| -------------------- | ---------- |
+| `>= 0.8`             | `healthy`  |
 | `>= 0.5` and `< 0.8` | `degraded` |
-| `< 0.5` | `failing` |
-| no measurement | `unknown` |
+| `< 0.5`              | `failing`  |
+| no measurement       | `unknown`  |
 
 A capability below the gate cannot be active, so promotion only produces `healthy` today. The
 mapping is kept explicit for future re-evaluation and monitoring.
@@ -180,20 +180,20 @@ The migration is additive. Existing rows remain valid with `NULL` evidence.
 
 ## 6. API
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/evolution/capabilities` | List capabilities |
-| GET | `/api/evolution/capabilities/:id` | Capability detail with versions |
-| POST | `/api/evolution/capabilities` | Owner-only capability registration |
-| POST | `/api/evolution/capabilities/:id/versions` | Owner-only version creation |
-| POST | `/api/evolution/capabilities/:id/versions/:versionId/promote` | Owner-only promotion |
-| GET | `/api/evolution/models` | Measured model performance |
-| POST | `/api/evolution/models/performance` | Owner-only measurement ingestion |
-| GET | `/api/evolution/agents` | Agent versions |
-| GET | `/api/evolution/agents/:id` | Agent version detail |
-| POST | `/api/evolution/agents` | Owner-only draft registration |
-| POST | `/api/evolution/agents/:id/benchmark` | Owner-only benchmark evidence |
-| POST | `/api/evolution/agents/:id/promote` | Owner-only promotion |
+| Method | Route                                                         | Purpose                            |
+| ------ | ------------------------------------------------------------- | ---------------------------------- |
+| GET    | `/api/evolution/capabilities`                                 | List capabilities                  |
+| GET    | `/api/evolution/capabilities/:id`                             | Capability detail with versions    |
+| POST   | `/api/evolution/capabilities`                                 | Owner-only capability registration |
+| POST   | `/api/evolution/capabilities/:id/versions`                    | Owner-only version creation        |
+| POST   | `/api/evolution/capabilities/:id/versions/:versionId/promote` | Owner-only promotion               |
+| GET    | `/api/evolution/models`                                       | Measured model performance         |
+| POST   | `/api/evolution/models/performance`                           | Owner-only measurement ingestion   |
+| GET    | `/api/evolution/agents`                                       | Agent versions                     |
+| GET    | `/api/evolution/agents/:id`                                   | Agent version detail               |
+| POST   | `/api/evolution/agents`                                       | Owner-only draft registration      |
+| POST   | `/api/evolution/agents/:id/benchmark`                         | Owner-only benchmark evidence      |
+| POST   | `/api/evolution/agents/:id/promote`                           | Owner-only promotion               |
 
 All routes use the existing owner session, RBAC, and `{ ok, data }` / `{ ok: false, code, error }`
 envelope.

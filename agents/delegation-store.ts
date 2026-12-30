@@ -1,9 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import {
-  applyStage3Migrations,
-  type AppliedMigrationRecord,
-} from '../control-plane/db/index.ts';
+import { applyStage3Migrations, type AppliedMigrationRecord } from "../control-plane/db/index.ts";
 import {
   DELEGATION_TASK_STATUSES,
   type DelegationProjectRecord,
@@ -14,7 +11,7 @@ import {
   type DepartmentAgentStateRecord,
   type ExecutionAlertRecord,
   type WorkerHeartbeatRecord,
-} from './delegation-types.ts';
+} from "./delegation-types.ts";
 
 const MAX_RECOVERY_ATTEMPTS = 1;
 
@@ -24,17 +21,17 @@ interface RawTaskRow {
   parent_task_id: string | null;
   root_task_id: string;
   agent_id: string;
-  department: DelegationTaskRecord['department'];
+  department: DelegationTaskRecord["department"];
   status: DelegationTaskStatus;
   action: string;
   resource_id: string;
-  environment: DelegationTaskRecord['environment'];
+  environment: DelegationTaskRecord["environment"];
   title: string;
   description: string;
   input_json: string;
   output_json: string | null;
   error_json: string | null;
-  risk_level: DelegationTaskRecord['risk_level'];
+  risk_level: DelegationTaskRecord["risk_level"];
   approval_id: string | null;
   approval_required: number;
   depth: number;
@@ -88,8 +85,8 @@ interface RawEventRow {
 
 interface RawAgentStateRow {
   agent_id: string;
-  status: DepartmentAgentStateRecord['status'];
-  health: DepartmentAgentStateRecord['health'];
+  status: DepartmentAgentStateRecord["status"];
+  health: DepartmentAgentStateRecord["health"];
   current_task_id: string | null;
   tasks_completed: number;
   tasks_failed: number;
@@ -101,7 +98,7 @@ interface RawHeartbeatRow {
   worker_id: string;
   runtime_type: string;
   endpoint: string;
-  health: WorkerHeartbeatRecord['health'];
+  health: WorkerHeartbeatRecord["health"];
   active_jobs: number;
   queue_length: number;
   latency_ms: number | null;
@@ -113,7 +110,7 @@ interface RawHeartbeatRow {
 
 interface RawAlertRow {
   alert_id: string;
-  severity: ExecutionAlertRecord['severity'];
+  severity: ExecutionAlertRecord["severity"];
   code: string;
   message: string;
   task_id: string | null;
@@ -148,7 +145,7 @@ function rowToTask(row: RawTaskRow): DelegationTaskRecord {
     input: parseJson(row.input_json, {}),
     output: row.output_json ? parseJson(row.output_json, {}) : null,
     error: row.error_json
-      ? parseJson(row.error_json, { code: 'UNKNOWN', message: '', retryable: false })
+      ? parseJson(row.error_json, { code: "UNKNOWN", message: "", retryable: false })
       : null,
     risk_level: row.risk_level,
     approval_id: row.approval_id,
@@ -212,15 +209,15 @@ export class SqliteDelegationStore implements DelegationStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(options.dbPath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
   getAppliedMigrations(): AppliedMigrationRecord[] {
     return this.db
-      .prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC')
+      .prepare("SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC")
       .all() as unknown as AppliedMigrationRecord[];
   }
 
@@ -241,7 +238,7 @@ export class SqliteDelegationStore implements DelegationStore {
 
   getDepartmentAgentState(agentId: string): DepartmentAgentStateRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM department_agent_state WHERE agent_id = ?')
+      .prepare("SELECT * FROM department_agent_state WHERE agent_id = ?")
       .get(agentId) as unknown as RawAgentStateRow | undefined;
     return row ? { ...row } : null;
   }
@@ -249,15 +246,15 @@ export class SqliteDelegationStore implements DelegationStore {
   listDepartmentAgentStates(): DepartmentAgentStateRecord[] {
     return (
       this.db
-        .prepare('SELECT * FROM department_agent_state ORDER BY agent_id ASC')
+        .prepare("SELECT * FROM department_agent_state ORDER BY agent_id ASC")
         .all() as unknown as RawAgentStateRow[]
     ).map((row) => ({ ...row }));
   }
 
   updateDepartmentAgentState(params: {
     agentId: string;
-    status?: DepartmentAgentStateRecord['status'];
-    health?: DepartmentAgentStateRecord['health'];
+    status?: DepartmentAgentStateRecord["status"];
+    health?: DepartmentAgentStateRecord["health"];
     currentTaskId?: string | null;
     incrementCompleted?: boolean;
     incrementFailed?: boolean;
@@ -273,16 +270,11 @@ export class SqliteDelegationStore implements DelegationStore {
       status: params.status ?? existing.status,
       health: params.health ?? existing.health,
       current_task_id:
-        params.currentTaskId === undefined
-          ? existing.current_task_id
-          : params.currentTaskId,
-      tasks_completed:
-        existing.tasks_completed + (params.incrementCompleted ? 1 : 0),
+        params.currentTaskId === undefined ? existing.current_task_id : params.currentTaskId,
+      tasks_completed: existing.tasks_completed + (params.incrementCompleted ? 1 : 0),
       tasks_failed: existing.tasks_failed + (params.incrementFailed ? 1 : 0),
       last_heartbeat_at:
-        params.lastHeartbeatAt === undefined
-          ? existing.last_heartbeat_at
-          : params.lastHeartbeatAt,
+        params.lastHeartbeatAt === undefined ? existing.last_heartbeat_at : params.lastHeartbeatAt,
       updated_at: params.updatedAt,
     };
     this.db
@@ -341,7 +333,7 @@ export class SqliteDelegationStore implements DelegationStore {
         };
       }
     }
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -419,10 +411,10 @@ export class SqliteDelegationStore implements DelegationStore {
       for (const event of events) {
         this.insertEvent(event);
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return { created: true, project, task: t };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       if (task.idempotency_key) {
         const existing = this.getTaskByIdempotencyKey(task.idempotency_key);
         if (existing) {
@@ -439,7 +431,7 @@ export class SqliteDelegationStore implements DelegationStore {
 
   getProject(projectId: string): DelegationProjectRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM delegation_projects WHERE project_id = ?')
+      .prepare("SELECT * FROM delegation_projects WHERE project_id = ?")
       .get(projectId) as unknown as RawProjectRow | undefined;
     return row ? rowToProject(row) : null;
   }
@@ -447,15 +439,15 @@ export class SqliteDelegationStore implements DelegationStore {
   listProjects(limit = 50): DelegationProjectRecord[] {
     return (
       this.db
-        .prepare('SELECT * FROM delegation_projects ORDER BY created_at DESC LIMIT ?')
+        .prepare("SELECT * FROM delegation_projects ORDER BY created_at DESC LIMIT ?")
         .all(Math.max(1, Math.min(200, limit))) as unknown as RawProjectRow[]
     ).map(rowToProject);
   }
 
-  createTask(params: {
+  createTask(params: { task: DelegationTaskRecord; event: DelegationTaskEventRecord }): {
+    created: boolean;
     task: DelegationTaskRecord;
-    event: DelegationTaskEventRecord;
-  }): { created: boolean; task: DelegationTaskRecord } {
+  } {
     if (params.task.idempotency_key) {
       const existing = this.getTaskByIdempotencyKey(params.task.idempotency_key);
       if (existing) {
@@ -464,7 +456,7 @@ export class SqliteDelegationStore implements DelegationStore {
     }
 
     const t = params.task;
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -514,10 +506,10 @@ export class SqliteDelegationStore implements DelegationStore {
           t.updated_at,
         );
       this.insertEvent(params.event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return { created: true, task: t };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       if (t.idempotency_key) {
         const existing = this.getTaskByIdempotencyKey(t.idempotency_key);
         if (existing) {
@@ -530,14 +522,14 @@ export class SqliteDelegationStore implements DelegationStore {
 
   getTask(taskId: string): DelegationTaskRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM delegation_tasks WHERE task_id = ?')
+      .prepare("SELECT * FROM delegation_tasks WHERE task_id = ?")
       .get(taskId) as unknown as RawTaskRow | undefined;
     return row ? rowToTask(row) : null;
   }
 
   getTaskByIdempotencyKey(key: string): DelegationTaskRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM delegation_tasks WHERE idempotency_key = ?')
+      .prepare("SELECT * FROM delegation_tasks WHERE idempotency_key = ?")
       .get(key) as unknown as RawTaskRow | undefined;
     return row ? rowToTask(row) : null;
   }
@@ -552,31 +544,29 @@ export class SqliteDelegationStore implements DelegationStore {
     const clauses: string[] = [];
     const values: Array<string | number | null> = [];
     if (filter?.projectId) {
-      clauses.push('project_id = ?');
+      clauses.push("project_id = ?");
       values.push(filter.projectId);
     }
     if (filter?.parentTaskId !== undefined) {
       if (filter.parentTaskId === null) {
-        clauses.push('parent_task_id IS NULL');
+        clauses.push("parent_task_id IS NULL");
       } else {
-        clauses.push('parent_task_id = ?');
+        clauses.push("parent_task_id = ?");
         values.push(filter.parentTaskId);
       }
     }
     if (filter?.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       values.push(filter.status);
     }
     if (filter?.agentId) {
-      clauses.push('agent_id = ?');
+      clauses.push("agent_id = ?");
       values.push(filter.agentId);
     }
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const limit = Math.max(1, Math.min(500, filter?.limit ?? 100));
     const rows = this.db
-      .prepare(
-        `SELECT * FROM delegation_tasks ${where} ORDER BY created_at DESC LIMIT ?`,
-      )
+      .prepare(`SELECT * FROM delegation_tasks ${where} ORDER BY created_at DESC LIMIT ?`)
       .all(...values, limit) as unknown as RawTaskRow[];
     return rows.map(rowToTask);
   }
@@ -587,11 +577,11 @@ export class SqliteDelegationStore implements DelegationStore {
 
   claimNextQueuedTask(
     nowIso: string,
-    leaseOwner = 'worker:default',
+    leaseOwner = "worker:default",
     leaseMs = 60_000,
     maxActiveTasks?: number,
   ): DelegationTaskRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       if (maxActiveTasks !== undefined) {
         const active = this.db
@@ -601,7 +591,7 @@ export class SqliteDelegationStore implements DelegationStore {
           )
           .get() as unknown as { count: number | bigint };
         if (Number(active.count) >= maxActiveTasks) {
-          this.db.exec('ROLLBACK');
+          this.db.exec("ROLLBACK");
           return null;
         }
       }
@@ -615,18 +605,18 @@ export class SqliteDelegationStore implements DelegationStore {
         )
         .get(nowIso) as unknown as RawTaskRow | undefined;
       if (!row) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
       const claimed = this.claimTask(row.task_id, nowIso, leaseOwner, leaseMs);
       if (!claimed) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return claimed;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -634,7 +624,7 @@ export class SqliteDelegationStore implements DelegationStore {
   claimTask(
     taskId: string,
     nowIso: string,
-    leaseOwner = 'worker:default',
+    leaseOwner = "worker:default",
     leaseMs = 60_000,
   ): DelegationTaskRecord | null {
     const leaseExpiresAt = new Date(
@@ -667,7 +657,7 @@ export class SqliteDelegationStore implements DelegationStore {
     const leaseExpiresAt = new Date(
       new Date(nowIso).getTime() + Math.max(1_000, leaseMs),
     ).toISOString();
-    const tokenClause = leaseToken ? ' AND lease_token = ?' : '';
+    const tokenClause = leaseToken ? " AND lease_token = ?" : "";
     const params = leaseToken
       ? [leaseExpiresAt, nowIso, taskId, leaseOwner, leaseToken]
       : [leaseExpiresAt, nowIso, taskId, leaseOwner];
@@ -688,8 +678,8 @@ export class SqliteDelegationStore implements DelegationStore {
     leaseOwner?: string,
     leaseToken?: string,
   ): boolean {
-    const ownerClause = leaseOwner ? ' AND lease_owner = ?' : '';
-    const tokenClause = leaseToken ? ' AND lease_token = ?' : '';
+    const ownerClause = leaseOwner ? " AND lease_owner = ?" : "";
+    const tokenClause = leaseToken ? " AND lease_token = ?" : "";
     const params: string[] = [nowIso, nowIso, taskId];
     if (leaseOwner) params.push(leaseOwner);
     if (leaseToken) params.push(leaseToken);
@@ -708,7 +698,7 @@ export class SqliteDelegationStore implements DelegationStore {
     taskId: string;
     status?: DelegationTaskStatus;
     output?: Record<string, unknown> | null;
-    error?: DelegationTaskRecord['error'];
+    error?: DelegationTaskRecord["error"];
     approvalId?: string | null;
     approvalRequired?: boolean;
     retryCount?: number;
@@ -724,98 +714,96 @@ export class SqliteDelegationStore implements DelegationStore {
     expectedLeaseToken?: string;
     event: DelegationTaskEventRecord;
   }): DelegationTaskRecord | null {
-    const sets: string[] = ['updated_at = ?'];
+    const sets: string[] = ["updated_at = ?"];
     const values: Array<string | number | null> = [params.updatedAt];
     if (params.status !== undefined) {
-      sets.push('status = ?');
+      sets.push("status = ?");
       values.push(params.status);
-      if (!['ASSIGNED', 'RUNNING', 'RETRYING'].includes(params.status)) {
+      if (!["ASSIGNED", "RUNNING", "RETRYING"].includes(params.status)) {
         sets.push(
-          'lease_owner = NULL',
-          'lease_token = NULL',
-          'lease_expires_at = NULL',
-          'lease_heartbeat_at = ?',
+          "lease_owner = NULL",
+          "lease_token = NULL",
+          "lease_expires_at = NULL",
+          "lease_heartbeat_at = ?",
         );
         values.push(params.updatedAt);
       }
     }
     if (params.output !== undefined) {
-      sets.push('output_json = ?');
+      sets.push("output_json = ?");
       values.push(params.output === null ? null : JSON.stringify(params.output));
     }
     if (params.error !== undefined) {
-      sets.push('error_json = ?');
+      sets.push("error_json = ?");
       values.push(params.error === null ? null : JSON.stringify(params.error));
     }
     if (params.approvalId !== undefined) {
-      sets.push('approval_id = ?');
+      sets.push("approval_id = ?");
       values.push(params.approvalId);
     }
     if (params.approvalRequired !== undefined) {
-      sets.push('approval_required = ?');
+      sets.push("approval_required = ?");
       values.push(params.approvalRequired ? 1 : 0);
     }
     if (params.retryCount !== undefined) {
-      sets.push('retry_count = ?');
+      sets.push("retry_count = ?");
       values.push(params.retryCount);
     }
     if (params.recoveryCount !== undefined) {
-      sets.push('recovery_count = ?');
+      sets.push("recovery_count = ?");
       values.push(params.recoveryCount);
     }
     if (params.nextAttemptAt !== undefined) {
-      sets.push('next_attempt_at = ?');
+      sets.push("next_attempt_at = ?");
       values.push(params.nextAttemptAt);
-    } else if (params.status === 'QUEUED') {
-      sets.push('next_attempt_at = NULL');
+    } else if (params.status === "QUEUED") {
+      sets.push("next_attempt_at = NULL");
     }
     if (params.dependencies !== undefined) {
-      sets.push('dependencies_json = ?');
+      sets.push("dependencies_json = ?");
       values.push(JSON.stringify(params.dependencies));
     }
     if (params.childTaskIds !== undefined) {
-      sets.push('child_task_ids_json = ?');
+      sets.push("child_task_ids_json = ?");
       values.push(JSON.stringify(params.childTaskIds));
     }
     if (params.cancellationRequested !== undefined) {
-      sets.push('cancellation_requested = ?');
+      sets.push("cancellation_requested = ?");
       values.push(params.cancellationRequested ? 1 : 0);
     }
     if (params.startedAt !== undefined) {
-      sets.push('started_at = ?');
+      sets.push("started_at = ?");
       values.push(params.startedAt);
     }
     if (params.finishedAt !== undefined) {
-      sets.push('finished_at = ?');
+      sets.push("finished_at = ?");
       values.push(params.finishedAt);
     }
 
-    const where: string[] = ['task_id = ?'];
+    const where: string[] = ["task_id = ?"];
     const whereValues: string[] = [params.taskId];
     if (params.expectedLeaseOwner !== undefined) {
-      where.push('lease_owner = ?');
+      where.push("lease_owner = ?");
       whereValues.push(params.expectedLeaseOwner);
     }
     if (params.expectedLeaseToken !== undefined) {
-      where.push('lease_token = ?');
+      where.push("lease_token = ?");
       whereValues.push(params.expectedLeaseToken);
     }
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const result = this.db
-        .prepare(
-          `UPDATE delegation_tasks SET ${sets.join(', ')} WHERE ${where.join(' AND ')}`,
-        )
+        .prepare(`UPDATE delegation_tasks SET ${sets.join(", ")} WHERE ${where.join(" AND ")}`)
         .run(...values, ...whereValues);
       if (Number(result.changes) !== 1) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
       this.insertEvent(params.event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
     return this.getTask(params.taskId);
@@ -836,7 +824,7 @@ export class SqliteDelegationStore implements DelegationStore {
       DELEGATION_TASK_STATUSES.map((status) => [status, 0]),
     ) as Record<DelegationTaskStatus, number>;
     const rows = this.db
-      .prepare('SELECT status, COUNT(*) AS count FROM delegation_tasks GROUP BY status')
+      .prepare("SELECT status, COUNT(*) AS count FROM delegation_tasks GROUP BY status")
       .all() as unknown as Array<{ status: DelegationTaskStatus; count: number }>;
     for (const row of rows) {
       counts[row.status] = Number(row.count);
@@ -846,7 +834,7 @@ export class SqliteDelegationStore implements DelegationStore {
 
   countProjectTasks(projectId: string): number {
     const row = this.db
-      .prepare('SELECT COUNT(*) AS count FROM delegation_tasks WHERE project_id = ?')
+      .prepare("SELECT COUNT(*) AS count FROM delegation_tasks WHERE project_id = ?")
       .get(projectId) as unknown as { count: number };
     return Number(row.count);
   }
@@ -869,7 +857,7 @@ export class SqliteDelegationStore implements DelegationStore {
   recoverInterruptedTasks(
     nowIso: string,
     executionJobLookup?: (taskId: string) => {
-      status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+      status: "queued" | "running" | "completed" | "failed" | "cancelled";
       result: Record<string, unknown> | null;
       error: { code: string; message: string; retryable: boolean } | null;
     } | null,
@@ -893,17 +881,17 @@ export class SqliteDelegationStore implements DelegationStore {
       if (row.cancellation_requested === 1) {
         this.updateTask({
           taskId: row.task_id,
-          status: 'CANCELLED',
+          status: "CANCELLED",
           finishedAt: nowIso,
           updatedAt: nowIso,
           event: {
             event_id: `evt_${row.task_id}_recovered_cancelled`,
             task_id: row.task_id,
-            event_type: 'task.recovery.cancelled',
+            event_type: "task.recovery.cancelled",
             from_status: row.status,
-            to_status: 'CANCELLED',
-            actor_id: 'system:delegation_engine',
-            message: 'Interrupted task was already marked for cancellation.',
+            to_status: "CANCELLED",
+            actor_id: "system:delegation_engine",
+            message: "Interrupted task was already marked for cancellation.",
             metadata: {},
             created_at: nowIso,
           },
@@ -917,16 +905,16 @@ export class SqliteDelegationStore implements DelegationStore {
         try {
           execution = executionJobLookup(row.task_id);
         } catch (err) {
-          lookupError = err instanceof Error ? err.message : 'unknown lookup error';
+          lookupError = err instanceof Error ? err.message : "unknown lookup error";
         }
       }
 
       if (lookupError) {
         this.updateTask({
           taskId: row.task_id,
-          status: 'FAILED',
+          status: "FAILED",
           error: {
-            code: 'RECOVERY_OUTCOME_LOOKUP_FAILED',
+            code: "RECOVERY_OUTCOME_LOOKUP_FAILED",
             message: `Interrupted task could not be reconciled with its execution job: ${lookupError}`,
             retryable: false,
           },
@@ -935,11 +923,11 @@ export class SqliteDelegationStore implements DelegationStore {
           event: {
             event_id: `evt_${row.task_id}_recovery_lookup_failed_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.failed',
+            event_type: "task.recovery.failed",
             from_status: row.status,
-            to_status: 'FAILED',
-            actor_id: 'system:delegation_engine',
-            message: 'Execution outcome lookup failed; task was quarantined instead of retried.',
+            to_status: "FAILED",
+            actor_id: "system:delegation_engine",
+            message: "Execution outcome lookup failed; task was quarantined instead of retried.",
             metadata: { previous_status: row.status, error: lookupError },
             created_at: nowIso,
           },
@@ -948,15 +936,15 @@ export class SqliteDelegationStore implements DelegationStore {
         continue;
       }
 
-      if (execution?.status === 'completed') {
+      if (execution?.status === "completed") {
         this.updateTask({
           taskId: row.task_id,
-          status: 'FAILED',
+          status: "FAILED",
           output: execution.result,
           error: {
-            code: 'RECOVERY_COMPLETED_JOB_REQUIRES_REVIEW',
+            code: "RECOVERY_COMPLETED_JOB_REQUIRES_REVIEW",
             message:
-              'The execution job completed before the restart but the task result was not applied. The task was quarantined to avoid re-execution; owner review is required.',
+              "The execution job completed before the restart but the task result was not applied. The task was quarantined to avoid re-execution; owner review is required.",
             retryable: false,
           },
           finishedAt: nowIso,
@@ -964,11 +952,12 @@ export class SqliteDelegationStore implements DelegationStore {
           event: {
             event_id: `evt_${row.task_id}_recovery_completed_quarantine_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.quarantined',
+            event_type: "task.recovery.quarantined",
             from_status: row.status,
-            to_status: 'FAILED',
-            actor_id: 'system:delegation_engine',
-            message: 'Completed execution job was not re-executed; task requires reconciliation review.',
+            to_status: "FAILED",
+            actor_id: "system:delegation_engine",
+            message:
+              "Completed execution job was not re-executed; task requires reconciliation review.",
             metadata: { previous_status: row.status, execution_status: execution.status },
             created_at: nowIso,
           },
@@ -977,13 +966,13 @@ export class SqliteDelegationStore implements DelegationStore {
         continue;
       }
 
-      if (execution?.status === 'cancelled') {
+      if (execution?.status === "cancelled") {
         this.updateTask({
           taskId: row.task_id,
-          status: 'CANCELLED',
+          status: "CANCELLED",
           error: {
-            code: 'EXECUTION_CANCELLED',
-            message: 'The execution job was cancelled before the restart.',
+            code: "EXECUTION_CANCELLED",
+            message: "The execution job was cancelled before the restart.",
             retryable: false,
           },
           finishedAt: nowIso,
@@ -991,11 +980,11 @@ export class SqliteDelegationStore implements DelegationStore {
           event: {
             event_id: `evt_${row.task_id}_recovery_execution_cancelled_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.cancelled',
+            event_type: "task.recovery.cancelled",
             from_status: row.status,
-            to_status: 'CANCELLED',
-            actor_id: 'system:delegation_engine',
-            message: 'Interrupted task was reconciled to cancelled from its execution job.',
+            to_status: "CANCELLED",
+            actor_id: "system:delegation_engine",
+            message: "Interrupted task was reconciled to cancelled from its execution job.",
             metadata: { previous_status: row.status, execution_status: execution.status },
             created_at: nowIso,
           },
@@ -1004,14 +993,14 @@ export class SqliteDelegationStore implements DelegationStore {
         continue;
       }
 
-      if (execution?.status === 'running' || execution?.status === 'queued') {
+      if (execution?.status === "running" || execution?.status === "queued") {
         this.updateTask({
           taskId: row.task_id,
-          status: 'FAILED',
+          status: "FAILED",
           error: {
-            code: 'RECOVERY_EXECUTION_NOT_SETTLED',
+            code: "RECOVERY_EXECUTION_NOT_SETTLED",
             message:
-              'The execution job was still active during restart reconciliation. The task was quarantined to prevent duplicate execution.',
+              "The execution job was still active during restart reconciliation. The task was quarantined to prevent duplicate execution.",
             retryable: false,
           },
           finishedAt: nowIso,
@@ -1019,11 +1008,11 @@ export class SqliteDelegationStore implements DelegationStore {
           event: {
             event_id: `evt_${row.task_id}_recovery_execution_active_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.quarantined',
+            event_type: "task.recovery.quarantined",
             from_status: row.status,
-            to_status: 'FAILED',
-            actor_id: 'system:delegation_engine',
-            message: 'Active execution job prevented safe task requeue; task was quarantined.',
+            to_status: "FAILED",
+            actor_id: "system:delegation_engine",
+            message: "Active execution job prevented safe task requeue; task was quarantined.",
             metadata: { previous_status: row.status, execution_status: execution.status },
             created_at: nowIso,
           },
@@ -1032,22 +1021,22 @@ export class SqliteDelegationStore implements DelegationStore {
         continue;
       }
 
-      const executionError = execution?.status === 'failed' ? execution.error : null;
+      const executionError = execution?.status === "failed" ? execution.error : null;
       if (executionError && !executionError.retryable) {
         this.updateTask({
           taskId: row.task_id,
-          status: 'FAILED',
+          status: "FAILED",
           error: executionError,
           finishedAt: nowIso,
           updatedAt: nowIso,
           event: {
             event_id: `evt_${row.task_id}_recovery_execution_failed_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.failed',
+            event_type: "task.recovery.failed",
             from_status: row.status,
-            to_status: 'FAILED',
-            actor_id: 'system:delegation_engine',
-            message: 'Interrupted task inherited a non-retryable execution failure.',
+            to_status: "FAILED",
+            actor_id: "system:delegation_engine",
+            message: "Interrupted task inherited a non-retryable execution failure.",
             metadata: {
               previous_status: row.status,
               execution_status: execution?.status,
@@ -1060,14 +1049,15 @@ export class SqliteDelegationStore implements DelegationStore {
         continue;
       }
 
-      const wasExecuting = ['ASSIGNED', 'RUNNING', 'RETRYING'].includes(row.status);
+      const wasExecuting = ["ASSIGNED", "RUNNING", "RETRYING"].includes(row.status);
       if (wasExecuting && Number(row.recovery_count ?? 0) >= MAX_RECOVERY_ATTEMPTS) {
         this.updateTask({
           taskId: row.task_id,
-          status: 'FAILED',
+          status: "FAILED",
           error: {
-            code: 'RECOVERY_LIMIT_EXCEEDED',
-            message: 'Task was interrupted too many times across restarts and was not retried again.',
+            code: "RECOVERY_LIMIT_EXCEEDED",
+            message:
+              "Task was interrupted too many times across restarts and was not retried again.",
             retryable: false,
           },
           finishedAt: nowIso,
@@ -1075,11 +1065,11 @@ export class SqliteDelegationStore implements DelegationStore {
           event: {
             event_id: `evt_${row.task_id}_recovery_failed_${crypto.randomUUID()}`,
             task_id: row.task_id,
-            event_type: 'task.recovery.failed',
+            event_type: "task.recovery.failed",
             from_status: row.status,
-            to_status: 'FAILED',
-            actor_id: 'system:delegation_engine',
-            message: 'Interrupted task exceeded its recovery/retry limit.',
+            to_status: "FAILED",
+            actor_id: "system:delegation_engine",
+            message: "Interrupted task exceeded its recovery/retry limit.",
             metadata: { previous_status: row.status, retry_count: row.retry_count },
             created_at: nowIso,
           },
@@ -1089,7 +1079,7 @@ export class SqliteDelegationStore implements DelegationStore {
       }
       this.updateTask({
         taskId: row.task_id,
-        status: 'QUEUED',
+        status: "QUEUED",
         recoveryCount: wasExecuting
           ? Number(row.recovery_count ?? 0) + 1
           : Number(row.recovery_count ?? 0),
@@ -1099,14 +1089,14 @@ export class SqliteDelegationStore implements DelegationStore {
         event: {
           event_id: `evt_${row.task_id}_recovered_${crypto.randomUUID()}`,
           task_id: row.task_id,
-          event_type: 'task.recovery.requeued',
+          event_type: "task.recovery.requeued",
           from_status: row.status,
-          to_status: 'QUEUED',
-          actor_id: 'system:delegation_engine',
-          message: 'Interrupted task requeued after application restart.',
+          to_status: "QUEUED",
+          actor_id: "system:delegation_engine",
+          message: "Interrupted task requeued after application restart.",
           metadata: {
             previous_status: row.status,
-            execution_status: execution?.status ?? 'none',
+            execution_status: execution?.status ?? "none",
           },
           created_at: nowIso,
         },
@@ -1200,7 +1190,7 @@ export class SqliteDelegationStore implements DelegationStore {
   listWorkerHeartbeats(): WorkerHeartbeatRecord[] {
     return (
       this.db
-        .prepare('SELECT * FROM model_worker_heartbeats ORDER BY worker_id ASC')
+        .prepare("SELECT * FROM model_worker_heartbeats ORDER BY worker_id ASC")
         .all() as unknown as RawHeartbeatRow[]
     ).map((row) => ({
       worker_id: row.worker_id,
@@ -1241,7 +1231,7 @@ export class SqliteDelegationStore implements DelegationStore {
   listAlerts(limit = 100): ExecutionAlertRecord[] {
     return (
       this.db
-        .prepare('SELECT * FROM execution_alerts ORDER BY created_at DESC LIMIT ?')
+        .prepare("SELECT * FROM execution_alerts ORDER BY created_at DESC LIMIT ?")
         .all(Math.max(1, Math.min(500, limit))) as unknown as RawAlertRow[]
     ).map((row) => ({ ...row }));
   }
@@ -1249,7 +1239,7 @@ export class SqliteDelegationStore implements DelegationStore {
   acknowledgeAlert(alertId: string, acknowledgedAt: string): boolean {
     const result = this.db
       .prepare(
-        'UPDATE execution_alerts SET acknowledged_at = ? WHERE alert_id = ? AND acknowledged_at IS NULL',
+        "UPDATE execution_alerts SET acknowledged_at = ? WHERE alert_id = ? AND acknowledged_at IS NULL",
       )
       .run(acknowledgedAt, alertId);
     return Number(result.changes) === 1;

@@ -7,14 +7,14 @@ import type {
   RuntimeInferenceRequest,
   RuntimeInferenceResponse,
   RuntimeLoadUnloadResult,
-} from '../runtime-types.ts';
-import { normalizeBaseUrl, performSafeRuntimeHttpCall } from './http-helper.ts';
+} from "../runtime-types.ts";
+import { normalizeBaseUrl, performSafeRuntimeHttpCall } from "./http-helper.ts";
 
 export function parseOpenAiCompatibleModels(
   json: unknown,
   runtimeType: LocalRuntimeType,
 ): DiscoveredModelInfo[] {
-  if (!json || typeof json !== 'object') {
+  if (!json || typeof json !== "object") {
     return [];
   }
   const record = json as { data?: unknown[]; models?: unknown[] };
@@ -26,14 +26,10 @@ export function parseOpenAiCompatibleModels(
 
   const discovered: DiscoveredModelInfo[] = [];
   for (const entry of list) {
-    if (entry && typeof entry === 'object') {
+    if (entry && typeof entry === "object") {
       const item = entry as Record<string, unknown>;
       const id =
-        typeof item.id === 'string'
-          ? item.id
-          : typeof item.name === 'string'
-            ? item.name
-            : null;
+        typeof item.id === "string" ? item.id : typeof item.name === "string" ? item.name : null;
       if (id) {
         discovered.push({
           model_name: id,
@@ -53,18 +49,14 @@ export async function runOpenAiCompatibleChatInference(
 ): Promise<RuntimeInferenceResponse> {
   const base = normalizeBaseUrl(endpoint);
   const res = await performSafeRuntimeHttpCall({
-    method: 'POST',
+    method: "POST",
     url: `${base}/v1/chat/completions`,
     body: {
       model: request.model_name,
       messages: request.messages,
       stream: request.stream === true,
-      ...(request.max_tokens !== undefined
-        ? { max_tokens: request.max_tokens }
-        : {}),
-      ...(request.temperature !== undefined
-        ? { temperature: request.temperature }
-        : {}),
+      ...(request.max_tokens !== undefined ? { max_tokens: request.max_tokens } : {}),
+      ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
     },
     timeoutMs: request.timeout_ms ?? 30_000,
     signal: request.signal,
@@ -77,12 +69,12 @@ export async function runOpenAiCompatibleChatInference(
       ok: false,
       runtime_type: runtimeType,
       model_name: request.model_name,
-      output_text: '',
+      output_text: "",
       untrusted_model_output: true,
       latency_ms: res.latency_ms,
       cancelled: res.cancelled,
       timed_out: res.timed_out,
-      error_code: res.error_code ?? 'INFERENCE_FAILED',
+      error_code: res.error_code ?? "INFERENCE_FAILED",
       error: res.error ?? `${runtimeType} inference failed.`,
     };
   }
@@ -111,29 +103,27 @@ export async function runOpenAiCompatibleChatInference(
         };
       } | null);
 
-  const firstChoice = Array.isArray(payload?.choices)
-    ? payload.choices[0]
-    : undefined;
+  const firstChoice = Array.isArray(payload?.choices) ? payload.choices[0] : undefined;
   const streamedText = streamedChunks
     .map((chunk) => {
       const choice = chunk.choices?.[0];
-      return typeof choice?.delta?.content === 'string'
+      return typeof choice?.delta?.content === "string"
         ? choice.delta.content
-        : typeof choice?.text === 'string'
+        : typeof choice?.text === "string"
           ? choice.text
-          : '';
+          : "";
     })
-    .join('');
+    .join("");
   const outputText =
-    typeof firstChoice?.message?.content === 'string'
+    typeof firstChoice?.message?.content === "string"
       ? firstChoice.message.content
-      : typeof firstChoice?.text === 'string'
+      : typeof firstChoice?.text === "string"
         ? firstChoice.text
         : streamedText.length > 0
           ? streamedText
           : request.stream === true
-            ? (res.raw_text ?? '')
-            : '';
+            ? (res.raw_text ?? "")
+            : "";
 
   return {
     ok: true,
@@ -142,23 +132,19 @@ export async function runOpenAiCompatibleChatInference(
     output_text: outputText,
     untrusted_model_output: true,
     finish_reason:
-      typeof firstChoice?.finish_reason === 'string'
-        ? firstChoice.finish_reason
-        : 'stop',
+      typeof firstChoice?.finish_reason === "string" ? firstChoice.finish_reason : "stop",
     usage: payload?.usage
       ? {
           prompt_tokens:
-            typeof payload.usage.prompt_tokens === 'number'
+            typeof payload.usage.prompt_tokens === "number"
               ? payload.usage.prompt_tokens
               : undefined,
           completion_tokens:
-            typeof payload.usage.completion_tokens === 'number'
+            typeof payload.usage.completion_tokens === "number"
               ? payload.usage.completion_tokens
               : undefined,
           total_tokens:
-            typeof payload.usage.total_tokens === 'number'
-              ? payload.usage.total_tokens
-              : undefined,
+            typeof payload.usage.total_tokens === "number" ? payload.usage.total_tokens : undefined,
         }
       : undefined,
     latency_ms: res.latency_ms,
@@ -166,7 +152,7 @@ export async function runOpenAiCompatibleChatInference(
 }
 
 export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
-  readonly runtime_type = 'openai_compatible_local' as const;
+  readonly runtime_type = "openai_compatible_local" as const;
   readonly support = {
     supports_discovery: true,
     supports_health_check: true,
@@ -184,7 +170,7 @@ export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
   ): Promise<RuntimeHealthResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/v1/models`,
       timeoutMs,
       signal,
@@ -207,7 +193,7 @@ export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
   ): Promise<RuntimeDiscoveryResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/v1/models`,
       timeoutMs,
       signal,
@@ -220,7 +206,7 @@ export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
         runtime_type: this.runtime_type,
         endpoint: base,
         models: [],
-        error: res.error ?? 'Failed to query /v1/models.',
+        error: res.error ?? "Failed to query /v1/models.",
       };
     }
 
@@ -233,35 +219,29 @@ export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
     };
   }
 
-  async loadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async loadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'load',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
+      action: "load",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
       message:
-        'Generic OpenAI-compatible self-hosted servers do not standardize dynamic model loading over HTTP.',
+        "Generic OpenAI-compatible self-hosted servers do not standardize dynamic model loading over HTTP.",
     };
   }
 
-  async unloadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async unloadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'unload',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
+      action: "unload",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
       message:
-        'Generic OpenAI-compatible self-hosted servers do not standardize dynamic model unloading over HTTP.',
+        "Generic OpenAI-compatible self-hosted servers do not standardize dynamic model unloading over HTTP.",
     };
   }
 
@@ -269,10 +249,6 @@ export class OpenAiCompatibleLocalAdapter implements RuntimeAdapter {
     endpoint: string,
     request: RuntimeInferenceRequest,
   ): Promise<RuntimeInferenceResponse> {
-    return runOpenAiCompatibleChatInference(
-      this.runtime_type,
-      endpoint,
-      request,
-    );
+    return runOpenAiCompatibleChatInference(this.runtime_type, endpoint, request);
   }
 }

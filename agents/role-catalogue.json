@@ -92,14 +92,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:plan, delegation:create"
       ],
-      "default_tool_ids": [
-        "ceo_planner",
-        "delegation_dispatcher"
-      ],
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create"
-      ],
+      "default_tool_ids": ["ceo_planner", "delegation_dispatcher"],
+      "permission_ceiling": ["agent:plan", "delegation:create"],
       "default_model_policy": "local_reasoning",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": null,
@@ -122,14 +116,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:plan, ops:monitor"
       ],
-      "default_tool_ids": [
-        "ops_calendar",
-        "dependency_board"
-      ],
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["ops_calendar", "dependency_board"],
+      "permission_ceiling": ["agent:plan", "ops:monitor"],
       "default_model_policy": "local_reasoning",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -151,14 +139,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:plan, fs:read:workspace"
       ],
-      "default_tool_ids": [
-        "architecture_reviewer",
-        "risk_register"
-      ],
-      "permission_ceiling": [
-        "agent:plan",
-        "fs:read:workspace"
-      ],
+      "default_tool_ids": ["architecture_reviewer", "risk_register"],
+      "permission_ceiling": ["agent:plan", "fs:read:workspace"],
       "default_model_policy": "local_reasoning",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -169,25 +151,14 @@
       "title": "Chief Financial Officer",
       "department_id": "executive",
       "description": "Prepares budgets, forecasts, and cost controls using recorded data. Cannot move money, sign contracts, or approve spending.",
-      "capabilities": [
-        "budget_planning",
-        "forecast_review",
-        "cost_control",
-        "financial_reporting"
-      ],
+      "capabilities": ["budget_planning", "forecast_review", "cost_control", "financial_reporting"],
       "limitations": [
         "cannot widen its own permission scope, model policy, or tool allowlist",
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "budget_reader",
-        "cost_report_writer"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["budget_reader", "cost_report_writer"],
+      "permission_ceiling": ["analytics:read", "business:analyze"],
       "default_model_policy": "local_reasoning",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -209,14 +180,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:plan, research:read"
       ],
-      "default_tool_ids": [
-        "strategy_brief_writer",
-        "decision_option_builder"
-      ],
-      "permission_ceiling": [
-        "agent:plan",
-        "research:read"
-      ],
+      "default_tool_ids": ["strategy_brief_writer", "decision_option_builder"],
+      "permission_ceiling": ["agent:plan", "research:read"],
       "default_model_policy": "local_reasoning",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -239,14 +204,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is security:review, audit:read"
       ],
-      "default_tool_ids": [
-        "security_finding_reader",
-        "control_register"
-      ],
-      "permission_ceiling": [
-        "security:review",
-        "audit:read"
-      ],
+      "default_tool_ids": ["security_finding_reader", "control_register"],
+      "permission_ceiling": ["security:review", "audit:read"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -274,10 +233,7 @@
         "security_config_reviewer",
         "vulnerability_triager"
       ],
-      "permission_ceiling": [
-        "security:review",
-        "fs:read:workspace"
-      ],
+      "permission_ceiling": ["security:review", "fs:read:workspace"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -299,15 +255,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is security:review, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "lab_runner",
-        "reproduction_capture",
-        "finding_writer"
-      ],
-      "permission_ceiling": [
-        "security:review",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["lab_runner", "reproduction_capture", "finding_writer"],
+      "permission_ceiling": ["security:review", "exec:run:sandbox"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -329,14 +278,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is security:review, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "lab_runner",
-        "cve_reader"
-      ],
-      "permission_ceiling": [
-        "security:review",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["lab_runner", "cve_reader"],
+      "permission_ceiling": ["security:review", "exec:run:sandbox"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -372,10 +315,7 @@
         "security_config_reviewer",
         "finding_writer"
       ],
-      "permission_ceiling": [
-        "security:review",
-        "exec:run:sandbox"
-      ],
+      "permission_ceiling": ["security:review", "exec:run:sandbox"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -397,14 +337,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:write:sandbox, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "sandbox_file_writer",
-        "control_test_runner"
-      ],
-      "permission_ceiling": [
-        "fs:write:sandbox",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["sandbox_file_writer", "control_test_runner"],
+      "permission_ceiling": ["fs:write:sandbox", "exec:run:sandbox"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -426,14 +360,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is security:review, audit:read"
       ],
-      "default_tool_ids": [
-        "evidence_reader",
-        "retest_verifier"
-      ],
-      "permission_ceiling": [
-        "security:review",
-        "audit:read"
-      ],
+      "default_tool_ids": ["evidence_reader", "retest_verifier"],
+      "permission_ceiling": ["security:review", "audit:read"],
       "default_model_policy": "local_security",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "security_director",
@@ -455,14 +383,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:plan, fs:read:workspace"
       ],
-      "default_tool_ids": [
-        "engineering_board",
-        "code_review_reader"
-      ],
-      "permission_ceiling": [
-        "agent:plan",
-        "fs:read:workspace"
-      ],
+      "default_tool_ids": ["engineering_board", "code_review_reader"],
+      "permission_ceiling": ["agent:plan", "fs:read:workspace"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -485,11 +407,7 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox, fs:write:output"
       ],
-      "default_tool_ids": [
-        "repo_inspector",
-        "sandbox_file_writer",
-        "sandbox_test_runner"
-      ],
+      "default_tool_ids": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
       "permission_ceiling": [
         "fs:read:workspace",
         "fs:write:sandbox",
@@ -517,15 +435,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "repo_inspector",
-        "sandbox_test_runner"
-      ],
-      "permission_ceiling": [
-        "fs:read:workspace",
-        "fs:write:sandbox",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["repo_inspector", "sandbox_test_runner"],
+      "permission_ceiling": ["fs:read:workspace", "fs:write:sandbox", "exec:run:sandbox"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -547,16 +458,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, fs:write:sandbox, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "repo_inspector",
-        "sandbox_file_writer",
-        "sandbox_test_runner"
-      ],
-      "permission_ceiling": [
-        "fs:read:workspace",
-        "fs:write:sandbox",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
+      "permission_ceiling": ["fs:read:workspace", "fs:write:sandbox", "exec:run:sandbox"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -578,14 +481,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "repo_inspector",
-        "sandbox_test_runner"
-      ],
-      "permission_ceiling": [
-        "fs:read:workspace",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["repo_inspector", "sandbox_test_runner"],
+      "permission_ceiling": ["fs:read:workspace", "exec:run:sandbox"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -607,14 +504,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, ops:monitor"
       ],
-      "default_tool_ids": [
-        "deployment_plan_writer",
-        "pipeline_reader"
-      ],
-      "permission_ceiling": [
-        "fs:read:workspace",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["deployment_plan_writer", "pipeline_reader"],
+      "permission_ceiling": ["fs:read:workspace", "ops:monitor"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -625,25 +516,14 @@
       "title": "Data Engineer",
       "department_id": "engineering",
       "description": "Builds local data pipelines and validates schema and quality. Cannot export personal data or connect to unapproved stores.",
-      "capabilities": [
-        "pipeline_design",
-        "schema_validation",
-        "data_quality_checks",
-        "local_etl"
-      ],
+      "capabilities": ["pipeline_design", "schema_validation", "data_quality_checks", "local_etl"],
       "limitations": [
         "cannot widen its own permission scope, model policy, or tool allowlist",
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, fs:write:sandbox"
       ],
-      "default_tool_ids": [
-        "dataset_reader",
-        "pipeline_runner"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "fs:write:sandbox"
-      ],
+      "default_tool_ids": ["dataset_reader", "pipeline_runner"],
+      "permission_ceiling": ["analytics:read", "fs:write:sandbox"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -665,14 +545,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:read:workspace, fs:write:sandbox"
       ],
-      "default_tool_ids": [
-        "repo_inspector",
-        "android_policy_tester"
-      ],
-      "permission_ceiling": [
-        "fs:read:workspace",
-        "fs:write:sandbox"
-      ],
+      "default_tool_ids": ["repo_inspector", "android_policy_tester"],
+      "permission_ceiling": ["fs:read:workspace", "fs:write:sandbox"],
       "default_model_policy": "local_code",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "engineering_director",
@@ -694,14 +568,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is business:analyze, analytics:read"
       ],
-      "default_tool_ids": [
-        "crm_reader",
-        "commercial_board"
-      ],
-      "permission_ceiling": [
-        "business:analyze",
-        "analytics:read"
-      ],
+      "default_tool_ids": ["crm_reader", "commercial_board"],
+      "permission_ceiling": ["business:analyze", "analytics:read"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -723,15 +591,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, ops:monitor"
       ],
-      "default_tool_ids": [
-        "metrics_reader",
-        "analytics_report_writer",
-        "anomaly_detector"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["metrics_reader", "analytics_report_writer", "anomaly_detector"],
+      "permission_ceiling": ["analytics:read", "ops:monitor"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -753,14 +614,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is business:analyze, research:read"
       ],
-      "default_tool_ids": [
-        "requirements_writer",
-        "process_mapper"
-      ],
-      "permission_ceiling": [
-        "business:analyze",
-        "research:read"
-      ],
+      "default_tool_ids": ["requirements_writer", "process_mapper"],
+      "permission_ceiling": ["business:analyze", "research:read"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -782,14 +637,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is business:analyze, content:draft"
       ],
-      "default_tool_ids": [
-        "crm_reader",
-        "outreach_drafter"
-      ],
-      "permission_ceiling": [
-        "business:analyze",
-        "content:draft"
-      ],
+      "default_tool_ids": ["crm_reader", "outreach_drafter"],
+      "permission_ceiling": ["business:analyze", "content:draft"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -811,14 +660,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is business:analyze, research:read"
       ],
-      "default_tool_ids": [
-        "partner_register",
-        "brief_writer"
-      ],
-      "permission_ceiling": [
-        "business:analyze",
-        "research:read"
-      ],
+      "default_tool_ids": ["partner_register", "brief_writer"],
+      "permission_ceiling": ["business:analyze", "research:read"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -840,14 +683,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "pricing_modeler",
-        "margin_reader"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["pricing_modeler", "margin_reader"],
+      "permission_ceiling": ["analytics:read", "business:analyze"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -869,14 +706,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is business:analyze, research:read"
       ],
-      "default_tool_ids": [
-        "crm_reader",
-        "outreach_drafter"
-      ],
-      "permission_ceiling": [
-        "business:analyze",
-        "research:read"
-      ],
+      "default_tool_ids": ["crm_reader", "outreach_drafter"],
+      "permission_ceiling": ["business:analyze", "research:read"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "business_director",
@@ -898,14 +729,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is ops:monitor, support:draft"
       ],
-      "default_tool_ids": [
-        "ops_board",
-        "support_queue_reader"
-      ],
-      "permission_ceiling": [
-        "ops:monitor",
-        "support:draft"
-      ],
+      "default_tool_ids": ["ops_board", "support_queue_reader"],
+      "permission_ceiling": ["ops:monitor", "support:draft"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -927,14 +752,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is ops:monitor, support:draft"
       ],
-      "default_tool_ids": [
-        "support_queue_reader",
-        "sla_tracker"
-      ],
-      "permission_ceiling": [
-        "ops:monitor",
-        "support:draft"
-      ],
+      "default_tool_ids": ["support_queue_reader", "sla_tracker"],
+      "permission_ceiling": ["ops:monitor", "support:draft"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "operations_director",
@@ -962,10 +781,7 @@
         "support_response_drafter",
         "support_escalator"
       ],
-      "permission_ceiling": [
-        "support:draft",
-        "ops:monitor"
-      ],
+      "permission_ceiling": ["support:draft", "ops:monitor"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "operations_director",
@@ -976,25 +792,14 @@
       "title": "Support Escalation Specialist",
       "department_id": "operations",
       "description": "Handles difficult cases with policy citations and owner escalation. Cannot offer legal, medical, or financial advice.",
-      "capabilities": [
-        "escalation_triage",
-        "policy_citation",
-        "incident_summary",
-        "owner_handoff"
-      ],
+      "capabilities": ["escalation_triage", "policy_citation", "incident_summary", "owner_handoff"],
       "limitations": [
         "cannot widen its own permission scope, model policy, or tool allowlist",
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is support:draft, ops:monitor"
       ],
-      "default_tool_ids": [
-        "policy_reader",
-        "escalation_writer"
-      ],
-      "permission_ceiling": [
-        "support:draft",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["policy_reader", "escalation_writer"],
+      "permission_ceiling": ["support:draft", "ops:monitor"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "operations_director",
@@ -1016,14 +821,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is ops:monitor, business:analyze"
       ],
-      "default_tool_ids": [
-        "vendor_register",
-        "quote_reader"
-      ],
-      "permission_ceiling": [
-        "ops:monitor",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["vendor_register", "quote_reader"],
+      "permission_ceiling": ["ops:monitor", "business:analyze"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "operations_director",
@@ -1045,14 +844,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "billing_reader",
-        "revenue_event_reader"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["billing_reader", "revenue_event_reader"],
+      "permission_ceiling": ["analytics:read", "business:analyze"],
       "default_model_policy": "local_ops",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "operations_director",
@@ -1074,14 +867,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, agent:review"
       ],
-      "default_tool_ids": [
-        "design_board",
-        "design_consistency_reviewer"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "agent:review"
-      ],
+      "default_tool_ids": ["design_board", "design_consistency_reviewer"],
+      "permission_ceiling": ["design:write", "agent:review"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -1104,14 +891,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, fs:read:workspace"
       ],
-      "default_tool_ids": [
-        "design_spec_writer",
-        "design_consistency_reviewer"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "fs:read:workspace"
-      ],
+      "default_tool_ids": ["design_spec_writer", "design_consistency_reviewer"],
+      "permission_ceiling": ["design:write", "fs:read:workspace"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1133,14 +914,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, design:write"
       ],
-      "default_tool_ids": [
-        "research_plan_writer",
-        "evidence_synthesizer"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "design:write"
-      ],
+      "default_tool_ids": ["research_plan_writer", "evidence_synthesizer"],
+      "permission_ceiling": ["research:read", "design:write"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1162,14 +937,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, fs:read:workspace"
       ],
-      "default_tool_ids": [
-        "design_spec_writer",
-        "token_reader"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "fs:read:workspace"
-      ],
+      "default_tool_ids": ["design_spec_writer", "token_reader"],
+      "permission_ceiling": ["design:write", "fs:read:workspace"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1191,14 +960,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, fs:read:workspace"
       ],
-      "default_tool_ids": [
-        "design_system_reader",
-        "component_spec_writer"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "fs:read:workspace"
-      ],
+      "default_tool_ids": ["design_system_reader", "component_spec_writer"],
+      "permission_ceiling": ["design:write", "fs:read:workspace"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1220,14 +983,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, agent:review"
       ],
-      "default_tool_ids": [
-        "axe_report_reader",
-        "accessibility_checklist"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "agent:review"
-      ],
+      "default_tool_ids": ["axe_report_reader", "accessibility_checklist"],
+      "permission_ceiling": ["design:write", "agent:review"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1249,14 +1006,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is design:write, content:draft"
       ],
-      "default_tool_ids": [
-        "brand_kit_reader",
-        "asset_spec_writer"
-      ],
-      "permission_ceiling": [
-        "design:write",
-        "content:draft"
-      ],
+      "default_tool_ids": ["brand_kit_reader", "asset_spec_writer"],
+      "permission_ceiling": ["design:write", "content:draft"],
       "default_model_policy": "local_design",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "design_director",
@@ -1278,14 +1029,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:review, audit:read"
       ],
-      "default_tool_ids": [
-        "quality_board",
-        "test_evidence_reader"
-      ],
-      "permission_ceiling": [
-        "agent:review",
-        "audit:read"
-      ],
+      "default_tool_ids": ["quality_board", "test_evidence_reader"],
+      "permission_ceiling": ["agent:review", "audit:read"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -1307,15 +1052,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:review, exec:run:sandbox, review:write"
       ],
-      "default_tool_ids": [
-        "test_evidence_reader",
-        "review_writer"
-      ],
-      "permission_ceiling": [
-        "agent:review",
-        "exec:run:sandbox",
-        "review:write"
-      ],
+      "default_tool_ids": ["test_evidence_reader", "review_writer"],
+      "permission_ceiling": ["agent:review", "exec:run:sandbox", "review:write"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "quality_director",
@@ -1326,25 +1064,14 @@
       "title": "Test Engineer",
       "department_id": "quality",
       "description": "Writes and runs bounded automated tests inside the sandbox. Cannot test production, disable security checks, or approve releases.",
-      "capabilities": [
-        "test_planning",
-        "test_automation",
-        "fixture_design",
-        "coverage_reporting"
-      ],
+      "capabilities": ["test_planning", "test_automation", "fixture_design", "coverage_reporting"],
       "limitations": [
         "cannot widen its own permission scope, model policy, or tool allowlist",
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is fs:write:sandbox, exec:run:sandbox"
       ],
-      "default_tool_ids": [
-        "sandbox_test_runner",
-        "test_file_writer"
-      ],
-      "permission_ceiling": [
-        "fs:write:sandbox",
-        "exec:run:sandbox"
-      ],
+      "default_tool_ids": ["sandbox_test_runner", "test_file_writer"],
+      "permission_ceiling": ["fs:write:sandbox", "exec:run:sandbox"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "quality_director",
@@ -1366,14 +1093,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is agent:review, ops:monitor"
       ],
-      "default_tool_ids": [
-        "release_checklist_writer",
-        "change_log_reader"
-      ],
-      "permission_ceiling": [
-        "agent:review",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["release_checklist_writer", "change_log_reader"],
+      "permission_ceiling": ["agent:review", "ops:monitor"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "quality_director",
@@ -1395,14 +1116,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is audit:read, security:review"
       ],
-      "default_tool_ids": [
-        "policy_reader",
-        "control_register"
-      ],
-      "permission_ceiling": [
-        "audit:read",
-        "security:review"
-      ],
+      "default_tool_ids": ["policy_reader", "control_register"],
+      "permission_ceiling": ["audit:read", "security:review"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "quality_director",
@@ -1424,14 +1139,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is audit:read, ops:monitor"
       ],
-      "default_tool_ids": [
-        "incident_reader",
-        "postmortem_writer"
-      ],
-      "permission_ceiling": [
-        "audit:read",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["incident_reader", "postmortem_writer"],
+      "permission_ceiling": ["audit:read", "ops:monitor"],
       "default_model_policy": "local_analysis",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "quality_director",
@@ -1453,14 +1162,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, evidence:write"
       ],
-      "default_tool_ids": [
-        "research_board",
-        "source_register"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "evidence:write"
-      ],
+      "default_tool_ids": ["research_board", "source_register"],
+      "permission_ceiling": ["research:read", "evidence:write"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -1482,14 +1185,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, evidence:write"
       ],
-      "default_tool_ids": [
-        "research_runner",
-        "source_register"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "evidence:write"
-      ],
+      "default_tool_ids": ["research_runner", "source_register"],
+      "permission_ceiling": ["research:read", "evidence:write"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "research_director",
@@ -1511,14 +1208,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "research_runner",
-        "market_data_reader"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["research_runner", "market_data_reader"],
+      "permission_ceiling": ["research:read", "business:analyze"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "research_director",
@@ -1540,14 +1231,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, analytics:read"
       ],
-      "default_tool_ids": [
-        "evidence_reader",
-        "summary_writer"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "analytics:read"
-      ],
+      "default_tool_ids": ["evidence_reader", "summary_writer"],
+      "permission_ceiling": ["research:read", "analytics:read"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "research_director",
@@ -1569,14 +1254,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "source_register",
-        "competitor_reader"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["source_register", "competitor_reader"],
+      "permission_ceiling": ["research:read", "business:analyze"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "research_director",
@@ -1598,14 +1277,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is research:read, audit:read"
       ],
-      "default_tool_ids": [
-        "evidence_reader",
-        "source_register"
-      ],
-      "permission_ceiling": [
-        "research:read",
-        "audit:read"
-      ],
+      "default_tool_ids": ["evidence_reader", "source_register"],
+      "permission_ceiling": ["research:read", "audit:read"],
       "default_model_policy": "local_research",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "research_director",
@@ -1627,14 +1300,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, seo:analyze"
       ],
-      "default_tool_ids": [
-        "marketing_board",
-        "content_calendar"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "seo:analyze"
-      ],
+      "default_tool_ids": ["marketing_board", "content_calendar"],
+      "permission_ceiling": ["content:draft", "seo:analyze"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L3",
       "reports_to_role_id": "ceo_strategy",
@@ -1657,15 +1324,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is seo:analyze, research:read"
       ],
-      "default_tool_ids": [
-        "seo_site_analyzer",
-        "seo_keyword_planner",
-        "seo_brief_writer"
-      ],
-      "permission_ceiling": [
-        "seo:analyze",
-        "research:read"
-      ],
+      "default_tool_ids": ["seo_site_analyzer", "seo_keyword_planner", "seo_brief_writer"],
+      "permission_ceiling": ["seo:analyze", "research:read"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1688,15 +1348,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, research:read"
       ],
-      "default_tool_ids": [
-        "content_drafter",
-        "campaign_planner",
-        "platform_post_adapter"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "research:read"
-      ],
+      "default_tool_ids": ["content_drafter", "campaign_planner", "platform_post_adapter"],
+      "permission_ceiling": ["content:draft", "research:read"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1707,25 +1360,14 @@
       "title": "Content Strategist",
       "department_id": "marketing",
       "description": "Builds content strategy, briefs, and editorial calendars with evidence. Cannot make unapproved factual claims or publish.",
-      "capabilities": [
-        "content_strategy",
-        "editorial_planning",
-        "brief_writing",
-        "claim_review"
-      ],
+      "capabilities": ["content_strategy", "editorial_planning", "brief_writing", "claim_review"],
       "limitations": [
         "cannot widen its own permission scope, model policy, or tool allowlist",
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, research:read"
       ],
-      "default_tool_ids": [
-        "content_brief_writer",
-        "editorial_calendar"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "research:read"
-      ],
+      "default_tool_ids": ["content_brief_writer", "editorial_calendar"],
+      "permission_ceiling": ["content:draft", "research:read"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1747,14 +1389,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, ops:monitor"
       ],
-      "default_tool_ids": [
-        "post_drafter",
-        "social_inbox_reader"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["post_drafter", "social_inbox_reader"],
+      "permission_ceiling": ["content:draft", "ops:monitor"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1776,14 +1412,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, analytics:read"
       ],
-      "default_tool_ids": [
-        "email_drafter",
-        "segment_reader"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "analytics:read"
-      ],
+      "default_tool_ids": ["email_drafter", "segment_reader"],
+      "permission_ceiling": ["content:draft", "analytics:read"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1805,14 +1435,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is analytics:read, business:analyze"
       ],
-      "default_tool_ids": [
-        "analytics_reader",
-        "experiment_writer"
-      ],
-      "permission_ceiling": [
-        "analytics:read",
-        "business:analyze"
-      ],
+      "default_tool_ids": ["analytics_reader", "experiment_writer"],
+      "permission_ceiling": ["analytics:read", "business:analyze"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1834,14 +1458,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, design:write"
       ],
-      "default_tool_ids": [
-        "brand_kit_reader",
-        "claim_checker"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "design:write"
-      ],
+      "default_tool_ids": ["brand_kit_reader", "claim_checker"],
+      "permission_ceiling": ["content:draft", "design:write"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",
@@ -1863,14 +1481,8 @@
         "cannot approve, publish, spend, or contact third parties without owner approval",
         "permission ceiling is content:draft, ops:monitor"
       ],
-      "default_tool_ids": [
-        "community_inbox_reader",
-        "update_drafter"
-      ],
-      "permission_ceiling": [
-        "content:draft",
-        "ops:monitor"
-      ],
+      "default_tool_ids": ["community_inbox_reader", "update_drafter"],
+      "permission_ceiling": ["content:draft", "ops:monitor"],
       "default_model_policy": "local_content",
       "permitted_autonomy_level": "L2",
       "reports_to_role_id": "marketing_director",

@@ -20,18 +20,18 @@ merge or deployment is authorised.
 
 ## 1. What this package contains
 
-| Document | Purpose |
-|---|---|
-| [`00_ARCHITECTURE.md`](00_ARCHITECTURE.md) | Multi-product operations model, central control layer, lifecycle, and boundaries |
-| [`01_PRODUCT_AND_TEAM_REGISTRY.md`](01_PRODUCT_AND_TEAM_REGISTRY.md) | Product registry, team registry, role scaling, and isolation |
-| [`02_SCHEDULING_AND_TASK_ORCHESTRATION.md`](02_SCHEDULING_AND_TASK_ORCHESTRATION.md) | Recurring schedules, task dependencies, evidence, and resource allocation |
-| [`03_MONITORING_AND_INCIDENT_MANAGEMENT.md`](03_MONITORING_AND_INCIDENT_MANAGEMENT.md) | Health signals, incident lifecycle, escalation, and recovery verification |
-| [`04_PERMISSIONS_AND_OWNER_AUTHORITY.md`](04_PERMISSIONS_AND_OWNER_AUTHORITY.md) | Default-deny permissions, product isolation, and owner gates |
-| [`05_DATA_MODEL_AND_API.md`](05_DATA_MODEL_AND_API.md) | Additive migrations, tables, endpoints, events, and audit requirements |
-| [`06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md`](06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md) | How product operations consume AI Connections and the Model Registry |
-| [`07_UI_SPEC.md`](07_UI_SPEC.md) | Central Operations, Product Operations, and Team Workspace |
-| [`08_IMPLEMENTATION_PLAN.md`](08_IMPLEMENTATION_PLAN.md) | Phased delivery, gates, tests, rollback, and definition of done |
-| [`09_REVIEW_CHECKLIST.md`](09_REVIEW_CHECKLIST.md) | Owner decisions required before implementation |
+| Document                                                                                         | Purpose                                                                          |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [`00_ARCHITECTURE.md`](00_ARCHITECTURE.md)                                                       | Multi-product operations model, central control layer, lifecycle, and boundaries |
+| [`01_PRODUCT_AND_TEAM_REGISTRY.md`](01_PRODUCT_AND_TEAM_REGISTRY.md)                             | Product registry, team registry, role scaling, and isolation                     |
+| [`02_SCHEDULING_AND_TASK_ORCHESTRATION.md`](02_SCHEDULING_AND_TASK_ORCHESTRATION.md)             | Recurring schedules, task dependencies, evidence, and resource allocation        |
+| [`03_MONITORING_AND_INCIDENT_MANAGEMENT.md`](03_MONITORING_AND_INCIDENT_MANAGEMENT.md)           | Health signals, incident lifecycle, escalation, and recovery verification        |
+| [`04_PERMISSIONS_AND_OWNER_AUTHORITY.md`](04_PERMISSIONS_AND_OWNER_AUTHORITY.md)                 | Default-deny permissions, product isolation, and owner gates                     |
+| [`05_DATA_MODEL_AND_API.md`](05_DATA_MODEL_AND_API.md)                                           | Additive migrations, tables, endpoints, events, and audit requirements           |
+| [`06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md`](06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md) | How product operations consume AI Connections and the Model Registry             |
+| [`07_UI_SPEC.md`](07_UI_SPEC.md)                                                                 | Central Operations, Product Operations, and Team Workspace                       |
+| [`08_IMPLEMENTATION_PLAN.md`](08_IMPLEMENTATION_PLAN.md)                                         | Phased delivery, gates, tests, rollback, and definition of done                  |
+| [`09_REVIEW_CHECKLIST.md`](09_REVIEW_CHECKLIST.md)                                               | Owner decisions required before implementation                                   |
 
 The representative UI is integrated into the forge prototype at
 `/forge-app.html#operations`. It uses sample data only and performs no monitoring,
@@ -70,19 +70,19 @@ task creation, and autonomous maintenance require real integrations and tests.
 
 ## 3. What is already real in the repository
 
-| Existing control | Evidence | How this design uses it |
-|---|---|---|
-| Managed product records | `managed_projects`, `/api/projects`, `control-plane/management/management-service.ts` | Canonical product identity, environment, deployment status, health, recent changes/errors |
-| Task queue and events | `tasks`, `task_events`, `control-plane/orchestrator/task-orchestrator.ts` | Operational tasks, priorities, deadlines, status, audit trail |
-| Recurring schedules | `schedules`, `src/components/SchedulesView.tsx` | Extend with product/team scope and recurrence; keep per-slot idempotency |
-| Multi-agent delegation | `delegation_projects`, `delegation_tasks`, `agents/delegation-engine.ts` | Bounded execution for product work; dependencies and child tasks already exist |
-| Agent catalog and state | `managed_agents`, `department_agent_state` | Team membership references; no duplicate agent registry |
-| Approvals | `core/approvals/approval-service.ts` | Owner gates for production, cross-product, destructive, and security actions |
-| Policy and RBAC | `core/policy`, `core/rbac` | Default-deny evaluation and scoped permissions |
-| Audit | `core/audit/audit-logger.ts` | Every mutation, approval, incident action, and report generation |
-| Execution alerts | `execution_alerts` | Existing alert channel for worker and task failures |
-| Model registry and AI Connections | `intelligence/model-registry`, `docs/tejaura-forge/ai-connections` | Model routing, provider health, provenance, and vault references |
-| Secret Vault | `core/secrets`, `docs/tejaura-forge/ai-connections` | Reference-only access; no secret value reaches a product team |
+| Existing control                  | Evidence                                                                              | How this design uses it                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Managed product records           | `managed_projects`, `/api/projects`, `control-plane/management/management-service.ts` | Canonical product identity, environment, deployment status, health, recent changes/errors |
+| Task queue and events             | `tasks`, `task_events`, `control-plane/orchestrator/task-orchestrator.ts`             | Operational tasks, priorities, deadlines, status, audit trail                             |
+| Recurring schedules               | `schedules`, `src/components/SchedulesView.tsx`                                       | Extend with product/team scope and recurrence; keep per-slot idempotency                  |
+| Multi-agent delegation            | `delegation_projects`, `delegation_tasks`, `agents/delegation-engine.ts`              | Bounded execution for product work; dependencies and child tasks already exist            |
+| Agent catalog and state           | `managed_agents`, `department_agent_state`                                            | Team membership references; no duplicate agent registry                                   |
+| Approvals                         | `core/approvals/approval-service.ts`                                                  | Owner gates for production, cross-product, destructive, and security actions              |
+| Policy and RBAC                   | `core/policy`, `core/rbac`                                                            | Default-deny evaluation and scoped permissions                                            |
+| Audit                             | `core/audit/audit-logger.ts`                                                          | Every mutation, approval, incident action, and report generation                          |
+| Execution alerts                  | `execution_alerts`                                                                    | Existing alert channel for worker and task failures                                       |
+| Model registry and AI Connections | `intelligence/model-registry`, `docs/tejaura-forge/ai-connections`                    | Model routing, provider health, provenance, and vault references                          |
+| Secret Vault                      | `core/secrets`, `docs/tejaura-forge/ai-connections`                                   | Reference-only access; no secret value reaches a product team                             |
 
 The missing part is the **product-scoped operational domain, the central coordination
 surface, the scheduling semantics, the incident lifecycle, and the honest UI states**.
@@ -93,14 +93,14 @@ surface, the scheduling semantics, the incident lifecycle, and the honest UI sta
 
 The Phase 2.4 review found six HIGH contract gaps. Product Operations must not bypass them.
 
-| Finding | Effect on Product Operations |
-|---|---|
-| H3 — version, subject, ETag not wired | **Blocks** product/team/schedule/incident update and delete mutations |
-| H5 — client cannot send `If-Match` / `Idempotency-Key` or read `ETag` | **Blocks** production UI and retry-safe operational routes |
-| H6 — Migration 6 orphaned | **Blocks** idempotent schedule materialisation, incident creation, and report generation |
-| H1 — GET stream starts inference | Blocks live operational chat/routing, not the read-only operations registry |
-| H2 — assistant-message lifecycle contradiction | Blocks live operational chat/routing, not the read-only operations registry |
-| H4 — decision reason overwritten | Blocks approval-driven cross-product or deployment actions, not read-only views |
+| Finding                                                               | Effect on Product Operations                                                             |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| H3 — version, subject, ETag not wired                                 | **Blocks** product/team/schedule/incident update and delete mutations                    |
+| H5 — client cannot send `If-Match` / `Idempotency-Key` or read `ETag` | **Blocks** production UI and retry-safe operational routes                               |
+| H6 — Migration 6 orphaned                                             | **Blocks** idempotent schedule materialisation, incident creation, and report generation |
+| H1 — GET stream starts inference                                      | Blocks live operational chat/routing, not the read-only operations registry              |
+| H2 — assistant-message lifecycle contradiction                        | Blocks live operational chat/routing, not the read-only operations registry              |
+| H4 — decision reason overwritten                                      | Blocks approval-driven cross-product or deployment actions, not read-only views          |
 
 The implementation plan starts with the blocking fixes. It does not add a parallel
 idempotency or versioning mechanism.
@@ -137,16 +137,16 @@ labelled as such.
 
 Executed on 2026-11-22 against the local working tree:
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | Pass |
-| `npm test` | 130 tests, 122 pass, 8 skipped, 0 fail |
-| `npm run build` | Pass; both forge entries emitted |
-| `npm run test:e2e` | 91 Playwright tests, 91 pass |
-| axe WCAG 2.2 AA | 0 violations on desktop and 390px mobile |
-| Horizontal overflow | 0 at 390, 768, 1024, and 1440px |
-| Backend requests from `#operations` | None |
-| Credential or provider calls | None |
+| Check                               | Result                                   |
+| ----------------------------------- | ---------------------------------------- |
+| `npx tsc --noEmit`                  | Pass                                     |
+| `npm test`                          | 130 tests, 122 pass, 8 skipped, 0 fail   |
+| `npm run build`                     | Pass; both forge entries emitted         |
+| `npm run test:e2e`                  | 91 Playwright tests, 91 pass             |
+| axe WCAG 2.2 AA                     | 0 violations on desktop and 390px mobile |
+| Horizontal overflow                 | 0 at 390, 768, 1024, and 1440px          |
+| Backend requests from `#operations` | None                                     |
+| Credential or provider calls        | None                                     |
 
 The UI is a design artifact. These checks prove the prototype renders, remains accessible,
 and keeps the sample boundary. They do **not** prove that any product is operated,

@@ -28,24 +28,24 @@ performed.
 - Existing Stage 4.6, M1-M3, ECC, workforce, memory, evolution, assurance, phone, desktop,
   security, and business-ops suites remain in the regression baseline.
 - Production responses carry `X-Frame-Options: DENY`, `Content-Security-Policy:
-  frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, and
+frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, and
   `Referrer-Policy: no-referrer`.
 
 ## 2. Verification matrix
 
-| Check | Evidence | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Node tests | `npm test` with Docker | 768 tests, 768 pass, 0 fail, 0 skipped |
-| Docker isolation | Stage 4.6 container suites | 8 pass, 0 skipped |
-| Browser E2E | `npm run test:e2e:preview` | 110 pass, 0 fail |
-| Control-plane E2E | `npm run test:e2e:control-plane` | 31 pass, 0 fail |
-| Production build | `npm run build` | Pass |
-| Dependency audit | `npm audit` | 0 vulnerabilities |
-| Production start | `npm start` with production env | Health `200`, root `200` |
-| Real owner mission | `scripts/launch-readiness-e2e.ts` | `REAL PASS` |
-| Local inference | `npm run verify:local-inference` | 6/6 task categories on `qwen2.5:7b` |
-| Voice worker | `npm run test:voice` | 7 pass |
+| Check              | Evidence                          | Result                                 |
+| ------------------ | --------------------------------- | -------------------------------------- |
+| Typecheck          | `npx tsc --noEmit`                | Pass                                   |
+| Node tests         | `npm test` with Docker            | 768 tests, 768 pass, 0 fail, 0 skipped |
+| Docker isolation   | Stage 4.6 container suites        | 8 pass, 0 skipped                      |
+| Browser E2E        | `npm run test:e2e:preview`        | 110 pass, 0 fail                       |
+| Control-plane E2E  | `npm run test:e2e:control-plane`  | 31 pass, 0 fail                        |
+| Production build   | `npm run build`                   | Pass                                   |
+| Dependency audit   | `npm audit`                       | 0 vulnerabilities                      |
+| Production start   | `npm start` with production env   | Health `200`, root `200`               |
+| Real owner mission | `scripts/launch-readiness-e2e.ts` | `REAL PASS`                            |
+| Local inference    | `npm run verify:local-inference`  | 6/6 task categories on `qwen2.5:7b`    |
+| Voice worker       | `npm run test:voice`              | 7 pass                                 |
 
 The real owner mission evidence includes model latency, data class, local-only provider scope,
 `external_transmission: false`, per-step provenance, deliverable SHA-256, and the QA finding

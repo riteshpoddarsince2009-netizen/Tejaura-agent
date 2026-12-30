@@ -1,8 +1,8 @@
-import type { HealthCheckRecord, IncidentRecord } from './health-service.ts';
+import type { HealthCheckRecord, IncidentRecord } from "./health-service.ts";
 
-export type OperationalSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type OperationalClassification = 'confirmed' | 'suspected';
-export type OperationalFindingStatus = 'open' | 'acknowledged' | 'resolved';
+export type OperationalSeverity = "low" | "medium" | "high" | "critical";
+export type OperationalClassification = "confirmed" | "suspected";
+export type OperationalFindingStatus = "open" | "acknowledged" | "resolved";
 
 export interface OperationalTaskSignal {
   task_id: string;
@@ -107,7 +107,7 @@ export interface OperationalSchedulerSignal {
 
 export interface OperationalStorageSignal {
   db_bytes: number;
-  integrity: 'ok' | 'failed' | 'unknown';
+  integrity: "ok" | "failed" | "unknown";
   free_bytes: number | null;
   total_bytes: number | null;
 }
@@ -182,7 +182,7 @@ export interface OperationalAlertRule {
 
 export interface OperationalIntelligenceSummary {
   captured_at: string;
-  status: 'healthy' | 'attention' | 'degraded' | 'critical' | 'unknown';
+  status: "healthy" | "attention" | "degraded" | "critical" | "unknown";
   confirmed: number;
   suspected: number;
   open: number;

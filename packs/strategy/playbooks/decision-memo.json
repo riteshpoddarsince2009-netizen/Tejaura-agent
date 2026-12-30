@@ -3,9 +3,7 @@
   "description": "Turn a question into a decision record with options and evidence.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "question"
-    ],
+    "required": ["question"],
     "properties": {
       "question": {
         "type": "string"

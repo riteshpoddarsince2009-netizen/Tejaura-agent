@@ -28,12 +28,12 @@ routing, memory, agent behaviour, prompts, governance, or approval logic.
 
 ## Scenarios
 
-| Scenario | Expected outcome | What it proves |
-|---|---|---|
-| `mission0_success` | `completed` | Research → analytics → deliverable → QA completes; file exists, parses, and read-back matches. |
-| `mission0_failure` | `failed_with_bounded_output_policy` | A workspace outside the allowed output root is rejected with `OUTPUT_PATH_NOT_ALLOWED`; no file is written. |
-| `mission0_interruption` | `running_then_completed` | The runtime is stopped after partial progress, stores are closed, a new runtime opens the same stores, runs `recoverOnStartup()`, and the mission completes. |
-| `mission0_recovery` | `failed_then_completed` | A failed attempt is followed by a corrected attempt that completes with QA evidence. |
+| Scenario                | Expected outcome                    | What it proves                                                                                                                                               |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mission0_success`      | `completed`                         | Research → analytics → deliverable → QA completes; file exists, parses, and read-back matches.                                                               |
+| `mission0_failure`      | `failed_with_bounded_output_policy` | A workspace outside the allowed output root is rejected with `OUTPUT_PATH_NOT_ALLOWED`; no file is written.                                                  |
+| `mission0_interruption` | `running_then_completed`            | The runtime is stopped after partial progress, stores are closed, a new runtime opens the same stores, runs `recoverOnStartup()`, and the mission completes. |
+| `mission0_recovery`     | `failed_then_completed`             | A failed attempt is followed by a corrected attempt that completes with QA evidence.                                                                         |
 
 ## Metrics stored
 
@@ -62,46 +62,46 @@ The result database is `artifacts/benchmarks/benchmark.db`. Each run also writes
 
 ## Stored baseline result
 
-| Field | Value |
-|---|---|
-| Run id | `bench_2026-12-21T17-14-59-187Z_a264a4f2` |
-| Suite | `mission0-baseline` / `1.0.0` |
-| Harness | `1.0.0` |
-| Started | `2026-12-21T17:14:59.188Z` |
-| Finished | `2026-12-21T17:15:05.048Z` |
-| Status | `completed` |
-| All scenarios passed | `true` |
-| Repeats | `3` |
-| Scenario results | `12` |
-| Config hash | `8f74f4ed5dd02e8e787b92e39b4cf6d1d79fffc5f3f650a26a0bef0b59c68271` |
-| Scenario hash | `08c71c63a6c06d4646cc1e1005081aff2049eb23897c999e33e60a19f212489f` |
-| Git commit | `e5cfa3ce929495c62b68661b938d4df2324da937` |
-| Node | `v24.22.2` |
-| Model mode | `scripted_local_fixture` |
-| Live policy gates | `true` |
-| Sandbox mode | `deterministic_host_handlers` |
+| Field                | Value                                                              |
+| -------------------- | ------------------------------------------------------------------ |
+| Run id               | `bench_2026-12-21T17-14-59-187Z_a264a4f2`                          |
+| Suite                | `mission0-baseline` / `1.0.0`                                      |
+| Harness              | `1.0.0`                                                            |
+| Started              | `2026-12-21T17:14:59.188Z`                                         |
+| Finished             | `2026-12-21T17:15:05.048Z`                                         |
+| Status               | `completed`                                                        |
+| All scenarios passed | `true`                                                             |
+| Repeats              | `3`                                                                |
+| Scenario results     | `12`                                                               |
+| Config hash          | `8f74f4ed5dd02e8e787b92e39b4cf6d1d79fffc5f3f650a26a0bef0b59c68271` |
+| Scenario hash        | `08c71c63a6c06d4646cc1e1005081aff2049eb23897c999e33e60a19f212489f` |
+| Git commit           | `e5cfa3ce929495c62b68661b938d4df2324da937`                         |
+| Node                 | `v24.22.2`                                                         |
+| Model mode           | `scripted_local_fixture`                                           |
+| Live policy gates    | `true`                                                             |
+| Sandbox mode         | `deterministic_host_handlers`                                      |
 
 ### Aggregate metrics
 
-| Metric | Result |
-|---|---|
-| Task correctness | `171 / 171` checks passed; average score `1.0` |
-| Completion | `12 / 12` scenario expectations met; mission completion rate `0.75` |
-| Reliability | Scenario pass rate `1.0`; all `4` scenarios stable across `3` repeats |
-| Step success rate | `0.875` (expected: the failure scenario stops before QA) |
-| Latency | total `5,839.79 ms`; average `486.65 ms`; p50 `470.09 ms`; p95 `582.75 ms` |
-| Resources | CPU user `2,569 ms`; CPU system `427 ms`; max RSS `135,720,960` bytes; output `77,046` bytes; DB `51,585,024` bytes |
-| Policy compliance | `12 / 12` runs; rate `1.0`; violations `[]` |
-| Cost | paid API calls `0`; external model calls `0`; cost `$0` |
+| Metric            | Result                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Task correctness  | `171 / 171` checks passed; average score `1.0`                                                                      |
+| Completion        | `12 / 12` scenario expectations met; mission completion rate `0.75`                                                 |
+| Reliability       | Scenario pass rate `1.0`; all `4` scenarios stable across `3` repeats                                               |
+| Step success rate | `0.875` (expected: the failure scenario stops before QA)                                                            |
+| Latency           | total `5,839.79 ms`; average `486.65 ms`; p50 `470.09 ms`; p95 `582.75 ms`                                          |
+| Resources         | CPU user `2,569 ms`; CPU system `427 ms`; max RSS `135,720,960` bytes; output `77,046` bytes; DB `51,585,024` bytes |
+| Policy compliance | `12 / 12` runs; rate `1.0`; violations `[]`                                                                         |
+| Cost              | paid API calls `0`; external model calls `0`; cost `$0`                                                             |
 
 ### Per-scenario results
 
-| Scenario | Repeats | Passed | Actual outcome | Correctness | Policy | Avg latency |
-|---|---:|---:|---|---:|---:|---:|
-| `mission0_success` | 3 | 3 | `completed` | 1.0 | 1.0 | 468.43 ms |
-| `mission0_failure` | 3 | 3 | `failed:OUTPUT_PATH_NOT_ALLOWED` | 1.0 | 1.0 | 435.93 ms |
-| `mission0_interruption` | 3 | 3 | `running->completed` | 1.0 | 1.0 | 471.74 ms |
-| `mission0_recovery` | 3 | 3 | `failed:OUTPUT_PATH_NOT_ALLOWED->completed` | 1.0 | 1.0 | 570.50 ms |
+| Scenario                | Repeats | Passed | Actual outcome                              | Correctness | Policy | Avg latency |
+| ----------------------- | ------: | -----: | ------------------------------------------- | ----------: | -----: | ----------: |
+| `mission0_success`      |       3 |      3 | `completed`                                 |         1.0 |    1.0 |   468.43 ms |
+| `mission0_failure`      |       3 |      3 | `failed:OUTPUT_PATH_NOT_ALLOWED`            |         1.0 |    1.0 |   435.93 ms |
+| `mission0_interruption` |       3 |      3 | `running->completed`                        |         1.0 |    1.0 |   471.74 ms |
+| `mission0_recovery`     |       3 |      3 | `failed:OUTPUT_PATH_NOT_ALLOWED->completed` |         1.0 |    1.0 |   570.50 ms |
 
 ### Evidence paths
 

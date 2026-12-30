@@ -4,12 +4,12 @@ Status: implemented on 2026-12-20.
 
 ## Classes
 
-| Class | Meaning | External provider |
-|---|---|---|
-| A | public | allowed |
-| B | internal, non-personal | allowed |
-| C | customer, employee, legal, contact, or address data | blocked |
-| D | credentials, financial identifiers, government IDs, health data | blocked |
+| Class | Meaning                                                         | External provider |
+| ----- | --------------------------------------------------------------- | ----------------- |
+| A     | public                                                          | allowed           |
+| B     | internal, non-personal                                          | allowed           |
+| C     | customer, employee, legal, contact, or address data             | blocked           |
+| D     | credentials, financial identifiers, government IDs, health data | blocked           |
 
 Classes C and D never leave the host. The local model registry accepts all four
 classes, subject to the existing privacy filter.

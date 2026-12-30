@@ -5,7 +5,7 @@ export {
   ASSURANCE_TARGET_ENVIRONMENTS,
   INDEPENDENT_REVIEW_REQUIRED,
   REQUIRED_CHECKS,
-} from './assurance-types.ts';
+} from "./assurance-types.ts";
 export type {
   AssuranceContext,
   AssuranceEvidenceInput,
@@ -23,8 +23,12 @@ export type {
   AssuranceStore,
   AssuranceTargetEnvironment,
   AssuranceTestResult,
-} from './assurance-types.ts';
-export { evaluateProductionGate, isGateApprovable, requiredResponsibilities } from './production-gate.ts';
-export { AssuranceService } from './assurance-service.ts';
-export type { AssuranceServiceOptions } from './assurance-service.ts';
-export { SqliteAssuranceStore } from './sqlite-assurance-store.ts';
+} from "./assurance-types.ts";
+export {
+  evaluateProductionGate,
+  isGateApprovable,
+  requiredResponsibilities,
+} from "./production-gate.ts";
+export { AssuranceService } from "./assurance-service.ts";
+export type { AssuranceServiceOptions } from "./assurance-service.ts";
+export { SqliteAssuranceStore } from "./sqlite-assurance-store.ts";

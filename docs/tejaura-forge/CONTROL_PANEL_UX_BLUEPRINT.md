@@ -48,30 +48,29 @@ dashboard and not a showcase.
 
 ## 2. Current implementation baseline
 
-| Area | Current state | Status |
-|---|---|---|
-| Framework | React 19, Vite, TypeScript, Tailwind CSS 4 | **VERIFIED** |
-| Icons | `lucide-react` | **VERIFIED** |
-| Animation library | `motion` is declared but not imported in `src/` | **VERIFIED (unused)** |
-| App shell | `src/App.tsx` uses `activeTab` state, not URL routes | **VERIFIED** |
-| Navigation | 12 views in a left rail; 5 mobile bottom tabs; paired sub-switchers | **VERIFIED** |
-| Default screen | `OverviewView` dashboard with metric cards | **VERIFIED** |
-| Chat | No chat, conversation, message, or streaming UI | **NOT IMPLEMENTED** |
-| Chat backend | No conversation/message API in `src/api/client.ts` or server routes | **NOT IMPLEMENTED** |
-| Project history | `ProjectsManagementView` manages projects/sites; not a separate history page | **PARTIAL** |
-| AI & Agents | `AgentsManagementView` and `AIWorkforceView` exist as separate tabs | **VERIFIED** |
-| Design tokens | Only font variables in `src/index.css`; colors are hard-coded Tailwind arbitrary values | **PARTIAL** |
-| Themes | Dark-only; no light theme or theme switch | **NOT IMPLEMENTED** |
-| Shared UI primitives | Views are large files; no shared Button/Dialog/Menu/Tooltip library | **NOT IMPLEMENTED** |
-| Accessibility | Many `aria-*`/`role` attributes and 44px targets exist; no route focus management or dialog primitive | **PARTIAL** |
-| Fonts | Plus Jakarta Sans + JetBrains Mono loaded from Google Fonts | **VERIFIED** |
-| Auth screen | `AuthScreen` supports setup/login/recovery/MFA | **VERIFIED** |
+| Area                 | Current state                                                                                         | Status                |
+| -------------------- | ----------------------------------------------------------------------------------------------------- | --------------------- |
+| Framework            | React 19, Vite, TypeScript, Tailwind CSS 4                                                            | **VERIFIED**          |
+| Icons                | `lucide-react`                                                                                        | **VERIFIED**          |
+| Animation library    | `motion` is declared but not imported in `src/`                                                       | **VERIFIED (unused)** |
+| App shell            | `src/App.tsx` uses `activeTab` state, not URL routes                                                  | **VERIFIED**          |
+| Navigation           | 12 views in a left rail; 5 mobile bottom tabs; paired sub-switchers                                   | **VERIFIED**          |
+| Default screen       | `OverviewView` dashboard with metric cards                                                            | **VERIFIED**          |
+| Chat                 | No chat, conversation, message, or streaming UI                                                       | **NOT IMPLEMENTED**   |
+| Chat backend         | No conversation/message API in `src/api/client.ts` or server routes                                   | **NOT IMPLEMENTED**   |
+| Project history      | `ProjectsManagementView` manages projects/sites; not a separate history page                          | **PARTIAL**           |
+| AI & Agents          | `AgentsManagementView` and `AIWorkforceView` exist as separate tabs                                   | **VERIFIED**          |
+| Design tokens        | Only font variables in `src/index.css`; colors are hard-coded Tailwind arbitrary values               | **PARTIAL**           |
+| Themes               | Dark-only; no light theme or theme switch                                                             | **NOT IMPLEMENTED**   |
+| Shared UI primitives | Views are large files; no shared Button/Dialog/Menu/Tooltip library                                   | **NOT IMPLEMENTED**   |
+| Accessibility        | Many `aria-*`/`role` attributes and 44px targets exist; no route focus management or dialog primitive | **PARTIAL**           |
+| Fonts                | Plus Jakarta Sans + JetBrains Mono loaded from Google Fonts                                           | **VERIFIED**          |
+| Auth screen          | `AuthScreen` supports setup/login/recovery/MFA                                                        | **VERIFIED**          |
 
 **Important:** the existing `OverviewView` is useful but should become a secondary
 operations page. The new default route should be the conversation surface.
 
 ---
-
 
 ### 2.1 Engineering constraints
 
@@ -140,33 +139,33 @@ operations page. The new default route should be the conversation surface.
 
 ### Regions
 
-| Region | Purpose | Persistent? |
-|---|---|---|
-| Top bar | Brand, AI & Agents, Project History, account | Yes |
-| Left rail | New chat, search, conversation history, account/settings | Desktop; drawer on mobile |
-| Main column | Active conversation, empty state, or page content | Yes |
-| Composer | Message input, attachments, send/stop | Sticky at bottom of chat |
-| Context drawer | Optional project/agent/approval context | Desktop overlay or right panel |
-| Mobile drawer | Conversation history | Overlay, closes on navigation |
-| Mobile bottom nav | Chats, Projects, Agents | Only on primary tabs; hidden in focused chat if space is tight |
+| Region            | Purpose                                                  | Persistent?                                                    |
+| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------- |
+| Top bar           | Brand, AI & Agents, Project History, account             | Yes                                                            |
+| Left rail         | New chat, search, conversation history, account/settings | Desktop; drawer on mobile                                      |
+| Main column       | Active conversation, empty state, or page content        | Yes                                                            |
+| Composer          | Message input, attachments, send/stop                    | Sticky at bottom of chat                                       |
+| Context drawer    | Optional project/agent/approval context                  | Desktop overlay or right panel                                 |
+| Mobile drawer     | Conversation history                                     | Overlay, closes on navigation                                  |
+| Mobile bottom nav | Chats, Projects, Agents                                  | Only on primary tabs; hidden in focused chat if space is tight |
 
 ### Primary destinations
 
-| Destination | Route | Type | Notes |
-|---|---|---|---|
-| Chat home | `/` or `/chat` | Page | Empty state + composer |
-| Conversation | `/chat/:conversationId` | Page | Deep-linkable |
-| Project History | `/projects` | Page | Separate from chats |
-| Project detail | `/projects/:projectId` | Page | Existing project management data |
-| AI & Agents | `/agents` | Page | Agent roster + active runs |
-| Agent detail | `/agents/:agentId` | Page | Capabilities, history, recent tasks |
-| Approvals | `/approvals` | Page | Existing approval inbox |
-| Task Center | `/tasks` | Page | Existing task center |
-| Settings | `/settings` | Page | Profile, security, preferences |
-| Models & Workers | `/models` | Page | Existing view |
-| Policy | `/policy` | Page | Existing view |
-| Audit | `/audit` | Page | Existing view |
-| System Admin | `/admin` | Page | Existing view |
+| Destination      | Route                   | Type | Notes                               |
+| ---------------- | ----------------------- | ---- | ----------------------------------- |
+| Chat home        | `/` or `/chat`          | Page | Empty state + composer              |
+| Conversation     | `/chat/:conversationId` | Page | Deep-linkable                       |
+| Project History  | `/projects`             | Page | Separate from chats                 |
+| Project detail   | `/projects/:projectId`  | Page | Existing project management data    |
+| AI & Agents      | `/agents`               | Page | Agent roster + active runs          |
+| Agent detail     | `/agents/:agentId`      | Page | Capabilities, history, recent tasks |
+| Approvals        | `/approvals`            | Page | Existing approval inbox             |
+| Task Center      | `/tasks`                | Page | Existing task center                |
+| Settings         | `/settings`             | Page | Profile, security, preferences      |
+| Models & Workers | `/models`               | Page | Existing view                       |
+| Policy           | `/policy`               | Page | Existing view                       |
+| Audit            | `/audit`                | Page | Existing view                       |
+| System Admin     | `/admin`                | Page | Existing view                       |
 
 **No route should be a dead end.** Every page has a back affordance or a primary
 destination in the top bar/sidebar.
@@ -275,13 +274,13 @@ Height: **56px desktop**, **56px mobile** plus safe-area inset.
 
 ### Rename, archive, delete
 
-| Action | Behaviour |
-|---|---|
-| **Rename** | Inline edit in the list or title; Enter/blur saves; Esc cancels; empty name rejected. |
-| **Archive** | Removes from the default list; shows a toast with Undo; archived items appear under “Archived” filter. |
-| **Delete** | Opens a confirmation dialog: “Delete this conversation? This cannot be undone.” Destructive action is visually distinct; focus starts on Cancel. |
-| **Restore** | Archived items can be restored from the Archived filter. |
-| **Open** | Navigates to `/chat/:id`; loads messages; preserves draft; focuses composer. |
+| Action      | Behaviour                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Rename**  | Inline edit in the list or title; Enter/blur saves; Esc cancels; empty name rejected.                                                            |
+| **Archive** | Removes from the default list; shows a toast with Undo; archived items appear under “Archived” filter.                                           |
+| **Delete**  | Opens a confirmation dialog: “Delete this conversation? This cannot be undone.” Destructive action is visually distinct; focus starts on Cancel. |
+| **Restore** | Archived items can be restored from the Archived filter.                                                                                         |
+| **Open**    | Navigates to `/chat/:id`; loads messages; preserves draft; focuses composer.                                                                     |
 
 Deleting the active conversation navigates to `/chat` and shows a neutral toast. Do not
 delete a conversation while a message is streaming without confirming; stop the stream
@@ -309,16 +308,16 @@ first.
 
 ### Message types
 
-| Type | Appearance | Behaviour |
-|---|---|---|
-| **User message** | Right-aligned, soft accent surface, 16px radius | Copy; edit only if product supports regeneration |
-| **Assistant message** | Left-aligned, plain text on canvas, no heavy bubble | Copy, retry, cite sources |
-| **System/status** | Centered, small muted text | Non-interactive; e.g., “Conversation archived” |
-| **Tool activity** | Compact row with icon + verb + result | Expand for details; never pretend a tool ran |
-| **Mission draft** | Inline bordered card with objective, scope, budget, “Review mission” | Opens mission review; does not execute |
-| **Approval request** | Inline card with action, resource, environment, reason, “Review approval” | Opens Approval Inbox; owner-only |
-| **Error** | Inline error block with code and Retry | Does not erase the user message |
-| **Citation** | Small source chip/list under assistant text | Opens source details in a side panel |
+| Type                  | Appearance                                                                | Behaviour                                        |
+| --------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| **User message**      | Right-aligned, soft accent surface, 16px radius                           | Copy; edit only if product supports regeneration |
+| **Assistant message** | Left-aligned, plain text on canvas, no heavy bubble                       | Copy, retry, cite sources                        |
+| **System/status**     | Centered, small muted text                                                | Non-interactive; e.g., “Conversation archived”   |
+| **Tool activity**     | Compact row with icon + verb + result                                     | Expand for details; never pretend a tool ran     |
+| **Mission draft**     | Inline bordered card with objective, scope, budget, “Review mission”      | Opens mission review; does not execute           |
+| **Approval request**  | Inline card with action, resource, environment, reason, “Review approval” | Opens Approval Inbox; owner-only                 |
+| **Error**             | Inline error block with code and Retry                                    | Does not erase the user message                  |
+| **Citation**          | Small source chip/list under assistant text                               | Opens source details in a side panel             |
 
 ### Message rendering rules
 
@@ -381,15 +380,15 @@ Ask TEJAURA to research, plan, build, or review something.
 
 ### Keyboard
 
-| Shortcut | Action |
-|---|---|
-| `Enter` | Send (when composer focused) |
-| `Shift+Enter` | New line |
-| `⌘Enter` / `Ctrl+Enter` | Send from anywhere in composer |
-| `Esc` | Close panel/dialog; if streaming, focus Stop (do not silently cancel) |
-| `⌘K` / `Ctrl+K` | Search conversations |
-| `⌘Shift+O` / `Ctrl+Shift+O` | New chat |
-| `↑` on empty composer | Edit last user message only if supported; otherwise no-op |
+| Shortcut                    | Action                                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `Enter`                     | Send (when composer focused)                                          |
+| `Shift+Enter`               | New line                                                              |
+| `⌘Enter` / `Ctrl+Enter`     | Send from anywhere in composer                                        |
+| `Esc`                       | Close panel/dialog; if streaming, focus Stop (do not silently cancel) |
+| `⌘K` / `Ctrl+K`             | Search conversations                                                  |
+| `⌘Shift+O` / `Ctrl+Shift+O` | New chat                                                              |
+| `↑` on empty composer       | Edit last user message only if supported; otherwise no-op             |
 
 Do not use `Enter` to send on mobile if the keyboard’s return key is needed for new lines;
 use the explicit Send button and keep `Shift+Enter` behavior consistent.
@@ -505,23 +504,23 @@ Agents
 
 ### Page vs panel vs dialog
 
-| Surface | Type | Why |
-|---|---|---|
-| Conversation | Page | Deep-linkable, back/forward, shareable |
-| Project History | Page | Long-lived records, search/filter |
-| Project detail | Page | Existing management surface |
-| AI & Agents | Page | Roster and active runs |
-| Agent detail | Page | History/capabilities |
-| Approvals | Page | Owner decision workflow |
-| Settings | Page | Stable configuration |
-| Conversation history | Panel/drawer | Contextual navigation |
-| Agent picker | Panel | Lightweight selection |
-| Project context | Panel | Optional side context |
-| Rename | Inline | Low-friction |
-| Delete | Dialog | Destructive confirmation |
-| Command palette | Dialog | Keyboard-first search |
-| Attachment preview | Dialog/panel | Focused preview |
-| Toast | Transient | Feedback/undo |
+| Surface              | Type         | Why                                    |
+| -------------------- | ------------ | -------------------------------------- |
+| Conversation         | Page         | Deep-linkable, back/forward, shareable |
+| Project History      | Page         | Long-lived records, search/filter      |
+| Project detail       | Page         | Existing management surface            |
+| AI & Agents          | Page         | Roster and active runs                 |
+| Agent detail         | Page         | History/capabilities                   |
+| Approvals            | Page         | Owner decision workflow                |
+| Settings             | Page         | Stable configuration                   |
+| Conversation history | Panel/drawer | Contextual navigation                  |
+| Agent picker         | Panel        | Lightweight selection                  |
+| Project context      | Panel        | Optional side context                  |
+| Rename               | Inline       | Low-friction                           |
+| Delete               | Dialog       | Destructive confirmation               |
+| Command palette      | Dialog       | Keyboard-first search                  |
+| Attachment preview   | Dialog/panel | Focused preview                        |
+| Toast                | Transient    | Feedback/undo                          |
 
 ### Back behaviour
 
@@ -540,14 +539,14 @@ Agents
 
 ### Loading, error, empty, offline
 
-| Surface | Loading | Empty | Error | Offline |
-|---|---|---|---|---|
-| Chat list | Skeleton rows | “No conversations yet” | Inline retry banner | Cached list + offline label |
-| Conversation | Message skeletons | Welcome state | Inline error + Retry | Disable send; show queued/draft state |
-| Project History | Skeleton rows | “No projects yet” | Inline retry | Cached list + label |
-| Agents | Skeleton rows | “No agents active” | Inline retry | Last known state + stale label |
-| Approvals | Skeleton rows | “No pending approvals” | Inline retry | Read-only cached state |
-| Search | Inline progress | “No matches” | Inline retry | Search local cache only |
+| Surface         | Loading           | Empty                  | Error                | Offline                               |
+| --------------- | ----------------- | ---------------------- | -------------------- | ------------------------------------- |
+| Chat list       | Skeleton rows     | “No conversations yet” | Inline retry banner  | Cached list + offline label           |
+| Conversation    | Message skeletons | Welcome state          | Inline error + Retry | Disable send; show queued/draft state |
+| Project History | Skeleton rows     | “No projects yet”      | Inline retry         | Cached list + label                   |
+| Agents          | Skeleton rows     | “No agents active”     | Inline retry         | Last known state + stale label        |
+| Approvals       | Skeleton rows     | “No pending approvals” | Inline retry         | Read-only cached state                |
+| Search          | Inline progress   | “No matches”           | Inline retry         | Search local cache only               |
 
 No full-screen spinner for a section that can show a skeleton. No blank white screen.
 
@@ -568,12 +567,12 @@ No full-screen spinner for a section that can show a skeleton. No blank white sc
 
 ### Breakpoints
 
-| Name | Width | Layout |
-|---|---|---|
-| Mobile | 0–767px | Single column; top bar; history drawer; composer sticky; bottom nav on primary tabs |
-| Tablet | 768–1023px | Single column; history drawer/overlay; optional compact rail |
-| Desktop | 1024–1279px | Persistent 248px history rail; chat max 760px; context drawer overlay |
-| Wide | ≥1280px | 272px rail; 760px chat; optional 320px context panel |
+| Name    | Width       | Layout                                                                              |
+| ------- | ----------- | ----------------------------------------------------------------------------------- |
+| Mobile  | 0–767px     | Single column; top bar; history drawer; composer sticky; bottom nav on primary tabs |
+| Tablet  | 768–1023px  | Single column; history drawer/overlay; optional compact rail                        |
+| Desktop | 1024–1279px | Persistent 248px history rail; chat max 760px; context drawer overlay               |
+| Wide    | ≥1280px     | 272px rail; 760px chat; optional 320px context panel                                |
 
 ### Mobile specifics
 
@@ -606,18 +605,18 @@ Font families:
 
 Scale:
 
-| Token | Size / line height | Weight | Use |
-|---|---|---|---|
-| `text-display` | 28 / 36 | 600 | Empty-state headline only |
-| `text-h1` | 24 / 32 | 600 | Page title |
-| `text-h2` | 20 / 28 | 600 | Section title |
-| `text-h3` | 16 / 24 | 600 | Card/row title |
-| `text-body` | 15 / 24 | 400 | Chat and prose |
-| `text-body-mobile` | 16 / 26 | 400 | Chat on mobile |
-| `text-ui` | 13 / 18 | 500 | Controls, metadata |
-| `text-caption` | 12 / 16 | 500 | Secondary metadata |
-| `text-micro` | 11 / 14 | 500 | Dense labels; use sparingly |
-| `text-mono` | 12 / 18 | 400/500 | Code, IDs, metrics |
+| Token              | Size / line height | Weight  | Use                         |
+| ------------------ | ------------------ | ------- | --------------------------- |
+| `text-display`     | 28 / 36            | 600     | Empty-state headline only   |
+| `text-h1`          | 24 / 32            | 600     | Page title                  |
+| `text-h2`          | 20 / 28            | 600     | Section title               |
+| `text-h3`          | 16 / 24            | 600     | Card/row title              |
+| `text-body`        | 15 / 24            | 400     | Chat and prose              |
+| `text-body-mobile` | 16 / 26            | 400     | Chat on mobile              |
+| `text-ui`          | 13 / 18            | 500     | Controls, metadata          |
+| `text-caption`     | 12 / 16            | 500     | Secondary metadata          |
+| `text-micro`       | 11 / 14            | 500     | Dense labels; use sparingly |
+| `text-mono`        | 12 / 18            | 400/500 | Code, IDs, metrics          |
 
 Rules:
 
@@ -631,18 +630,18 @@ Rules:
 
 Base unit: **4px**.
 
-| Token | Value | Use |
-|---|---|---|
-| `space-1` | 4 | Icon/text gap |
-| `space-2` | 8 | Compact padding |
-| `space-3` | 12 | Control padding |
-| `space-4` | 16 | Standard padding |
-| `space-5` | 20 | Section padding |
-| `space-6` | 24 | Page padding |
-| `space-8` | 32 | Section gap |
-| `space-10` | 40 | Large gap |
-| `space-12` | 48 | Page top spacing |
-| `space-16` | 64 | Empty-state breathing room |
+| Token      | Value | Use                        |
+| ---------- | ----- | -------------------------- |
+| `space-1`  | 4     | Icon/text gap              |
+| `space-2`  | 8     | Compact padding            |
+| `space-3`  | 12    | Control padding            |
+| `space-4`  | 16    | Standard padding           |
+| `space-5`  | 20    | Section padding            |
+| `space-6`  | 24    | Page padding               |
+| `space-8`  | 32    | Section gap                |
+| `space-10` | 40    | Large gap                  |
+| `space-12` | 48    | Page top spacing           |
+| `space-16` | 64    | Empty-state breathing room |
 
 Layout constants:
 
@@ -660,45 +659,45 @@ not decoration.
 
 #### Light theme
 
-| Token | Value | Use |
-|---|---|---|
-| `--tj-canvas` | `#F7F7F3` | Page background |
-| `--tj-surface` | `#FFFFFF` | Main surfaces |
-| `--tj-surface-raised` | `#FCFCFA` | Menus, popovers |
-| `--tj-surface-muted` | `#F1F2EE` | Secondary rows, hover |
-| `--tj-text` | `#17191E` | Primary text |
-| `--tj-text-secondary` | `#5D6370` | Secondary text |
-| `--tj-text-tertiary` | `#878D99` | Metadata |
-| `--tj-border` | `#E5E6E0` | Subtle borders |
-| `--tj-border-strong` | `#D2D5CC` | Strong borders |
-| `--tj-accent` | `#4F46E5` | Primary action/brand |
-| `--tj-accent-hover` | `#4338CA` | Hover |
-| `--tj-accent-soft` | `#EEF0FF` | Selected/soft background |
-| `--tj-success` | `#137A5B` | Success text/icon |
-| `--tj-warning` | `#9A5B00` | Warning text/icon |
-| `--tj-danger` | `#B42318` | Destructive/error |
-| `--tj-focus` | `#4F46E5` | Focus ring |
+| Token                 | Value     | Use                      |
+| --------------------- | --------- | ------------------------ |
+| `--tj-canvas`         | `#F7F7F3` | Page background          |
+| `--tj-surface`        | `#FFFFFF` | Main surfaces            |
+| `--tj-surface-raised` | `#FCFCFA` | Menus, popovers          |
+| `--tj-surface-muted`  | `#F1F2EE` | Secondary rows, hover    |
+| `--tj-text`           | `#17191E` | Primary text             |
+| `--tj-text-secondary` | `#5D6370` | Secondary text           |
+| `--tj-text-tertiary`  | `#878D99` | Metadata                 |
+| `--tj-border`         | `#E5E6E0` | Subtle borders           |
+| `--tj-border-strong`  | `#D2D5CC` | Strong borders           |
+| `--tj-accent`         | `#4F46E5` | Primary action/brand     |
+| `--tj-accent-hover`   | `#4338CA` | Hover                    |
+| `--tj-accent-soft`    | `#EEF0FF` | Selected/soft background |
+| `--tj-success`        | `#137A5B` | Success text/icon        |
+| `--tj-warning`        | `#9A5B00` | Warning text/icon        |
+| `--tj-danger`         | `#B42318` | Destructive/error        |
+| `--tj-focus`          | `#4F46E5` | Focus ring               |
 
 #### Dark theme
 
-| Token | Value | Use |
-|---|---|---|
-| `--tj-canvas` | `#0B0D12` | Page background |
-| `--tj-surface` | `#11141B` | Main surfaces |
-| `--tj-surface-raised` | `#171B24` | Menus, popovers |
-| `--tj-surface-muted` | `#0F1218` | Secondary rows, hover |
-| `--tj-text` | `#F3F4F6` | Primary text |
-| `--tj-text-secondary` | `#A8AEBA` | Secondary text |
-| `--tj-text-tertiary` | `#7D8492` | Metadata |
-| `--tj-border` | `#242A35` | Subtle borders |
-| `--tj-border-strong` | `#343C4A` | Strong borders |
-| `--tj-accent` | `#8B93FF` | Accent text/icon |
-| `--tj-accent-solid` | `#4F46E5` | Primary button background |
-| `--tj-accent-soft` | `#1B1F3A` | Selected/soft background |
-| `--tj-success` | `#4CC79B` | Success text/icon |
-| `--tj-warning` | `#F0B45A` | Warning text/icon |
-| `--tj-danger` | `#FF8A80` | Destructive/error |
-| `--tj-focus` | `#A5B4FC` | Focus ring |
+| Token                 | Value     | Use                       |
+| --------------------- | --------- | ------------------------- |
+| `--tj-canvas`         | `#0B0D12` | Page background           |
+| `--tj-surface`        | `#11141B` | Main surfaces             |
+| `--tj-surface-raised` | `#171B24` | Menus, popovers           |
+| `--tj-surface-muted`  | `#0F1218` | Secondary rows, hover     |
+| `--tj-text`           | `#F3F4F6` | Primary text              |
+| `--tj-text-secondary` | `#A8AEBA` | Secondary text            |
+| `--tj-text-tertiary`  | `#7D8492` | Metadata                  |
+| `--tj-border`         | `#242A35` | Subtle borders            |
+| `--tj-border-strong`  | `#343C4A` | Strong borders            |
+| `--tj-accent`         | `#8B93FF` | Accent text/icon          |
+| `--tj-accent-solid`   | `#4F46E5` | Primary button background |
+| `--tj-accent-soft`    | `#1B1F3A` | Selected/soft background  |
+| `--tj-success`        | `#4CC79B` | Success text/icon         |
+| `--tj-warning`        | `#F0B45A` | Warning text/icon         |
+| `--tj-danger`         | `#FF8A80` | Destructive/error         |
+| `--tj-focus`          | `#A5B4FC` | Focus ring                |
 
 Rules:
 
@@ -731,11 +730,11 @@ Rules:
 
 ### 12.6 Motion
 
-| Token | Duration | Use |
-|---|---|---|
-| `motion-fast` | 120ms | Hover, focus, message appear |
-| `motion-base` | 180ms | Panel/drawer, page transition |
-| `motion-slow` | 240ms | Dialog, larger layout change |
+| Token         | Duration | Use                           |
+| ------------- | -------- | ----------------------------- |
+| `motion-fast` | 120ms    | Hover, focus, message appear  |
+| `motion-base` | 180ms    | Panel/drawer, page transition |
+| `motion-slow` | 240ms    | Dialog, larger layout change  |
 
 - Easing: `cubic-bezier(0.2, 0, 0, 1)` (ease-out).
 - Page transition: opacity + 4px vertical shift; no slide across the whole screen.
@@ -750,34 +749,34 @@ Rules:
 
 ## 13. Component guidelines
 
-| Component | Variants | Key states | Rules |
-|---|---|---|---|
-| `AppShell` | desktop, mobile | loading, ready | Owns landmarks, skip link, theme class |
-| `TopBar` | default, conversation | offline, streaming | Max four actions; no glass |
-| `Sidebar` | expanded, drawer | loading, empty, error | Scrolls independently; focus trap in drawer |
-| `NewChatButton` | primary | default, focus | Always visible at top of rail |
-| `SearchField` | inline, sheet | idle, typing, no results | Debounce; clear button |
-| `ConversationList` | grouped | loading, empty, error | Sections by date; no mixed projects |
-| `ConversationItem` | default, active | hover, focus, menu | 52px min; truncation; accessible name |
-| `ChatHeader` | default | editing title | Title + project chip + overflow |
-| `MessageList` | default | streaming, error | `role="log"`, polite live region |
-| `MessageItem` | user, assistant, system, tool, error | pending, sent, failed | No heavy bubbles for assistant |
-| `MissionDraftCard` | compact | draft, needs review | Does not execute; opens review |
-| `ApprovalCard` | compact | pending, approved, rejected, expired | Owner-only action; no inline approve |
-| `Composer` | default, streaming, offline | empty, disabled, error | Auto-grow; send/stop; draft |
-| `AttachmentChip` | file, image | uploading, ready, error | Remove; size/type feedback |
-| `AgentChip` | auto, selected | default | Opens picker panel |
-| `ProjectChip` | linked, none | default | Links; does not grant access |
-| `ProjectHistoryPage` | list | loading, empty, error | Separate from chats |
-| `ProjectRow` | default | hover, focus | One primary + one metadata line |
-| `AgentsPage` | roster | loading, empty, error | Real state only |
-| `AgentRow` | default | healthy, degraded, offline | No fake progress |
-| `Dialog` | confirm, form | open, busy, error | Focus trap; restore focus |
-| `Toast` | info, success, error, undo | visible | 4–6s; dismissible; not for critical errors |
-| `StatusBadge` | neutral, info, success, warning, danger | — | Text + dot/icon; no colour-only |
-| `Skeleton` | text, row, block | — | Match final layout; reduced motion |
-| `EmptyState` | chat, history, projects, agents | — | Short copy + one action |
-| `ErrorBanner` | inline, page | — | Human message + code + Retry |
+| Component            | Variants                                | Key states                           | Rules                                       |
+| -------------------- | --------------------------------------- | ------------------------------------ | ------------------------------------------- |
+| `AppShell`           | desktop, mobile                         | loading, ready                       | Owns landmarks, skip link, theme class      |
+| `TopBar`             | default, conversation                   | offline, streaming                   | Max four actions; no glass                  |
+| `Sidebar`            | expanded, drawer                        | loading, empty, error                | Scrolls independently; focus trap in drawer |
+| `NewChatButton`      | primary                                 | default, focus                       | Always visible at top of rail               |
+| `SearchField`        | inline, sheet                           | idle, typing, no results             | Debounce; clear button                      |
+| `ConversationList`   | grouped                                 | loading, empty, error                | Sections by date; no mixed projects         |
+| `ConversationItem`   | default, active                         | hover, focus, menu                   | 52px min; truncation; accessible name       |
+| `ChatHeader`         | default                                 | editing title                        | Title + project chip + overflow             |
+| `MessageList`        | default                                 | streaming, error                     | `role="log"`, polite live region            |
+| `MessageItem`        | user, assistant, system, tool, error    | pending, sent, failed                | No heavy bubbles for assistant              |
+| `MissionDraftCard`   | compact                                 | draft, needs review                  | Does not execute; opens review              |
+| `ApprovalCard`       | compact                                 | pending, approved, rejected, expired | Owner-only action; no inline approve        |
+| `Composer`           | default, streaming, offline             | empty, disabled, error               | Auto-grow; send/stop; draft                 |
+| `AttachmentChip`     | file, image                             | uploading, ready, error              | Remove; size/type feedback                  |
+| `AgentChip`          | auto, selected                          | default                              | Opens picker panel                          |
+| `ProjectChip`        | linked, none                            | default                              | Links; does not grant access                |
+| `ProjectHistoryPage` | list                                    | loading, empty, error                | Separate from chats                         |
+| `ProjectRow`         | default                                 | hover, focus                         | One primary + one metadata line             |
+| `AgentsPage`         | roster                                  | loading, empty, error                | Real state only                             |
+| `AgentRow`           | default                                 | healthy, degraded, offline           | No fake progress                            |
+| `Dialog`             | confirm, form                           | open, busy, error                    | Focus trap; restore focus                   |
+| `Toast`              | info, success, error, undo              | visible                              | 4–6s; dismissible; not for critical errors  |
+| `StatusBadge`        | neutral, info, success, warning, danger | —                                    | Text + dot/icon; no colour-only             |
+| `Skeleton`           | text, row, block                        | —                                    | Match final layout; reduced motion          |
+| `EmptyState`         | chat, history, projects, agents         | —                                    | Short copy + one action                     |
+| `ErrorBanner`        | inline, page                            | —                                    | Human message + code + Retry                |
 
 ### Shared primitive requirements
 
@@ -832,27 +831,27 @@ Target: **WCAG 2.2 AA**.
 
 ## 15. Existing frontend gap analysis
 
-| Target capability | Current state | Gap | Status |
-|---|---|---|---|
-| Chat-first home | Dashboard `OverviewView` is default | New default chat route and shell | **NOT IMPLEMENTED** |
-| Conversation history | No conversation model/list | New conversation data model, API, list UI | **NOT IMPLEMENTED** |
-| Message composer | No composer | New composer, streaming, attachments | **NOT IMPLEMENTED** |
-| Conversation naming | No conversations | Auto-title + rename | **NOT IMPLEMENTED** |
-| Search conversations | No search | Server/local search + UI | **NOT IMPLEMENTED** |
-| Archive/delete | No conversations | Soft archive + confirm delete | **NOT IMPLEMENTED** |
-| Project History | `ProjectsManagementView` management page | Separate list-first page and route | **PARTIAL** |
-| AI & Agents top nav | Separate `Agents`/`AI Workforce` tabs | Top-level horizontal button + page | **PARTIAL** |
-| Page/panel model | `activeTab` state, no URL routes | Router + back/forward + panels | **NOT IMPLEMENTED** |
-| Mobile history | Bottom tabs + sub-switchers | Drawer + focused chat layout | **PARTIAL** |
-| Light theme | Dark-only | Tokenized themes + switch | **NOT IMPLEMENTED** |
-| Design tokens | Only fonts; hard-coded hex | Full token system | **PARTIAL** |
-| Shared primitives | View-local markup | Button/Dialog/Menu/Toast/etc. | **NOT IMPLEMENTED** |
-| Motion | `motion` unused; CSS transitions ad hoc | Tokenized, reduced-motion-aware motion | **PARTIAL** |
-| Accessibility | Some ARIA, 44px targets | Route focus, dialog trap, live regions, contrast audit | **PARTIAL** |
-| Chat backend | None | Additive conversation/message API + SSE | **NOT IMPLEMENTED** |
-| Owner approvals | Existing Approval Inbox | Inline approval cards, no inline approve | **PARTIAL** |
-| Project isolation | Existing project records | Ensure project history does not mix objectives | **PARTIAL** |
-| No new paid dependency | Existing stack is free/open-source; `@google/genai` is declared but unused | Remove the unused SDK in Phase 0; do not add paid services | **PARTIAL** |
+| Target capability      | Current state                                                              | Gap                                                        | Status              |
+| ---------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------- |
+| Chat-first home        | Dashboard `OverviewView` is default                                        | New default chat route and shell                           | **NOT IMPLEMENTED** |
+| Conversation history   | No conversation model/list                                                 | New conversation data model, API, list UI                  | **NOT IMPLEMENTED** |
+| Message composer       | No composer                                                                | New composer, streaming, attachments                       | **NOT IMPLEMENTED** |
+| Conversation naming    | No conversations                                                           | Auto-title + rename                                        | **NOT IMPLEMENTED** |
+| Search conversations   | No search                                                                  | Server/local search + UI                                   | **NOT IMPLEMENTED** |
+| Archive/delete         | No conversations                                                           | Soft archive + confirm delete                              | **NOT IMPLEMENTED** |
+| Project History        | `ProjectsManagementView` management page                                   | Separate list-first page and route                         | **PARTIAL**         |
+| AI & Agents top nav    | Separate `Agents`/`AI Workforce` tabs                                      | Top-level horizontal button + page                         | **PARTIAL**         |
+| Page/panel model       | `activeTab` state, no URL routes                                           | Router + back/forward + panels                             | **NOT IMPLEMENTED** |
+| Mobile history         | Bottom tabs + sub-switchers                                                | Drawer + focused chat layout                               | **PARTIAL**         |
+| Light theme            | Dark-only                                                                  | Tokenized themes + switch                                  | **NOT IMPLEMENTED** |
+| Design tokens          | Only fonts; hard-coded hex                                                 | Full token system                                          | **PARTIAL**         |
+| Shared primitives      | View-local markup                                                          | Button/Dialog/Menu/Toast/etc.                              | **NOT IMPLEMENTED** |
+| Motion                 | `motion` unused; CSS transitions ad hoc                                    | Tokenized, reduced-motion-aware motion                     | **PARTIAL**         |
+| Accessibility          | Some ARIA, 44px targets                                                    | Route focus, dialog trap, live regions, contrast audit     | **PARTIAL**         |
+| Chat backend           | None                                                                       | Additive conversation/message API + SSE                    | **NOT IMPLEMENTED** |
+| Owner approvals        | Existing Approval Inbox                                                    | Inline approval cards, no inline approve                   | **PARTIAL**         |
+| Project isolation      | Existing project records                                                   | Ensure project history does not mix objectives             | **PARTIAL**         |
+| No new paid dependency | Existing stack is free/open-source; `@google/genai` is declared but unused | Remove the unused SDK in Phase 0; do not add paid services | **PARTIAL**         |
 
 ### Important non-gaps
 
@@ -878,7 +877,7 @@ interface Conversation {
   title: string;
   project_id: string | null;
   agent_id: string | null;
-  status: 'active' | 'archived';
+  status: "active" | "archived";
   created_at: string;
   updated_at: string;
   last_message_at: string | null;
@@ -887,12 +886,12 @@ interface Conversation {
 interface ConversationMessage {
   message_id: string;
   conversation_id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
+  role: "user" | "assistant" | "system" | "tool";
   content: string;
-  status: 'pending' | 'streaming' | 'complete' | 'failed' | 'stopped';
+  status: "pending" | "streaming" | "complete" | "failed" | "stopped";
   citations: Array<{ source_id: string; title: string; url: string | null }>;
   action_ref: {
-    kind: 'mission_draft' | 'approval' | 'task' | 'project';
+    kind: "mission_draft" | "approval" | "task" | "project";
     id: string;
   } | null;
   created_at: string;
@@ -901,16 +900,16 @@ interface ConversationMessage {
 
 ### Endpoints (proposed)
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/conversations` | List owner conversations, with `q`, `archived`, `project_id` |
-| `POST` | `/api/conversations` | Create a conversation (optional title/project) |
-| `GET` | `/api/conversations/:id` | Conversation + messages |
-| `PATCH` | `/api/conversations/:id` | Rename, archive/restore, link project |
-| `DELETE` | `/api/conversations/:id` | Soft delete; owner only |
-| `POST` | `/api/conversations/:id/messages` | Append user message; returns assistant stream/SSE |
-| `POST` | `/api/conversations/:id/messages/:messageId/stop` | Stop generation |
-| `GET` | `/api/conversations/search` | Search titles/messages |
+| Method   | Path                                              | Purpose                                                      |
+| -------- | ------------------------------------------------- | ------------------------------------------------------------ |
+| `GET`    | `/api/conversations`                              | List owner conversations, with `q`, `archived`, `project_id` |
+| `POST`   | `/api/conversations`                              | Create a conversation (optional title/project)               |
+| `GET`    | `/api/conversations/:id`                          | Conversation + messages                                      |
+| `PATCH`  | `/api/conversations/:id`                          | Rename, archive/restore, link project                        |
+| `DELETE` | `/api/conversations/:id`                          | Soft delete; owner only                                      |
+| `POST`   | `/api/conversations/:id/messages`                 | Append user message; returns assistant stream/SSE            |
+| `POST`   | `/api/conversations/:id/messages/:messageId/stop` | Stop generation                                              |
+| `GET`    | `/api/conversations/search`                       | Search titles/messages                                       |
 
 ### Streaming
 
@@ -1110,13 +1109,13 @@ No completion dates are asserted.
 - [ ] AI & Agents is a top horizontal entry and a separate page.
 - [ ] New Chat, composer, account, and settings are reachable in one step.
 - [ ] Conversations are named, searchable, renameable, archivable, and deletable with
-  confirmation.
+      confirmation.
 - [ ] Projects never mix with conversations.
 - [ ] Every page has back/forward and a focus target.
 - [ ] Light and dark themes pass contrast.
 - [ ] Keyboard, screen reader, reduced motion, 200% zoom, and 320px width pass.
 - [ ] Existing auth, policy, approval, audit, task, project, model, and workforce behavior
-  is unchanged.
+      is unchanged.
 - [ ] No paid dependency is added.
 - [ ] No production code, schema, or deployment is changed by the design task itself.
 

@@ -56,14 +56,14 @@ publish, payment, credential change, or destructive action.
 
 ## 2. Unresolved H1–H6
 
-| ID | Finding | Status | Blocks |
-|---|---|---|---|
-| H1 | GET stream starts inference but is described as read-only | **OPEN** | Progress/stream contracts |
-| H2 | Assistant-message persistence contradicts pending placeholder | **OPEN** | Terminal-once task/message lifecycle |
-| H3 | Version, subject type, subject id not wired into records/SQL | **OPEN** | Approvals, changes, experiments, publishing |
-| H4 | Decision reason has no storage and request reason is overwritten | **OPEN** | Approval history and audit |
-| H5 | Client cannot send `If-Match`/`Idempotency-Key` or read `ETag` | **OPEN** | All versioned/idempotent UI mutations |
-| H6 | Migration 6 orphaned from rollout | **OPEN** | Idempotent create/apply/publish routes |
+| ID  | Finding                                                          | Status   | Blocks                                      |
+| --- | ---------------------------------------------------------------- | -------- | ------------------------------------------- |
+| H1  | GET stream starts inference but is described as read-only        | **OPEN** | Progress/stream contracts                   |
+| H2  | Assistant-message persistence contradicts pending placeholder    | **OPEN** | Terminal-once task/message lifecycle        |
+| H3  | Version, subject type, subject id not wired into records/SQL     | **OPEN** | Approvals, changes, experiments, publishing |
+| H4  | Decision reason has no storage and request reason is overwritten | **OPEN** | Approval history and audit                  |
+| H5  | Client cannot send `If-Match`/`Idempotency-Key` or read `ETag`   | **OPEN** | All versioned/idempotent UI mutations       |
+| H6  | Migration 6 orphaned from rollout                                | **OPEN** | Idempotent create/apply/publish routes      |
 
 No row may be marked closed until code and tests prove it.
 

@@ -1,41 +1,41 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
 export const ASSURANCE_RESPONSIBILITIES = [
-  'architecture',
-  'frontend',
-  'backend',
-  'security',
-  'payments',
-  'reliability',
-  'quality',
-  'production',
+  "architecture",
+  "frontend",
+  "backend",
+  "security",
+  "payments",
+  "reliability",
+  "quality",
+  "production",
 ] as const;
 
 export type AssuranceResponsibility = (typeof ASSURANCE_RESPONSIBILITIES)[number];
 
 export const ASSURANCE_EVIDENCE_STATUSES = [
-  'implemented',
-  'tested_passed',
-  'tested_failed',
-  'not_tested',
-  'blocked',
-  'awaiting_approval',
+  "implemented",
+  "tested_passed",
+  "tested_failed",
+  "not_tested",
+  "blocked",
+  "awaiting_approval",
 ] as const;
 
 export type AssuranceEvidenceStatus = (typeof ASSURANCE_EVIDENCE_STATUSES)[number];
 
 export const ASSURANCE_RELEASE_STATUSES = [
-  'draft',
-  'blocked',
-  'ready',
-  'awaiting_owner',
-  'approved',
-  'rejected',
+  "draft",
+  "blocked",
+  "ready",
+  "awaiting_owner",
+  "approved",
+  "rejected",
 ] as const;
 
 export type AssuranceReleaseStatus = (typeof ASSURANCE_RELEASE_STATUSES)[number];
 
-export const ASSURANCE_TARGET_ENVIRONMENTS = ['staging', 'production'] as const;
+export const ASSURANCE_TARGET_ENVIRONMENTS = ["staging", "production"] as const;
 export type AssuranceTargetEnvironment = (typeof ASSURANCE_TARGET_ENVIRONMENTS)[number];
 
 export interface AssuranceScope {
@@ -113,7 +113,7 @@ export interface AssuranceGateBlocker {
 }
 
 export interface AssuranceGateDecision {
-  decision: 'ready' | 'blocked' | 'awaiting_owner';
+  decision: "ready" | "blocked" | "awaiting_owner";
   blockers: AssuranceGateBlocker[];
   warnings: string[];
   required_responsibilities: AssuranceResponsibility[];
@@ -138,13 +138,13 @@ export interface AssuranceStore {
     patch: Partial<
       Pick<
         AssuranceReleaseRecord,
-        | 'status'
-        | 'gate_decision'
-        | 'approved_by'
-        | 'approved_at'
-        | 'approval_reason'
-        | 'artifact_hash'
-        | 'updated_at'
+        | "status"
+        | "gate_decision"
+        | "approved_by"
+        | "approved_at"
+        | "approval_reason"
+        | "artifact_hash"
+        | "updated_at"
       >
     >,
   ): AssuranceReleaseRecord | null;
@@ -159,71 +159,70 @@ export interface AssuranceContext {
 }
 
 export type AssuranceOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status?: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status?: number };
 
 export const REQUIRED_CHECKS: Record<AssuranceResponsibility, readonly string[]> = {
   architecture: [
-    'architecture_reviewed',
-    'data_model_reviewed',
-    'api_contract_reviewed',
-    'security_boundaries_documented',
+    "architecture_reviewed",
+    "data_model_reviewed",
+    "api_contract_reviewed",
+    "security_boundaries_documented",
   ],
   frontend: [
-    'responsive_verified',
-    'accessibility_verified',
-    'loading_empty_error_states_verified',
+    "responsive_verified",
+    "accessibility_verified",
+    "loading_empty_error_states_verified",
   ],
   backend: [
-    'api_contract_verified',
-    'authn_authz_verified',
-    'input_validation_verified',
-    'error_handling_verified',
+    "api_contract_verified",
+    "authn_authz_verified",
+    "input_validation_verified",
+    "error_handling_verified",
   ],
   security: [
-    'threat_model_completed',
-    'secret_scan_passed',
-    'dependency_scan_passed',
-    'authn_authz_reviewed',
-    'no_open_critical_high',
+    "threat_model_completed",
+    "secret_scan_passed",
+    "dependency_scan_passed",
+    "authn_authz_reviewed",
+    "no_open_critical_high",
   ],
   payments: [
-    'provider_confirmation_verified',
-    'webhook_signature_verified',
-    'idempotency_verified',
-    'duplicate_event_verified',
-    'failure_state_verified',
-    'cancel_flow_verified',
-    'refund_flow_verified',
-    'reconciliation_verified',
-    'sensitive_data_not_stored',
+    "provider_confirmation_verified",
+    "webhook_signature_verified",
+    "idempotency_verified",
+    "duplicate_event_verified",
+    "failure_state_verified",
+    "cancel_flow_verified",
+    "refund_flow_verified",
+    "reconciliation_verified",
+    "sensitive_data_not_stored",
   ],
   reliability: [
-    'timeouts_defined',
-    'retries_bounded',
-    'circuit_breaker_defined',
-    'backup_restore_tested',
-    'rollback_tested',
-    'monitoring_configured',
+    "timeouts_defined",
+    "retries_bounded",
+    "circuit_breaker_defined",
+    "backup_restore_tested",
+    "rollback_tested",
+    "monitoring_configured",
   ],
   quality: [
-    'acceptance_criteria_covered',
-    'regression_suite_passed',
-    'e2e_passed',
-    'accessibility_passed',
+    "acceptance_criteria_covered",
+    "regression_suite_passed",
+    "e2e_passed",
+    "accessibility_passed",
   ],
   production: [
-    'deployment_runbook',
-    'rollback_plan',
-    'health_checks',
-    'logging_redaction',
-    'incident_owner',
+    "deployment_runbook",
+    "rollback_plan",
+    "health_checks",
+    "logging_redaction",
+    "incident_owner",
   ],
 };
 
 export const INDEPENDENT_REVIEW_REQUIRED: readonly AssuranceResponsibility[] = [
-  'security',
-  'payments',
-  'quality',
-  'production',
+  "security",
+  "payments",
+  "quality",
+  "production",
 ];

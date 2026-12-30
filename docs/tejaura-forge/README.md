@@ -30,14 +30,14 @@ finished FORGE.
 
 ### Status labels
 
-| Label | Meaning |
-|---|---|
-| **VERIFIED** | Inspected in the repository and supported by executed tests or direct runtime evidence. |
-| **IMPLEMENTED BUT NOT TESTED** | Code exists, but no adequate automated or hardware test was executed here. |
-| **PROPOSED** | Designed in this specification; not implemented. |
-| **UNVERIFIED** | Claimed or partially present, but not confirmed by code or execution. |
-| **BLOCKED** | Cannot be verified in the current environment. |
-| **NOT IMPLEMENTED** | Absent from the repository. |
+| Label                          | Meaning                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| **VERIFIED**                   | Inspected in the repository and supported by executed tests or direct runtime evidence. |
+| **IMPLEMENTED BUT NOT TESTED** | Code exists, but no adequate automated or hardware test was executed here.              |
+| **PROPOSED**                   | Designed in this specification; not implemented.                                        |
+| **UNVERIFIED**                 | Claimed or partially present, but not confirmed by code or execution.                   |
+| **BLOCKED**                    | Cannot be verified in the current environment.                                          |
+| **NOT IMPLEMENTED**            | Absent from the repository.                                                             |
 
 No status in this document should be read as production approval.
 
@@ -89,16 +89,16 @@ lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
 
 ## 3. The eight intelligence systems
 
-| System | Primary responsibility | Target component(s) | Current status |
-|---|---|---|---|
-| **1. Opportunity Intelligence Engine** | Discover and rank opportunities with evidence and uncertainty | `opportunity-radar`, `business-intel`, `evidence-engine` | **PROPOSED**; only bounded deterministic research exists |
-| **2. Autonomous Execution Engine** | Compile, schedule, execute, recover, and audit mission work | `mission-compiler`, `task-graph`, `watchdog` | **PARTIAL**; Stage 4.6 delegation DAG is real, mission compiler is not |
-| **3. Engineering Intelligence** | Design, build, test, and evolve software in isolation | `engineering-lab`, `sandbox`, `tool-gateway` | **PARTIAL**; real container test execution exists, no full engineering agent loop |
-| **4. Design Intelligence** | Product, UI/UX, accessibility, and design-system work | `design-intel`, `artifact-store` | **PARTIAL**; deterministic design specification exists |
-| **5. Independent Quality Intelligence** | Independently verify correctness, security, performance, reliability, usefulness | `quality-intel`, `benchmark-harness` | **PARTIAL**; deterministic QA/security reviewers exist, no benchmark lab |
-| **6. Continuous Improvement and Evolution Engine** | Compare alternatives, prototype, benchmark, propose changes, run architecture tournaments | `evolution-lab`, `digital-twin`, `skill-genome` | **PROPOSED** |
-| **7. Business Intelligence** | Market, competitor, cost, revenue, and feasibility analysis with explicit uncertainty | `business-intel`, `opportunity-radar`, `evidence-engine` | **PROPOSED** |
-| **8. Knowledge and Memory Intelligence** | Preserve project, decision, failure, procedural, and semantic knowledge | `memory-service`, `evidence-engine` | **PROPOSED**; only task events and audit exist |
+| System                                             | Primary responsibility                                                                    | Target component(s)                                      | Current status                                                                    |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **1. Opportunity Intelligence Engine**             | Discover and rank opportunities with evidence and uncertainty                             | `opportunity-radar`, `business-intel`, `evidence-engine` | **PROPOSED**; only bounded deterministic research exists                          |
+| **2. Autonomous Execution Engine**                 | Compile, schedule, execute, recover, and audit mission work                               | `mission-compiler`, `task-graph`, `watchdog`             | **PARTIAL**; Stage 4.6 delegation DAG is real, mission compiler is not            |
+| **3. Engineering Intelligence**                    | Design, build, test, and evolve software in isolation                                     | `engineering-lab`, `sandbox`, `tool-gateway`             | **PARTIAL**; real container test execution exists, no full engineering agent loop |
+| **4. Design Intelligence**                         | Product, UI/UX, accessibility, and design-system work                                     | `design-intel`, `artifact-store`                         | **PARTIAL**; deterministic design specification exists                            |
+| **5. Independent Quality Intelligence**            | Independently verify correctness, security, performance, reliability, usefulness          | `quality-intel`, `benchmark-harness`                     | **PARTIAL**; deterministic QA/security reviewers exist, no benchmark lab          |
+| **6. Continuous Improvement and Evolution Engine** | Compare alternatives, prototype, benchmark, propose changes, run architecture tournaments | `evolution-lab`, `digital-twin`, `skill-genome`          | **PROPOSED**                                                                      |
+| **7. Business Intelligence**                       | Market, competitor, cost, revenue, and feasibility analysis with explicit uncertainty     | `business-intel`, `opportunity-radar`, `evidence-engine` | **PROPOSED**                                                                      |
+| **8. Knowledge and Memory Intelligence**           | Preserve project, decision, failure, procedural, and semantic knowledge                   | `memory-service`, `evidence-engine`                      | **PROPOSED**; only task events and audit exist                                    |
 
 ---
 
@@ -128,41 +128,41 @@ lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
 
 ## 5. Document index
 
-| Document | What it answers |
-|---|---|
-| [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) | Target layers, system boundaries, deployment topology, principles, and failure philosophy |
-| [SYSTEM_COMPONENTS.md](SYSTEM_COMPONENTS.md) | Component catalog, interfaces, dependencies, permissions, failure behavior, and extraction triggers |
-| [MISSION_AND_TASK_LIFECYCLE.md](MISSION_AND_TASK_LIFECYCLE.md) | Mission schema, compilation, ambiguity handling, task graph, retries, recovery, cancellation, and audit |
-| [AGENT_CAPABILITY_AND_PERMISSION_MODEL.md](AGENT_CAPABILITY_AND_PERMISSION_MODEL.md) | Capability Passport, twelve departments, activation, assignment, L1–L4 mapping, and delegation rules |
-| [MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md](MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md) | Model categories, AirLLM/ModelScope policy, routing, queueing, compatibility, and compute nodes |
-| [TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md](TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md) | Tool manifests, grants, adapters, credentials, egress, sandbox tiers, and failure handling |
-| [EVIDENCE_AND_MEMORY_ARCHITECTURE.md](EVIDENCE_AND_MEMORY_ARCHITECTURE.md) | Claim/source model, truth classes, memory categories, retrieval, validation, correction, and expiry |
-| [QUALITY_AND_BENCHMARK_FRAMEWORK.md](QUALITY_AND_BENCHMARK_FRAMEWORK.md) | Independent review, reproducible evidence, benchmarks, architecture tournaments, and release gates |
-| [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md) | Authority model, threat model, prompt-injection resistance, credential handling, and emergency stop |
-| [PRODUCT_FACTORY_ARCHITECTURE.md](PRODUCT_FACTORY_ARCHITECTURE.md) | Product lifecycle, environments, per-product isolation, releases, operations, and portfolio management |
-| [DATA_MODEL_AND_EVENT_FLOWS.md](DATA_MODEL_AND_EVENT_FLOWS.md) | Entities, relationships, event envelope, event catalog, outbox, retention, and data flows |
-| [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) | Phase 0–8 dependencies, deliverables, acceptance criteria, security gates, tests, and limitations |
-| [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE |
-| [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md) | Major decisions, alternatives considered, and consequences |
+| Document                                                                                 | What it answers                                                                                         |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md)                                         | Target layers, system boundaries, deployment topology, principles, and failure philosophy               |
+| [SYSTEM_COMPONENTS.md](SYSTEM_COMPONENTS.md)                                             | Component catalog, interfaces, dependencies, permissions, failure behavior, and extraction triggers     |
+| [MISSION_AND_TASK_LIFECYCLE.md](MISSION_AND_TASK_LIFECYCLE.md)                           | Mission schema, compilation, ambiguity handling, task graph, retries, recovery, cancellation, and audit |
+| [AGENT_CAPABILITY_AND_PERMISSION_MODEL.md](AGENT_CAPABILITY_AND_PERMISSION_MODEL.md)     | Capability Passport, twelve departments, activation, assignment, L1–L4 mapping, and delegation rules    |
+| [MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md](MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md)   | Model categories, AirLLM/ModelScope policy, routing, queueing, compatibility, and compute nodes         |
+| [TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md](TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md) | Tool manifests, grants, adapters, credentials, egress, sandbox tiers, and failure handling              |
+| [EVIDENCE_AND_MEMORY_ARCHITECTURE.md](EVIDENCE_AND_MEMORY_ARCHITECTURE.md)               | Claim/source model, truth classes, memory categories, retrieval, validation, correction, and expiry     |
+| [QUALITY_AND_BENCHMARK_FRAMEWORK.md](QUALITY_AND_BENCHMARK_FRAMEWORK.md)                 | Independent review, reproducible evidence, benchmarks, architecture tournaments, and release gates      |
+| [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md)                     | Authority model, threat model, prompt-injection resistance, credential handling, and emergency stop     |
+| [PRODUCT_FACTORY_ARCHITECTURE.md](PRODUCT_FACTORY_ARCHITECTURE.md)                       | Product lifecycle, environments, per-product isolation, releases, operations, and portfolio management  |
+| [DATA_MODEL_AND_EVENT_FLOWS.md](DATA_MODEL_AND_EVENT_FLOWS.md)                           | Entities, relationships, event envelope, event catalog, outbox, retention, and data flows               |
+| [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md)                                   | Phase 0–8 dependencies, deliverables, acceptance criteria, security gates, tests, and limitations       |
+| [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md)                     | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE                       |
+| [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md)                     | Major decisions, alternatives considered, and consequences                                              |
 
 ### Core-first implementation set
 
 These documents translate the target architecture into the first reusable core build. They
 are planning only; no production code is changed.
 
-| Document | What it answers |
-|---|---|
-| [core/README.md](core/README.md) | Status labels, baseline, build order, and document index |
-| [core/01_CORE_MASTER_ARCHITECTURE.md](core/01_CORE_MASTER_ARCHITECTURE.md) | Target layers, boundaries, deployment topology, and invariants |
-| [core/02_CORE_MODULE_MAP.md](core/02_CORE_MODULE_MAP.md) | Every module, responsibility, interface, dependency, and ownership rule |
-| [core/03_CORE_DATA_MODEL_PLAN.md](core/03_CORE_DATA_MODEL_PLAN.md) | Entities, keys, ownership, versioning, isolation, and migrations |
-| [core/04_CORE_API_AND_EVENT_CONTRACTS.md](core/04_CORE_API_AND_EVENT_CONTRACTS.md) | HTTP conventions, endpoints, events, idempotency, ETag, and SSE |
-| [core/05_AI_PROVIDER_ABSTRACTION.md](core/05_AI_PROVIDER_ABSTRACTION.md) | Provider registry, adapters, capabilities, credentials, and routing |
-| [core/06_BUSINESS_OPERATING_WORKFLOW.md](core/06_BUSINESS_OPERATING_WORKFLOW.md) | Opportunity-to-operations lifecycle, evidence, and owner gates |
-| [core/07_AGENT_INTEGRATION_PLAN.md](core/07_AGENT_INTEGRATION_PLAN.md) | Passports, execution paths, delegation, evaluation, and phases |
-| [core/08_SECURITY_AND_APPROVAL_MATRIX.md](core/08_SECURITY_AND_APPROVAL_MATRIX.md) | Authority levels, action matrix, controls, and residual risks |
-| [core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | Dependency-ordered M0–M12 milestones and gates |
-| [core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md) | Exact H1–H6 fixes, files, tests, and definition of done |
+| Document                                                                                       | What it answers                                                         |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [core/README.md](core/README.md)                                                               | Status labels, baseline, build order, and document index                |
+| [core/01_CORE_MASTER_ARCHITECTURE.md](core/01_CORE_MASTER_ARCHITECTURE.md)                     | Target layers, boundaries, deployment topology, and invariants          |
+| [core/02_CORE_MODULE_MAP.md](core/02_CORE_MODULE_MAP.md)                                       | Every module, responsibility, interface, dependency, and ownership rule |
+| [core/03_CORE_DATA_MODEL_PLAN.md](core/03_CORE_DATA_MODEL_PLAN.md)                             | Entities, keys, ownership, versioning, isolation, and migrations        |
+| [core/04_CORE_API_AND_EVENT_CONTRACTS.md](core/04_CORE_API_AND_EVENT_CONTRACTS.md)             | HTTP conventions, endpoints, events, idempotency, ETag, and SSE         |
+| [core/05_AI_PROVIDER_ABSTRACTION.md](core/05_AI_PROVIDER_ABSTRACTION.md)                       | Provider registry, adapters, capabilities, credentials, and routing     |
+| [core/06_BUSINESS_OPERATING_WORKFLOW.md](core/06_BUSINESS_OPERATING_WORKFLOW.md)               | Opportunity-to-operations lifecycle, evidence, and owner gates          |
+| [core/07_AGENT_INTEGRATION_PLAN.md](core/07_AGENT_INTEGRATION_PLAN.md)                         | Passports, execution paths, delegation, evaluation, and phases          |
+| [core/08_SECURITY_AND_APPROVAL_MATRIX.md](core/08_SECURITY_AND_APPROVAL_MATRIX.md)             | Authority levels, action matrix, controls, and residual risks           |
+| [core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | Dependency-ordered M0–M12 milestones and gates                          |
+| [core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md)     | Exact H1–H6 fixes, files, tests, and definition of done                 |
 
 ### Design authority set
 
@@ -170,15 +170,15 @@ These documents define the mandatory visual and interaction direction for the en
 ecosystem. They are design specifications and a standalone review artifact; no production
 UI is changed.
 
-| Document | What it answers |
-|---|---|
-| [design/README.md](design/README.md) | Design status, document index, review screens, and approval gates |
-| [design/00_DESIGN_DIRECTION.md](design/00_DESIGN_DIRECTION.md) | Brand idea, visual principles, main experience, workspace identities, interaction, motion, and voice |
-| [design/01_DESIGN_SYSTEM.md](design/01_DESIGN_SYSTEM.md) | Colour, typography, spacing, radii, elevation, motion, components, and accessibility standards |
-| [design/02_SCREEN_AND_FLOW_SPECS.md](design/02_SCREEN_AND_FLOW_SPECS.md) | Shell, workspace compositions, approval/provider/mission flows, and responsive rules |
-| [design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md](design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe evidence, contrast decisions, keyboard model, and known limitations |
-| [design/preview.html](design/preview.html) | Standalone review artifact with six screens, light/dark, and mobile frame |
-| [PHASE_2_5A_VISUAL_CONSTRUCTION.md](PHASE_2_5A_VISUAL_CONSTRUCTION.md) | Running construction workbench, six-screen prototype, screenshots, and verification evidence |
+| Document                                                                                             | What it answers                                                                                      |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [design/README.md](design/README.md)                                                                 | Design status, document index, review screens, and approval gates                                    |
+| [design/00_DESIGN_DIRECTION.md](design/00_DESIGN_DIRECTION.md)                                       | Brand idea, visual principles, main experience, workspace identities, interaction, motion, and voice |
+| [design/01_DESIGN_SYSTEM.md](design/01_DESIGN_SYSTEM.md)                                             | Colour, typography, spacing, radii, elevation, motion, components, and accessibility standards       |
+| [design/02_SCREEN_AND_FLOW_SPECS.md](design/02_SCREEN_AND_FLOW_SPECS.md)                             | Shell, workspace compositions, approval/provider/mission flows, and responsive rules                 |
+| [design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md](design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe evidence, contrast decisions, keyboard model, and known limitations                    |
+| [design/preview.html](design/preview.html)                                                           | Standalone review artifact with six screens, light/dark, and mobile frame                            |
+| [PHASE_2_5A_VISUAL_CONSTRUCTION.md](PHASE_2_5A_VISUAL_CONSTRUCTION.md)                               | Running construction workbench, six-screen prototype, screenshots, and verification evidence         |
 
 ### AI Connections foundation
 
@@ -186,28 +186,28 @@ These documents define the provider-independent connection, model registry, Secr
 and routing-preview design. They are architecture and a representative sample-data UI; no
 backend route, migration, provider call, or credential storage is added.
 
-| Document | What it answers |
-|---|---|
-| [ai-connections/README.md](ai-connections/README.md) | Scope, hard gates, existing controls, and non-claims |
-| [ai-connections/00_ARCHITECTURE.md](ai-connections/00_ARCHITECTURE.md) | Connection, discovery, registry, vault, and routing boundaries |
-| [ai-connections/01_IMPLEMENTATION_PLAN.md](ai-connections/01_IMPLEMENTATION_PLAN.md) | Phased build plan, tests, gates, and rollback |
-| [ai-connections/02_SECURITY_DESIGN.md](ai-connections/02_SECURITY_DESIGN.md) | Credential lifecycle, encryption, masking, SSRF, and audit |
-| [ai-connections/03_DATA_MODEL_AND_API.md](ai-connections/03_DATA_MODEL_AND_API.md) | Proposed tables, migrations, endpoints, permissions, and errors |
-| [ai-connections/04_UI_SPEC.md](ai-connections/04_UI_SPEC.md) | Representative workspace, add flow, registry, vault, mobile, and accessibility |
-| [ai-connections/05_PROVIDER_NOTES.md](ai-connections/05_PROVIDER_NOTES.md) | Groq, Google Gemini, OpenAI-compatible, and custom provider facts |
-| [ai-connections/06_REVIEW_CHECKLIST.md](ai-connections/06_REVIEW_CHECKLIST.md) | Owner decisions required before implementation |
+| Document                                                                             | What it answers                                                                |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| [ai-connections/README.md](ai-connections/README.md)                                 | Scope, hard gates, existing controls, and non-claims                           |
+| [ai-connections/00_ARCHITECTURE.md](ai-connections/00_ARCHITECTURE.md)               | Connection, discovery, registry, vault, and routing boundaries                 |
+| [ai-connections/01_IMPLEMENTATION_PLAN.md](ai-connections/01_IMPLEMENTATION_PLAN.md) | Phased build plan, tests, gates, and rollback                                  |
+| [ai-connections/02_SECURITY_DESIGN.md](ai-connections/02_SECURITY_DESIGN.md)         | Credential lifecycle, encryption, masking, SSRF, and audit                     |
+| [ai-connections/03_DATA_MODEL_AND_API.md](ai-connections/03_DATA_MODEL_AND_API.md)   | Proposed tables, migrations, endpoints, permissions, and errors                |
+| [ai-connections/04_UI_SPEC.md](ai-connections/04_UI_SPEC.md)                         | Representative workspace, add flow, registry, vault, mobile, and accessibility |
+| [ai-connections/05_PROVIDER_NOTES.md](ai-connections/05_PROVIDER_NOTES.md)           | Groq, Google Gemini, OpenAI-compatible, and custom provider facts              |
+| [ai-connections/06_REVIEW_CHECKLIST.md](ai-connections/06_REVIEW_CHECKLIST.md)       | Owner decisions required before implementation                                 |
 
 ### Phase 2.4 integration design
 
 These documents connect the completed chat-first prototype to the existing Stage 4.6
 backend. They are architecture and planning only; they do not implement a live integration.
 
-| Document | What it answers |
-|---|---|
-| [PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md](PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md) | What exists, what the prototype needs, and how the new domains fit the existing governance kernel |
-| [PHASE_2_4_API_CONTRACTS.md](PHASE_2_4_API_CONTRACTS.md) | Versioned endpoint contracts, schemas, errors, pagination, idempotency, SSE, and validation |
-| [PHASE_2_4_SECURITY_DESIGN.md](PHASE_2_4_SECURITY_DESIGN.md) | Threat model, auth, CSRF, RBAC, approvals, secrets, model safety, sandbox, audit, and residual risks |
-| [PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md](PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md) | Existing schema, additive migrations, retention, backup, and phases 2.5–2.11 |
+| Document                                                                                       | What it answers                                                                                      |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md](PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md) | What exists, what the prototype needs, and how the new domains fit the existing governance kernel    |
+| [PHASE_2_4_API_CONTRACTS.md](PHASE_2_4_API_CONTRACTS.md)                                       | Versioned endpoint contracts, schemas, errors, pagination, idempotency, SSE, and validation          |
+| [PHASE_2_4_SECURITY_DESIGN.md](PHASE_2_4_SECURITY_DESIGN.md)                                   | Threat model, auth, CSRF, RBAC, approvals, secrets, model safety, sandbox, audit, and residual risks |
+| [PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md](PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md)                     | Existing schema, additive migrations, retention, backup, and phases 2.5–2.11                         |
 
 ---
 

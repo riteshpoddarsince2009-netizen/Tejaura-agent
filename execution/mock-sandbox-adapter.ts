@@ -1,10 +1,10 @@
-import type { ModelRouter } from '../intelligence/router/index.ts';
+import type { ModelRouter } from "../intelligence/router/index.ts";
 import type {
   SandboxAdapter,
   SandboxAdapterOutcome,
   SandboxExecutionContext,
-} from './execution-types.ts';
-import { redactAgentError, redactSensitiveValue } from './secret-redactor.ts';
+} from "./execution-types.ts";
+import { redactAgentError, redactSensitiveValue } from "./secret-redactor.ts";
 
 export type MockSandboxStepHandler = (
   context: SandboxExecutionContext,
@@ -31,11 +31,11 @@ export interface MockSandboxAdapterOptions {
  * pair this interface with an `isolated_container` SandboxAdapter implementation.
  */
 export class MockSandboxAdapter implements SandboxAdapter {
-  readonly providerId = 'mock_sandbox_v1';
-  readonly isolationLevel = 'mock_in_process' as const;
+  readonly providerId = "mock_sandbox_v1";
+  readonly isolationLevel = "mock_in_process" as const;
   readonly supportsOsIsolation = false;
   readonly isolationDisclaimer =
-    'Mock sandbox executes bounded simulations in-process for dev/test only and does NOT provide OS-level container isolation.';
+    "Mock sandbox executes bounded simulations in-process for dev/test only and does NOT provide OS-level container isolation.";
 
   private readonly handlers = new Map<string, MockSandboxStepHandler>();
   private readonly router?: ModelRouter;
@@ -63,8 +63,8 @@ export class MockSandboxAdapter implements SandboxAdapter {
       return {
         ok: false,
         error: {
-          code: 'EXECUTION_CANCELLED',
-          message: 'Sandbox job was aborted before execution started.',
+          code: "EXECUTION_CANCELLED",
+          message: "Sandbox job was aborted before execution started.",
           retryable: false,
         },
       };
@@ -83,26 +83,25 @@ export class MockSandboxAdapter implements SandboxAdapter {
       } else if (
         this.router &&
         context.job.input.use_local_model === true &&
-        typeof context.job.input.prompt === 'string'
+        typeof context.job.input.prompt === "string"
       ) {
         const routingCheck = this.router.route({
           task_id: context.job.task_id,
-          required_capabilities: ['chat'],
+          required_capabilities: ["chat"],
           min_context_length: 512,
           preferred_model_id: context.agent.preferred_model_ids[0],
-          priority: 'normal',
+          priority: "normal",
           allow_queue: true,
         });
 
         if (
-          (routingCheck.decision !== 'routed' &&
-            routingCheck.decision !== 'queued') ||
+          (routingCheck.decision !== "routed" && routingCheck.decision !== "queued") ||
           !routingCheck.selected_model
         ) {
           outcome = {
             ok: false,
             error: {
-              code: routingCheck.code ?? 'LOCAL_MODEL_ROUTING_FAILED',
+              code: routingCheck.code ?? "LOCAL_MODEL_ROUTING_FAILED",
               message: routingCheck.reason,
               retryable: false,
             },
@@ -147,7 +146,7 @@ export class MockSandboxAdapter implements SandboxAdapter {
             paid_api_fallback_used: false,
             simulated: true,
             output: {
-              status: 'completed',
+              status: "completed",
               note: `Simulated bounded ${context.agent.department} execution for "${context.job.requested_action}".`,
               echo_input: context.job.input,
             },
@@ -155,18 +154,15 @@ export class MockSandboxAdapter implements SandboxAdapter {
         };
       }
 
-      if (
-        signal.aborted &&
-        (outcome.ok || outcome.error.code !== 'CONTAINER_CLEANUP_FAILED')
-      ) {
+      if (signal.aborted && (outcome.ok || outcome.error.code !== "CONTAINER_CLEANUP_FAILED")) {
         return {
           ok: false,
           error: {
-            code: 'EXECUTION_ABORTED',
+            code: "EXECUTION_ABORTED",
             message:
               signal.reason instanceof Error
                 ? signal.reason.message
-                : 'Sandbox execution was aborted or timed out.',
+                : "Sandbox execution was aborted or timed out.",
             retryable: false,
           },
         };
@@ -174,8 +170,7 @@ export class MockSandboxAdapter implements SandboxAdapter {
 
       if (outcome.ok) {
         const redacted = redactSensitiveValue(outcome.result, this.knownSecrets);
-        const wasRedacted =
-          outcome.secrets_redacted === true || redacted.redactedCount > 0;
+        const wasRedacted = outcome.secrets_redacted === true || redacted.redactedCount > 0;
         return {
           ok: true,
           result: {
@@ -190,15 +185,14 @@ export class MockSandboxAdapter implements SandboxAdapter {
       return {
         ok: false,
         error: redactedErr.value,
-        secrets_redacted:
-          outcome.secrets_redacted === true || redactedErr.redactedCount > 0,
+        secrets_redacted: outcome.secrets_redacted === true || redactedErr.redactedCount > 0,
       };
     } catch (err) {
       const rawMessage =
-        err instanceof Error ? err.message : 'Mock sandbox execution threw an unexpected error.';
+        err instanceof Error ? err.message : "Mock sandbox execution threw an unexpected error.";
       const redactedErr = redactAgentError(
         {
-          code: signal.aborted ? 'EXECUTION_TIMEOUT' : 'SANDBOX_RUNTIME_ERROR',
+          code: signal.aborted ? "EXECUTION_TIMEOUT" : "SANDBOX_RUNTIME_ERROR",
           message: rawMessage,
           retryable: !signal.aborted,
         },

@@ -150,15 +150,15 @@ evidence.
 
 Workforce classification from that run:
 
-| Classification | Count |
-| --- | ---: |
-| Verified operational | 1 |
-| Partially operational | 31 |
-| Implemented but not verified | 19 |
-| Registered only | 0 |
-| Not implemented | 0 |
-| Blocked | 10 |
-| Execution ready | 51 |
+| Classification               | Count |
+| ---------------------------- | ----: |
+| Verified operational         |     1 |
+| Partially operational        |    31 |
+| Implemented but not verified |    19 |
+| Registered only              |     0 |
+| Not implemented              |     0 |
+| Blocked                      |    10 |
+| Execution ready              |    51 |
 
 ## Honest limits
 

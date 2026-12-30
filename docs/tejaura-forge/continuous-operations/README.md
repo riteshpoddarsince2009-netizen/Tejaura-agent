@@ -44,23 +44,23 @@ It specifies:
 
 The design below is grounded in the repository at `3c7c253`. The most important facts are:
 
-| Area | Current state | Status |
-|---|---|---|
-| Durable task table | `tasks`, `task_events`, `execution_attempts`, `schedules` exist in `control-plane/db/migrations.ts` versions 1–4 | **IMPLEMENTED** |
-| Worker loop | `TaskOrchestrator.startWorkerLoop()` is started by `server.ts` inside the API process | **IMPLEMENTED, SINGLE-PROCESS** |
-| Leases and recovery | `execution_attempts` has lease token, expiry, heartbeat, and abandoned-lease recovery | **IMPLEMENTED** |
-| Priority and retries | Priority ordering, per-task timeout, retry cap, exponential backoff, non-idempotent retry guard | **IMPLEMENTED** |
-| Schedules | Interval-only schedules; owner-created; no cron, timezone, product scope, or missed-run policy | **PARTIAL** |
-| Delegation queue | `DelegationEngine.processQueue()` is called by `POST /api/stage46/queue/process`, not by a background loop | **MANUAL TRIGGER ONLY** |
-| Agent execution jobs | Durable jobs, logs, cancellation, and recovery exist in `execution/agent-execution-engine.ts` | **IMPLEMENTED, NOT CONTINUOUSLY SCHEDULED** |
-| Model routing | Local-model capability/context/hardware routing, queue, circuit breaker, no paid fallback | **IMPLEMENTED** |
-| Model concurrency | `ModelLifecycleManager` limits are in memory per process | **SINGLE-PROCESS ONLY** |
-| Policy, approvals, audit | Default-deny policy catalog, approval service, JSONL audit | **IMPLEMENTED WITH OPEN H1–H6 AND MEDIUM GAPS** |
-| Product operations | Sample-data UI and design package only | **DESIGN / PROTOTYPE** |
-| Monitoring, growth, publishing | No connectors or runtime paths | **NOT IMPLEMENTED** |
-| Self-improvement | No failure-analysis, experiment, or change-application runtime | **NOT IMPLEMENTED** |
-| Conversation/chat persistence | No implemented conversations/messages API or stream | **NOT IMPLEMENTED** |
-| Migrations 5–10 | Phase 2.4 design only; `STAGE3_MIGRATIONS` currently stops at version 4 | **DESIGN ONLY** |
+| Area                           | Current state                                                                                                    | Status                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Durable task table             | `tasks`, `task_events`, `execution_attempts`, `schedules` exist in `control-plane/db/migrations.ts` versions 1–4 | **IMPLEMENTED**                                 |
+| Worker loop                    | `TaskOrchestrator.startWorkerLoop()` is started by `server.ts` inside the API process                            | **IMPLEMENTED, SINGLE-PROCESS**                 |
+| Leases and recovery            | `execution_attempts` has lease token, expiry, heartbeat, and abandoned-lease recovery                            | **IMPLEMENTED**                                 |
+| Priority and retries           | Priority ordering, per-task timeout, retry cap, exponential backoff, non-idempotent retry guard                  | **IMPLEMENTED**                                 |
+| Schedules                      | Interval-only schedules; owner-created; no cron, timezone, product scope, or missed-run policy                   | **PARTIAL**                                     |
+| Delegation queue               | `DelegationEngine.processQueue()` is called by `POST /api/stage46/queue/process`, not by a background loop       | **MANUAL TRIGGER ONLY**                         |
+| Agent execution jobs           | Durable jobs, logs, cancellation, and recovery exist in `execution/agent-execution-engine.ts`                    | **IMPLEMENTED, NOT CONTINUOUSLY SCHEDULED**     |
+| Model routing                  | Local-model capability/context/hardware routing, queue, circuit breaker, no paid fallback                        | **IMPLEMENTED**                                 |
+| Model concurrency              | `ModelLifecycleManager` limits are in memory per process                                                         | **SINGLE-PROCESS ONLY**                         |
+| Policy, approvals, audit       | Default-deny policy catalog, approval service, JSONL audit                                                       | **IMPLEMENTED WITH OPEN H1–H6 AND MEDIUM GAPS** |
+| Product operations             | Sample-data UI and design package only                                                                           | **DESIGN / PROTOTYPE**                          |
+| Monitoring, growth, publishing | No connectors or runtime paths                                                                                   | **NOT IMPLEMENTED**                             |
+| Self-improvement               | No failure-analysis, experiment, or change-application runtime                                                   | **NOT IMPLEMENTED**                             |
+| Conversation/chat persistence  | No implemented conversations/messages API or stream                                                              | **NOT IMPLEMENTED**                             |
+| Migrations 5–10                | Phase 2.4 design only; `STAGE3_MIGRATIONS` currently stops at version 4                                          | **DESIGN ONLY**                                 |
 
 **Critical correction:** the repository does not currently contain migrations 5–10. Any
 claim that conversations, idempotency tables, approval subject columns, canonical projects,
@@ -69,20 +69,20 @@ are implemented and tested.
 
 ## 4. Document map
 
-| Document | Purpose |
-|---|---|
-| [00_ARCHITECTURE.md](00_ARCHITECTURE.md) | Invariants, layers, topology, current-vs-target, failure philosophy |
-| [01_OPERATING_MODES.md](01_OPERATING_MODES.md) | Interactive, Background, and Self-Improvement mode contracts |
-| [02_FAST_EXECUTION_INFRASTRUCTURE.md](02_FAST_EXECUTION_INFRASTRUCTURE.md) | Durable queue, workers, priority, routing, caching, checkpoints, logs, scaling |
-| [03_CONTINUOUS_PRODUCT_OPERATIONS.md](03_CONTINUOUS_PRODUCT_OPERATIONS.md) | Product teams, memory, schedules, monitoring, incidents, support, deployment |
-| [04_SELF_IMPROVEMENT_ENGINE.md](04_SELF_IMPROVEMENT_ENGINE.md) | Detect, evidence, propose, isolate, compare, review, apply, record, roll back |
-| [05_BUSINESS_GROWTH_OPERATIONS.md](05_BUSINESS_GROWTH_OPERATIONS.md) | SEO, performance, content, social, competitors, feedback, analytics |
-| [06_OWNER_GOVERNANCE_AND_SECURITY.md](06_OWNER_GOVERNANCE_AND_SECURITY.md) | Default deny, action matrix, approvals, audit, pause, rollback |
-| [07_DATA_MODEL_AND_API.md](07_DATA_MODEL_AND_API.md) | Reuse map, migrations, tables, routes, events, errors |
-| [08_DEPENDENCY_MAP_AND_PHASED_PLAN.md](08_DEPENDENCY_MAP_AND_PHASED_PLAN.md) | Dependency graph, CO-0 to CO-7, gates, design/integration/production split |
-| [09_INFRASTRUCTURE_AND_RUNTIME.md](09_INFRASTRUCTURE_AND_RUNTIME.md) | Actual persistent-execution infrastructure and non-claims |
-| [10_TEST_STRATEGY_AND_ACCEPTANCE.md](10_TEST_STRATEGY_AND_ACCEPTANCE.md) | Unit, contract, integration, fault, security, load, and acceptance tests |
-| [11_LIMITATIONS_AND_REVIEW_CHECKLIST.md](11_LIMITATIONS_AND_REVIEW_CHECKLIST.md) | Honest limits, unresolved findings, open owner decisions, review checklist |
+| Document                                                                         | Purpose                                                                        |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [00_ARCHITECTURE.md](00_ARCHITECTURE.md)                                         | Invariants, layers, topology, current-vs-target, failure philosophy            |
+| [01_OPERATING_MODES.md](01_OPERATING_MODES.md)                                   | Interactive, Background, and Self-Improvement mode contracts                   |
+| [02_FAST_EXECUTION_INFRASTRUCTURE.md](02_FAST_EXECUTION_INFRASTRUCTURE.md)       | Durable queue, workers, priority, routing, caching, checkpoints, logs, scaling |
+| [03_CONTINUOUS_PRODUCT_OPERATIONS.md](03_CONTINUOUS_PRODUCT_OPERATIONS.md)       | Product teams, memory, schedules, monitoring, incidents, support, deployment   |
+| [04_SELF_IMPROVEMENT_ENGINE.md](04_SELF_IMPROVEMENT_ENGINE.md)                   | Detect, evidence, propose, isolate, compare, review, apply, record, roll back  |
+| [05_BUSINESS_GROWTH_OPERATIONS.md](05_BUSINESS_GROWTH_OPERATIONS.md)             | SEO, performance, content, social, competitors, feedback, analytics            |
+| [06_OWNER_GOVERNANCE_AND_SECURITY.md](06_OWNER_GOVERNANCE_AND_SECURITY.md)       | Default deny, action matrix, approvals, audit, pause, rollback                 |
+| [07_DATA_MODEL_AND_API.md](07_DATA_MODEL_AND_API.md)                             | Reuse map, migrations, tables, routes, events, errors                          |
+| [08_DEPENDENCY_MAP_AND_PHASED_PLAN.md](08_DEPENDENCY_MAP_AND_PHASED_PLAN.md)     | Dependency graph, CO-0 to CO-7, gates, design/integration/production split     |
+| [09_INFRASTRUCTURE_AND_RUNTIME.md](09_INFRASTRUCTURE_AND_RUNTIME.md)             | Actual persistent-execution infrastructure and non-claims                      |
+| [10_TEST_STRATEGY_AND_ACCEPTANCE.md](10_TEST_STRATEGY_AND_ACCEPTANCE.md)         | Unit, contract, integration, fault, security, load, and acceptance tests       |
+| [11_LIMITATIONS_AND_REVIEW_CHECKLIST.md](11_LIMITATIONS_AND_REVIEW_CHECKLIST.md) | Honest limits, unresolved findings, open owner decisions, review checklist     |
 
 ## 5. Three operating modes at a glance
 
@@ -134,12 +134,12 @@ proposed 8–11; that numbering collides with the core block.
 
 This package records the corrected order:
 
-| Block | Numbers | Status |
-|---|---|---|
-| Core remediation and persistence | 5–10 | Design only; not in `STAGE3_MIGRATIONS` |
-| Product Operations | 11–14 | Design only; renumbered from 8–11 |
-| Continuous Operations | 15–20 | Proposed by this package |
-| Future | 21+ | Requires a new migration registry entry |
+| Block                            | Numbers | Status                                  |
+| -------------------------------- | ------- | --------------------------------------- |
+| Core remediation and persistence | 5–10    | Design only; not in `STAGE3_MIGRATIONS` |
+| Product Operations               | 11–14   | Design only; renumbered from 8–11       |
+| Continuous Operations            | 15–20   | Proposed by this package                |
+| Future                           | 21+     | Requires a new migration registry entry |
 
 No migration may be applied until the owner approves the schema and the H1–H6 gate is
 closed for the dependent domain.

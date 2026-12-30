@@ -1,22 +1,22 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   AgentEventRecord,
   AgentLoopStore,
   AgentRunRecord,
   AgentStepRecord,
-} from './agent-loop-types.ts';
+} from "./agent-loop-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Agent loop store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Agent loop store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string' || value.trim().length === 0) return fallback;
+  if (typeof value !== "string" || value.trim().length === 0) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -36,12 +36,12 @@ function toRun(row: RunRow): AgentRunRecord {
     project_id: row.project_id === null ? null : String(row.project_id),
     mission_id: row.mission_id === null ? null : String(row.mission_id),
     objective: String(row.objective),
-    status: row.status as AgentRunRecord['status'],
+    status: row.status as AgentRunRecord["status"],
     current_step: Number(row.current_step),
     max_steps: Number(row.max_steps),
     deadline_at: row.deadline_at === null ? null : String(row.deadline_at),
     result: parseJson<Record<string, unknown> | null>(row.result_json, null),
-    error: parseJson<AgentRunRecord['error']>(row.error_json, null),
+    error: parseJson<AgentRunRecord["error"]>(row.error_json, null),
     checkpoint: parseJson<Record<string, unknown>>(row.checkpoint_json, {}),
     version: Number(row.version),
     created_at: String(row.created_at),
@@ -55,12 +55,12 @@ function toStep(row: StepRow): AgentStepRecord {
     step_id: String(row.step_id),
     run_id: String(row.run_id),
     step_number: Number(row.step_number),
-    status: row.status as AgentStepRecord['status'],
+    status: row.status as AgentStepRecord["status"],
     decision: parseJson<Record<string, unknown> | null>(row.decision_json, null),
     tool_name: row.tool_name === null ? null : String(row.tool_name),
     tool_args: parseJson<Record<string, unknown> | null>(row.tool_args_json, null),
     observation: parseJson<Record<string, unknown> | null>(row.observation_json, null),
-    error: parseJson<AgentStepRecord['error']>(row.error_json, null),
+    error: parseJson<AgentStepRecord["error"]>(row.error_json, null),
     started_at: String(row.started_at),
     finished_at: row.finished_at === null ? null : String(row.finished_at),
   };
@@ -121,7 +121,7 @@ export class SqliteAgentLoopStore implements AgentLoopStore {
 
   getRun(runId: string, ownerId: string): AgentRunRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM agent_runs WHERE run_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM agent_runs WHERE run_id = ? AND owner_id = ?")
       .get(runId, ownerId) as RunRow | undefined;
     return row ? toRun(row) : null;
   }
@@ -129,7 +129,7 @@ export class SqliteAgentLoopStore implements AgentLoopStore {
   listRuns(params: { ownerId: string; limit?: number }): AgentRunRecord[] {
     const limit = Math.min(Math.max(params.limit ?? 50, 1), 200);
     const rows = this.db
-      .prepare('SELECT * FROM agent_runs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM agent_runs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(params.ownerId, limit) as RunRow[];
     return rows.map(toRun);
   }
@@ -137,10 +137,10 @@ export class SqliteAgentLoopStore implements AgentLoopStore {
   updateRun(params: {
     runId: string;
     ownerId: string;
-    status?: AgentRunRecord['status'];
+    status?: AgentRunRecord["status"];
     currentStep?: number;
     result?: Record<string, unknown> | null;
-    error?: AgentRunRecord['error'];
+    error?: AgentRunRecord["error"];
     checkpoint?: Record<string, unknown>;
     finishedAt?: string | null;
     updatedAt: string;
@@ -201,24 +201,23 @@ export class SqliteAgentLoopStore implements AgentLoopStore {
         step.started_at,
         step.finished_at,
       );
-    const row = this.db
-      .prepare('SELECT * FROM agent_steps WHERE step_id = ?')
-      .get(step.step_id) as StepRow | undefined;
+    const row = this.db.prepare("SELECT * FROM agent_steps WHERE step_id = ?").get(step.step_id) as
+      StepRow | undefined;
     return toStep(row!);
   }
 
   updateStep(params: {
     stepId: string;
-    status: AgentStepRecord['status'];
+    status: AgentStepRecord["status"];
     decision?: Record<string, unknown> | null;
     toolName?: string | null;
     toolArgs?: Record<string, unknown> | null;
     observation?: Record<string, unknown> | null;
-    error?: AgentStepRecord['error'];
+    error?: AgentStepRecord["error"];
     finishedAt: string;
   }): AgentStepRecord | null {
     const existing = this.db
-      .prepare('SELECT * FROM agent_steps WHERE step_id = ?')
+      .prepare("SELECT * FROM agent_steps WHERE step_id = ?")
       .get(params.stepId) as StepRow | undefined;
     if (!existing) return null;
     this.db
@@ -255,26 +254,26 @@ export class SqliteAgentLoopStore implements AgentLoopStore {
         params.stepId,
       );
     const row = this.db
-      .prepare('SELECT * FROM agent_steps WHERE step_id = ?')
+      .prepare("SELECT * FROM agent_steps WHERE step_id = ?")
       .get(params.stepId) as StepRow | undefined;
     return row ? toStep(row) : null;
   }
 
   listSteps(runId: string): AgentStepRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM agent_steps WHERE run_id = ? ORDER BY step_number ASC')
+      .prepare("SELECT * FROM agent_steps WHERE run_id = ? ORDER BY step_number ASC")
       .all(runId) as StepRow[];
     return rows.map(toStep);
   }
 
-  appendEvent(event: Omit<AgentEventRecord, 'event_id'>): AgentEventRecord {
+  appendEvent(event: Omit<AgentEventRecord, "event_id">): AgentEventRecord {
     const result = this.db
       .prepare(
-        'INSERT INTO agent_events (run_id, event_type, payload_json, created_at) VALUES (?, ?, ?, ?)',
+        "INSERT INTO agent_events (run_id, event_type, payload_json, created_at) VALUES (?, ?, ?, ?)",
       )
       .run(event.run_id, event.event_type, JSON.stringify(event.payload), event.created_at);
     const row = this.db
-      .prepare('SELECT * FROM agent_events WHERE event_id = ?')
+      .prepare("SELECT * FROM agent_events WHERE event_id = ?")
       .get(Number(result.lastInsertRowid)) as EventRow | undefined;
     return toEvent(row!);
   }

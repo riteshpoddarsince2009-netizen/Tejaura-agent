@@ -1,10 +1,10 @@
-import type { Express, Request, RequestHandler, Response } from 'express';
+import type { Express, Request, RequestHandler, Response } from "express";
 
-import type { AuthenticatedSessionContext } from '../../core/auth/index.ts';
-import type { authorizeRbac } from '../../core/rbac/index.ts';
-import type { DelegationEngine } from '../../agents/index.ts';
-import type { OrchestrationStore } from '../db/index.ts';
-import type { SqliteMissionStore } from '../missions/index.ts';
+import type { AuthenticatedSessionContext } from "../../core/auth/index.ts";
+import type { authorizeRbac } from "../../core/rbac/index.ts";
+import type { DelegationEngine } from "../../agents/index.ts";
+import type { OrchestrationStore } from "../db/index.ts";
+import type { SqliteMissionStore } from "../missions/index.ts";
 import {
   PROJECT_EVIDENCE_SOURCE_KINDS,
   PROJECT_EVIDENCE_STATES,
@@ -14,9 +14,9 @@ import {
   type ProjectEvidenceState,
   type ProjectService,
   type ProjectStatus,
-} from '../projects/index.ts';
+} from "../projects/index.ts";
 
-type Permission = Parameters<typeof authorizeRbac>[0]['permission'];
+type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
 interface AuthedRequest extends Request {
   tejauraSession?: AuthenticatedSessionContext;
@@ -33,24 +33,18 @@ export interface M3RouteDependencies {
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function sanitizeString(
-  value: unknown,
-  minLen: number,
-  maxLen: number,
-): string | null {
-  if (typeof value !== 'string') return null;
+function sanitizeString(value: unknown, minLen: number, maxLen: number): string | null {
+  if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (trimmed.length < minLen || trimmed.length > maxLen) return null;
   return trimmed;
 }
 
 function projectStatus(value: unknown): ProjectStatus | undefined {
-  return PROJECT_STATUSES.includes(value as ProjectStatus)
-    ? (value as ProjectStatus)
-    : undefined;
+  return PROJECT_STATUSES.includes(value as ProjectStatus) ? (value as ProjectStatus) : undefined;
 }
 
 function evidenceState(value: unknown): ProjectEvidenceState | undefined {
@@ -67,39 +61,29 @@ function evidenceSource(value: unknown): ProjectEvidenceSourceKind | undefined {
 
 function activityKind(value: unknown): ProjectActivityKind | undefined {
   const kinds: ProjectActivityKind[] = [
-    'project',
-    'task',
-    'approval',
-    'deployment',
-    'audit',
-    'memory',
-    'evidence',
+    "project",
+    "task",
+    "approval",
+    "deployment",
+    "audit",
+    "memory",
+    "evidence",
   ];
-  return kinds.includes(value as ProjectActivityKind)
-    ? (value as ProjectActivityKind)
-    : undefined;
+  return kinds.includes(value as ProjectActivityKind) ? (value as ProjectActivityKind) : undefined;
 }
 
 export function registerM3Routes(deps: M3RouteDependencies): void {
-  const {
-    app,
-    requireOwnerAuth,
-    projectService,
-    store,
-    delegationEngine,
-    missionStore,
-  } = deps;
+  const { app, requireOwnerAuth, projectService, store, delegationEngine, missionStore } = deps;
 
   const context = (req: AuthedRequest) => ({
     actor: req.tejauraSession!.toPolicyActor(),
-    correlation_id: req.tejauraCorrelationId ?? 'corr_project',
+    correlation_id: req.tejauraCorrelationId ?? "corr_project",
   });
 
   const send = <T>(
     res: Response,
     outcome:
-      | { ok: true; data: T }
-      | { ok: false; code: string; error: string; http_status: number },
+      { ok: true; data: T } | { ok: false; code: string; error: string; http_status: number },
     status = 200,
   ): void => {
     if (!outcome.ok) {
@@ -125,8 +109,8 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
   };
 
   app.get(
-    '/api/v1/read/projects',
-    requireOwnerAuth('governance:read'),
+    "/api/v1/read/projects",
+    requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       const limit = Number(req.query.limit);
       send(
@@ -145,15 +129,15 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
   );
 
   app.get(
-    '/api/v1/read/projects/:id',
-    requireOwnerAuth('governance:read'),
+    "/api/v1/read/projects/:id",
+    requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       const identifier = sanitizeString(req.params.id, 2, 128);
       if (!identifier) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_PROJECT_ID',
-          error: 'Valid project ID required.',
+          code: "INVALID_PROJECT_ID",
+          error: "Valid project ID required.",
         });
         return;
       }
@@ -189,23 +173,22 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
           missions,
           tasks,
           linked_delegation_project_ids: linkedDelegationIds,
-          linked_delegation_project_id:
-            linkedDelegationIds.at(-1) ?? project.delegation_project_id,
+          linked_delegation_project_id: linkedDelegationIds.at(-1) ?? project.delegation_project_id,
         },
       });
     },
   );
 
   app.post(
-    '/api/projects/:id/evidence',
-    requireOwnerAuth('governance:write'),
+    "/api/projects/:id/evidence",
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const identifier = sanitizeString(req.params.id, 2, 128);
       if (!identifier || !isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_BODY',
-          error: 'Valid project ID and JSON object required.',
+          code: "INVALID_BODY",
+          error: "Valid project ID and JSON object required.",
         });
         return;
       }
@@ -216,8 +199,8 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
       if (!state || !sourceKind) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_PROJECT_EVIDENCE',
-          error: 'state and source_kind are required.',
+          code: "INVALID_PROJECT_EVIDENCE",
+          error: "state and source_kind are required.",
         });
         return;
       }
@@ -226,13 +209,12 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
         projectService.addEvidence(
           {
             project_id: projectId,
-            label: String(req.body.label ?? ''),
-            detail: String(req.body.detail ?? ''),
+            label: String(req.body.label ?? ""),
+            detail: String(req.body.detail ?? ""),
             state,
             source_kind: sourceKind,
             source_id: sanitizeString(req.body.source_id, 1, 128) ?? null,
-            supersedes_id:
-              sanitizeString(req.body.supersedes_id, 2, 128) ?? null,
+            supersedes_id: sanitizeString(req.body.supersedes_id, 2, 128) ?? null,
           },
           context(req),
         ),
@@ -242,15 +224,15 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
   );
 
   app.post(
-    '/api/projects/:id/decisions',
-    requireOwnerAuth('governance:write'),
+    "/api/projects/:id/decisions",
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const identifier = sanitizeString(req.params.id, 2, 128);
       if (!identifier || !isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_BODY',
-          error: 'Valid project ID and JSON object required.',
+          code: "INVALID_BODY",
+          error: "Valid project ID and JSON object required.",
         });
         return;
       }
@@ -261,11 +243,10 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
         projectService.addDecision(
           {
             project_id: projectId,
-            title: String(req.body.title ?? ''),
-            decision: String(req.body.decision ?? ''),
-            rationale: String(req.body.rationale ?? ''),
-            supersedes_decision_id:
-              sanitizeString(req.body.supersedes_decision_id, 2, 128) ?? null,
+            title: String(req.body.title ?? ""),
+            decision: String(req.body.decision ?? ""),
+            rationale: String(req.body.rationale ?? ""),
+            supersedes_decision_id: sanitizeString(req.body.supersedes_decision_id, 2, 128) ?? null,
           },
           context(req),
         ),
@@ -275,15 +256,15 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
   );
 
   app.post(
-    '/api/projects/:id/activity',
-    requireOwnerAuth('governance:write'),
+    "/api/projects/:id/activity",
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const identifier = sanitizeString(req.params.id, 2, 128);
       if (!identifier || !isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_BODY',
-          error: 'Valid project ID and JSON object required.',
+          code: "INVALID_BODY",
+          error: "Valid project ID and JSON object required.",
         });
         return;
       }
@@ -293,8 +274,8 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
       if (!kind) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_ACTIVITY_KIND',
-          error: 'kind is not supported.',
+          code: "INVALID_ACTIVITY_KIND",
+          error: "kind is not supported.",
         });
         return;
       }
@@ -304,8 +285,8 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
           {
             project_id: projectId,
             kind,
-            title: String(req.body.title ?? ''),
-            detail: String(req.body.detail ?? ''),
+            title: String(req.body.title ?? ""),
+            detail: String(req.body.detail ?? ""),
             source_id: sanitizeString(req.body.source_id, 1, 128) ?? null,
           },
           context(req),
@@ -316,15 +297,15 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
   );
 
   app.post(
-    '/api/projects/:id/canonical-link',
-    requireOwnerAuth('governance:write'),
+    "/api/projects/:id/canonical-link",
+    requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       const identifier = sanitizeString(req.params.id, 2, 128);
       if (!identifier || !isPlainObject(req.body)) {
         res.status(400).json({
           ok: false,
-          code: 'INVALID_BODY',
-          error: 'Valid project ID and JSON object required.',
+          code: "INVALID_BODY",
+          error: "Valid project ID and JSON object required.",
         });
         return;
       }
@@ -334,23 +315,22 @@ export function registerM3Routes(deps: M3RouteDependencies): void {
       if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
         res.status(400).json({
           ok: false,
-          code: 'EXPECTED_VERSION_REQUIRED',
-          error: 'expected_version is required.',
+          code: "EXPECTED_VERSION_REQUIRED",
+          error: "expected_version is required.",
         });
         return;
       }
       const delegationProjectId =
         req.body.delegation_project_id === null
           ? null
-          : sanitizeString(req.body.delegation_project_id, 2, 128) ??
-            undefined;
+          : (sanitizeString(req.body.delegation_project_id, 2, 128) ?? undefined);
       if (delegationProjectId) {
         const delegation = delegationEngine.getProject(delegationProjectId);
         if (!delegation || delegation.owner_id !== context(req).actor.id) {
           res.status(404).json({
             ok: false,
-            code: 'DELEGATION_PROJECT_NOT_FOUND',
-            error: 'Delegation project was not found.',
+            code: "DELEGATION_PROJECT_NOT_FOUND",
+            error: "Delegation project was not found.",
           });
           return;
         }

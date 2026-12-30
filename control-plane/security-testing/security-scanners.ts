@@ -3,10 +3,10 @@ import type {
   SecurityScannerFinding,
   SecurityScannerInput,
   SecurityScannerResult,
-} from './security-scope-types.ts';
+} from "./security-scope-types.ts";
 
 export class MockSecurityScanner implements SecurityScanner {
-  readonly providerId = 'mock_security_scanner_v1';
+  readonly providerId = "mock_security_scanner_v1";
   readonly calls: SecurityScannerInput[] = [];
   private readonly findings: SecurityScannerFinding[];
 
@@ -21,13 +21,13 @@ export class MockSecurityScanner implements SecurityScanner {
 }
 
 export class UnavailableSecurityScanner implements SecurityScanner {
-  readonly providerId = 'security_scanner_unavailable';
+  readonly providerId = "security_scanner_unavailable";
 
   async scan(): Promise<SecurityScannerResult> {
     return {
       ok: false,
-      code: 'SCANNER_NOT_CONFIGURED',
-      error: 'No authorized security scanner is configured.',
+      code: "SCANNER_NOT_CONFIGURED",
+      error: "No authorized security scanner is configured.",
     };
   }
 }

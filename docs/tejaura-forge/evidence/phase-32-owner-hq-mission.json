@@ -365,13 +365,8 @@
                 "Specification is implementation-ready.",
                 "Accessibility requirements are explicit."
               ],
-              "required_permissions": [
-                "design:write"
-              ],
-              "selected_tools": [
-                "design_spec_writer",
-                "design_consistency_reviewer"
-              ],
+              "required_permissions": ["design:write"],
+              "selected_tools": ["design_spec_writer", "design_consistency_reviewer"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -429,11 +424,7 @@
                 "exec:run:sandbox",
                 "fs:write:output"
               ],
-              "selected_tools": [
-                "repo_inspector",
-                "sandbox_file_writer",
-                "sandbox_test_runner"
-              ],
+              "selected_tools": ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
               "approval_checkpoint": false,
               "context_entries": [
                 {
@@ -468,9 +459,7 @@
               "test_command": "node --test",
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design"
-            ]
+            "depends_on_keys": ["design"]
           },
           {
             "key": "qa",
@@ -494,9 +483,7 @@
                 "Unsupported completion claims are rejected.",
                 "Critical or high findings block mission completion."
               ],
-              "required_permissions": [
-                "review:write"
-              ],
+              "required_permissions": ["review:write"],
               "selected_tools": [
                 "qa_acceptance_checker",
                 "qa_output_reviewer",
@@ -528,10 +515,7 @@
               "live_test": false,
               "available_skills": []
             },
-            "depends_on_keys": [
-              "design",
-              "engineering"
-            ]
+            "depends_on_keys": ["design", "engineering"]
           }
         ],
         "model_assisted": false,

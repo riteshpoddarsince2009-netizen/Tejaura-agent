@@ -5,15 +5,15 @@ import type {
   RuntimeInferenceRequest,
   RuntimeInferenceResponse,
   RuntimeLoadUnloadResult,
-} from '../runtime-types.ts';
-import { normalizeBaseUrl, performSafeRuntimeHttpCall } from './http-helper.ts';
+} from "../runtime-types.ts";
+import { normalizeBaseUrl, performSafeRuntimeHttpCall } from "./http-helper.ts";
 import {
   parseOpenAiCompatibleModels,
   runOpenAiCompatibleChatInference,
-} from './openai-compatible-adapter.ts';
+} from "./openai-compatible-adapter.ts";
 
 export class VllmRuntimeAdapter implements RuntimeAdapter {
-  readonly runtime_type = 'vllm' as const;
+  readonly runtime_type = "vllm" as const;
   readonly support = {
     supports_discovery: true,
     supports_health_check: true,
@@ -30,7 +30,7 @@ export class VllmRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeHealthResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/health`,
       timeoutMs,
       signal,
@@ -53,7 +53,7 @@ export class VllmRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeDiscoveryResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/v1/models`,
       timeoutMs,
       signal,
@@ -66,7 +66,7 @@ export class VllmRuntimeAdapter implements RuntimeAdapter {
         runtime_type: this.runtime_type,
         endpoint: base,
         models: [],
-        error: res.error ?? 'Failed to query vLLM /v1/models.',
+        error: res.error ?? "Failed to query vLLM /v1/models.",
       };
     }
 
@@ -79,35 +79,28 @@ export class VllmRuntimeAdapter implements RuntimeAdapter {
     };
   }
 
-  async loadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async loadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'load',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
+      action: "load",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
       message:
-        'vLLM OpenAI server serves its configured engine model and does not support arbitrary base-model loading via HTTP.',
+        "vLLM OpenAI server serves its configured engine model and does not support arbitrary base-model loading via HTTP.",
     };
   }
 
-  async unloadModel(
-    _endpoint: string,
-    modelName: string,
-  ): Promise<RuntimeLoadUnloadResult> {
+  async unloadModel(_endpoint: string, modelName: string): Promise<RuntimeLoadUnloadResult> {
     return {
       ok: false,
       supported: false,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'unload',
-      code: 'UNSUPPORTED_RUNTIME_OPERATION',
-      message:
-        'vLLM OpenAI server does not support unloading the active engine model via HTTP.',
+      action: "unload",
+      code: "UNSUPPORTED_RUNTIME_OPERATION",
+      message: "vLLM OpenAI server does not support unloading the active engine model via HTTP.",
     };
   }
 
@@ -115,10 +108,6 @@ export class VllmRuntimeAdapter implements RuntimeAdapter {
     endpoint: string,
     request: RuntimeInferenceRequest,
   ): Promise<RuntimeInferenceResponse> {
-    return runOpenAiCompatibleChatInference(
-      this.runtime_type,
-      endpoint,
-      request,
-    );
+    return runOpenAiCompatibleChatInference(this.runtime_type, endpoint, request);
   }
 }

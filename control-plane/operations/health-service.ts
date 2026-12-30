@@ -1,9 +1,15 @@
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 
-export const HEALTH_STATUSES = ['healthy', 'degraded', 'unhealthy', 'unknown', 'not-connected'] as const;
+export const HEALTH_STATUSES = [
+  "healthy",
+  "degraded",
+  "unhealthy",
+  "unknown",
+  "not-connected",
+] as const;
 export type HealthStatus = (typeof HEALTH_STATUSES)[number];
 
 export interface HealthCheckRecord {
@@ -18,11 +24,11 @@ export interface HealthCheckRecord {
 export interface IncidentRecord {
   incident_id: string;
   owner_id: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
+  severity: "low" | "medium" | "high" | "critical";
   component: string;
   title: string;
   detail: string;
-  status: 'open' | 'acknowledged' | 'resolved';
+  status: "open" | "acknowledged" | "resolved";
   created_at: string;
   updated_at: string;
 }
@@ -36,16 +42,20 @@ export interface HealthStore {
   updateIncidentStatus(
     incidentId: string,
     ownerId: string,
-    status: IncidentRecord['status'],
+    status: IncidentRecord["status"],
     updatedAt: string,
   ): IncidentRecord | null;
-  listIncidents(ownerId: string, status?: IncidentRecord['status'], limit?: number): IncidentRecord[];
+  listIncidents(
+    ownerId: string,
+    status?: IncidentRecord["status"],
+    limit?: number,
+  ): IncidentRecord[];
   findOpenIncident(ownerId: string, component: string): IncidentRecord | null;
 }
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Health store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Health store requires a safe database path.");
   }
   return dbPath;
 }
@@ -65,11 +75,11 @@ function toIncident(row: Record<string, unknown>): IncidentRecord {
   return {
     incident_id: String(row.incident_id),
     owner_id: String(row.owner_id),
-    severity: row.severity as IncidentRecord['severity'],
+    severity: row.severity as IncidentRecord["severity"],
     component: String(row.component),
     title: String(row.title),
     detail: String(row.detail),
-    status: row.status as IncidentRecord['status'],
+    status: row.status as IncidentRecord["status"],
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };
@@ -90,9 +100,16 @@ export class SqliteHealthStore implements HealthStore {
   recordCheck(check: HealthCheckRecord): HealthCheckRecord {
     this.db
       .prepare(
-        'INSERT INTO health_checks (check_id, owner_id, component, status, detail, checked_at) VALUES (?, ?, ?, ?, ?, ?)',
+        "INSERT INTO health_checks (check_id, owner_id, component, status, detail, checked_at) VALUES (?, ?, ?, ?, ?, ?)",
       )
-      .run(check.check_id, check.owner_id, check.component, check.status, check.detail, check.checked_at);
+      .run(
+        check.check_id,
+        check.owner_id,
+        check.component,
+        check.status,
+        check.detail,
+        check.checked_at,
+      );
     return check;
   }
 
@@ -118,7 +135,12 @@ export class SqliteHealthStore implements HealthStore {
          WHERE owner_id = ? AND (? IS NULL OR component = ?)
          ORDER BY checked_at DESC LIMIT ?`,
       )
-      .all(ownerId, component ?? null, component ?? null, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
+      .all(
+        ownerId,
+        component ?? null,
+        component ?? null,
+        Math.min(Math.max(limit, 1), 500),
+      ) as Record<string, unknown>[];
     return rows.map(toCheck);
   }
 
@@ -146,26 +168,31 @@ export class SqliteHealthStore implements HealthStore {
   updateIncidentStatus(
     incidentId: string,
     ownerId: string,
-    status: IncidentRecord['status'],
+    status: IncidentRecord["status"],
     updatedAt: string,
   ): IncidentRecord | null {
     this.db
-      .prepare('UPDATE incidents SET status = ?, updated_at = ? WHERE incident_id = ? AND owner_id = ?')
+      .prepare(
+        "UPDATE incidents SET status = ?, updated_at = ? WHERE incident_id = ? AND owner_id = ?",
+      )
       .run(status, updatedAt, incidentId, ownerId);
     const row = this.db
-      .prepare('SELECT * FROM incidents WHERE incident_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM incidents WHERE incident_id = ? AND owner_id = ?")
       .get(incidentId, ownerId) as Record<string, unknown> | undefined;
     return row ? toIncident(row) : null;
   }
 
-  listIncidents(ownerId: string, status?: IncidentRecord['status'], limit = 100): IncidentRecord[] {
+  listIncidents(ownerId: string, status?: IncidentRecord["status"], limit = 100): IncidentRecord[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM incidents
          WHERE owner_id = ? AND (? IS NULL OR status = ?)
          ORDER BY created_at DESC LIMIT ?`,
       )
-      .all(ownerId, status ?? null, status ?? null, Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
+      .all(ownerId, status ?? null, status ?? null, Math.min(Math.max(limit, 1), 500)) as Record<
+      string,
+      unknown
+    >[];
     return rows.map(toIncident);
   }
 
@@ -188,7 +215,12 @@ export class HealthService {
     this.clock = options.clock ?? (() => new Date());
   }
 
-  record(ownerId: string, component: string, status: HealthStatus, detail: string): HealthCheckRecord {
+  record(
+    ownerId: string,
+    component: string,
+    status: HealthStatus,
+    detail: string,
+  ): HealthCheckRecord {
     const now = this.clock().toISOString();
     const check = this.store.recordCheck({
       check_id: `check_${crypto.randomUUID()}`,
@@ -198,26 +230,26 @@ export class HealthService {
       detail,
       checked_at: now,
     });
-    if (status === 'unhealthy' || status === 'degraded') {
+    if (status === "unhealthy" || status === "degraded") {
       const existing = this.store.findOpenIncident(ownerId, component);
       if (!existing) {
         this.store.createIncident({
           incident_id: `inc_${crypto.randomUUID()}`,
           owner_id: ownerId,
-          severity: status === 'unhealthy' ? 'high' : 'medium',
+          severity: status === "unhealthy" ? "high" : "medium",
           component,
           title: `${component} is ${status}`,
           detail,
-          status: 'open',
+          status: "open",
           created_at: now,
           updated_at: now,
         });
       }
     }
-    if (status === 'healthy') {
+    if (status === "healthy") {
       const existing = this.store.findOpenIncident(ownerId, component);
       if (existing) {
-        this.store.updateIncidentStatus(existing.incident_id, ownerId, 'resolved', now);
+        this.store.updateIncidentStatus(existing.incident_id, ownerId, "resolved", now);
       }
     }
     return check;
@@ -226,11 +258,11 @@ export class HealthService {
   snapshot(ownerId: string) {
     return {
       checks: this.store.latestChecks(ownerId),
-      open_incidents: this.store.listIncidents(ownerId, 'open', 100),
+      open_incidents: this.store.listIncidents(ownerId, "open", 100),
     };
   }
 
-  listIncidents(ownerId: string, status?: IncidentRecord['status']): IncidentRecord[] {
+  listIncidents(ownerId: string, status?: IncidentRecord["status"]): IncidentRecord[] {
     return this.store.listIncidents(ownerId, status);
   }
 }

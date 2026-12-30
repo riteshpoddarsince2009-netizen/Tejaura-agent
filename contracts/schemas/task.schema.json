@@ -51,14 +51,7 @@
     "status": {
       "type": "string",
       "description": "Current execution lifecycle state of the task.",
-      "enum": [
-        "queued",
-        "running",
-        "waiting_for_approval",
-        "succeeded",
-        "failed",
-        "cancelled"
-      ]
+      "enum": ["queued", "running", "waiting_for_approval", "succeeded", "failed", "cancelled"]
     },
     "autonomy_level": {
       "type": "string",

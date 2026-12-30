@@ -1,30 +1,25 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { MemoryCategory } from '../context/context-types.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { MemoryCategory } from "../context/context-types.ts";
 
 export const COMMUNICATION_STYLES = [
-  'warm_direct',
-  'concise',
-  'analytical',
-  'creative',
-  'collaborative',
+  "warm_direct",
+  "concise",
+  "analytical",
+  "creative",
+  "collaborative",
 ] as const;
 export type CommunicationStyle = (typeof COMMUNICATION_STYLES)[number];
 
-export const RESPONSE_LENGTHS = ['brief', 'balanced', 'detailed'] as const;
+export const RESPONSE_LENGTHS = ["brief", "balanced", "detailed"] as const;
 export type ResponseLength = (typeof RESPONSE_LENGTHS)[number];
 
-export const EXPLANATION_LEVELS = ['minimal', 'contextual', 'thorough'] as const;
+export const EXPLANATION_LEVELS = ["minimal", "contextual", "thorough"] as const;
 export type ExplanationLevel = (typeof EXPLANATION_LEVELS)[number];
 
-export const UI_DENSITIES = ['comfortable', 'compact'] as const;
+export const UI_DENSITIES = ["comfortable", "compact"] as const;
 export type UiDensity = (typeof UI_DENSITIES)[number];
 
-export const OBSERVATION_STATUSES = [
-  'observed',
-  'suggested',
-  'confirmed',
-  'dismissed',
-] as const;
+export const OBSERVATION_STATUSES = ["observed", "suggested", "confirmed", "dismissed"] as const;
 export type ObservationStatus = (typeof OBSERVATION_STATUSES)[number];
 
 export interface InteractionPreferences {
@@ -40,7 +35,7 @@ export interface UiPreferences {
 }
 
 export interface WorkHabits {
-  planning_style: 'structured' | 'exploratory';
+  planning_style: "structured" | "exploratory";
   focus_hours: string | null;
   pinned_project_ids: string[];
 }
@@ -88,7 +83,7 @@ export interface OwnerProfilePatch {
 export interface PersonalizationObservation {
   observation_id: string;
   owner_id: string;
-  category: 'interaction' | 'communication' | 'workflow' | 'ui' | 'project';
+  category: "interaction" | "communication" | "workflow" | "ui" | "project";
   signal_key: string;
   signal_value: string;
   label: string;
@@ -105,7 +100,7 @@ export interface PersonalizationObservation {
 }
 
 export interface PersonalizationSignal {
-  category: PersonalizationObservation['category'];
+  category: PersonalizationObservation["category"];
   key: string;
   value: string;
   project_id?: string | null;
@@ -138,7 +133,7 @@ export interface OwnerRuleVersion {
 export interface RuleConflict {
   code: string;
   message: string;
-  severity: 'warning' | 'critical';
+  severity: "warning" | "critical";
 }
 
 export interface MemoryConflict {
@@ -150,5 +145,4 @@ export interface MemoryConflict {
 }
 
 export type PersonalizationOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string; http_status: number };
+  { ok: true; data: T } | { ok: false; code: string; error: string; http_status: number };

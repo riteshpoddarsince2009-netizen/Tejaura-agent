@@ -28,18 +28,18 @@ money.
 
 ## 2. Review dimensions
 
-| Dimension | Questions | Evidence |
-|---|---|---|
-| **Functional correctness** | Does it meet acceptance criteria? | tests, reproduction, acceptance matrix |
-| **Code quality** | Is it maintainable, typed, tested, free of obvious defects? | diff review, lint/typecheck, complexity notes |
-| **UI design** | Is it coherent, usable, on-brand? | screenshots, design tokens, visual review |
-| **UX** | Can a real user complete the task on a phone? | task-based usability notes, flows |
-| **Accessibility** | Keyboard, contrast, labels, screen reader, touch targets | automated checks + manual review |
-| **Security** | Injection, authz, secrets, sandbox, dependencies, data exposure | threat review, scans, tests |
-| **Performance** | Latency, memory, bundle size, query cost | measured benchmark, budgets |
-| **Reliability** | Failure handling, retries, recovery, idempotency | fault tests, restart tests |
-| **Product usefulness** | Does it solve the stated problem? | evidence, user/problem fit |
-| **Market competitiveness** | Is it meaningfully better than alternatives? | sourced comparison, uncertainty |
+| Dimension                  | Questions                                                       | Evidence                                      |
+| -------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| **Functional correctness** | Does it meet acceptance criteria?                               | tests, reproduction, acceptance matrix        |
+| **Code quality**           | Is it maintainable, typed, tested, free of obvious defects?     | diff review, lint/typecheck, complexity notes |
+| **UI design**              | Is it coherent, usable, on-brand?                               | screenshots, design tokens, visual review     |
+| **UX**                     | Can a real user complete the task on a phone?                   | task-based usability notes, flows             |
+| **Accessibility**          | Keyboard, contrast, labels, screen reader, touch targets        | automated checks + manual review              |
+| **Security**               | Injection, authz, secrets, sandbox, dependencies, data exposure | threat review, scans, tests                   |
+| **Performance**            | Latency, memory, bundle size, query cost                        | measured benchmark, budgets                   |
+| **Reliability**            | Failure handling, retries, recovery, idempotency                | fault tests, restart tests                    |
+| **Product usefulness**     | Does it solve the stated problem?                               | evidence, user/problem fit                    |
+| **Market competitiveness** | Is it meaningfully better than alternatives?                    | sourced comparison, uncertainty               |
 
 A review verdict is `pass`, `pass_with_findings`, `fail`, or `insufficient_evidence`.
 
@@ -64,16 +64,16 @@ environment is not evidence.
 
 ### Minimum gates
 
-| Gate | Requirement |
-|---|---|
-| Typecheck | `tsc --noEmit` passes |
-| Unit/integration | relevant suites pass, no unexpected skips |
-| Container | real isolated execution if code runs in sandbox |
-| Security | no critical/high findings unresolved; threat notes updated |
-| Accessibility | automated check + manual review for UI changes |
-| Performance | within stated budget or explicit owner waiver |
-| Dependency | lockfile and SCA (when lockfile exists) |
-| Evidence | bundle linked to acceptance criteria |
+| Gate             | Requirement                                                |
+| ---------------- | ---------------------------------------------------------- |
+| Typecheck        | `tsc --noEmit` passes                                      |
+| Unit/integration | relevant suites pass, no unexpected skips                  |
+| Container        | real isolated execution if code runs in sandbox            |
+| Security         | no critical/high findings unresolved; threat notes updated |
+| Accessibility    | automated check + manual review for UI changes             |
+| Performance      | within stated budget or explicit owner waiver              |
+| Dependency       | lockfile and SCA (when lockfile exists)                    |
+| Evidence         | bundle linked to acceptance criteria                       |
 
 A skipped test is not a pass. A mocked test is not proof of real integration. A
 deterministic handler is not a general reasoning benchmark.
@@ -138,16 +138,16 @@ Complexity and popularity are not automatic wins.
 
 ## 6. Independent reviewer assignment
 
-| Change type | Required reviewers | Cannot be |
-|---|---|---|
-| Documentation only | none or peer doc review | author only if high-impact claim |
-| Internal non-production code | code reviewer | author |
-| Sandbox/execution change | code + security | author |
-| Auth/permission/approval change | security + owner | author or approver |
-| Production deploy | functional + security + owner | developer |
-| Public publish | content/quality + owner | author |
-| Payment/billing | business + security + owner | developer |
-| Data deletion | security + owner | developer |
+| Change type                     | Required reviewers            | Cannot be                        |
+| ------------------------------- | ----------------------------- | -------------------------------- |
+| Documentation only              | none or peer doc review       | author only if high-impact claim |
+| Internal non-production code    | code reviewer                 | author                           |
+| Sandbox/execution change        | code + security               | author                           |
+| Auth/permission/approval change | security + owner              | author or approver               |
+| Production deploy               | functional + security + owner | developer                        |
+| Public publish                  | content/quality + owner       | author                           |
+| Payment/billing                 | business + security + owner   | developer                        |
+| Data deletion                   | security + owner              | developer                        |
 
 Reviewer separation is enforced by passport/instance IDs and by the approval service, not by
 a prompt instruction.
@@ -194,15 +194,15 @@ Metrics are evidence, not targets that justify unsafe shortcuts.
 
 ## 9. Failure handling
 
-| Failure | Behaviour |
-|---|---|
-| Reviewer unavailable | Block release; do not self-review |
-| Test skipped | Not a pass; record skip reason |
-| Benchmark environment drift | Invalidate comparison; rerun |
-| Conflicting reviews | Escalate to owner with evidence, not average |
-| Security finding unresolved | Block release |
-| Owner waiver | Record explicit owner decision, scope, expiry |
-| Flaky test | Quarantine and fix; do not hide retries |
+| Failure                     | Behaviour                                     |
+| --------------------------- | --------------------------------------------- |
+| Reviewer unavailable        | Block release; do not self-review             |
+| Test skipped                | Not a pass; record skip reason                |
+| Benchmark environment drift | Invalidate comparison; rerun                  |
+| Conflicting reviews         | Escalate to owner with evidence, not average  |
+| Security finding unresolved | Block release                                 |
+| Owner waiver                | Record explicit owner decision, scope, expiry |
+| Flaky test                  | Quarantine and fix; do not hide retries       |
 
 ---
 

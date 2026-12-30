@@ -1,20 +1,18 @@
-import Ajv2020Module from 'ajv/dist/2020.js';
-import type { ErrorObject } from 'ajv';
-import addFormatsModule from 'ajv-formats';
+import Ajv2020Module from "ajv/dist/2020.js";
+import type { ErrorObject } from "ajv";
+import addFormatsModule from "ajv-formats";
 
-import type { ValidationResult } from '../../contracts/validation/index.ts';
-import identityStoreSchema from './identity-store.schema.json' with { type: 'json' };
-import securityConfigSchema from './security-config.schema.json' with { type: 'json' };
+import type { ValidationResult } from "../../contracts/validation/index.ts";
+import identityStoreSchema from "./identity-store.schema.json" with { type: "json" };
+import securityConfigSchema from "./security-config.schema.json" with { type: "json" };
 
 type Ajv2020Constructor = typeof Ajv2020Module;
 type AddFormatsFn = typeof addFormatsModule;
 
 const Ajv2020 =
-  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ??
-  Ajv2020Module;
+  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ?? Ajv2020Module;
 const addFormats =
-  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ??
-  addFormatsModule;
+  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ?? addFormatsModule;
 
 export interface SecurityConfig {
   $schema?: string;
@@ -35,8 +33,8 @@ export interface SecurityConfig {
     cookieName: string;
     httpOnly: true;
     secure: true;
-    sameSite: 'strict' | 'lax';
-    path: '/';
+    sameSite: "strict" | "lax";
+    path: "/";
     ttlSeconds: number;
     idleTimeoutSeconds: number;
     maxActiveSessionsPerOwner: number;
@@ -62,16 +60,16 @@ export interface SecurityConfig {
     revokeAllSessionsOnRecovery: true;
   };
   secrets: {
-    workerTokenEnvVar: 'TEJAURA_AIRLLM_WORKER_TOKEN';
+    workerTokenEnvVar: "TEJAURA_AIRLLM_WORKER_TOKEN";
     masterKeyEnvVar: string;
-    encryptionAlgorithm: 'aes-256-gcm';
+    encryptionAlgorithm: "aes-256-gcm";
     exposeToFrontend: false;
     exposeToAgents: false;
   };
 }
 
 export interface EncryptedEnvelope {
-  alg: 'aes-256-gcm';
+  alg: "aes-256-gcm";
   iv_b64: string;
   tag_b64: string;
   ciphertext_b64: string;
@@ -80,7 +78,7 @@ export interface EncryptedEnvelope {
 
 export interface StoredMfaFactor {
   factor_id: string;
-  type: 'totp' | 'custom';
+  type: "totp" | "custom";
   label: string;
   enabled: boolean;
   enrolled_at: string;
@@ -91,7 +89,7 @@ export interface StoredMfaFactor {
 export interface StoredPasskeyCredential {
   credential_id: string;
   label: string;
-  algorithm: 'ES256' | 'EdDSA' | 'custom';
+  algorithm: "ES256" | "EdDSA" | "custom";
   public_key_pem: string;
   sign_count: number;
   registered_at: string;
@@ -105,11 +103,7 @@ export interface StoredRecoveryCode {
   used_at: string | null;
 }
 
-export type TejauraRole =
-  | 'owner'
-  | 'operator_readonly'
-  | 'agent_restricted'
-  | 'worker_service';
+export type TejauraRole = "owner" | "operator_readonly" | "agent_restricted" | "worker_service";
 
 export interface StoredOwnerAccount {
   owner_id: string;
@@ -118,7 +112,7 @@ export interface StoredOwnerAccount {
   display_name?: string;
   timezone?: string;
   password_hash: string;
-  role: 'owner';
+  role: "owner";
   created_at: string;
   updated_at: string;
   mfa_factors: StoredMfaFactor[];
@@ -163,12 +157,8 @@ const compileIdentityStore = ajv.compile<IdentityStoreSnapshot>(identityStoreSch
 const SECRET_LIKE_KEYS =
   /^(password|passphrase|secret|secret_?key|api_?key|token|private_?key|raw_?secret|master_?key)$/i;
 
-function hasForbiddenSecretKey(
-  value: unknown,
-  path = '$',
-  depth = 0,
-): string | null {
-  if (depth > 20 || value === null || typeof value !== 'object') {
+function hasForbiddenSecretKey(value: unknown, path = "$", depth = 0): string | null {
+  if (depth > 20 || value === null || typeof value !== "object") {
     return null;
   }
   if (Array.isArray(value)) {
@@ -194,25 +184,23 @@ function hasForbiddenSecretKey(
 
 function mapErrors(errors: ErrorObject[] | null | undefined) {
   return (errors ?? []).map((e) => ({
-    path: e.instancePath ? `$${e.instancePath}` : '$',
+    path: e.instancePath ? `$${e.instancePath}` : "$",
     keyword: e.keyword,
-    message: e.message ?? 'Validation failed.',
+    message: e.message ?? "Validation failed.",
     schema_path: e.schemaPath,
   }));
 }
 
-export function validateSecurityConfig(
-  input: unknown,
-): ValidationResult<SecurityConfig> {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+export function validateSecurityConfig(input: unknown): ValidationResult<SecurityConfig> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'type',
-          message: 'Security configuration must be a non-null JSON object.',
+          path: "$",
+          keyword: "type",
+          message: "Security configuration must be a non-null JSON object.",
         },
       ],
     };
@@ -226,8 +214,8 @@ export function validateSecurityConfig(
       errors: [
         {
           path: secretPath,
-          keyword: 'secret_forbidden_in_config',
-          message: 'Plaintext secret-like fields are forbidden in security configuration.',
+          keyword: "secret_forbidden_in_config",
+          message: "Plaintext secret-like fields are forbidden in security configuration.",
         },
       ],
     };
@@ -248,9 +236,9 @@ export function validateSecurityConfig(
       data: null,
       errors: [
         {
-          path: '$/passwordPolicy/maxLength',
-          keyword: 'password_policy_bounds',
-          message: 'passwordPolicy.maxLength must be >= passwordPolicy.minLength.',
+          path: "$/passwordPolicy/maxLength",
+          keyword: "password_policy_bounds",
+          message: "passwordPolicy.maxLength must be >= passwordPolicy.minLength.",
         },
       ],
     };
@@ -262,9 +250,9 @@ export function validateSecurityConfig(
       data: null,
       errors: [
         {
-          path: '$/session/idleTimeoutSeconds',
-          keyword: 'session_timeout_bounds',
-          message: 'session.idleTimeoutSeconds cannot exceed session.ttlSeconds.',
+          path: "$/session/idleTimeoutSeconds",
+          keyword: "session_timeout_bounds",
+          message: "session.idleTimeoutSeconds cannot exceed session.ttlSeconds.",
         },
       ],
     };
@@ -280,15 +268,15 @@ export function validateSecurityConfig(
 export function validateIdentityStoreSnapshot(
   input: unknown,
 ): ValidationResult<IdentityStoreSnapshot> {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'type',
-          message: 'Identity store snapshot must be a non-null JSON object.',
+          path: "$",
+          keyword: "type",
+          message: "Identity store snapshot must be a non-null JSON object.",
         },
       ],
     };

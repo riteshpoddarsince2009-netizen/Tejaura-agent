@@ -9,18 +9,18 @@
 
 ## 1. Prompt sequence
 
-| Prompt | Scope | Depends on | Execution state |
-|---|---|---|---|
-| 1 | H1/H2 restart recovery and shutdown safety | C1/C2 cancellation remediation | Authorized; verified and hardened |
-| 2 | H3/H4 atomic mission start, durable leases and fencing | Prompt 1 | Complete and verified |
-| 3 | M1–M7 mission consistency, retry intelligence and approval security | Prompts 1–2 | Complete and verified |
-| 4 | L1–L4 remaining reliability and edge-case corrections | Prompts 1–3 | Complete and verified |
-| 5 | Full reliability, chaos and soak validation | Prompts 1–4 | Complete: repeated runs passed |
-| 6 | M3 / Stage 5 autonomous business operations engine | Prompt 5 | Complete: M3 canonical project read model and links verified |
-| 7 | Final independent security, governance and architecture audit | Prompt 6 | Internal audit complete; independent sign-off pending |
-| 8 | Final integration, UI/UX and end-to-end validation | Prompts 6–7 | Complete: test:qa pass, 107 E2E pass |
-| 9 | Documentation, knowledge transfer and operational handover | Prompts 6–8 | Complete: handover runbook and audit reports |
-| 10 | Release readiness, staging certification and owner acceptance | Prompts 6–9 | Complete: conditional staging pass, production NO-GO |
+| Prompt | Scope                                                               | Depends on                     | Execution state                                              |
+| ------ | ------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| 1      | H1/H2 restart recovery and shutdown safety                          | C1/C2 cancellation remediation | Authorized; verified and hardened                            |
+| 2      | H3/H4 atomic mission start, durable leases and fencing              | Prompt 1                       | Complete and verified                                        |
+| 3      | M1–M7 mission consistency, retry intelligence and approval security | Prompts 1–2                    | Complete and verified                                        |
+| 4      | L1–L4 remaining reliability and edge-case corrections               | Prompts 1–3                    | Complete and verified                                        |
+| 5      | Full reliability, chaos and soak validation                         | Prompts 1–4                    | Complete: repeated runs passed                               |
+| 6      | M3 / Stage 5 autonomous business operations engine                  | Prompt 5                       | Complete: M3 canonical project read model and links verified |
+| 7      | Final independent security, governance and architecture audit       | Prompt 6                       | Internal audit complete; independent sign-off pending        |
+| 8      | Final integration, UI/UX and end-to-end validation                  | Prompts 6–7                    | Complete: test:qa pass, 107 E2E pass                         |
+| 9      | Documentation, knowledge transfer and operational handover          | Prompts 6–8                    | Complete: handover runbook and audit reports                 |
+| 10     | Release readiness, staging certification and owner acceptance       | Prompts 6–9                    | Complete: conditional staging pass, production NO-GO         |
 
 The required dependency order is:
 
@@ -118,7 +118,6 @@ Execution must stop for explicit owner approval before:
 - Checkpoint sequence allocation is atomic.
 - Ambiguous reconciliation fallback no longer guesses between candidates.
 
-
 ## 9. Prompt 6 evidence
 
 - Report: `docs/audits/PROMPT_6_CANONICAL_PROJECTS.md`.
@@ -133,7 +132,6 @@ Execution must stop for explicit owner approval before:
   `PROJECT_VERSION_CONFLICT`.
 - No paid AI API, external network connector, credential, or side effect was added.
 
-
 ## 10. Prompt 7 evidence
 
 - Report: `docs/audits/PROMPT_7_SECURITY_GOVERNANCE_AUDIT.md`.
@@ -145,7 +143,6 @@ Execution must stop for explicit owner approval before:
 - Full suite: 174 pass, 0 fail, 10 skipped (Docker unavailable).
 - Release remains conditional on independent sign-off, Docker-capable container tests,
   physical GPU verification, and owner approval for any Stage 5 connector activation.
-
 
 ## 11. Prompt 8 evidence
 
@@ -159,7 +156,6 @@ Execution must stop for explicit owner approval before:
 - No production deployment, PR merge, external publishing, credential change, or paid
   infrastructure was performed.
 
-
 ## 12. Prompt 9 evidence
 
 - Handover: `docs/HANDOVER.md`.
@@ -167,7 +163,6 @@ Execution must stop for explicit owner approval before:
 - Commands, state layout, migration head, owner workflow, canonical project rules,
   incident response, open items, and release checklist are documented.
 - Documentation contains no secrets and does not claim production readiness.
-
 
 ## 13. Prompt 10 evidence
 

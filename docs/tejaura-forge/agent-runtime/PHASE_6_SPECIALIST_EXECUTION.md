@@ -7,18 +7,18 @@ not a capability planner.
 
 ## What changed
 
-| Item | Status | Evidence |
-|---|---|---|
-| Ready-specialist executor selection | `REAL PASS` | `OrganisationExecutionService.selectExecutor()` chooses a ready specialist when the objective matches its department preference |
-| Chief fallback | `REAL PASS` | No matching or ready specialist falls back to the chief; finance and intelligence plans still dispatch on chiefs |
-| Plan readiness exposes the executor | `REAL PASS` | `checkPlan()` returns `executor` with `kind`, canonical agent, execution adapter, and action |
-| Dispatch records the executor | `REAL PASS` | `organisation_dispatches.assignments` stores `canonical_executor_agent_id` and `executor_kind` |
-| Owner UI shows the selected executor | `REAL PASS` | Plan cards show `specialist: full_stack_developer → engineering · agent:write_code`; queue cards show the canonical executor |
-| Specialist task execution | `REAL PASS` | Browser smoke completed 4/4 project tasks for an engineering + marketing plan |
-| `ops:monitor` action mapping | `REAL PASS` | `agents/role-catalogue.ts` now maps `ops:monitor` → `agent:monitor`, which makes `workflow_manager` genuinely ready under the app catalogue |
-| All 61 agents execute | `REAL FAIL` | most specialists still have no model policy, no execution adapter, or no matching capability |
-| Local model execution | `BLOCKED BY ENVIRONMENT` | `intelligence/model-registry/local-models.json` remains empty and no Ollama daemon is available |
-| Memory ACL and communication allowlists | `NOT TESTED` | still later work |
+| Item                                    | Status                   | Evidence                                                                                                                                    |
+| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ready-specialist executor selection     | `REAL PASS`              | `OrganisationExecutionService.selectExecutor()` chooses a ready specialist when the objective matches its department preference             |
+| Chief fallback                          | `REAL PASS`              | No matching or ready specialist falls back to the chief; finance and intelligence plans still dispatch on chiefs                            |
+| Plan readiness exposes the executor     | `REAL PASS`              | `checkPlan()` returns `executor` with `kind`, canonical agent, execution adapter, and action                                                |
+| Dispatch records the executor           | `REAL PASS`              | `organisation_dispatches.assignments` stores `canonical_executor_agent_id` and `executor_kind`                                              |
+| Owner UI shows the selected executor    | `REAL PASS`              | Plan cards show `specialist: full_stack_developer → engineering · agent:write_code`; queue cards show the canonical executor                |
+| Specialist task execution               | `REAL PASS`              | Browser smoke completed 4/4 project tasks for an engineering + marketing plan                                                               |
+| `ops:monitor` action mapping            | `REAL PASS`              | `agents/role-catalogue.ts` now maps `ops:monitor` → `agent:monitor`, which makes `workflow_manager` genuinely ready under the app catalogue |
+| All 61 agents execute                   | `REAL FAIL`              | most specialists still have no model policy, no execution adapter, or no matching capability                                                |
+| Local model execution                   | `BLOCKED BY ENVIRONMENT` | `intelligence/model-registry/local-models.json` remains empty and no Ollama daemon is available                                             |
+| Memory ACL and communication allowlists | `NOT TESTED`             | still later work                                                                                                                            |
 
 ## Selection rules
 
@@ -26,14 +26,14 @@ The selector is intentionally small and auditable. It matches the assignment obj
 department preference list, then verifies the candidate with the same canonical readiness gate used
 for chiefs.
 
-| Department | Preferred specialist | Execution adapter | Action | Match examples |
-|---|---|---|---|---|
-| `engineering_development` | `full_stack_developer` | `engineering` | `agent:write_code` | build, code, website, API, frontend, backend |
-| `design_experience` | `ux_designer` | `design` | `agent:design` | design, UI, UX, prototype, accessibility |
-| `marketing_growth` | `social_media_strategist` | `content_social` | `agent:draft_content` | marketing, content, social, campaign |
-| `business_operations` | `workflow_manager` | `operations_manager` | `agent:monitor` | operations, workflow, automation, process |
-| `security_governance` | `application_security` | `security` | `agent:security_review` | security, vulnerability, audit, risk |
-| `customer_intelligence_support` | `customer_support` | `customer_support` | `agent:support_draft` | customer, support, ticket, refund |
+| Department                      | Preferred specialist      | Execution adapter    | Action                  | Match examples                               |
+| ------------------------------- | ------------------------- | -------------------- | ----------------------- | -------------------------------------------- |
+| `engineering_development`       | `full_stack_developer`    | `engineering`        | `agent:write_code`      | build, code, website, API, frontend, backend |
+| `design_experience`             | `ux_designer`             | `design`             | `agent:design`          | design, UI, UX, prototype, accessibility     |
+| `marketing_growth`              | `social_media_strategist` | `content_social`     | `agent:draft_content`   | marketing, content, social, campaign         |
+| `business_operations`           | `workflow_manager`        | `operations_manager` | `agent:monitor`         | operations, workflow, automation, process    |
+| `security_governance`           | `application_security`    | `security`           | `agent:security_review` | security, vulnerability, audit, risk         |
+| `customer_intelligence_support` | `customer_support`        | `customer_support`   | `agent:support_draft`   | customer, support, ticket, refund            |
 
 Departments without a ready matching specialist (`intelligence_strategy`,
 `product_innovation`, `finance_administration`) continue to execute on their chief.
@@ -67,16 +67,16 @@ The four tasks are the CEO root task, two department tasks, and the consolidatio
 
 Executed on 2026-11-22:
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | `REAL PASS` (exit 0) |
-| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (12/12) |
-| `npm test` | `REAL PASS` for available suite: 589 tests, 578 pass, 0 fail, 11 Docker skips |
-| `npm run build` | `REAL PASS` |
-| `npm run test:backup` | `REAL PASS` |
-| Browser smoke | `REAL PASS` (9/9 chiefs ready, specialist labels visible, dispatch auto-completed 4/4 tasks) |
-| Automated Playwright/accessibility for Organisation screen | `NOT TESTED` |
-| Dedicated dispatch worker process | `NOT TESTED` / not built; reconciliation still runs inside `MissionRuntime` |
+| Check                                                               | Result                                                                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                                  | `REAL PASS` (exit 0)                                                                         |
+| `npx tsx --test control-plane/tests/organisation-execution.test.ts` | `REAL PASS` (12/12)                                                                          |
+| `npm test`                                                          | `REAL PASS` for available suite: 589 tests, 578 pass, 0 fail, 11 Docker skips                |
+| `npm run build`                                                     | `REAL PASS`                                                                                  |
+| `npm run test:backup`                                               | `REAL PASS`                                                                                  |
+| Browser smoke                                                       | `REAL PASS` (9/9 chiefs ready, specialist labels visible, dispatch auto-completed 4/4 tasks) |
+| Automated Playwright/accessibility for Organisation screen          | `NOT TESTED`                                                                                 |
+| Dedicated dispatch worker process                                   | `NOT TESTED` / not built; reconciliation still runs inside `MissionRuntime`                  |
 
 Machine-readable evidence: `docs/tejaura-forge/evidence/phase-6-specialist-execution.json`.
 

@@ -1,12 +1,7 @@
-export type AutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+export type AutonomyLevel = "L0" | "L1" | "L2" | "L3" | "L4";
 
 export type TaskStatus =
-  | 'queued'
-  | 'running'
-  | 'waiting_for_approval'
-  | 'succeeded'
-  | 'failed'
-  | 'cancelled';
+  "queued" | "running" | "waiting_for_approval" | "succeeded" | "failed" | "cancelled";
 
 export interface TaskError {
   code: string;

@@ -1,8 +1,8 @@
-import type { LocalModelEntry } from '../model-registry/local-model-registry.ts';
-import type { ComputeNode, HardwareFitResult } from './hardware-types.ts';
+import type { LocalModelEntry } from "../model-registry/local-model-registry.ts";
+import type { ComputeNode, HardwareFitResult } from "./hardware-types.ts";
 
 function isNonNegativeFinite(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 function cloneNode(node: ComputeNode): ComputeNode {
@@ -24,15 +24,15 @@ export function checkHardwareFit(
   if (!node) {
     return {
       fits: false,
-      code: 'NODE_NOT_FOUND',
-      reason: 'Target compute node is not registered.',
+      code: "NODE_NOT_FOUND",
+      reason: "Target compute node is not registered.",
     };
   }
 
   if (!node.online) {
     return {
       fits: false,
-      code: 'NODE_OFFLINE',
+      code: "NODE_OFFLINE",
       reason: `Compute node "${node.node_id}" is offline.`,
       node_id: node.node_id,
     };
@@ -51,7 +51,7 @@ export function checkHardwareFit(
   ) {
     return {
       fits: false,
-      code: 'INVALID_NODE_TELEMETRY',
+      code: "INVALID_NODE_TELEMETRY",
       reason: `Compute node "${node.node_id}" reported invalid or inconsistent resource telemetry.`,
       node_id: node.node_id,
     };
@@ -60,7 +60,7 @@ export function checkHardwareFit(
   if (!node.supported_runtimes.includes(model.runtime_type)) {
     return {
       fits: false,
-      code: 'UNSUPPORTED_RUNTIME',
+      code: "UNSUPPORTED_RUNTIME",
       reason: `Compute node "${node.node_id}" does not support runtime "${model.runtime_type}".`,
       node_id: node.node_id,
     };
@@ -70,7 +70,7 @@ export function checkHardwareFit(
   if (req.requires_gpu && !node.has_gpu) {
     return {
       fits: false,
-      code: 'GPU_REQUIRED',
+      code: "GPU_REQUIRED",
       reason: `Model "${model.model_id}" requires a GPU, but node "${node.node_id}" has no GPU.`,
       node_id: node.node_id,
     };
@@ -79,7 +79,7 @@ export function checkHardwareFit(
   if (node.available_vram_mb < req.min_vram_mb) {
     return {
       fits: false,
-      code: 'INSUFFICIENT_VRAM',
+      code: "INSUFFICIENT_VRAM",
       reason: `Node "${node.node_id}" has ${node.available_vram_mb} MB free VRAM; model "${model.model_id}" requires ${req.min_vram_mb} MB.`,
       node_id: node.node_id,
     };
@@ -88,7 +88,7 @@ export function checkHardwareFit(
   if (node.available_ram_mb < req.min_ram_mb) {
     return {
       fits: false,
-      code: 'INSUFFICIENT_RAM',
+      code: "INSUFFICIENT_RAM",
       reason: `Node "${node.node_id}" has ${node.available_ram_mb} MB free RAM; model "${model.model_id}" requires ${req.min_ram_mb} MB.`,
       node_id: node.node_id,
     };
@@ -97,7 +97,7 @@ export function checkHardwareFit(
   if (node.available_storage_mb < req.min_storage_mb) {
     return {
       fits: false,
-      code: 'INSUFFICIENT_STORAGE',
+      code: "INSUFFICIENT_STORAGE",
       reason: `Node "${node.node_id}" has ${node.available_storage_mb} MB free storage; model "${model.model_id}" requires ${req.min_storage_mb} MB.`,
       node_id: node.node_id,
     };
@@ -105,7 +105,7 @@ export function checkHardwareFit(
 
   return {
     fits: true,
-    code: 'FIT_OK',
+    code: "FIT_OK",
     reason: `Model "${model.model_id}" fits compute node "${node.node_id}".`,
     node_id: node.node_id,
     headroom: {
@@ -127,7 +127,7 @@ export class HardwareManager {
 
   registerNode(node: ComputeNode): void {
     if (!node.node_id || node.node_id.trim().length === 0) {
-      throw new Error('Compute node must declare a non-empty node_id.');
+      throw new Error("Compute node must declare a non-empty node_id.");
     }
     this.nodes.set(node.node_id, cloneNode(node));
   }
@@ -159,7 +159,7 @@ export class HardwareManager {
     resources: Partial<
       Pick<
         ComputeNode,
-        'available_ram_mb' | 'available_vram_mb' | 'available_storage_mb' | 'installed_model_ids'
+        "available_ram_mb" | "available_vram_mb" | "available_storage_mb" | "installed_model_ids"
       >
     >,
   ): boolean {
@@ -182,9 +182,7 @@ export class HardwareManager {
     return checkHardwareFit(model, this.nodes.get(nodeId));
   }
 
-  findBestCompatibleNode(
-    model: LocalModelEntry,
-  ): {
+  findBestCompatibleNode(model: LocalModelEntry): {
     node: ComputeNode | null;
     fit: HardwareFitResult;
     checked: HardwareFitResult[];
@@ -202,8 +200,8 @@ export class HardwareManager {
     if (candidates.length === 0) {
       const noNode: HardwareFitResult = {
         fits: false,
-        code: 'NODE_NOT_FOUND',
-        reason: 'No compute nodes are registered in HardwareManager.',
+        code: "NODE_NOT_FOUND",
+        reason: "No compute nodes are registered in HardwareManager.",
       };
       return { node: null, fit: noNode, checked: [noNode] };
     }
@@ -216,7 +214,7 @@ export class HardwareManager {
       checked.push(fit);
       if (fit.fits && fit.headroom) {
         const score =
-          (node.location === 'local' ? 1_000_000 : 0) +
+          (node.location === "local" ? 1_000_000 : 0) +
           (node.installed_model_ids.includes(model.model_id) ? 500_000 : 0) +
           fit.headroom.vram_mb +
           fit.headroom.ram_mb * 0.1;

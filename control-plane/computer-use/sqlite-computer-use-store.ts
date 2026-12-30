@@ -1,15 +1,15 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ComputerUseActionRecord,
   ComputerUseSessionRecord,
   ComputerUseStore,
-} from './computer-use-types.ts';
+} from "./computer-use-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Computer-use store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Computer-use store requires a safe database path.");
   }
   return dbPath;
 }
@@ -22,7 +22,7 @@ function toSession(row: Record<string, unknown>): ComputerUseSessionRecord {
     label: String(row.label),
     display: String(row.display),
     provider_id: String(row.provider_id),
-    status: row.status as ComputerUseSessionRecord['status'],
+    status: row.status as ComputerUseSessionRecord["status"],
     recording_path: row.recording_path === null ? null : String(row.recording_path),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -35,7 +35,7 @@ function toAction(row: Record<string, unknown>): ComputerUseActionRecord {
     action_id: String(row.action_id),
     session_id: String(row.session_id),
     owner_id: String(row.owner_id),
-    kind: row.kind as ComputerUseActionRecord['kind'],
+    kind: row.kind as ComputerUseActionRecord["kind"],
     x: row.x === null ? null : Number(row.x),
     y: row.y === null ? null : Number(row.y),
     button: row.button === null ? null : String(row.button),
@@ -44,7 +44,7 @@ function toAction(row: Record<string, unknown>): ComputerUseActionRecord {
     scroll_amount: row.scroll_amount === null ? null : Number(row.scroll_amount),
     destructive: Number(row.destructive) === 1,
     approval_id: row.approval_id === null ? null : String(row.approval_id),
-    status: row.status as ComputerUseActionRecord['status'],
+    status: row.status as ComputerUseActionRecord["status"],
     detail: String(row.detail),
     screenshot_path: row.screenshot_path === null ? null : String(row.screenshot_path),
     created_at: String(row.created_at),
@@ -90,7 +90,7 @@ export class SqliteComputerUseStore implements ComputerUseStore {
 
   getSession(sessionId: string, ownerId: string): ComputerUseSessionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM computer_use_sessions WHERE session_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM computer_use_sessions WHERE session_id = ? AND owner_id = ?")
       .get(sessionId, ownerId) as Record<string, unknown> | undefined;
     return row ? toSession(row) : null;
   }
@@ -99,7 +99,7 @@ export class SqliteComputerUseStore implements ComputerUseStore {
     const bounded = Math.max(1, Math.min(200, Math.round(limit)));
     const rows = this.db
       .prepare(
-        'SELECT * FROM computer_use_sessions WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM computer_use_sessions WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, bounded) as Record<string, unknown>[];
     return rows.map(toSession);
@@ -108,7 +108,7 @@ export class SqliteComputerUseStore implements ComputerUseStore {
   updateSessionStatus(input: {
     sessionId: string;
     ownerId: string;
-    status: ComputerUseSessionRecord['status'];
+    status: ComputerUseSessionRecord["status"];
     updatedAt: string;
     stoppedAt: string | null;
     recordingPath?: string | null;
@@ -165,7 +165,7 @@ export class SqliteComputerUseStore implements ComputerUseStore {
   updateAction(input: {
     actionId: string;
     ownerId: string;
-    status: ComputerUseActionRecord['status'];
+    status: ComputerUseActionRecord["status"];
     detail?: string;
     screenshotPath?: string | null;
     executedAt?: string | null;
@@ -201,7 +201,7 @@ export class SqliteComputerUseStore implements ComputerUseStore {
 
   private getAction(actionId: string, ownerId: string): ComputerUseActionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM computer_use_actions WHERE action_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM computer_use_actions WHERE action_id = ? AND owner_id = ?")
       .get(actionId, ownerId) as Record<string, unknown> | undefined;
     return row ? toAction(row) : null;
   }

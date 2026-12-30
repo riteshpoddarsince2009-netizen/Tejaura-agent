@@ -1,13 +1,13 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   DomainPackInstallRecord,
   DomainPackInstallStatus,
   DomainPackManifest,
   DomainPackRecord,
   DomainPackStore,
-} from './domain-types.ts';
+} from "./domain-types.ts";
 
 function packFromRow(row: Record<string, unknown>): DomainPackRecord {
   return {
@@ -40,8 +40,8 @@ export class SqliteDomainPackStore implements DomainPackStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Domain pack store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Domain pack store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -79,16 +79,16 @@ export class SqliteDomainPackStore implements DomainPackStore {
   }
 
   getPack(packId: string): DomainPackRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM domain_packs WHERE pack_id = ?')
-      .get(packId) as Record<string, unknown> | undefined;
+    const row = this.db.prepare("SELECT * FROM domain_packs WHERE pack_id = ?").get(packId) as
+      Record<string, unknown> | undefined;
     return row ? packFromRow(row) : null;
   }
 
   listPacks(): DomainPackRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM domain_packs ORDER BY name ASC')
-      .all() as Record<string, unknown>[];
+    const rows = this.db.prepare("SELECT * FROM domain_packs ORDER BY name ASC").all() as Record<
+      string,
+      unknown
+    >[];
     return rows.map(packFromRow);
   }
 
@@ -122,14 +122,14 @@ export class SqliteDomainPackStore implements DomainPackStore {
 
   getInstall(ownerId: string, packId: string): DomainPackInstallRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM domain_pack_installs WHERE owner_id = ? AND pack_id = ?')
+      .prepare("SELECT * FROM domain_pack_installs WHERE owner_id = ? AND pack_id = ?")
       .get(ownerId, packId) as Record<string, unknown> | undefined;
     return row ? installFromRow(row) : null;
   }
 
   listInstalls(ownerId: string): DomainPackInstallRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM domain_pack_installs WHERE owner_id = ? ORDER BY updated_at DESC')
+      .prepare("SELECT * FROM domain_pack_installs WHERE owner_id = ? ORDER BY updated_at DESC")
       .all(ownerId) as Record<string, unknown>[];
     return rows.map(installFromRow);
   }

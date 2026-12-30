@@ -20,7 +20,7 @@ in `schema_migrations`.
    `managed_projects` and `delegation_projects` are linked records, not competing
    identities.
 4. **Optimistic concurrency.** Versioned mutable records carry `version INTEGER NOT NULL
-   DEFAULT 1`. Updates require the expected version and increment it atomically.
+DEFAULT 1`. Updates require the expected version and increment it atomically.
 5. **Immutable history.** Decisions, approvals, evidence observations, and audit events are
    append-only or corrected by a new record, never silently overwritten.
 6. **Soft delete by default.** `deleted_at` is set before any physical purge. Purge is an
@@ -67,28 +67,28 @@ erDiagram
 
 ## 3. Existing tables to preserve
 
-| Table | Purpose | Key fields | Change policy |
-|---|---|---|---|
-| `tasks` | Orchestrated work | `id`, `status`, `autonomy_level`, `environment`, `action`, `input_json` | Add columns only; preserve status semantics |
-| `task_events` | Task transition log | `event_id`, `task_id`, `event_type`, `metadata_json` | Append-only |
-| `schedules` | Recurring task templates | `id`, `interval_seconds`, `task_template_json` | Add owner/project scope |
-| `execution_attempts` | Worker leases/attempts | `attempt_id`, `task_id`, `lease_token` | Append-only |
-| `approvals` | Owner approval records | `id`, `task_id`, `reason`, `scope_json`, `status` | Add `decision_reason`, subject/version fields |
-| `idempotency_records` | Task-effect idempotency | `idempotency_key`, `task_id`, `effect_state` | Preserve; do not confuse with API idempotency |
-| `agent_execution_jobs` | Sandboxed jobs | `job_id`, `task_id`, `agent_id`, `status` | Preserve |
-| `agent_execution_logs` | Structured execution logs | `log_id`, `job_id`, `outcome` | Append-only |
-| `managed_agents` | Owner-managed agent definitions | `id`, `department`, `preferred_model_ids_json` | Add `version`, passport link |
-| `managed_models` | Local model inventory | `model_id`, `runtime_type`, `capabilities_json` | Add `version`, provider link |
-| `managed_workers` | Runtime workers | `worker_id`, `base_url`, `health_status` | Preserve; add provider link |
-| `managed_projects` | Existing project administration | `project_id`, `workspace_path`, `deployment_status` | Link to canonical project; add version |
-| `system_config_kv` | Runtime config | `config_key`, `config_value` | Preserve |
-| `system_backups` | Backup metadata | `backup_id`, `filename`, `sha256` | Add verification fields |
-| `department_agent_state` | Agent runtime state | agent/department state | Preserve |
-| `delegation_projects` | Delegation project records | `project_id` (`dproj_...`) | Link to canonical project |
-| `delegation_tasks` | Delegation DAG | `task_id`, dependencies, status | Preserve |
-| `delegation_task_events` | Delegation event log | event rows | Append-only |
-| `model_worker_heartbeats` | Worker health | heartbeat rows | Append-only |
-| `execution_alerts` | Watchdog alerts | alert rows | Append-only |
+| Table                     | Purpose                         | Key fields                                                              | Change policy                                 |
+| ------------------------- | ------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| `tasks`                   | Orchestrated work               | `id`, `status`, `autonomy_level`, `environment`, `action`, `input_json` | Add columns only; preserve status semantics   |
+| `task_events`             | Task transition log             | `event_id`, `task_id`, `event_type`, `metadata_json`                    | Append-only                                   |
+| `schedules`               | Recurring task templates        | `id`, `interval_seconds`, `task_template_json`                          | Add owner/project scope                       |
+| `execution_attempts`      | Worker leases/attempts          | `attempt_id`, `task_id`, `lease_token`                                  | Append-only                                   |
+| `approvals`               | Owner approval records          | `id`, `task_id`, `reason`, `scope_json`, `status`                       | Add `decision_reason`, subject/version fields |
+| `idempotency_records`     | Task-effect idempotency         | `idempotency_key`, `task_id`, `effect_state`                            | Preserve; do not confuse with API idempotency |
+| `agent_execution_jobs`    | Sandboxed jobs                  | `job_id`, `task_id`, `agent_id`, `status`                               | Preserve                                      |
+| `agent_execution_logs`    | Structured execution logs       | `log_id`, `job_id`, `outcome`                                           | Append-only                                   |
+| `managed_agents`          | Owner-managed agent definitions | `id`, `department`, `preferred_model_ids_json`                          | Add `version`, passport link                  |
+| `managed_models`          | Local model inventory           | `model_id`, `runtime_type`, `capabilities_json`                         | Add `version`, provider link                  |
+| `managed_workers`         | Runtime workers                 | `worker_id`, `base_url`, `health_status`                                | Preserve; add provider link                   |
+| `managed_projects`        | Existing project administration | `project_id`, `workspace_path`, `deployment_status`                     | Link to canonical project; add version        |
+| `system_config_kv`        | Runtime config                  | `config_key`, `config_value`                                            | Preserve                                      |
+| `system_backups`          | Backup metadata                 | `backup_id`, `filename`, `sha256`                                       | Add verification fields                       |
+| `department_agent_state`  | Agent runtime state             | agent/department state                                                  | Preserve                                      |
+| `delegation_projects`     | Delegation project records      | `project_id` (`dproj_...`)                                              | Link to canonical project                     |
+| `delegation_tasks`        | Delegation DAG                  | `task_id`, dependencies, status                                         | Preserve                                      |
+| `delegation_task_events`  | Delegation event log            | event rows                                                              | Append-only                                   |
+| `model_worker_heartbeats` | Worker health                   | heartbeat rows                                                          | Append-only                                   |
+| `execution_alerts`        | Watchdog alerts                 | alert rows                                                              | Append-only                                   |
 
 Do not rename or drop existing columns in the first core migrations. Additive changes keep
 the Stage 4.6 tests and rollback path intact.
@@ -399,15 +399,15 @@ generic `workflow_json` table that hides the domain model.
 
 ## 5. Ownership and isolation
 
-| Scope | Rule |
-|---|---|
-| Owner | Every query is filtered by `owner_id` from the session. Request body `owner_id` is ignored. |
-| Project | Project-private memory/evidence/conversation queries require `project_id`. |
-| Cross-project | Requires an explicit owner grant and produces an audit event. |
-| Agent | Agent context is built from its assignment; it cannot widen the scope. |
-| Provider | A provider credential is owner-scoped and never returned to the browser. |
-| Integration | A grant is project/scope-specific; no global integration token is exposed to agents. |
-| Audit | Audit read is owner-only; audit write is append-only. |
+| Scope         | Rule                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| Owner         | Every query is filtered by `owner_id` from the session. Request body `owner_id` is ignored. |
+| Project       | Project-private memory/evidence/conversation queries require `project_id`.                  |
+| Cross-project | Requires an explicit owner grant and produces an audit event.                               |
+| Agent         | Agent context is built from its assignment; it cannot widen the scope.                      |
+| Provider      | A provider credential is owner-scoped and never returned to the browser.                    |
+| Integration   | A grant is project/scope-specific; no global integration token is exposed to agents.        |
+| Audit         | Audit read is owner-only; audit write is append-only.                                       |
 
 The initial single-owner deployment still writes `owner_id` on every new row. This is the
 cheapest path to later multi-owner isolation.
@@ -431,18 +431,18 @@ read/write paths persist them, and tests prove conflict behavior.
 
 ## 7. Migration plan
 
-| Migration | Purpose | Rollout |
-|---|---|---|
-| 5 | Conversations, messages, attachments, stream events | M2 |
-| 6 | API idempotency and artifacts | M2 (must be assigned before message send) |
-| 7 | Approval subject, version, decision reason; project version | M1/M3 |
-| 8 | Project evidence, decisions, activity | M3 |
-| 9 | Memory items, evidence sources, claims | M4 |
-| 10 | AI providers, models, role assignments | M5 |
-| 11 | Integrations, grants, tools | M6 |
-| 12 | Missions and business workflows | M7/M8 |
-| 13 | Audit index, retention metadata | M10 |
-| 14 | Backup artifacts and restore verification | M10 |
+| Migration | Purpose                                                     | Rollout                                   |
+| --------- | ----------------------------------------------------------- | ----------------------------------------- |
+| 5         | Conversations, messages, attachments, stream events         | M2                                        |
+| 6         | API idempotency and artifacts                               | M2 (must be assigned before message send) |
+| 7         | Approval subject, version, decision reason; project version | M1/M3                                     |
+| 8         | Project evidence, decisions, activity                       | M3                                        |
+| 9         | Memory items, evidence sources, claims                      | M4                                        |
+| 10        | AI providers, models, role assignments                      | M5                                        |
+| 11        | Integrations, grants, tools                                 | M6                                        |
+| 12        | Missions and business workflows                             | M7/M8                                     |
+| 13        | Audit index, retention metadata                             | M10                                       |
+| 14        | Backup artifacts and restore verification                   | M10                                       |
 
 Migration rules:
 

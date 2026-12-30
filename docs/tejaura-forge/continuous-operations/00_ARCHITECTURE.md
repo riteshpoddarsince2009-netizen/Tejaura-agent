@@ -59,11 +59,11 @@ can:
 
 ## 4. Three operating modes
 
-| Mode | Primary goal | Trigger | Persistence | Autonomy ceiling |
-|---|---|---|---|---|
-| Interactive | Fast feedback for an owner request | Owner action | Task persisted before work; may be cancelled | Same passport; no implicit raise |
-| Background | Continue scheduled or event-driven work | Schedule, event, approval resume, incident | Must survive browser close; host restart requires infrastructure | L0–L2 unattended; L3/L4 gated |
-| Self-Improvement | Improve workflows safely | Failure, incident, metric, review, owner request | Durable proposal and evaluation records | Proposal L1/L2; apply L2 only if reversible; L3/L4 owner-gated |
+| Mode             | Primary goal                            | Trigger                                          | Persistence                                                      | Autonomy ceiling                                               |
+| ---------------- | --------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| Interactive      | Fast feedback for an owner request      | Owner action                                     | Task persisted before work; may be cancelled                     | Same passport; no implicit raise                               |
+| Background       | Continue scheduled or event-driven work | Schedule, event, approval resume, incident       | Must survive browser close; host restart requires infrastructure | L0–L2 unattended; L3/L4 gated                                  |
+| Self-Improvement | Improve workflows safely                | Failure, incident, metric, review, owner request | Durable proposal and evaluation records                          | Proposal L1/L2; apply L2 only if reversible; L3/L4 owner-gated |
 
 Mode is a property of the task, not a separate queue implementation. The same durable task
 record, policy evaluator, approval service, audit logger, model router, and sandbox are used.
@@ -154,23 +154,23 @@ must not change; only the storage and transport adapters.
 
 ## 7. Current versus target
 
-| Capability | Current | Target | Status |
-|---|---|---|---|
-| Durable task queue | `tasks` + `execution_attempts` + leases | Queue classes, worker registry, dead-letter, checkpoints | **PARTIAL** |
-| Background delegation | Manual `POST /api/stage46/queue/process` | Supervised background runner | **MISSING** |
-| Schedules | Interval-only, owner-created | Cron/interval/timezone, product scope, missed-run policy | **PARTIAL** |
-| Priority | Numeric priority, queue order | Priority classes, aging, reserved interactive capacity | **PARTIAL** |
-| Model routing | Local capability/context/hardware routing | Task requirement routing plus budget and privacy constraints | **PARTIAL** |
-| Tool routing | Sandbox policy only | Tool gateway with per-task grants | **MISSING** |
-| Caching/dedupe | Idempotency key on task create | Content cache, result cache, event dedupe | **PARTIAL** |
-| Retries/backoff | Per-task retry cap and exponential backoff | Error classification, jitter, retry budget, dead-letter | **PARTIAL** |
-| Checkpoints | No task checkpoint table | Append-only checkpoint and resume | **MISSING** |
-| Live progress | Task events | Progress stream, logs, retention | **PARTIAL** |
-| Cross-process resource limits | In-memory model lifecycle | Durable resource leases | **MISSING** |
-| Product operations | Sample UI and design docs | Product-scoped runtime and evidence | **DESIGN ONLY** |
-| Growth operations | None | Read-only connectors, metrics, experiments | **MISSING** |
-| Self-improvement | None | Proposal, evaluation, review, apply, rollback | **MISSING** |
-| Owner pause | No global pause | Durable emergency pause | **MISSING** |
+| Capability                    | Current                                    | Target                                                       | Status          |
+| ----------------------------- | ------------------------------------------ | ------------------------------------------------------------ | --------------- |
+| Durable task queue            | `tasks` + `execution_attempts` + leases    | Queue classes, worker registry, dead-letter, checkpoints     | **PARTIAL**     |
+| Background delegation         | Manual `POST /api/stage46/queue/process`   | Supervised background runner                                 | **MISSING**     |
+| Schedules                     | Interval-only, owner-created               | Cron/interval/timezone, product scope, missed-run policy     | **PARTIAL**     |
+| Priority                      | Numeric priority, queue order              | Priority classes, aging, reserved interactive capacity       | **PARTIAL**     |
+| Model routing                 | Local capability/context/hardware routing  | Task requirement routing plus budget and privacy constraints | **PARTIAL**     |
+| Tool routing                  | Sandbox policy only                        | Tool gateway with per-task grants                            | **MISSING**     |
+| Caching/dedupe                | Idempotency key on task create             | Content cache, result cache, event dedupe                    | **PARTIAL**     |
+| Retries/backoff               | Per-task retry cap and exponential backoff | Error classification, jitter, retry budget, dead-letter      | **PARTIAL**     |
+| Checkpoints                   | No task checkpoint table                   | Append-only checkpoint and resume                            | **MISSING**     |
+| Live progress                 | Task events                                | Progress stream, logs, retention                             | **PARTIAL**     |
+| Cross-process resource limits | In-memory model lifecycle                  | Durable resource leases                                      | **MISSING**     |
+| Product operations            | Sample UI and design docs                  | Product-scoped runtime and evidence                          | **DESIGN ONLY** |
+| Growth operations             | None                                       | Read-only connectors, metrics, experiments                   | **MISSING**     |
+| Self-improvement              | None                                       | Proposal, evaluation, review, apply, rollback                | **MISSING**     |
+| Owner pause                   | No global pause                            | Durable emergency pause                                      | **MISSING**     |
 
 ## 8. Architecture decisions to record before implementation
 
@@ -198,19 +198,19 @@ must not change; only the storage and transport adapters.
 
 ## 9. Failure philosophy
 
-| Failure | Required behavior |
-|---|---|
-| Worker crash | Lease expires; task is recovered and retried if safe; checkpoint is used |
-| Host stop | Work stops; on restart, leases recover and due schedules catch up by policy |
-| Database unavailable | Fail closed; do not acknowledge a task as durable |
-| Audit unavailable | Deny the privileged action |
-| Approval unavailable or stale | Deny or wait; never self-approve |
-| Model unavailable | Queue, narrow, or fail honestly; no paid fallback without approval |
-| Connector unavailable | Mark data stale; do not fabricate a metric |
-| External effect ambiguous | Stop automatic retry; require reconciliation or owner decision |
-| Experiment regression | Roll back; record the result; do not hide it |
-| Cross-product access attempt | Deny; audit; notify owner |
-| Emergency pause | Stop claiming, cancel or checkpoint running work, pause schedules |
+| Failure                       | Required behavior                                                           |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Worker crash                  | Lease expires; task is recovered and retried if safe; checkpoint is used    |
+| Host stop                     | Work stops; on restart, leases recover and due schedules catch up by policy |
+| Database unavailable          | Fail closed; do not acknowledge a task as durable                           |
+| Audit unavailable             | Deny the privileged action                                                  |
+| Approval unavailable or stale | Deny or wait; never self-approve                                            |
+| Model unavailable             | Queue, narrow, or fail honestly; no paid fallback without approval          |
+| Connector unavailable         | Mark data stale; do not fabricate a metric                                  |
+| External effect ambiguous     | Stop automatic retry; require reconciliation or owner decision              |
+| Experiment regression         | Roll back; record the result; do not hide it                                |
+| Cross-product access attempt  | Deny; audit; notify owner                                                   |
+| Emergency pause               | Stop claiming, cancel or checkpoint running work, pause schedules           |
 
 ## 10. Related documents
 

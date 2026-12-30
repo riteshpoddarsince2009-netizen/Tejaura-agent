@@ -25,19 +25,19 @@ must state which one is being claimed.
 
 ## 2. Current runtime reality
 
-| Component | Current state | Consequence |
-|---|---|---|
-| API server | `server.ts` starts an Express app | Development process, not a supervised service |
-| Worker loop | `bundle.orchestrator.startWorkerLoop(1500)` in the API process | Work stops if the API process stops |
-| Delegation queue | Manual `POST /api/stage46/queue/process` | No continuous delegation |
-| Database | SQLite file with WAL | Single-host; no multi-host failover |
-| Audit | JSONL file | Append-only by convention, not tamper-proof |
-| Secrets | AES-GCM vault + env | Provider/integration credentials not fully wired |
-| Scheduler | In-process interval tick | No external scheduler; no timezone/cron |
-| Process supervision | None in the repository | A crash may leave no worker |
-| Backups | Management snapshot, not full disaster recovery | Restore is not proven |
-| Observability | Logs and some alerts | No full metrics/tracing/alerting stack |
-| Hosting | Local development/preview | Not an always-on service |
+| Component           | Current state                                                  | Consequence                                      |
+| ------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| API server          | `server.ts` starts an Express app                              | Development process, not a supervised service    |
+| Worker loop         | `bundle.orchestrator.startWorkerLoop(1500)` in the API process | Work stops if the API process stops              |
+| Delegation queue    | Manual `POST /api/stage46/queue/process`                       | No continuous delegation                         |
+| Database            | SQLite file with WAL                                           | Single-host; no multi-host failover              |
+| Audit               | JSONL file                                                     | Append-only by convention, not tamper-proof      |
+| Secrets             | AES-GCM vault + env                                            | Provider/integration credentials not fully wired |
+| Scheduler           | In-process interval tick                                       | No external scheduler; no timezone/cron          |
+| Process supervision | None in the repository                                         | A crash may leave no worker                      |
+| Backups             | Management snapshot, not full disaster recovery                | Restore is not proven                            |
+| Observability       | Logs and some alerts                                           | No full metrics/tracing/alerting stack           |
+| Hosting             | Local development/preview                                      | Not an always-on service                         |
 
 The current preview URL is a development preview. It is not a production execution host.
 
@@ -100,14 +100,14 @@ flowchart TB
 
 ### 4.2 Processes
 
-| Process | Responsibility | Restart |
-|---|---|---|
-| `api` | Auth, API, SSE, read models | Always |
-| `worker` | Claim, execute, checkpoint, progress | Always |
-| `scheduler` | Due schedules, missed-run handling | Always, or leader-elected |
-| `model-runtime` | Local inference endpoint | Always if used |
-| `backup` | Periodic backup and verification | Scheduled |
-| `watchdog` | External health check | Always, outside the host if possible |
+| Process         | Responsibility                       | Restart                              |
+| --------------- | ------------------------------------ | ------------------------------------ |
+| `api`           | Auth, API, SSE, read models          | Always                               |
+| `worker`        | Claim, execute, checkpoint, progress | Always                               |
+| `scheduler`     | Due schedules, missed-run handling   | Always, or leader-elected            |
+| `model-runtime` | Local inference endpoint             | Always if used                       |
+| `backup`        | Periodic backup and verification     | Scheduled                            |
+| `watchdog`      | External health check                | Always, outside the host if possible |
 
 The API and worker may share a codebase but must be separately supervised. Do not rely on a
 request to start background work.

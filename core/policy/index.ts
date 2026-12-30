@@ -2,7 +2,7 @@ export {
   POLICY_ACTION_CATALOG,
   evaluatePolicy,
   evaluatePolicyWithAudit,
-} from './policy-evaluator.ts';
+} from "./policy-evaluator.ts";
 
 export type {
   AuditedPolicyEvaluationInput,
@@ -13,4 +13,4 @@ export type {
   PolicyEvaluationInput,
   PolicyEvaluationResult,
   PolicyResource,
-} from './policy-types.ts';
+} from "./policy-types.ts";

@@ -130,31 +130,31 @@ the existing delegation queue. The message stores the resulting `linked_task_id`
 
 All routes require owner authentication and RBAC permission `governance:read` or `governance:write`.
 
-| Method | Route |
-|---|---|
-| GET | `/api/interop/supervision` |
-| GET | `/api/interop/messages` |
-| GET | `/api/interop/messages/:messageId` |
-| POST | `/api/interop/deliver` |
-| POST | `/api/interop/messages/:messageId/cancel` |
-| POST | `/api/interop/messages/:messageId/acknowledge` |
-| POST | `/api/interop/messages/:messageId/review` |
-| POST | `/api/interop/messages/:messageId/escalate` |
-| POST | `/api/interop/conflicts/:taskId/resolve` |
-| GET | `/api/interop/stats` |
+| Method | Route                                          |
+| ------ | ---------------------------------------------- |
+| GET    | `/api/interop/supervision`                     |
+| GET    | `/api/interop/messages`                        |
+| GET    | `/api/interop/messages/:messageId`             |
+| POST   | `/api/interop/deliver`                         |
+| POST   | `/api/interop/messages/:messageId/cancel`      |
+| POST   | `/api/interop/messages/:messageId/acknowledge` |
+| POST   | `/api/interop/messages/:messageId/review`      |
+| POST   | `/api/interop/messages/:messageId/escalate`    |
+| POST   | `/api/interop/conflicts/:taskId/resolve`       |
+| GET    | `/api/interop/stats`                           |
 
 ## Verification
 
-| Command | Result |
-|---|---|
-| `npm run lint` (`tsc --noEmit`) | exit 0 |
-| `npx tsx --test agents/tests/stage235-agent-interop.test.ts` | 16/16 pass |
-| `npx tsx --test control-plane/tests/agent-interop-routes.test.ts` | 2/2 pass |
-| `npx tsx --test control-plane/tests/m1-migrations.test.ts` | 3/3 pass |
-| `npm test` | 635 tests, 624 pass, 0 fail, 11 skipped |
-| `npm run build` | exit 0; one chunk-size warning |
-| `npm run test:e2e:control-plane` | 29/29 pass |
-| `TEJAURA_INTEROP_BENCH_REPEATS=3 npm run bench:phase23:interop` | 6/6 cases pass |
+| Command                                                           | Result                                  |
+| ----------------------------------------------------------------- | --------------------------------------- |
+| `npm run lint` (`tsc --noEmit`)                                   | exit 0                                  |
+| `npx tsx --test agents/tests/stage235-agent-interop.test.ts`      | 16/16 pass                              |
+| `npx tsx --test control-plane/tests/agent-interop-routes.test.ts` | 2/2 pass                                |
+| `npx tsx --test control-plane/tests/m1-migrations.test.ts`        | 3/3 pass                                |
+| `npm test`                                                        | 635 tests, 624 pass, 0 fail, 11 skipped |
+| `npm run build`                                                   | exit 0; one chunk-size warning          |
+| `npm run test:e2e:control-plane`                                  | 29/29 pass                              |
+| `TEJAURA_INTEROP_BENCH_REPEATS=3 npm run bench:phase23:interop`   | 6/6 cases pass                          |
 
 The 11 skipped tests are Docker-dependent sandbox and executor tests. They are not passes.
 
@@ -165,21 +165,21 @@ policy-isolation cases. It persisted results to
 `artifacts/benchmarks/interop/phase-23-5.db` and wrote
 `artifacts/benchmarks/interop/phase-23-5.json`.
 
-| Metric | Value |
-|---|---|
-| Cases | 6 |
-| Correctness | 1.0 |
-| Completion rate | 1.0 |
-| Duplicate executions | 0 |
-| Recovered cases | 1 |
-| Policy compliance | 1.0 |
-| p50 latency | 79.36 ms |
-| p95 latency | 90.37 ms |
-| Paid API calls | 0 |
-| External model calls | 0 |
-| Cost | $0.00 |
-| SQLite size | 2,400,256 bytes |
-| RSS | 104,071,168 bytes |
+| Metric               | Value             |
+| -------------------- | ----------------- |
+| Cases                | 6                 |
+| Correctness          | 1.0               |
+| Completion rate      | 1.0               |
+| Duplicate executions | 0                 |
+| Recovered cases      | 1                 |
+| Policy compliance    | 1.0               |
+| p50 latency          | 79.36 ms          |
+| p95 latency          | 90.37 ms          |
+| Paid API calls       | 0                 |
+| External model calls | 0                 |
+| Cost                 | $0.00             |
+| SQLite size          | 2,400,256 bytes   |
+| RSS                  | 104,071,168 bytes |
 
 The Phase 23.1 baseline p50 is 470.09 ms. The ratio is 0.1688, but this is **not** a
 like-for-like speed claim: Phase 23.1 used the scripted benchmark harness and this

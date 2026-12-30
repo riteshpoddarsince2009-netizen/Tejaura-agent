@@ -12,11 +12,11 @@ migration). It also defines the namespace policy that prevents duplicate write p
 
 ## 1. API namespace policy
 
-| Surface | Purpose | Rule |
-|---|---|---|
-| `/api` | Existing Stage 3–4.6 owner API | Preserve. Do not duplicate existing mutations under `/api/v1`. |
-| `/api/v1` | Versioned core API for new domains | Conversations, messages, stream, memory, evidence, providers, integrations, missions, workflows. |
-| `/api/v1/read/*` | Optional versioned read models over existing domains | Read-only projections only; no second write path. |
+| Surface          | Purpose                                              | Rule                                                                                             |
+| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/api`           | Existing Stage 3–4.6 owner API                       | Preserve. Do not duplicate existing mutations under `/api/v1`.                                   |
+| `/api/v1`        | Versioned core API for new domains                   | Conversations, messages, stream, memory, evidence, providers, integrations, missions, workflows. |
+| `/api/v1/read/*` | Optional versioned read models over existing domains | Read-only projections only; no second write path.                                                |
 
 The Phase 2.4 contract duplicated projects, agents, models, and approvals under `/api/v1`.
 That is not allowed. Before implementation, choose one of:
@@ -33,14 +33,14 @@ Do not expose two independent write paths for the same record.
 
 ### 2.1 Request headers
 
-| Header | Required | Purpose |
-|---|---|---|
-| `Cookie` | Yes for owner routes | Session cookie; `HttpOnly`, `Secure`, `SameSite` per transport mode |
-| `X-TEJAURA-CSRF: 1` | Yes on non-GET/HEAD/OPTIONS | CSRF header |
-| `Origin` or `Referer` | Yes on state-changing browser requests | Origin check; absence should not be treated as trusted |
-| `Idempotency-Key` | Required on declared mutations | Replay-safe create/send/deploy/vault operations |
-| `If-Match` | Required on versioned update/delete | Optimistic concurrency |
-| `Accept: text/event-stream` | Required for SSE attach | Stream negotiation |
+| Header                      | Required                               | Purpose                                                             |
+| --------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| `Cookie`                    | Yes for owner routes                   | Session cookie; `HttpOnly`, `Secure`, `SameSite` per transport mode |
+| `X-TEJAURA-CSRF: 1`         | Yes on non-GET/HEAD/OPTIONS            | CSRF header                                                         |
+| `Origin` or `Referer`       | Yes on state-changing browser requests | Origin check; absence should not be treated as trusted              |
+| `Idempotency-Key`           | Required on declared mutations         | Replay-safe create/send/deploy/vault operations                     |
+| `If-Match`                  | Required on versioned update/delete    | Optimistic concurrency                                              |
+| `Accept: text/event-stream` | Required for SSE attach                | Stream negotiation                                                  |
 
 ### 2.2 Response envelope
 
@@ -124,7 +124,7 @@ interface ConversationSummary {
   conversation_id: string;
   title: string;
   project_id: string | null;
-  status: 'active' | 'archived';
+  status: "active" | "archived";
   model_role: string | null;
   agent_id: string | null;
   last_message_at: string | null;
@@ -136,8 +136,8 @@ interface ConversationSummary {
 interface Message {
   message_id: string;
   conversation_id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
-  status: 'pending' | 'streaming' | 'complete' | 'failed' | 'cancelled';
+  role: "user" | "assistant" | "system" | "tool";
+  status: "pending" | "streaming" | "complete" | "failed" | "cancelled";
   content: string;
   finish_reason: string | null;
   model_id: string | null;
@@ -152,18 +152,18 @@ interface Message {
 
 ### 4.2 Routes
 
-| Method | Route | Purpose | Idempotency | Concurrency |
-|---|---|---|---|---|
-| `GET` | `/api/v1/conversations` | List owner conversations | No | No |
-| `POST` | `/api/v1/conversations` | Create conversation | Yes | No |
-| `GET` | `/api/v1/conversations/:id` | Detail | No | No |
-| `PATCH` | `/api/v1/conversations/:id` | Rename/archive | No | `If-Match` |
-| `DELETE` | `/api/v1/conversations/:id` | Soft delete | No | `If-Match` |
-| `GET` | `/api/v1/conversations/:id/messages` | List messages | No | No |
-| `POST` | `/api/v1/conversations/:id/messages` | Append user message and start generation | Yes | No |
-| `POST` | `/api/v1/messages/:id/stop` | Stop generation | Yes | No |
-| `GET` | `/api/v1/messages/:id/stream` | Attach/replay SSE | No | No |
-| `GET` | `/api/v1/conversations/search` | Search owner conversations | No | No |
+| Method   | Route                                | Purpose                                  | Idempotency | Concurrency |
+| -------- | ------------------------------------ | ---------------------------------------- | ----------- | ----------- |
+| `GET`    | `/api/v1/conversations`              | List owner conversations                 | No          | No          |
+| `POST`   | `/api/v1/conversations`              | Create conversation                      | Yes         | No          |
+| `GET`    | `/api/v1/conversations/:id`          | Detail                                   | No          | No          |
+| `PATCH`  | `/api/v1/conversations/:id`          | Rename/archive                           | No          | `If-Match`  |
+| `DELETE` | `/api/v1/conversations/:id`          | Soft delete                              | No          | `If-Match`  |
+| `GET`    | `/api/v1/conversations/:id/messages` | List messages                            | No          | No          |
+| `POST`   | `/api/v1/conversations/:id/messages` | Append user message and start generation | Yes         | No          |
+| `POST`   | `/api/v1/messages/:id/stop`          | Stop generation                          | Yes         | No          |
+| `GET`    | `/api/v1/messages/:id/stream`        | Attach/replay SSE                        | No          | No          |
+| `GET`    | `/api/v1/conversations/search`       | Search owner conversations               | No          | No          |
 
 `/api/v1/conversations/search` must be registered before `/api/v1/conversations/:id` or
 served by an exact-match router to avoid route shadowing.
@@ -249,42 +249,42 @@ Rules:
 
 ### 6.1 Projects
 
-| Method | Route | Notes |
-|---|---|---|
-| `GET` | `/api/v1/read/projects` | Read model; no duplicate write path |
-| `GET` | `/api/v1/read/projects/:id` | Detail with evidence, decisions, activity |
-| `POST` | `/api/projects` | Existing canonical create/update |
-| `POST` | `/api/projects/:id/deploy` | Existing owner-gated deploy |
+| Method | Route                       | Notes                                     |
+| ------ | --------------------------- | ----------------------------------------- |
+| `GET`  | `/api/v1/read/projects`     | Read model; no duplicate write path       |
+| `GET`  | `/api/v1/read/projects/:id` | Detail with evidence, decisions, activity |
+| `POST` | `/api/projects`             | Existing canonical create/update          |
+| `POST` | `/api/projects/:id/deploy`  | Existing owner-gated deploy               |
 
 Project detail exposes `version`, `evidence`, `tasks`, `decisions`, `activity`, and
 `linked_delegation_project_id`. `proj_` and `dproj_` identifiers are explicitly labelled.
 
 ### 6.2 Memory and evidence
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/v1/memory/search` | Permission-aware retrieval |
-| `POST` | `/api/v1/memory` | Owner/agent memory write under policy |
-| `DELETE` | `/api/v1/memory/:id` | Soft delete/expiry |
-| `GET` | `/api/v1/evidence/sources` | List sources |
-| `POST` | `/api/v1/evidence/sources` | Add a source |
-| `POST` | `/api/v1/evidence/claims/:id/verify` | Record verification |
+| Method   | Route                                | Purpose                               |
+| -------- | ------------------------------------ | ------------------------------------- |
+| `GET`    | `/api/v1/memory/search`              | Permission-aware retrieval            |
+| `POST`   | `/api/v1/memory`                     | Owner/agent memory write under policy |
+| `DELETE` | `/api/v1/memory/:id`                 | Soft delete/expiry                    |
+| `GET`    | `/api/v1/evidence/sources`           | List sources                          |
+| `POST`   | `/api/v1/evidence/sources`           | Add a source                          |
+| `POST`   | `/api/v1/evidence/claims/:id/verify` | Record verification                   |
 
 Retrieval requires `project_id` for project-private layers. Cross-project retrieval
 requires an explicit grant and is audited.
 
 ### 6.3 Providers and models
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/v1/providers` | List provider status (no secrets) |
-| `POST` | `/api/v1/providers` | Add provider; credential goes to vault |
-| `POST` | `/api/v1/providers/:id/test` | Validate connection |
-| `POST` | `/api/v1/providers/:id/discover` | Discover models |
-| `POST` | `/api/v1/providers/:id/models/:modelId/test` | Test a model |
-| `PATCH` | `/api/v1/providers/:id` | Enable/disable/update |
-| `POST` | `/api/v1/model-roles/:role` | Assign a model to a role |
-| `GET` | `/api/v1/model-roles` | Read role assignments |
+| Method  | Route                                        | Purpose                                |
+| ------- | -------------------------------------------- | -------------------------------------- |
+| `GET`   | `/api/v1/providers`                          | List provider status (no secrets)      |
+| `POST`  | `/api/v1/providers`                          | Add provider; credential goes to vault |
+| `POST`  | `/api/v1/providers/:id/test`                 | Validate connection                    |
+| `POST`  | `/api/v1/providers/:id/discover`             | Discover models                        |
+| `POST`  | `/api/v1/providers/:id/models/:modelId/test` | Test a model                           |
+| `PATCH` | `/api/v1/providers/:id`                      | Enable/disable/update                  |
+| `POST`  | `/api/v1/model-roles/:role`                  | Assign a model to a role               |
+| `GET`   | `/api/v1/model-roles`                        | Read role assignments                  |
 
 Provider add/update requires owner authority. Credentials are never returned. A provider
 test must not execute a paid request unless the owner explicitly enabled billing and the
@@ -292,15 +292,15 @@ budget policy allows it.
 
 ### 6.4 Integrations and tools
 
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/v1/integrations` | List integrations and health |
-| `POST` | `/api/v1/integrations` | Add integration |
-| `POST` | `/api/v1/integrations/:id/test` | Health check |
-| `POST` | `/api/v1/integrations/:id/grants` | Grant project/scopes |
-| `DELETE` | `/api/v1/integrations/:id/grants/:grantId` | Revoke grant |
-| `GET` | `/api/v1/tools` | List available tools |
-| `POST` | `/api/v1/tools/:id/invoke` | Brokered invocation |
+| Method   | Route                                      | Purpose                      |
+| -------- | ------------------------------------------ | ---------------------------- |
+| `GET`    | `/api/v1/integrations`                     | List integrations and health |
+| `POST`   | `/api/v1/integrations`                     | Add integration              |
+| `POST`   | `/api/v1/integrations/:id/test`            | Health check                 |
+| `POST`   | `/api/v1/integrations/:id/grants`          | Grant project/scopes         |
+| `DELETE` | `/api/v1/integrations/:id/grants/:grantId` | Revoke grant                 |
+| `GET`    | `/api/v1/tools`                            | List available tools         |
+| `POST`   | `/api/v1/tools/:id/invoke`                 | Brokered invocation          |
 
 No agent calls an integration adapter directly. The gateway resolves the grant, policy,
 approval, credential, egress, and audit.
@@ -318,7 +318,7 @@ interface CoreEvent<T = unknown> {
   occurred_at: string;
   owner_id: string;
   project_id: string | null;
-  actor: { type: 'owner' | 'agent' | 'system' | 'adapter'; id: string };
+  actor: { type: "owner" | "agent" | "system" | "adapter"; id: string };
   correlation_id: string;
   causation_id: string | null;
   resource: { type: string; id: string };
@@ -332,31 +332,31 @@ event log is not a substitute for domain state.
 
 ### 7.2 Event catalog
 
-| Event | Producer | Consumers |
-|---|---|---|
-| `conversation.created` | conversations | UI, audit |
-| `message.created` | conversations | stream, audit |
-| `message.delta` | streaming | stream clients |
-| `message.completed` | streaming | conversations, audit |
-| `message.failed` | streaming | conversations, audit |
-| `message.cancelled` | streaming | conversations, audit |
-| `project.created` | projects | UI, audit |
-| `project.updated` | projects | UI, audit |
-| `project.evidence.added` | projects | UI, audit |
-| `project.decision.recorded` | projects | UI, audit |
-| `approval.requested` | approvals | inbox, audit |
-| `approval.decided` | approvals | task/project, audit |
-| `task.queued` | orchestrator | UI, audit |
-| `task.completed` | orchestrator | project, audit |
-| `provider.connected` | providers | UI, audit |
-| `provider.degraded` | providers | UI, alerts |
-| `model.role.changed` | providers | router, audit |
-| `memory.written` | memory | audit |
-| `evidence.verified` | evidence | project, audit |
-| `integration.granted` | integrations | audit |
-| `tool.invoked` | tools | audit, evidence |
-| `mission.compiled` | missions | UI, audit |
-| `workflow.stage.changed` | business | UI, audit |
+| Event                       | Producer      | Consumers            |
+| --------------------------- | ------------- | -------------------- |
+| `conversation.created`      | conversations | UI, audit            |
+| `message.created`           | conversations | stream, audit        |
+| `message.delta`             | streaming     | stream clients       |
+| `message.completed`         | streaming     | conversations, audit |
+| `message.failed`            | streaming     | conversations, audit |
+| `message.cancelled`         | streaming     | conversations, audit |
+| `project.created`           | projects      | UI, audit            |
+| `project.updated`           | projects      | UI, audit            |
+| `project.evidence.added`    | projects      | UI, audit            |
+| `project.decision.recorded` | projects      | UI, audit            |
+| `approval.requested`        | approvals     | inbox, audit         |
+| `approval.decided`          | approvals     | task/project, audit  |
+| `task.queued`               | orchestrator  | UI, audit            |
+| `task.completed`            | orchestrator  | project, audit       |
+| `provider.connected`        | providers     | UI, audit            |
+| `provider.degraded`         | providers     | UI, alerts           |
+| `model.role.changed`        | providers     | router, audit        |
+| `memory.written`            | memory        | audit                |
+| `evidence.verified`         | evidence      | project, audit       |
+| `integration.granted`       | integrations  | audit                |
+| `tool.invoked`              | tools         | audit, evidence      |
+| `mission.compiled`          | missions      | UI, audit            |
+| `workflow.stage.changed`    | business      | UI, audit            |
 
 ### 7.3 SSE format
 
@@ -379,24 +379,24 @@ event is written once. Reconnect uses `Last-Event-ID` and replays persisted even
 
 The Phase 2.4 catalogue is missing codes that the services already return or will need:
 
-| Code | HTTP | Meaning |
-|---|---|---|
-| `IDEMPOTENCY_KEY_REQUIRED` | 400 | Declared mutation missing the key |
-| `IF_MATCH_REQUIRED` | 428 | Versioned update missing `If-Match` |
-| `VERSION_CONFLICT` | 409 | Expected version mismatch |
-| `MESSAGE_NOT_STREAMING` | 409 | Stop/attach on a terminal message |
-| `STREAM_TIMEOUT` | 504 | Stream generation timed out |
-| `STREAM_REPLAY_UNAVAILABLE` | 409 | Replay window expired |
-| `PROVIDER_NOT_CONFIGURED` | 409 | Provider is not connected |
-| `PROVIDER_UNHEALTHY` | 503 | Provider health check failed |
-| `MODEL_CAPABILITY_UNSUPPORTED` | 409 | Requested capability not supported |
-| `CREDENTIAL_REFERENCE_INVALID` | 400 | Vault reference is missing/invalid |
-| `PROJECT_SCOPE_REQUIRED` | 400 | Project-private operation lacks project |
-| `MEMORY_SCOPE_DENIED` | 403 | Cross-project retrieval not granted |
-| `INTEGRATION_NOT_GRANTED` | 403 | No active integration grant |
-| `TOOL_NOT_GRANTED` | 403 | No active tool grant |
-| `EGRESS_NOT_ALLOWED` | 403 | Endpoint not on the egress allowlist |
-| `OWNER_DECISION_REQUIRED` | 409 | Action requires owner approval |
+| Code                           | HTTP | Meaning                                 |
+| ------------------------------ | ---- | --------------------------------------- |
+| `IDEMPOTENCY_KEY_REQUIRED`     | 400  | Declared mutation missing the key       |
+| `IF_MATCH_REQUIRED`            | 428  | Versioned update missing `If-Match`     |
+| `VERSION_CONFLICT`             | 409  | Expected version mismatch               |
+| `MESSAGE_NOT_STREAMING`        | 409  | Stop/attach on a terminal message       |
+| `STREAM_TIMEOUT`               | 504  | Stream generation timed out             |
+| `STREAM_REPLAY_UNAVAILABLE`    | 409  | Replay window expired                   |
+| `PROVIDER_NOT_CONFIGURED`      | 409  | Provider is not connected               |
+| `PROVIDER_UNHEALTHY`           | 503  | Provider health check failed            |
+| `MODEL_CAPABILITY_UNSUPPORTED` | 409  | Requested capability not supported      |
+| `CREDENTIAL_REFERENCE_INVALID` | 400  | Vault reference is missing/invalid      |
+| `PROJECT_SCOPE_REQUIRED`       | 400  | Project-private operation lacks project |
+| `MEMORY_SCOPE_DENIED`          | 403  | Cross-project retrieval not granted     |
+| `INTEGRATION_NOT_GRANTED`      | 403  | No active integration grant             |
+| `TOOL_NOT_GRANTED`             | 403  | No active tool grant                    |
+| `EGRESS_NOT_ALLOWED`           | 403  | Endpoint not on the egress allowlist    |
+| `OWNER_DECISION_REQUIRED`      | 409  | Action requires owner approval          |
 
 The existing `UNAUTHENTICATED` vs `MISSING_SESSION_COOKIE` and
 `APPROVAL_ALREADY_DECIDED` vs `INVALID_STATE_TRANSITION` mismatches must be normalized

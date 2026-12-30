@@ -1,9 +1,9 @@
-import crypto from 'node:crypto';
-import type { NextFunction, Request, Response } from 'express';
+import crypto from "node:crypto";
+import type { NextFunction, Request, Response } from "express";
 
-import { enforceHttpsTransport } from '../security/index.ts';
-import type { TejauraAuthService } from './auth-service.ts';
-import type { AuthRequestContext, AuthenticatedSessionContext } from './auth-types.ts';
+import { enforceHttpsTransport } from "../security/index.ts";
+import type { TejauraAuthService } from "./auth-service.ts";
+import type { AuthRequestContext, AuthenticatedSessionContext } from "./auth-types.ts";
 
 export interface TejauraAuthenticatedRequest extends Request {
   tejauraSession?: AuthenticatedSessionContext;
@@ -11,15 +11,14 @@ export interface TejauraAuthenticatedRequest extends Request {
 
 export function extractAuthRequestContext(req: Request): AuthRequestContext {
   const socketEncrypted =
-    Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted) ||
-    req.secure === true;
-  const forwardedProto = req.header('x-forwarded-proto');
-  const forwardedHost = req.header('x-forwarded-host');
-  const host = req.header('host');
-  const userAgent = req.header('user-agent');
-  const origin = req.header('origin');
-  const secFetchSite = req.header('sec-fetch-site');
-  const secFetchDest = req.header('sec-fetch-dest');
+    Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted) || req.secure === true;
+  const forwardedProto = req.header("x-forwarded-proto");
+  const forwardedHost = req.header("x-forwarded-host");
+  const host = req.header("host");
+  const userAgent = req.header("user-agent");
+  const origin = req.header("origin");
+  const secFetchSite = req.header("sec-fetch-site");
+  const secFetchDest = req.header("sec-fetch-dest");
 
   return {
     protocol: req.protocol,
@@ -32,31 +31,27 @@ export function extractAuthRequestContext(req: Request): AuthRequestContext {
     origin,
     secFetchSite,
     secFetchDest,
-    environment:
-      process.env.NODE_ENV === 'production' ? 'production' : 'local',
+    environment: process.env.NODE_ENV === "production" ? "production" : "local",
   };
 }
 
 export function applySecurityResponseHeaders(res: Response): void {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
 }
 
 function validateSameOriginForMutation(req: Request): boolean {
   const method = req.method.toUpperCase();
-  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
     return true;
   }
 
-  const origin = req.header('origin');
-  const forwardedHost = (req.header('x-forwarded-host') ?? '')
-    .split(',')[0]
-    ?.trim()
-    .toLowerCase();
-  const host = (req.header('host') ?? '').trim().toLowerCase();
+  const origin = req.header("origin");
+  const forwardedHost = (req.header("x-forwarded-host") ?? "").split(",")[0]?.trim().toLowerCase();
+  const host = (req.header("host") ?? "").trim().toLowerCase();
   if (!origin) {
     // Non-browser API clients without Origin still require HttpOnly cookie + CSRF-safe headers.
     return true;
@@ -81,18 +76,11 @@ function validateSameOriginForMutation(req: Request): boolean {
  * Same-Origin check on state-changing requests, and verified owner session cookies.
  */
 export function createRequireOwnerAuthMiddleware(authService: TejauraAuthService) {
-  return (
-    req: TejauraAuthenticatedRequest,
-    res: Response,
-    next: NextFunction,
-  ): void => {
+  return (req: TejauraAuthenticatedRequest, res: Response, next: NextFunction): void => {
     applySecurityResponseHeaders(res);
 
     const requestCtx = extractAuthRequestContext(req);
-    const transport = enforceHttpsTransport(
-      requestCtx,
-      authService.getSecurityConfig().transport,
-    );
+    const transport = enforceHttpsTransport(requestCtx, authService.getSecurityConfig().transport);
     if (!transport.allowed) {
       res.status(426).json({
         ok: false,
@@ -105,14 +93,14 @@ export function createRequireOwnerAuthMiddleware(authService: TejauraAuthService
     if (!validateSameOriginForMutation(req)) {
       res.status(403).json({
         ok: false,
-        code: 'CSRF_ORIGIN_MISMATCH',
-        error: 'Request Origin header does not match host.',
+        code: "CSRF_ORIGIN_MISMATCH",
+        error: "Request Origin header does not match host.",
       });
       return;
     }
 
     const authResult = authService.authenticateSessionFromCookieHeader(
-      req.header('cookie'),
+      req.header("cookie"),
       requestCtx,
     );
     if (!authResult.ok) {
@@ -130,8 +118,8 @@ export function createRequireOwnerAuthMiddleware(authService: TejauraAuthService
 }
 
 export function resolveCorrelationId(req: Request): string {
-  const headerVal = req.header('x-correlation-id');
-  if (typeof headerVal === 'string' && /^[a-zA-Z0-9._:-]{2,64}$/.test(headerVal)) {
+  const headerVal = req.header("x-correlation-id");
+  if (typeof headerVal === "string" && /^[a-zA-Z0-9._:-]{2,64}$/.test(headerVal)) {
     return headerVal;
   }
   return `corr_${crypto.randomUUID()}`;

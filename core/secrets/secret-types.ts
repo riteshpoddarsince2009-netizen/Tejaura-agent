@@ -1,12 +1,9 @@
-import type { EncryptedEnvelope } from '../security/index.ts';
+import type { EncryptedEnvelope } from "../security/index.ts";
 
-export const AIRLLM_WORKER_TOKEN_ENV_VAR = 'TEJAURA_AIRLLM_WORKER_TOKEN';
+export const AIRLLM_WORKER_TOKEN_ENV_VAR = "TEJAURA_AIRLLM_WORKER_TOKEN";
 
 export type SecretScope =
-  | 'worker_runtime'
-  | 'external_credential'
-  | 'encryption_key'
-  | 'owner_credential';
+  "worker_runtime" | "external_credential" | "encryption_key" | "owner_credential";
 
 export interface StoredSecretEntry {
   key: string;
@@ -19,7 +16,7 @@ export interface StoredSecretEntry {
 
 export interface SecretMetadata {
   key: string;
-  source: 'env' | 'vault';
+  source: "env" | "vault";
   scope: SecretScope;
   present: boolean;
   created_at?: string;
@@ -32,5 +29,4 @@ export interface EncryptedVaultBackend {
 }
 
 export type SecretOperationResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; value: T } | { ok: false; code: string; error: string };

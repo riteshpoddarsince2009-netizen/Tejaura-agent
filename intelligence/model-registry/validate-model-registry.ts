@@ -1,31 +1,26 @@
-import Ajv2020Module from 'ajv/dist/2020.js';
-import type { ErrorObject, ValidateFunction } from 'ajv';
-import addFormatsModule from 'ajv-formats';
+import Ajv2020Module from "ajv/dist/2020.js";
+import type { ErrorObject, ValidateFunction } from "ajv";
+import addFormatsModule from "ajv-formats";
 
-import type { AgentPermittedAutonomyLevel } from '../../contracts/types/index.ts';
+import type { AgentPermittedAutonomyLevel } from "../../contracts/types/index.ts";
 import type {
   ContractValidationError,
   ValidationResult,
-} from '../../contracts/validation/index.ts';
-import modelRegistrySchema from './model-registry.schema.json' with { type: 'json' };
+} from "../../contracts/validation/index.ts";
+import modelRegistrySchema from "./model-registry.schema.json" with { type: "json" };
 
 type Ajv2020Constructor = typeof Ajv2020Module;
 type AddFormatsFn = typeof addFormatsModule;
 
 const Ajv2020 =
-  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ??
-  Ajv2020Module;
+  (Ajv2020Module as unknown as { default?: Ajv2020Constructor }).default ?? Ajv2020Module;
 const addFormats =
-  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ??
-  addFormatsModule;
+  (addFormatsModule as unknown as { default?: AddFormatsFn }).default ?? addFormatsModule;
 
 export type ModelProviderType =
-  | 'local-open-source'
-  | 'self-hosted'
-  | 'free-cloud-tier'
-  | 'paid-api';
+  "local-open-source" | "self-hosted" | "free-cloud-tier" | "paid-api";
 
-export type ModelCostTier = 'free' | 'metered-low' | 'metered-high';
+export type ModelCostTier = "free" | "metered-low" | "metered-high";
 
 export interface ModelProviderEntry {
   id: string;
@@ -88,27 +83,25 @@ try {
   compileError =
     err instanceof Error
       ? `Failed to compile model registry schema: ${err.message}`
-      : 'Failed to compile model registry schema.';
+      : "Failed to compile model registry schema.";
   compiledValidator = null;
 }
 
-function formatErrors(
-  errors: ErrorObject[] | null | undefined,
-): ContractValidationError[] {
+function formatErrors(errors: ErrorObject[] | null | undefined): ContractValidationError[] {
   if (!errors || errors.length === 0) {
     return [
       {
-        path: '$',
-        keyword: 'validation_failed',
-        message: 'Model registry validation failed.',
+        path: "$",
+        keyword: "validation_failed",
+        message: "Model registry validation failed.",
       },
     ];
   }
 
   return errors.map((err) => ({
-    path: err.instancePath ? `$${err.instancePath}` : '$',
+    path: err.instancePath ? `$${err.instancePath}` : "$",
     keyword: err.keyword,
-    message: err.message ?? 'Invalid model registry value',
+    message: err.message ?? "Invalid model registry value",
     schema_path: err.schemaPath,
   }));
 }
@@ -122,32 +115,30 @@ function endpointContainsCredentials(endpoint: string): boolean {
   }
 }
 
-export function validateModelRegistry(
-  input: unknown,
-): ValidationResult<ModelRegistry> {
+export function validateModelRegistry(input: unknown): ValidationResult<ModelRegistry> {
   if (compileError || !compiledValidator) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$schema',
-          keyword: 'schema_compilation',
-          message: compileError ?? 'Model registry schema unavailable.',
+          path: "$schema",
+          keyword: "schema_compilation",
+          message: compileError ?? "Model registry schema unavailable.",
         },
       ],
     };
   }
 
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'type',
-          message: 'Model registry must be a non-null JSON object.',
+          path: "$",
+          keyword: "type",
+          message: "Model registry must be a non-null JSON object.",
         },
       ],
     };
@@ -169,7 +160,7 @@ export function validateModelRegistry(
     if (providerIds.has(provider.id)) {
       errors.push({
         path: `$/providers/${index}/id`,
-        keyword: 'duplicate_id',
+        keyword: "duplicate_id",
         message: `Duplicate provider id "${provider.id}".`,
       });
     }
@@ -178,9 +169,8 @@ export function validateModelRegistry(
     if (provider.endpoint && endpointContainsCredentials(provider.endpoint)) {
       errors.push({
         path: `$/providers/${index}/endpoint`,
-        keyword: 'endpoint_credentials_forbidden',
-        message:
-          'Provider endpoint URL must be valid and must not embed credentials.',
+        keyword: "endpoint_credentials_forbidden",
+        message: "Provider endpoint URL must be valid and must not embed credentials.",
       });
     }
   });
@@ -191,7 +181,7 @@ export function validateModelRegistry(
     if (modelIds.has(model.id)) {
       errors.push({
         path: `$/models/${index}/id`,
-        keyword: 'duplicate_id',
+        keyword: "duplicate_id",
         message: `Duplicate model id "${model.id}".`,
       });
     }
@@ -203,20 +193,16 @@ export function validateModelRegistry(
     if (endpointContainsCredentials(model.endpoint)) {
       errors.push({
         path: `$/models/${index}/endpoint`,
-        keyword: 'endpoint_credentials_forbidden',
-        message:
-          'Model endpoint URL must be valid and must not embed credentials.',
+        keyword: "endpoint_credentials_forbidden",
+        message: "Model endpoint URL must be valid and must not embed credentials.",
       });
     }
   });
 
-  if (
-    registry.defaultModelId !== null &&
-    !enabledModelIds.has(registry.defaultModelId)
-  ) {
+  if (registry.defaultModelId !== null && !enabledModelIds.has(registry.defaultModelId)) {
     errors.push({
-      path: '$/defaultModelId',
-      keyword: 'invalid_default_model',
+      path: "$/defaultModelId",
+      keyword: "invalid_default_model",
       message: `defaultModelId "${registry.defaultModelId}" must reference an enabled model in the registry.`,
     });
   }
@@ -236,18 +222,16 @@ export function validateModelRegistry(
   };
 }
 
-export function parseAndValidateModelRegistry(
-  rawJson: string,
-): ValidationResult<ModelRegistry> {
-  if (typeof rawJson !== 'string') {
+export function parseAndValidateModelRegistry(rawJson: string): ValidationResult<ModelRegistry> {
+  if (typeof rawJson !== "string") {
     return {
       valid: false,
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'json_parse',
-          message: 'Model registry JSON input must be a string.',
+          path: "$",
+          keyword: "json_parse",
+          message: "Model registry JSON input must be a string.",
         },
       ],
     };
@@ -262,12 +246,12 @@ export function parseAndValidateModelRegistry(
       data: null,
       errors: [
         {
-          path: '$',
-          keyword: 'json_parse',
+          path: "$",
+          keyword: "json_parse",
           message:
             err instanceof Error
               ? `Malformed model registry JSON: ${err.message}`
-              : 'Malformed model registry JSON.',
+              : "Malformed model registry JSON.",
         },
       ],
     };

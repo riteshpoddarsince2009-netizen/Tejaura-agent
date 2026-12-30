@@ -3,9 +3,7 @@
   "description": "Build a weekly content calendar from approved themes.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "week"
-    ],
+    "required": ["week"],
     "properties": {
       "week": {
         "type": "string"

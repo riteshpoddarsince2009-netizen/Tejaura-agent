@@ -1,18 +1,14 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 import type {
   WorkforceDepartmentId,
   WorkforceModelPolicy,
   WorkforceRoleDefinition,
-} from '../../agents/role-catalogue.ts';
+} from "../../agents/role-catalogue.ts";
 
-export type WorkforceEmployeeStatus = 'active' | 'idle' | 'blocked' | 'retired';
+export type WorkforceEmployeeStatus = "active" | "idle" | "blocked" | "retired";
 export type WorkforceAssignmentStatus =
-  | 'assigned'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled'
-  | 'blocked';
-export type WorkforceReviewVerdict = 'pass' | 'pass_with_findings' | 'fail';
+  "assigned" | "in_progress" | "completed" | "cancelled" | "blocked";
+export type WorkforceReviewVerdict = "pass" | "pass_with_findings" | "fail";
 
 export interface WorkforceContext {
   actor: PolicyActor;
@@ -21,8 +17,7 @@ export interface WorkforceContext {
 }
 
 export type WorkforceOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface WorkforceDepartmentRecord {
   owner_id: string;
@@ -47,7 +42,7 @@ export interface WorkforceEmployeeRecord {
   model_policy: WorkforceModelPolicy;
   tool_allowlist: string[];
   permission_scopes: string[];
-  autonomy_level: 'L0' | 'L1' | 'L2' | 'L3';
+  autonomy_level: "L0" | "L1" | "L2" | "L3";
   workload_units: number;
   activated_at: string | null;
   idle_at: string | null;
@@ -134,16 +129,16 @@ export interface WorkforceStore {
     patch: Partial<
       Pick<
         WorkforceEmployeeRecord,
-        | 'status'
-        | 'model_policy'
-        | 'tool_allowlist'
-        | 'permission_scopes'
-        | 'autonomy_level'
-        | 'workload_units'
-        | 'manager_employee_id'
-        | 'activated_at'
-        | 'idle_at'
-        | 'retired_at'
+        | "status"
+        | "model_policy"
+        | "tool_allowlist"
+        | "permission_scopes"
+        | "autonomy_level"
+        | "workload_units"
+        | "manager_employee_id"
+        | "activated_at"
+        | "idle_at"
+        | "retired_at"
       >
     >,
     updatedAt: string,
@@ -151,14 +146,17 @@ export interface WorkforceStore {
 
   createAssignment(record: WorkforceAssignmentRecord): WorkforceAssignmentRecord;
   getAssignment(ownerId: string, assignmentId: string): WorkforceAssignmentRecord | null;
-  listAssignments(ownerId: string, filters?: WorkforceAssignmentFilters): WorkforceAssignmentRecord[];
+  listAssignments(
+    ownerId: string,
+    filters?: WorkforceAssignmentFilters,
+  ): WorkforceAssignmentRecord[];
   updateAssignment(
     ownerId: string,
     assignmentId: string,
     patch: Partial<
       Pick<
         WorkforceAssignmentRecord,
-        'status' | 'evidence_refs' | 'workload_units' | 'completed_at' | 'priority'
+        "status" | "evidence_refs" | "workload_units" | "completed_at" | "priority"
       >
     >,
     updatedAt: string,

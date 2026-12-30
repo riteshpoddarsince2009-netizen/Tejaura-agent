@@ -1,10 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type { HealthCheckRecord, IncidentRecord } from './health-service.ts';
-import { ResourceMonitor } from './resource-monitor.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { HealthCheckRecord, IncidentRecord } from "./health-service.ts";
+import { ResourceMonitor } from "./resource-monitor.ts";
 import type {
   OperationalAgentSignal,
   OperationalApprovalSignal,
@@ -19,7 +19,7 @@ import type {
   OperationalSkillSignal,
   OperationalStorageSignal,
   OperationalTaskSignal,
-} from './operational-intelligence-types.ts';
+} from "./operational-intelligence-types.ts";
 
 interface AuditSignalEvent {
   timestamp: string;
@@ -30,10 +30,10 @@ interface AuditSignalEvent {
 }
 
 function parseJsonObject(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'string' || value.trim().length === 0) return {};
+  if (typeof value !== "string" || value.trim().length === 0) return {};
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -42,7 +42,7 @@ function parseJsonObject(value: unknown): Record<string, unknown> {
 }
 
 function parseModelIds(value: unknown): string[] {
-  if (typeof value !== 'string' || value.trim().length === 0) return [];
+  if (typeof value !== "string" || value.trim().length === 0) return [];
   const ids = new Set<string>();
   const matches = value.matchAll(/"(?:model_id|model_name)"\s*:\s*"([^"]{1,120})"/g);
   for (const match of matches) {
@@ -64,21 +64,22 @@ function readAuditEvents(auditLogPath: string | undefined, limit = 500): AuditSi
     const stat = fs.statSync(auditLogPath);
     const maxBytes = 512 * 1024;
     const start = Math.max(0, stat.size - maxBytes);
-    const fd = fs.openSync(auditLogPath, 'r');
+    const fd = fs.openSync(auditLogPath, "r");
     try {
       const buffer = Buffer.alloc(stat.size - start);
       fs.readSync(fd, buffer, 0, buffer.length, start);
-      const lines = buffer.toString('utf8').split('\n').filter(Boolean);
+      const lines = buffer.toString("utf8").split("\n").filter(Boolean);
       const events: AuditSignalEvent[] = [];
       for (const line of lines.slice(-limit)) {
         try {
           const parsed = JSON.parse(line) as Record<string, unknown>;
-          if (typeof parsed.timestamp !== 'string' || typeof parsed.event_type !== 'string') continue;
+          if (typeof parsed.timestamp !== "string" || typeof parsed.event_type !== "string")
+            continue;
           events.push({
             timestamp: parsed.timestamp,
             event_type: parsed.event_type,
-            outcome: String(parsed.outcome ?? 'unknown'),
-            actor_id: String(parsed.actor_id ?? 'unknown'),
+            outcome: String(parsed.outcome ?? "unknown"),
+            actor_id: String(parsed.actor_id ?? "unknown"),
             metadata: parseJsonObject(parsed.metadata),
           });
         } catch {
@@ -100,11 +101,17 @@ export class OperationalSnapshotBuilder {
   private readonly auditLogPath: string | undefined;
   private readonly clock: () => Date;
   private readonly resources: ResourceMonitor;
-  private integrityCache: { at: number; value: OperationalStorageSignal['integrity'] } | null = null;
+  private integrityCache: { at: number; value: OperationalStorageSignal["integrity"] } | null =
+    null;
 
-  constructor(options: { dbPath: string; stateDir: string; auditLogPath?: string; clock?: () => Date }) {
+  constructor(options: {
+    dbPath: string;
+    stateDir: string;
+    auditLogPath?: string;
+    clock?: () => Date;
+  }) {
     this.db = new DatabaseSync(options.dbPath);
-    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
     applyStage3Migrations(this.db);
     this.stateDir = options.stateDir;
     this.auditLogPath = options.auditLogPath;
@@ -157,7 +164,7 @@ export class OperationalSnapshotBuilder {
       check_id: String(row.check_id),
       owner_id: String(row.owner_id),
       component: String(row.component),
-      status: row.status as HealthCheckRecord['status'],
+      status: row.status as HealthCheckRecord["status"],
       detail: String(row.detail),
       checked_at: String(row.checked_at),
     }));
@@ -174,11 +181,11 @@ export class OperationalSnapshotBuilder {
     return rows.map((row) => ({
       incident_id: String(row.incident_id),
       owner_id: String(row.owner_id),
-      severity: row.severity as IncidentRecord['severity'],
+      severity: row.severity as IncidentRecord["severity"],
       component: String(row.component),
       title: String(row.title),
       detail: String(row.detail),
-      status: row.status as IncidentRecord['status'],
+      status: row.status as IncidentRecord["status"],
       created_at: String(row.created_at),
       updated_at: String(row.updated_at),
     }));
@@ -203,16 +210,16 @@ export class OperationalSnapshotBuilder {
         action: String(row.action),
         status: String(row.status),
         title: String(row.title),
-        error_code: typeof error.code === 'string' ? error.code : null,
-        error_message: typeof error.message === 'string' ? error.message : null,
+        error_code: typeof error.code === "string" ? error.code : null,
+        error_message: typeof error.message === "string" ? error.message : null,
         retry_count: Number(row.retry_count ?? 0),
         max_retries: Number(row.max_retries ?? 0),
-        correlation_id: String(row.correlation_id ?? ''),
+        correlation_id: String(row.correlation_id ?? ""),
         created_at: String(row.created_at),
         updated_at: String(row.updated_at),
         started_at: row.started_at === null ? null : String(row.started_at),
         finished_at: row.finished_at === null ? null : String(row.finished_at),
-        model_ids: parseModelIds(typeof row.output_json === 'string' ? row.output_json : null),
+        model_ids: parseModelIds(typeof row.output_json === "string" ? row.output_json : null),
       };
     });
   }
@@ -236,7 +243,7 @@ export class OperationalSnapshotBuilder {
 
   private agents(): OperationalAgentSignal[] {
     const rows = this.db
-      .prepare('SELECT * FROM department_agent_state ORDER BY agent_id ASC')
+      .prepare("SELECT * FROM department_agent_state ORDER BY agent_id ASC")
       .all() as Record<string, unknown>[];
     return rows.map((row) => ({
       agent_id: String(row.agent_id),
@@ -250,9 +257,12 @@ export class OperationalSnapshotBuilder {
   }
 
   private models(): OperationalModelSignal[] {
-    const rows = this.db.prepare('SELECT * FROM model_providers ORDER BY name ASC').all() as Record<string, unknown>[];
+    const rows = this.db.prepare("SELECT * FROM model_providers ORDER BY name ASC").all() as Record<
+      string,
+      unknown
+    >[];
     return rows.map((row) => {
-      const health = String(row.health_status ?? 'unknown');
+      const health = String(row.health_status ?? "unknown");
       const enabled = Number(row.enabled ?? 0) === 1;
       return {
         model_id: String(row.provider_id),
@@ -262,7 +272,7 @@ export class OperationalSnapshotBuilder {
         consecutive_failures: 0,
         latency_ms: row.latency_ms === null ? null : Number(row.latency_ms),
         last_error: row.last_error === null ? null : String(row.last_error),
-        available: enabled && health === 'healthy',
+        available: enabled && health === "healthy",
       };
     });
   }
@@ -295,17 +305,18 @@ export class OperationalSnapshotBuilder {
 
   private memory(ownerId: string, audit: AuditSignalEvent[]): OperationalMemorySignal {
     const countRow = this.db
-      .prepare('SELECT COUNT(*) AS count FROM context_entries WHERE owner_id = ?')
+      .prepare("SELECT COUNT(*) AS count FROM context_entries WHERE owner_id = ?")
       .get(ownerId) as Record<string, unknown> | undefined;
     const samples = audit
-      .filter((event) => event.event_type === 'context.retrieved')
+      .filter((event) => event.event_type === "context.retrieved")
       .map((event) => Number(event.metadata.duration_ms))
       .filter((value) => Number.isFinite(value) && value >= 0);
-    const last = audit
-      .filter((event) => event.event_type === 'context.retrieved')
-      .map((event) => event.timestamp)
-      .sort()
-      .at(-1) ?? null;
+    const last =
+      audit
+        .filter((event) => event.event_type === "context.retrieved")
+        .map((event) => event.timestamp)
+        .sort()
+        .at(-1) ?? null;
     return {
       entry_count: Number(countRow?.count ?? 0),
       retrieval_samples: samples.length,
@@ -332,7 +343,8 @@ export class OperationalSnapshotBuilder {
       blocked_messages: Number(row?.blocked ?? 0),
       pending_acknowledgements: Number(row?.pending_ack ?? 0),
       conflicts: 0,
-      last_failure_at: row?.last_failure_at === null ? null : String(row?.last_failure_at ?? '') || null,
+      last_failure_at:
+        row?.last_failure_at === null ? null : String(row?.last_failure_at ?? "") || null,
     };
   }
 
@@ -353,7 +365,7 @@ export class OperationalSnapshotBuilder {
       .get(ownerId, ownerId) as Record<string, unknown> | undefined;
     return {
       pending_count: Number(row?.count ?? 0),
-      oldest_pending_at: row?.oldest === null ? null : String(row?.oldest ?? '') || null,
+      oldest_pending_at: row?.oldest === null ? null : String(row?.oldest ?? "") || null,
     };
   }
 
@@ -367,17 +379,18 @@ export class OperationalSnapshotBuilder {
          FROM operational_recovery_actions
          WHERE owner_id = ? AND created_at >= ?`,
       )
-      .get(ownerId, new Date(this.clock().getTime() - 24 * 3_600_000).toISOString()) as Record<string, unknown> | undefined;
+      .get(ownerId, new Date(this.clock().getTime() - 24 * 3_600_000).toISOString()) as
+      Record<string, unknown> | undefined;
     const auditFailures = audit.filter(
       (event) =>
-        (event.event_type.includes('recovery') || event.event_type.includes('reconcile')) &&
-        event.outcome === 'failure',
+        (event.event_type.includes("recovery") || event.event_type.includes("reconcile")) &&
+        event.outcome === "failure",
     );
     return {
       recent_actions: Number(row?.total ?? 0) + auditFailures.length,
       failed_actions: Number(row?.failed ?? 0) + auditFailures.length,
       last_failure_at:
-        (row?.last_failure_at === null ? null : String(row?.last_failure_at ?? '')) ||
+        (row?.last_failure_at === null ? null : String(row?.last_failure_at ?? "")) ||
         auditFailures.at(-1)?.timestamp ||
         null,
     };
@@ -386,11 +399,11 @@ export class OperationalSnapshotBuilder {
   private security(audit: AuditSignalEvent[]): OperationalSecuritySignal {
     const failures = audit.filter(
       (event) =>
-        (event.outcome === 'failure' || event.outcome === 'denied') &&
-        (event.event_type.includes('security') ||
-          event.event_type.includes('auth') ||
-          event.event_type.includes('permission') ||
-          event.event_type.includes('approval')),
+        (event.outcome === "failure" || event.outcome === "denied") &&
+        (event.event_type.includes("security") ||
+          event.event_type.includes("auth") ||
+          event.event_type.includes("permission") ||
+          event.event_type.includes("approval")),
     );
     return {
       failed_events: failures.length,
@@ -401,7 +414,9 @@ export class OperationalSnapshotBuilder {
 
   private scheduler(ownerId: string): OperationalSchedulerSignal {
     const schedules = this.db
-      .prepare('SELECT COUNT(*) AS count FROM mission_schedules WHERE created_by = ? AND enabled = 1')
+      .prepare(
+        "SELECT COUNT(*) AS count FROM mission_schedules WHERE created_by = ? AND enabled = 1",
+      )
       .get(ownerId) as Record<string, unknown> | undefined;
     const trace = this.db
       .prepare(
@@ -421,19 +436,21 @@ export class OperationalSnapshotBuilder {
   private storage(): OperationalStorageSignal {
     let dbBytes = 0;
     try {
-      const dbPath = path.join(this.stateDir, 'tejaura-control-plane.db');
+      const dbPath = path.join(this.stateDir, "tejaura-control-plane.db");
       dbBytes = fs.statSync(dbPath).size;
     } catch {
       dbBytes = 0;
     }
     const now = Date.now();
     if (!this.integrityCache || now - this.integrityCache.at > 60_000) {
-      let integrity: OperationalStorageSignal['integrity'] = 'unknown';
+      let integrity: OperationalStorageSignal["integrity"] = "unknown";
       try {
-        const result = this.db.prepare('PRAGMA quick_check').all() as Array<Record<string, unknown>>;
-        integrity = result.length === 1 && Object.values(result[0])[0] === 'ok' ? 'ok' : 'failed';
+        const result = this.db.prepare("PRAGMA quick_check").all() as Array<
+          Record<string, unknown>
+        >;
+        integrity = result.length === 1 && Object.values(result[0])[0] === "ok" ? "ok" : "failed";
       } catch {
-        integrity = 'unknown';
+        integrity = "unknown";
       }
       this.integrityCache = { at: now, value: integrity };
     }
@@ -448,7 +465,7 @@ export class OperationalSnapshotBuilder {
     }
     return {
       db_bytes: dbBytes,
-      integrity: this.integrityCache?.value ?? 'unknown',
+      integrity: this.integrityCache?.value ?? "unknown",
       free_bytes: freeBytes,
       total_bytes: totalBytes,
     };

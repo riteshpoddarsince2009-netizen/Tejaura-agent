@@ -1,4 +1,4 @@
-import { AIRLLM_WORKER_TOKEN_ENV_VAR } from './secret-types.ts';
+import { AIRLLM_WORKER_TOKEN_ENV_VAR } from "./secret-types.ts";
 
 /**
  * Reads only explicitly allowlisted environment variables. Secret values are
@@ -13,9 +13,7 @@ export class EnvSecretProvider {
     allowlist?: readonly string[];
   }) {
     this.env = options?.env ?? process.env;
-    this.allowlist = new Set(
-      options?.allowlist ?? [AIRLLM_WORKER_TOKEN_ENV_VAR],
-    );
+    this.allowlist = new Set(options?.allowlist ?? [AIRLLM_WORKER_TOKEN_ENV_VAR]);
   }
 
   get(key: string): string | null {
@@ -23,9 +21,7 @@ export class EnvSecretProvider {
       return null;
     }
     const value = this.env[key];
-    return typeof value === 'string' && value.trim().length > 0
-      ? value.trim()
-      : null;
+    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
   }
 
   has(key: string): boolean {

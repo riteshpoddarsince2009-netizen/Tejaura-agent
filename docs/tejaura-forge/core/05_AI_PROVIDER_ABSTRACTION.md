@@ -11,19 +11,19 @@ name may leak into conversation, project, workflow, or agent code.
 
 ## 1. What exists today
 
-| Layer | Existing implementation | Status |
-|---|---|---|
-| Local model registry | `intelligence/model-registry/` with JSON schema and Ajv validation | **VERIFIED** |
-| Runtime adapters | AirLLM, Ollama, llama.cpp, vLLM, SGLang, OpenAI-compatible local | **VERIFIED** |
-| Runtime manager | Health, discovery, load/unload, inference, endpoint allowlist | **VERIFIED** |
-| Model gateway | `ModelAdapter`, `invokeModelThroughGateway`, policy check, secret resolver | **VERIFIED** |
-| Local model router | Deterministic capability/context/hardware routing | **VERIFIED** |
-| Managed model records | Owner UI/API for local model inventory | **VERIFIED** |
-| Provider connection flow | Add/validate/test/discover/assign/disconnect | **NOT IMPLEMENTED** |
-| Hosted provider egress | Explicit server-side provider path | **NOT IMPLEMENTED** |
-| Streaming gateway | Runtime adapters return complete text; SSE not wired | **PARTIAL** |
-| Tool calling | Capability flag exists; no execution contract | **PARTIAL** |
-| Vision/embeddings/audio | Registry flags exist; no verified execution path | **NOT IMPLEMENTED** |
+| Layer                    | Existing implementation                                                    | Status              |
+| ------------------------ | -------------------------------------------------------------------------- | ------------------- |
+| Local model registry     | `intelligence/model-registry/` with JSON schema and Ajv validation         | **VERIFIED**        |
+| Runtime adapters         | AirLLM, Ollama, llama.cpp, vLLM, SGLang, OpenAI-compatible local           | **VERIFIED**        |
+| Runtime manager          | Health, discovery, load/unload, inference, endpoint allowlist              | **VERIFIED**        |
+| Model gateway            | `ModelAdapter`, `invokeModelThroughGateway`, policy check, secret resolver | **VERIFIED**        |
+| Local model router       | Deterministic capability/context/hardware routing                          | **VERIFIED**        |
+| Managed model records    | Owner UI/API for local model inventory                                     | **VERIFIED**        |
+| Provider connection flow | Add/validate/test/discover/assign/disconnect                               | **NOT IMPLEMENTED** |
+| Hosted provider egress   | Explicit server-side provider path                                         | **NOT IMPLEMENTED** |
+| Streaming gateway        | Runtime adapters return complete text; SSE not wired                       | **PARTIAL**         |
+| Tool calling             | Capability flag exists; no execution contract                              | **PARTIAL**         |
+| Vision/embeddings/audio  | Registry flags exist; no verified execution path                           | **NOT IMPLEMENTED** |
 
 The current `ModelRouter` explicitly refuses paid API fallback and only selects verified
 local text models. The current sandbox policy blocks known paid AI hosts for sandboxed
@@ -33,13 +33,13 @@ agents. Those controls must not be weakened by accident.
 
 ## 2. Provider categories
 
-| Category | Examples | Default | Credential |
-|---|---|---|---|
-| Local runtime | AirLLM, Ollama, llama.cpp, vLLM, SGLang | Preferred | Optional local worker token |
-| Self-hosted | Owner-operated OpenAI-compatible server | Preferred | Optional bearer token |
-| OpenAI-compatible | Local or private gateway | Allowed when owner-configured | Vault reference |
-| Hosted API | Owner-connected cloud provider | **Owner decision**; disabled by default | Vault reference |
-| Future adapter | Any new protocol | Add adapter, no core rewrite | Vault reference |
+| Category          | Examples                                | Default                                 | Credential                  |
+| ----------------- | --------------------------------------- | --------------------------------------- | --------------------------- |
+| Local runtime     | AirLLM, Ollama, llama.cpp, vLLM, SGLang | Preferred                               | Optional local worker token |
+| Self-hosted       | Owner-operated OpenAI-compatible server | Preferred                               | Optional bearer token       |
+| OpenAI-compatible | Local or private gateway                | Allowed when owner-configured           | Vault reference             |
+| Hosted API        | Owner-connected cloud provider          | **Owner decision**; disabled by default | Vault reference             |
+| Future adapter    | Any new protocol                        | Add adapter, no core rewrite            | Vault reference             |
 
 The core must not assume a GPU, a specific runtime, a specific context window, or that a
 provider supports tools, vision, embeddings, or audio.
@@ -50,23 +50,23 @@ provider supports tools, vision, embeddings, or audio.
 
 ```ts
 type ProviderCapability =
-  | 'text_generation'
-  | 'streaming'
-  | 'tool_calling'
-  | 'structured_output'
-  | 'vision_input'
-  | 'image_generation'
-  | 'embeddings'
-  | 'audio_input'
-  | 'audio_output'
-  | 'reasoning';
+  | "text_generation"
+  | "streaming"
+  | "tool_calling"
+  | "structured_output"
+  | "vision_input"
+  | "image_generation"
+  | "embeddings"
+  | "audio_input"
+  | "audio_output"
+  | "reasoning";
 
 interface ProviderCapabilities {
   supported: ProviderCapability[];
   context_limit?: number;
   max_output_tokens?: number;
-  tool_call_style?: 'openai_functions' | 'json_schema' | 'none';
-  modalities?: Array<'text' | 'image' | 'audio'>;
+  tool_call_style?: "openai_functions" | "json_schema" | "none";
+  modalities?: Array<"text" | "image" | "audio">;
 }
 
 interface ProviderModel {
@@ -75,9 +75,9 @@ interface ProviderModel {
   model_name: string;
   display_name: string;
   capabilities: ProviderCapabilities;
-  cost_tier: 'free' | 'metered_low' | 'metered_high' | 'unknown';
+  cost_tier: "free" | "metered_low" | "metered_high" | "unknown";
   enabled: boolean;
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  health: "healthy" | "degraded" | "offline" | "unknown";
   metadata: Record<string, unknown>;
 }
 ```
@@ -173,7 +173,7 @@ A provider test is an explicit owner action. It is not a background scan.
 
 ```ts
 interface ModelRoleAssignment {
-  role: 'primary_chat' | 'reasoning' | 'coding' | 'research' | 'vision' | 'embeddings' | 'fallback';
+  role: "primary_chat" | "reasoning" | "coding" | "research" | "vision" | "embeddings" | "fallback";
   model_id: string;
   priority: number;
   enabled: boolean;
@@ -246,16 +246,16 @@ No raw API key, bearer token, or full provider response is displayed.
 
 ## 10. Existing code reuse
 
-| Need | Reuse | Change |
-|---|---|---|
-| Local health/discovery/inference | `RuntimeManager` + runtime adapters | Add provider facade; preserve endpoint guard |
-| Policy gate | `invokeModelThroughGateway` | Add provider/model metadata; keep fail-closed |
-| Secrets | `SecretsManager` + `SecretResolver` | Add owner-scoped provider credential refs |
-| Local model inventory | `managed_models` | Link to `ai_models`; do not duplicate |
-| Model selection | `ModelRouter` | Add role/capability/cost routing; keep local preference |
-| Owner UI | `ModelsRuntimesView` | Add Providers/AI Connections tab |
-| Audit | `AuditLogger` | Add `provider.*` and `model.*` events |
-| Egress | `endpoint-guard` | Add provider allowlist; never allow arbitrary URLs |
+| Need                             | Reuse                               | Change                                                  |
+| -------------------------------- | ----------------------------------- | ------------------------------------------------------- |
+| Local health/discovery/inference | `RuntimeManager` + runtime adapters | Add provider facade; preserve endpoint guard            |
+| Policy gate                      | `invokeModelThroughGateway`         | Add provider/model metadata; keep fail-closed           |
+| Secrets                          | `SecretsManager` + `SecretResolver` | Add owner-scoped provider credential refs               |
+| Local model inventory            | `managed_models`                    | Link to `ai_models`; do not duplicate                   |
+| Model selection                  | `ModelRouter`                       | Add role/capability/cost routing; keep local preference |
+| Owner UI                         | `ModelsRuntimesView`                | Add Providers/AI Connections tab                        |
+| Audit                            | `AuditLogger`                       | Add `provider.*` and `model.*` events                   |
+| Egress                           | `endpoint-guard`                    | Add provider allowlist; never allow arbitrary URLs      |
 
 Do not create a second model registry. Extend the existing registry or introduce a
 provider/model catalog with a documented migration from `managed_models`.

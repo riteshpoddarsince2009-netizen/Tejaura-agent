@@ -1,14 +1,11 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import type {
-  ImprovementFailureSignal,
-  ImprovementSignalReader,
-} from './improvement-types.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import type { ImprovementFailureSignal, ImprovementSignalReader } from "./improvement-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Improvement signal reader requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Improvement signal reader requires a safe database path.");
   }
   return dbPath;
 }
@@ -16,7 +13,7 @@ function assertSafeDbPath(dbPath: string): string {
 function parseJson(value: unknown): Record<string, unknown> {
   try {
     const parsed = JSON.parse(String(value));
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -25,7 +22,7 @@ function parseJson(value: unknown): Record<string, unknown> {
 }
 
 function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
+  return typeof value === "string" ? value : "";
 }
 
 export class SqliteImprovementSignalReader implements ImprovementSignalReader {
@@ -60,12 +57,12 @@ export class SqliteImprovementSignalReader implements ImprovementSignalReader {
       const objective = asText(row.objective);
       signals.push({
         signal_id: `mission:${String(row.mission_id)}`,
-        kind: 'failed_mission',
+        kind: "failed_mission",
         title: objective.slice(0, 120) || String(row.mission_id),
         detail: `Mission "${objective.slice(0, 200)}" failed with ${
-          asText(error.code) || 'an unknown error'
+          asText(error.code) || "an unknown error"
         }.`,
-        severity: 'high',
+        severity: "high",
         evidence: [
           {
             mission_id: String(row.mission_id),
@@ -91,12 +88,12 @@ export class SqliteImprovementSignalReader implements ImprovementSignalReader {
       const title = asText(row.title) || String(row.id);
       signals.push({
         signal_id: `task:${String(row.id)}`,
-        kind: 'repeated_retries',
+        kind: "repeated_retries",
         title: title.slice(0, 120),
         detail: `Task "${title.slice(0, 200)}" was retried ${Number(row.retry_count)} of ${Number(
           row.max_retries,
         )} allowed times.`,
-        severity: Number(row.retry_count) >= 4 ? 'high' : 'medium',
+        severity: Number(row.retry_count) >= 4 ? "high" : "medium",
         evidence: [
           {
             task_id: String(row.id),
@@ -120,15 +117,15 @@ export class SqliteImprovementSignalReader implements ImprovementSignalReader {
       )
       .all(ownerId, since, boundedLimit) as Record<string, unknown>[];
     for (const row of rejectedApprovals) {
-      const action = asText(row.action) || 'approval request';
+      const action = asText(row.action) || "approval request";
       signals.push({
         signal_id: `approval:${String(row.id)}`,
-        kind: 'rejected_approval',
+        kind: "rejected_approval",
         title: action.slice(0, 120),
         detail: `Owner rejected "${action}" for task ${String(row.task_id)}: ${
-          asText(row.reason) || 'no reason recorded'
+          asText(row.reason) || "no reason recorded"
         }.`,
-        severity: 'medium',
+        severity: "medium",
         evidence: [
           {
             approval_id: String(row.id),
@@ -156,12 +153,12 @@ export class SqliteImprovementSignalReader implements ImprovementSignalReader {
       const subject = asText(row.subject) || `Support thread ${String(row.thread_id)}`;
       signals.push({
         signal_id: `support:${String(row.thread_id)}`,
-        kind: 'sla_breach',
+        kind: "sla_breach",
         title: subject.slice(0, 120),
         detail: `Support thread "${subject.slice(0, 200)}" breached its SLA at ${String(
           row.sla_due_at,
         )} and is still ${String(row.status)}.`,
-        severity: 'high',
+        severity: "high",
         evidence: [
           {
             thread_id: String(row.thread_id),
@@ -191,12 +188,12 @@ export class SqliteImprovementSignalReader implements ImprovementSignalReader {
       const title = asText(row.title) || String(row.content_id);
       signals.push({
         signal_id: `content:${String(row.content_id)}`,
-        kind: 'underperforming_content',
+        kind: "underperforming_content",
         title: title.slice(0, 120),
         detail: `Content "${title.slice(0, 200)}" has ${Number(
           row.failed_attempts,
         )} failed publish attempts since ${since}.`,
-        severity: 'medium',
+        severity: "medium",
         evidence: [
           {
             content_id: String(row.content_id),

@@ -3,16 +3,16 @@ import type {
   ExecutionEnvironment,
   TaskError,
   TaskStatus,
-} from '../../contracts/types/index.ts';
-import type { TrustedReviewerContext } from '../../core/approvals/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
+} from "../../contracts/types/index.ts";
+import type { TrustedReviewerContext } from "../../core/approvals/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
 import type {
   ExecutionAttemptRecord,
   OrchestratedTaskRecord,
   ScheduleRecord,
   ScheduleTaskTemplate,
   TaskEventRecord,
-} from '../db/index.ts';
+} from "../db/index.ts";
 
 export interface SubmitTaskInput {
   type: string;
@@ -102,7 +102,7 @@ export interface WorkerTickReport {
 
 export interface DecideApprovalForTaskInput {
   approval_id: string;
-  decision: 'approved' | 'rejected';
+  decision: "approved" | "rejected";
   reviewer: TrustedReviewerContext;
   reason: string;
   decision_reason?: string;

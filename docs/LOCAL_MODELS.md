@@ -1,6 +1,7 @@
 # TEJAURA Local Model & AirLLM Infrastructure (Stage 2A)
 
 **Status:**
+
 - **Implemented & Tested (Offline / Mock Worker):** Local Model Registry (`verified`-only enablement), Hardware Abstraction, `AirLlmRuntimeAdapter` + `RuntimeManager`, isolated Python AirLLM Worker Protocol (`MockAirLlmEngine`), `ModelLifecycleManager`, `ModelRouter` (`airllm` primary), and secondary adapters (Ollama, llama.cpp, vLLM, SGLang, OpenAI-compatible local).
 - **Implemented, Not Yet Live-GPU Verified:** `RealAirLlmEngine` (`workers/airllm/airllm_engine.py`) wrapping `airllm.AutoModel.from_pretrained(...)` and `model.generate(...)` — verified against official `lyogavin/airllm` documentation, but not executed against physical GPU/weights in CI.
 - **Disabled / Not Supported:** Image-generation models, audio models, and unverified multimodal vision paths remain disabled until separately verified execution paths exist.
@@ -33,6 +34,7 @@ Based on the official `lyogavin/airllm` repository and documentation:
 ## 3. Registry & Compatibility Enforcement
 
 Every model entry in `intelligence/model-registry/local-model.schema.json` requires:
+
 - `model_repository`: `{ repo_id, revision, source }`
 - `runtime_type`: `"airllm"` (primary) or secondary local runtime
 - `compatibility_status`: `"verified"` | `"untested"` | `"unsupported"`
@@ -40,6 +42,7 @@ Every model entry in `intelligence/model-registry/local-model.schema.json` requi
 - `capabilities`, `quantization`, `hardware_requirements` (`min_ram_mb`, `min_vram_mb`, `min_storage_mb`, `requires_gpu`), `license` (`open_weight: true`), `local_model_path`, `controlled_runtime_endpoint`, `enabled`, `availability`.
 
 **Fail-Closed Rules:**
+
 1. Only `compatibility_status: "verified"` and `modality: "text"` models may be set `enabled: true` in `LocalModelRegistry`.
 2. `ModelLifecycleManager`, `ModelRouter`, `AirLlmRuntimeAdapter`, and the Python worker each independently reject `untested`, `unsupported`, and non-`text` requests.
 
@@ -47,14 +50,14 @@ Every model entry in `intelligence/model-registry/local-model.schema.json` requi
 
 ## 4. Runtime Feature Matrix
 
-| Runtime (`runtime_type`) | Role | Health | Discovery | Chat/Text Infer | Load / Unload | Cancellation |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `airllm` | **Primary** | `/internal/health` | `/internal/models` | `/internal/infer` | **Yes** (`AutoModel` load & GC/CUDA release) | Cooperative token/deadline + `/internal/requests/cancel` |
-| `ollama` | Secondary | `/api/tags` | `/api/tags` | `/api/chat` | **Yes** (`keep_alive`) | HTTP `AbortSignal` |
-| `llama_cpp` | Secondary | `/health` | `/v1/models` | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`) | HTTP `AbortSignal` |
-| `vllm` | Secondary | `/health` | `/v1/models` | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`) | HTTP `AbortSignal` |
-| `sglang` | Secondary | `/health` | `/v1/models` + `/get_model_info` | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`) | HTTP `AbortSignal` |
-| `openai_compatible_local` | Secondary | `/v1/models` | `/v1/models` | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`) | HTTP `AbortSignal` |
+| Runtime (`runtime_type`)  | Role        | Health             | Discovery                        | Chat/Text Infer        | Load / Unload                                | Cancellation                                             |
+| :------------------------ | :---------- | :----------------- | :------------------------------- | :--------------------- | :------------------------------------------- | :------------------------------------------------------- |
+| `airllm`                  | **Primary** | `/internal/health` | `/internal/models`               | `/internal/infer`      | **Yes** (`AutoModel` load & GC/CUDA release) | Cooperative token/deadline + `/internal/requests/cancel` |
+| `ollama`                  | Secondary   | `/api/tags`        | `/api/tags`                      | `/api/chat`            | **Yes** (`keep_alive`)                       | HTTP `AbortSignal`                                       |
+| `llama_cpp`               | Secondary   | `/health`          | `/v1/models`                     | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`)     | HTTP `AbortSignal`                                       |
+| `vllm`                    | Secondary   | `/health`          | `/v1/models`                     | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`)     | HTTP `AbortSignal`                                       |
+| `sglang`                  | Secondary   | `/health`          | `/v1/models` + `/get_model_info` | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`)     | HTTP `AbortSignal`                                       |
+| `openai_compatible_local` | Secondary   | `/v1/models`       | `/v1/models`                     | `/v1/chat/completions` | **No** (`UNSUPPORTED_RUNTIME_OPERATION`)     | HTTP `AbortSignal`                                       |
 
 ---
 

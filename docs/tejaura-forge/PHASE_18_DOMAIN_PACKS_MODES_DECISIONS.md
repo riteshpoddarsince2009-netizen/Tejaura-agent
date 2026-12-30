@@ -39,14 +39,14 @@ levels fail.
 
 `control-plane/modes/` defines six modes:
 
-| Mode | Allowed | Blocked or approval-gated |
-| --- | --- | --- |
-| `business_ops` | read, draft, research, report, evidence, fetch, approval | spend, destructive; publish/send need owner approval |
-| `content` | read, draft, schedule, evidence, report | spend, destructive, scan; publish/send need owner approval |
-| `research` | read, fetch, evidence, report, research | publish, external send, spend, destructive, schedule |
-| `study` | read, daily brief | every write, publish, send, spend, schedule, scan, approval |
-| `security_audit` | read, scan | everything outside the scoped engagement |
-| `chill` | read | everything else |
+| Mode             | Allowed                                                  | Blocked or approval-gated                                   |
+| ---------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| `business_ops`   | read, draft, research, report, evidence, fetch, approval | spend, destructive; publish/send need owner approval        |
+| `content`        | read, draft, schedule, evidence, report                  | spend, destructive, scan; publish/send need owner approval  |
+| `research`       | read, fetch, evidence, report, research                  | publish, external send, spend, destructive, schedule        |
+| `study`          | read, daily brief                                        | every write, publish, send, spend, schedule, scan, approval |
+| `security_audit` | read, scan                                               | everything outside the scoped engagement                    |
+| `chill`          | read                                                     | everything else                                             |
 
 The active mode is persisted per owner in `operating_modes` and defaults to `business_ops`.
 Activation is owner-only and audited. `canAct` returns a structured decision with

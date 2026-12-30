@@ -1,24 +1,24 @@
-import crypto from 'node:crypto';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import { detectSecretPatterns } from '../../core/hooks/index.ts';
-import { applyStage3Migrations } from '../db/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { detectSecretPatterns } from "../../core/hooks/index.ts";
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   InstinctRecord,
   InstinctReviewStatus,
   InstinctScope,
   RecordInstinctInput,
   ReviewInstinctInput,
-} from './instinct-types.ts';
+} from "./instinct-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
   const trimmed = dbPath.trim();
-  if (!trimmed || trimmed.includes('\0')) {
-    throw new Error('Invalid database path.');
+  if (!trimmed || trimmed.includes("\0")) {
+    throw new Error("Invalid database path.");
   }
-  if (trimmed === ':memory:') return trimmed;
+  if (trimmed === ":memory:") return trimmed;
   return path.resolve(trimmed);
 }
 
@@ -56,7 +56,7 @@ function rowToRecord(row: InstinctRow): InstinctRecord {
   try {
     const parsed = JSON.parse(row.evidence_refs_json);
     if (Array.isArray(parsed)) {
-      evidenceRefs = parsed.filter((item): item is string => typeof item === 'string');
+      evidenceRefs = parsed.filter((item): item is string => typeof item === "string");
     }
   } catch {
     evidenceRefs = [];
@@ -101,14 +101,14 @@ export class InstinctService {
     } else if (options.dbPath) {
       const safePath = assertSafeDbPath(options.dbPath);
       this.db = new DatabaseSync(safePath);
-      this.db.exec('PRAGMA journal_mode = WAL;');
-      this.db.exec('PRAGMA synchronous = NORMAL;');
-      this.db.exec('PRAGMA foreign_keys = ON;');
-      this.db.exec('PRAGMA busy_timeout = 5000;');
+      this.db.exec("PRAGMA journal_mode = WAL;");
+      this.db.exec("PRAGMA synchronous = NORMAL;");
+      this.db.exec("PRAGMA foreign_keys = ON;");
+      this.db.exec("PRAGMA busy_timeout = 5000;");
       applyStage3Migrations(this.db);
       this.ownsDb = true;
     } else {
-      throw new Error('InstinctService requires either db or dbPath.');
+      throw new Error("InstinctService requires either db or dbPath.");
     }
     this.auditLogger = options.auditLogger;
     this.clock = options.clock ?? (() => new Date());
@@ -122,7 +122,9 @@ export class InstinctService {
 
   recordOrReinforce(
     input: RecordInstinctInput,
-  ): { ok: true; instinct: InstinctRecord; reinforced: boolean } | { ok: false; code: string; error: string } {
+  ):
+    | { ok: true; instinct: InstinctRecord; reinforced: boolean }
+    | { ok: false; code: string; error: string } {
     const pattern = input.pattern.trim();
     const action = input.action.trim();
     const domain = input.domain.trim();
@@ -133,30 +135,30 @@ export class InstinctService {
     if (!pattern || !action || !domain) {
       return {
         ok: false,
-        code: 'INVALID_INSTINCT_FIELDS',
-        error: 'Instinct domain, pattern, and action are required.',
+        code: "INVALID_INSTINCT_FIELDS",
+        error: "Instinct domain, pattern, and action are required.",
       };
     }
     if (evidenceRefs.length === 0) {
       return {
         ok: false,
-        code: 'EVIDENCE_REQUIRED',
-        error: 'At least one evidence reference is required to record an instinct.',
+        code: "EVIDENCE_REQUIRED",
+        error: "At least one evidence reference is required to record an instinct.",
       };
     }
-    if (input.scope === 'project' && !input.project_id) {
+    if (input.scope === "project" && !input.project_id) {
       return {
         ok: false,
-        code: 'PROJECT_ID_REQUIRED',
-        error: 'Project-scoped instincts require project_id.',
+        code: "PROJECT_ID_REQUIRED",
+        error: "Project-scoped instincts require project_id.",
       };
     }
-    const secretHits = detectSecretPatterns(`${pattern}\n${action}\n${evidenceRefs.join('\n')}`);
+    const secretHits = detectSecretPatterns(`${pattern}\n${action}\n${evidenceRefs.join("\n")}`);
     if (secretHits.length > 0) {
       return {
         ok: false,
-        code: 'SECRET_PATTERN_DETECTED',
-        error: `Instinct rejected because it matched secret patterns: ${secretHits.join(', ')}.`,
+        code: "SECRET_PATTERN_DETECTED",
+        error: `Instinct rejected because it matched secret patterns: ${secretHits.join(", ")}.`,
       };
     }
 
@@ -167,25 +169,19 @@ export class InstinctService {
          WHERE owner_id = ? AND scope = ? AND COALESCE(project_id, '') = COALESCE(?, '') AND domain = ? AND pattern = ?
          LIMIT 1`,
       )
-      .get(
-        input.owner_id,
-        input.scope,
-        input.project_id ?? null,
-        domain,
-        pattern,
-      ) as InstinctRow | undefined;
+      .get(input.owner_id, input.scope, input.project_id ?? null, domain, pattern) as
+      InstinctRow | undefined;
 
     if (existing) {
       const mergedEvidence = Array.from(
         new Set([...rowToRecord(existing).evidence_refs, ...evidenceRefs]),
       );
-      const maxConf =
-        existing.review_status === 'approved' ? 0.99 : MAX_UNCONFIRMED_CONFIDENCE;
+      const maxConf = existing.review_status === "approved" ? 0.99 : MAX_UNCONFIRMED_CONFIDENCE;
       const nextConfidence = clampConfidence(existing.confidence + 0.1, maxConf);
       const nextCount = existing.reinforcement_count + 1;
       const nextStatus: InstinctReviewStatus =
-        existing.review_status === 'decayed'
-          ? 'pending'
+        existing.review_status === "decayed"
+          ? "pending"
           : (existing.review_status as InstinctReviewStatus);
 
       this.db
@@ -208,13 +204,13 @@ export class InstinctService {
 
       const updated = this.getInstinct(existing.instinct_id, input.owner_id)!;
       this.auditLogger.logEvent({
-        event_type: 'instinct.reinforced',
+        event_type: "instinct.reinforced",
         actor_id: input.owner_id,
-        actor_type: 'owner',
-        resource_type: 'configuration',
+        actor_type: "owner",
+        resource_type: "configuration",
         resource_id: updated.instinct_id,
-        action: 'instinct:reinforce',
-        outcome: 'success',
+        action: "instinct:reinforce",
+        outcome: "success",
         correlation_id: updated.instinct_id,
         metadata: {
           reason: `Reinforced instinct (${updated.reinforcement_count}x, confidence=${updated.confidence}).`,
@@ -254,13 +250,13 @@ export class InstinctService {
 
     const created = this.getInstinct(instinctId, input.owner_id)!;
     this.auditLogger.logEvent({
-      event_type: 'instinct.recorded',
+      event_type: "instinct.recorded",
       actor_id: input.owner_id,
-      actor_type: 'owner',
-      resource_type: 'configuration',
+      actor_type: "owner",
+      resource_type: "configuration",
       resource_id: created.instinct_id,
-      action: 'instinct:record',
-      outcome: 'success',
+      action: "instinct:record",
+      outcome: "success",
       correlation_id: created.instinct_id,
       metadata: {
         reason: `Recorded new ${created.scope} instinct (confidence=${created.confidence}).`,
@@ -271,7 +267,7 @@ export class InstinctService {
 
   getInstinct(instinctId: string, ownerId: string): InstinctRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM instincts WHERE instinct_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM instincts WHERE instinct_id = ? AND owner_id = ?")
       .get(instinctId, ownerId) as InstinctRow | undefined;
     return row ? rowToRecord(row) : null;
   }
@@ -283,18 +279,18 @@ export class InstinctService {
     review_status?: InstinctReviewStatus;
     limit?: number;
   }): InstinctRecord[] {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const args: Array<string | number> = [params.owner_id];
     if (params.scope) {
-      clauses.push('scope = ?');
+      clauses.push("scope = ?");
       args.push(params.scope);
     }
     if (params.project_id) {
-      clauses.push('project_id = ?');
+      clauses.push("project_id = ?");
       args.push(params.project_id);
     }
     if (params.review_status) {
-      clauses.push('review_status = ?');
+      clauses.push("review_status = ?");
       args.push(params.review_status);
     }
     const limit = Math.max(1, Math.min(200, params.limit ?? 100));
@@ -303,7 +299,7 @@ export class InstinctService {
     const rows = this.db
       .prepare(
         `SELECT * FROM instincts
-         WHERE ${clauses.join(' AND ')}
+         WHERE ${clauses.join(" AND ")}
          ORDER BY confidence DESC, updated_at DESC
          LIMIT ?`,
       )
@@ -311,7 +307,10 @@ export class InstinctService {
     return rows.map(rowToRecord);
   }
 
-  applyDecay(ownerId: string, nowIso = this.clock().toISOString()): {
+  applyDecay(
+    ownerId: string,
+    nowIso = this.clock().toISOString(),
+  ): {
     evaluated: number;
     decayed: number;
     marked_decayed: number;
@@ -332,18 +331,15 @@ export class InstinctService {
       const elapsedDays = Math.max(0, (nowMs - lastMs) / 86_400_000);
       if (elapsedDays < 1) continue;
 
-      const nextConfidence = clampConfidence(
-        row.confidence - elapsedDays * row.decay_rate,
-        0.99,
-      );
+      const nextConfidence = clampConfidence(row.confidence - elapsedDays * row.decay_rate, 0.99);
       if (nextConfidence >= row.confidence) continue;
 
       decayed += 1;
       const nextStatus: InstinctReviewStatus =
         nextConfidence < DECAY_STATUS_THRESHOLD
-          ? 'decayed'
+          ? "decayed"
           : (row.review_status as InstinctReviewStatus);
-      if (nextStatus === 'decayed' && row.review_status !== 'decayed') {
+      if (nextStatus === "decayed" && row.review_status !== "decayed") {
         markedDecayed += 1;
       }
 
@@ -370,21 +366,21 @@ export class InstinctService {
     if (!existing) {
       return {
         ok: false,
-        code: 'INSTINCT_NOT_FOUND',
-        error: 'Instinct not found.',
+        code: "INSTINCT_NOT_FOUND",
+        error: "Instinct not found.",
       };
     }
     const reason = input.reason.trim();
     if (!reason) {
       return {
         ok: false,
-        code: 'REVIEW_REASON_REQUIRED',
-        error: 'A review reason is required.',
+        code: "REVIEW_REASON_REQUIRED",
+        error: "A review reason is required.",
       };
     }
     const nowIso = this.clock().toISOString();
     const nextConfidence =
-      input.decision === 'approved'
+      input.decision === "approved"
         ? clampConfidence(Math.max(existing.confidence, 0.8), 0.99)
         : clampConfidence(Math.min(existing.confidence, 0.2), 0.99);
 
@@ -410,11 +406,11 @@ export class InstinctService {
     this.auditLogger.logEvent({
       event_type: `instinct.${input.decision}`,
       actor_id: input.actor_id,
-      actor_type: 'owner',
-      resource_type: 'configuration',
+      actor_type: "owner",
+      resource_type: "configuration",
       resource_id: updated.instinct_id,
-      action: 'instinct:review',
-      outcome: input.decision === 'approved' ? 'success' : 'denied',
+      action: "instinct:review",
+      outcome: input.decision === "approved" ? "success" : "denied",
       correlation_id: updated.instinct_id,
       metadata: { reason },
     });

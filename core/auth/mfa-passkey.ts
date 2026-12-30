@@ -1,14 +1,7 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import {
-  constantTimeEqualStrings,
-  decryptAes256Gcm,
-  encryptAes256Gcm,
-} from '../security/index.ts';
-import type {
-  StoredMfaFactor,
-  StoredPasskeyCredential,
-} from '../security/index.ts';
+import { constantTimeEqualStrings, decryptAes256Gcm, encryptAes256Gcm } from "../security/index.ts";
+import type { StoredMfaFactor, StoredPasskeyCredential } from "../security/index.ts";
 import type {
   MfaChallengeModule,
   MfaChallengeVerificationInput,
@@ -16,14 +9,14 @@ import type {
   PasskeyVerificationInput,
   PasskeyVerificationResult,
   PasskeyVerifierModule,
-} from './auth-types.ts';
+} from "./auth-types.ts";
 
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function encodeBase32(bytes: Buffer): string {
   let bits = 0;
   let value = 0;
-  let output = '';
+  let output = "";
 
   for (const byte of bytes) {
     value = (value << 8) | byte;
@@ -42,7 +35,7 @@ export function encodeBase32(bytes: Buffer): string {
 }
 
 export function decodeBase32(input: string): Buffer {
-  const clean = input.replace(/=+$/g, '').replace(/\s+/g, '').toUpperCase();
+  const clean = input.replace(/=+$/g, "").replace(/\s+/g, "").toUpperCase();
   let bits = 0;
   let value = 0;
   const out: number[] = [];
@@ -50,7 +43,7 @@ export function decodeBase32(input: string): Buffer {
   for (const ch of clean) {
     const idx = BASE32_ALPHABET.indexOf(ch);
     if (idx === -1) {
-      throw new Error('Invalid base32 character in TOTP secret.');
+      throw new Error("Invalid base32 character in TOTP secret.");
     }
     value = (value << 5) | idx;
     bits += 5;
@@ -74,7 +67,7 @@ export function generateTotpCode(
   const counterBuf = Buffer.alloc(8);
   counterBuf.writeBigUInt64BE(BigInt(counter), 0);
 
-  const hmac = crypto.createHmac('sha1', secretBytes).update(counterBuf).digest();
+  const hmac = crypto.createHmac("sha1", secretBytes).update(counterBuf).digest();
   const offset = hmac[hmac.length - 1]! & 0x0f;
   const binary =
     ((hmac[offset]! & 0x7f) << 24) |
@@ -83,7 +76,7 @@ export function generateTotpCode(
     (hmac[offset + 3]! & 0xff);
 
   const otp = binary % 10 ** digits;
-  return otp.toString().padStart(digits, '0');
+  return otp.toString().padStart(digits, "0");
 }
 
 export function createEncryptedTotpFactor(params: {
@@ -96,21 +89,16 @@ export function createEncryptedTotpFactor(params: {
   const rawSecret = crypto.randomBytes(20);
   const secretBase32 = encodeBase32(rawSecret);
   const aad = `mfa:${params.factorId}:totp`;
-  const encryptedSecret = encryptAes256Gcm(
-    secretBase32,
-    params.masterKey,
-    aad,
-    'mfa-v1',
-  );
+  const encryptedSecret = encryptAes256Gcm(secretBase32, params.masterKey, aad, "mfa-v1");
 
-  const issuer = encodeURIComponent('TEJAURA');
+  const issuer = encodeURIComponent("TEJAURA");
   const account = encodeURIComponent(params.ownerUsername);
   const otpauthUri = `otpauth://totp/${issuer}:${account}?secret=${secretBase32}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
 
   return {
     factor: {
       factor_id: params.factorId,
-      type: 'totp',
+      type: "totp",
       label: params.label,
       enabled: true,
       enrolled_at: params.now.toISOString(),
@@ -127,7 +115,7 @@ export function createEncryptedTotpFactor(params: {
  * single-use time-step replay protection.
  */
 export class TotpMfaModule implements MfaChallengeModule {
-  readonly type = 'totp' as const;
+  readonly type = "totp" as const;
   private readonly skewWindows: number;
   private readonly stepSeconds: number;
 
@@ -140,17 +128,17 @@ export class TotpMfaModule implements MfaChallengeModule {
     if (!input.factor.enabled) {
       return {
         valid: false,
-        code: 'MFA_FACTOR_DISABLED',
-        error: 'MFA factor is disabled.',
+        code: "MFA_FACTOR_DISABLED",
+        error: "MFA factor is disabled.",
       };
     }
 
-    const cleanCode = (input.code ?? '').replace(/\s+/g, '');
+    const cleanCode = (input.code ?? "").replace(/\s+/g, "");
     if (!/^\d{6}$/.test(cleanCode)) {
       return {
         valid: false,
-        code: 'INVALID_MFA_CODE_FORMAT',
-        error: 'TOTP verification requires a 6-digit numeric code.',
+        code: "INVALID_MFA_CODE_FORMAT",
+        error: "TOTP verification requires a 6-digit numeric code.",
       };
     }
 
@@ -164,8 +152,8 @@ export class TotpMfaModule implements MfaChallengeModule {
     } catch {
       return {
         valid: false,
-        code: 'MFA_SECRET_DECRYPT_FAILED',
-        error: 'Failed to decrypt MFA factor secret.',
+        code: "MFA_SECRET_DECRYPT_FAILED",
+        error: "Failed to decrypt MFA factor secret.",
       };
     }
 
@@ -174,10 +162,7 @@ export class TotpMfaModule implements MfaChallengeModule {
 
     for (let delta = -this.skewWindows; delta <= this.skewWindows; delta += 1) {
       const candidateStep = currentStep + delta;
-      if (
-        input.factor.last_used_step !== null &&
-        candidateStep <= input.factor.last_used_step
-      ) {
+      if (input.factor.last_used_step !== null && candidateStep <= input.factor.last_used_step) {
         continue;
       }
 
@@ -197,8 +182,8 @@ export class TotpMfaModule implements MfaChallengeModule {
 
     return {
       valid: false,
-      code: 'MFA_VERIFICATION_FAILED',
-      error: 'Invalid or already-consumed MFA verification code.',
+      code: "MFA_VERIFICATION_FAILED",
+      error: "Invalid or already-consumed MFA verification code.",
     };
   }
 }
@@ -227,9 +212,9 @@ export class MfaModuleRegistry {
  * check, and monotonic signature counter anti-cloning checks.
  */
 export class WebAuthnPasskeyVerifier implements PasskeyVerifierModule {
-  readonly algorithm: StoredPasskeyCredential['algorithm'];
+  readonly algorithm: StoredPasskeyCredential["algorithm"];
 
-  constructor(algorithm: StoredPasskeyCredential['algorithm'] = 'ES256') {
+  constructor(algorithm: StoredPasskeyCredential["algorithm"] = "ES256") {
     this.algorithm = algorithm;
   }
 
@@ -238,16 +223,16 @@ export class WebAuthnPasskeyVerifier implements PasskeyVerifierModule {
     if (assertion.credential_id !== credential.credential_id) {
       return {
         valid: false,
-        code: 'PASSKEY_CREDENTIAL_MISMATCH',
-        error: 'Passkey assertion credential ID does not match registered credential.',
+        code: "PASSKEY_CREDENTIAL_MISMATCH",
+        error: "Passkey assertion credential ID does not match registered credential.",
       };
     }
 
     let clientData: { type?: unknown; challenge?: unknown; origin?: unknown };
     let clientDataBytes: Buffer;
     try {
-      clientDataBytes = Buffer.from(assertion.clientDataJSON_b64, 'base64url');
-      clientData = JSON.parse(clientDataBytes.toString('utf8')) as {
+      clientDataBytes = Buffer.from(assertion.clientDataJSON_b64, "base64url");
+      clientData = JSON.parse(clientDataBytes.toString("utf8")) as {
         type?: unknown;
         challenge?: unknown;
         origin?: unknown;
@@ -255,59 +240,56 @@ export class WebAuthnPasskeyVerifier implements PasskeyVerifierModule {
     } catch {
       return {
         valid: false,
-        code: 'INVALID_PASSKEY_CLIENT_DATA',
-        error: 'Passkey clientDataJSON could not be decoded.',
+        code: "INVALID_PASSKEY_CLIENT_DATA",
+        error: "Passkey clientDataJSON could not be decoded.",
       };
     }
 
-    if (clientData.type !== 'webauthn.get') {
+    if (clientData.type !== "webauthn.get") {
       return {
         valid: false,
-        code: 'INVALID_PASSKEY_CEREMONY_TYPE',
+        code: "INVALID_PASSKEY_CEREMONY_TYPE",
         error: 'Passkey assertion type must be "webauthn.get".',
       };
     }
 
     if (
-      typeof clientData.challenge !== 'string' ||
+      typeof clientData.challenge !== "string" ||
       !constantTimeEqualStrings(clientData.challenge, assertion.challenge)
     ) {
       return {
         valid: false,
-        code: 'PASSKEY_CHALLENGE_MISMATCH',
-        error: 'Passkey challenge does not match issued server challenge.',
+        code: "PASSKEY_CHALLENGE_MISMATCH",
+        error: "Passkey challenge does not match issued server challenge.",
       };
     }
 
     if (clientData.origin !== expectedOrigin) {
       return {
         valid: false,
-        code: 'PASSKEY_ORIGIN_MISMATCH',
-        error: 'Passkey assertion origin does not match expected origin.',
+        code: "PASSKEY_ORIGIN_MISMATCH",
+        error: "Passkey assertion origin does not match expected origin.",
       };
     }
 
-    const authData = Buffer.from(assertion.authenticatorData_b64, 'base64url');
+    const authData = Buffer.from(assertion.authenticatorData_b64, "base64url");
     if (authData.length < 37) {
       return {
         valid: false,
-        code: 'INVALID_AUTHENTICATOR_DATA',
-        error: 'Authenticator data must be at least 37 bytes.',
+        code: "INVALID_AUTHENTICATOR_DATA",
+        error: "Authenticator data must be at least 37 bytes.",
       };
     }
 
     // Check RP ID hash matches expected origin hostname.
     const expectedHostname = new URL(expectedOrigin).hostname;
-    const expectedRpIdHash = crypto
-      .createHash('sha256')
-      .update(expectedHostname, 'utf8')
-      .digest();
+    const expectedRpIdHash = crypto.createHash("sha256").update(expectedHostname, "utf8").digest();
     const actualRpIdHash = authData.subarray(0, 32);
     if (!crypto.timingSafeEqual(actualRpIdHash, expectedRpIdHash)) {
       return {
         valid: false,
-        code: 'PASSKEY_RP_ID_MISMATCH',
-        error: 'Passkey authenticatorData RP ID hash mismatch.',
+        code: "PASSKEY_RP_ID_MISMATCH",
+        error: "Passkey authenticatorData RP ID hash mismatch.",
       };
     }
 
@@ -316,50 +298,43 @@ export class WebAuthnPasskeyVerifier implements PasskeyVerifierModule {
     if ((flags & 0x01) === 0) {
       return {
         valid: false,
-        code: 'PASSKEY_USER_PRESENCE_REQUIRED',
-        error: 'Passkey assertion requires User Presence (UP) flag.',
+        code: "PASSKEY_USER_PRESENCE_REQUIRED",
+        error: "Passkey assertion requires User Presence (UP) flag.",
       };
     }
 
     const signCount = authData.readUInt32BE(33);
-    if (
-      credential.sign_count > 0 &&
-      signCount > 0 &&
-      signCount <= credential.sign_count
-    ) {
+    if (credential.sign_count > 0 && signCount > 0 && signCount <= credential.sign_count) {
       return {
         valid: false,
-        code: 'PASSKEY_CLONE_OR_REPLAY_DETECTED',
-        error: 'Passkey signature counter did not advance (possible cloned authenticator).',
+        code: "PASSKEY_CLONE_OR_REPLAY_DETECTED",
+        error: "Passkey signature counter did not advance (possible cloned authenticator).",
       };
     }
 
-    const clientDataHash = crypto
-      .createHash('sha256')
-      .update(clientDataBytes)
-      .digest();
+    const clientDataHash = crypto.createHash("sha256").update(clientDataBytes).digest();
     const signedPayload = Buffer.concat([authData, clientDataHash]);
-    const signatureBytes = Buffer.from(assertion.signature_b64, 'base64url');
+    const signatureBytes = Buffer.from(assertion.signature_b64, "base64url");
 
     try {
       const publicKey = crypto.createPublicKey(credential.public_key_pem);
       const isValid =
-        credential.algorithm === 'EdDSA'
+        credential.algorithm === "EdDSA"
           ? crypto.verify(null, signedPayload, publicKey, signatureBytes)
-          : crypto.verify('sha256', signedPayload, publicKey, signatureBytes);
+          : crypto.verify("sha256", signedPayload, publicKey, signatureBytes);
 
       if (!isValid) {
         return {
           valid: false,
-          code: 'PASSKEY_SIGNATURE_INVALID',
-          error: 'Passkey cryptographic signature verification failed.',
+          code: "PASSKEY_SIGNATURE_INVALID",
+          error: "Passkey cryptographic signature verification failed.",
         };
       }
     } catch {
       return {
         valid: false,
-        code: 'PASSKEY_VERIFICATION_ERROR',
-        error: 'Passkey cryptographic verification errored (fail-closed).',
+        code: "PASSKEY_VERIFICATION_ERROR",
+        error: "Passkey cryptographic verification errored (fail-closed).",
       };
     }
 
@@ -375,8 +350,8 @@ export class PasskeyModuleRegistry {
 
   constructor(
     initialModules: PasskeyVerifierModule[] = [
-      new WebAuthnPasskeyVerifier('ES256'),
-      new WebAuthnPasskeyVerifier('EdDSA'),
+      new WebAuthnPasskeyVerifier("ES256"),
+      new WebAuthnPasskeyVerifier("EdDSA"),
     ],
   ) {
     for (const mod of initialModules) {

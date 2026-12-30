@@ -1,10 +1,10 @@
-import type { Approval, ExecutionEnvironment } from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor, PolicyEvaluationResult } from '../../core/policy/index.ts';
-import type { HardwareFitResult } from '../hardware/index.ts';
-import type { ModelAvailabilityStatus } from '../runtime/index.ts';
+import type { Approval, ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor, PolicyEvaluationResult } from "../../core/policy/index.ts";
+import type { HardwareFitResult } from "../hardware/index.ts";
+import type { ModelAvailabilityStatus } from "../runtime/index.ts";
 
-export type TaskPriority = 'high' | 'normal' | 'low';
+export type TaskPriority = "high" | "normal" | "low";
 
 export interface LifecyclePolicyContext {
   actor: PolicyActor;
@@ -64,8 +64,7 @@ export interface SlotAcquisitionResult {
   release?: () => void;
 }
 
-
-export type ModelFailureKind = 'timeout' | 'error' | 'unavailable' | 'cancelled';
+export type ModelFailureKind = "timeout" | "error" | "unavailable" | "cancelled";
 
 export interface ModelHealthStats {
   model_id: string;

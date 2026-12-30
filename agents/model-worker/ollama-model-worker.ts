@@ -1,21 +1,18 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { Agent } from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import { classifyData } from '../../core/privacy/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type {
-  RuntimeManager,
-  TrustedRuntimeEndpoint,
-} from '../../intelligence/runtime/index.ts';
-import { redactSensitiveText } from '../../execution/secret-redactor.ts';
+import type { Agent } from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { classifyData } from "../../core/privacy/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { RuntimeManager, TrustedRuntimeEndpoint } from "../../intelligence/runtime/index.ts";
+import { redactSensitiveText } from "../../execution/secret-redactor.ts";
 import type {
   ModelWorkerCapabilities,
   ModelWorkerClient,
   ModelWorkerHealth,
   ModelWorkerRequest,
   ModelWorkerResponse,
-} from './model-worker-types.ts';
+} from "./model-worker-types.ts";
 
 export interface OllamaModelWorkerOptions {
   worker_id: string;
@@ -34,10 +31,10 @@ function isLocalEndpoint(value: string): boolean {
   try {
     const host = new URL(value).hostname.toLowerCase();
     return (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '[::1]' ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host === "[::1]" ||
       /^10\./.test(host) ||
       /^192\.168\./.test(host) ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(host)
@@ -54,7 +51,7 @@ function isLocalEndpoint(value: string): boolean {
  */
 export class OllamaModelWorker implements ModelWorkerClient {
   readonly worker_id: string;
-  readonly runtime_type = 'ollama';
+  readonly runtime_type = "ollama";
 
   private readonly runtime: RuntimeManager;
   private readonly endpoint: TrustedRuntimeEndpoint;
@@ -82,7 +79,7 @@ export class OllamaModelWorker implements ModelWorkerClient {
   private actor(): PolicyActor {
     return {
       id: this.agent.id,
-      type: 'agent',
+      type: "agent",
       trusted_autonomy_level: this.agent.permitted_autonomy_level,
       trusted_authenticated: true,
       trusted_agent_record: this.agent,
@@ -91,8 +88,8 @@ export class OllamaModelWorker implements ModelWorkerClient {
 
   async health(timeoutMs = 5_000, signal?: AbortSignal): Promise<ModelWorkerHealth> {
     const [health, discovery] = await Promise.all([
-      this.runtime.healthCheck('ollama', this.endpoint.base_url, timeoutMs, signal),
-      this.runtime.discoverModels('ollama', this.endpoint.base_url, { timeoutMs, signal }),
+      this.runtime.healthCheck("ollama", this.endpoint.base_url, timeoutMs, signal),
+      this.runtime.discoverModels("ollama", this.endpoint.base_url, { timeoutMs, signal }),
     ]);
     return {
       healthy: health.healthy && discovery.ok,
@@ -111,7 +108,7 @@ export class OllamaModelWorker implements ModelWorkerClient {
   }
 
   async capabilities(): Promise<ModelWorkerCapabilities> {
-    const support = this.runtime.getAdapterSupport('ollama');
+    const support = this.runtime.getAdapterSupport("ollama");
     return {
       supports_chat: support?.supports_chat_inference ?? false,
       supports_completion: support?.supports_completion_inference ?? false,
@@ -134,51 +131,51 @@ export class OllamaModelWorker implements ModelWorkerClient {
     const requestId = request.request_id ?? `mreq_${crypto.randomUUID()}`;
     const promptText = request.messages
       .map((message) => `${message.role}: ${message.content}`)
-      .join('\n');
+      .join("\n");
     const classification = classifyData(promptText);
     const local = isLocalEndpoint(this.endpoint.base_url);
     const modelName = this.modelName;
 
-    if (classification.data_class === 'D') {
+    if (classification.data_class === "D") {
       clearTimeout(timer);
       return {
         ok: false,
         worker_id: this.worker_id,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
-        error_code: 'DATA_CLASS_D_MODEL_BLOCKED',
+        error_code: "DATA_CLASS_D_MODEL_BLOCKED",
         error:
-          'Data class D contains credential, financial, or government-identity data and cannot be sent to any model worker.',
+          "Data class D contains credential, financial, or government-identity data and cannot be sent to any model worker.",
         data_class: classification.data_class,
         data_class_reasons: classification.reasons,
-        provider_scope: local ? 'local' : 'external',
+        provider_scope: local ? "local" : "external",
       };
     }
-    if (!local && classification.data_class === 'C') {
+    if (!local && classification.data_class === "C") {
       clearTimeout(timer);
       return {
         ok: false,
         worker_id: this.worker_id,
         runtime_type: this.runtime_type,
         model_name: modelName,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: 0,
-        error_code: 'DATA_CLASS_C_EXTERNAL_BLOCKED',
+        error_code: "DATA_CLASS_C_EXTERNAL_BLOCKED",
         error:
-          'Data class C cannot be sent to an external model endpoint. Use a verified local endpoint.',
+          "Data class C cannot be sent to an external model endpoint. Use a verified local endpoint.",
         data_class: classification.data_class,
         data_class_reasons: classification.reasons,
-        provider_scope: 'external',
+        provider_scope: "external",
       };
     }
 
     try {
       const result = await this.runtime.infer(
-        'ollama',
+        "ollama",
         this.endpoint.base_url,
         {
           request_id: requestId,
@@ -192,8 +189,8 @@ export class OllamaModelWorker implements ModelWorkerClient {
         },
         {
           actor: this.actor(),
-          declared_scopes: ['model:invoke:local'],
-          environment: 'local',
+          declared_scopes: ["model:invoke:local"],
+          environment: "local",
           system_config: this.systemConfig,
           audit_logger: this.auditLogger,
           correlation_id: this.correlationId,
@@ -213,15 +210,14 @@ export class OllamaModelWorker implements ModelWorkerClient {
         latency_ms: result.latency_ms,
         cancelled: result.cancelled,
         timed_out:
-          result.timed_out ||
-          (timeoutController.signal.aborted && !request.signal?.aborted),
+          result.timed_out || (timeoutController.signal.aborted && !request.signal?.aborted),
         error_code: result.error_code,
         error: result.error
           ? redactSensitiveText(result.error, this.knownSecretValues).value
           : result.error,
         data_class: classification.data_class,
         data_class_reasons: classification.reasons,
-        provider_scope: local ? 'local' : 'external',
+        provider_scope: local ? "local" : "external",
       };
     } finally {
       clearTimeout(timer);

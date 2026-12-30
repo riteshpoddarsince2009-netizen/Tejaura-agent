@@ -1,31 +1,31 @@
-import type { DeviceRecord } from '../devices/device-types.ts';
+import type { DeviceRecord } from "../devices/device-types.ts";
 
 export type PhoneActionType =
-  | 'open_app'
-  | 'navigate_ui'
-  | 'read_notification'
-  | 'fill_form'
-  | 'capture_screenshot'
-  | 'run_routine';
+  | "open_app"
+  | "navigate_ui"
+  | "read_notification"
+  | "fill_form"
+  | "capture_screenshot"
+  | "run_routine";
 
-export type PhoneRisk = 'safe' | 'confirm';
+export type PhoneRisk = "safe" | "confirm";
 
 export type PhoneActionStatus =
-  | 'pending_owner'
-  | 'approved'
-  | 'denied'
-  | 'dispatched'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
-  | 'expired';
+  | "pending_owner"
+  | "approved"
+  | "denied"
+  | "dispatched"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "expired";
 
-export type PhoneAgentStatus = 'active' | 'disabled' | 'revoked';
-export type PhoneHealthStatus = 'healthy' | 'degraded' | 'unavailable';
-export type PhoneRoutineStatus = 'draft' | 'approved' | 'disabled';
+export type PhoneAgentStatus = "active" | "disabled" | "revoked";
+export type PhoneHealthStatus = "healthy" | "degraded" | "unavailable";
+export type PhoneRoutineStatus = "draft" | "approved" | "disabled";
 
 export interface PhoneContext {
-  actor: { id: string; type: 'owner' | 'agent' | 'system' | 'adapter' };
+  actor: { id: string; type: "owner" | "agent" | "system" | "adapter" };
   owner_id: string;
   correlation_id: string;
 }
@@ -35,9 +35,7 @@ export interface PhoneDeviceContext extends PhoneContext {
   device: DeviceRecord;
 }
 
-export type PhoneOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+export type PhoneOutcome<T> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface PhoneAgentRecord {
   device_id: string;
@@ -67,7 +65,7 @@ export interface PhonePreview {
 export interface PhoneEvidenceRecord {
   evidence_id: string;
   action_id: string;
-  kind: 'screenshot';
+  kind: "screenshot";
   sha256: string;
   storage_ref: string;
   captured_at: string;
@@ -113,7 +111,7 @@ export interface PhoneActionInput {
 }
 
 export interface PhoneRoutineStep {
-  action_type: Exclude<PhoneActionType, 'run_routine'>;
+  action_type: Exclude<PhoneActionType, "run_routine">;
   app_package?: string | null;
   title: string;
   payload?: Record<string, unknown>;
@@ -137,7 +135,7 @@ export interface PhoneRoutineRunRecord {
   routine_id: string;
   action_id: string;
   device_id: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: "pending" | "running" | "completed" | "failed";
   started_at: string | null;
   completed_at: string | null;
   result: Record<string, unknown> | null;
@@ -169,7 +167,7 @@ export interface PhoneHealthInput {
 }
 
 export interface PhoneActionResultInput {
-  status: 'completed' | 'failed';
+  status: "completed" | "failed";
   failure_code?: string;
   result?: Record<string, unknown>;
   screenshot: {
@@ -215,15 +213,15 @@ export interface PhoneStore {
     patch: Partial<
       Pick<
         PhoneActionRecord,
-        | 'status'
-        | 'approved_by'
-        | 'approved_at'
-        | 'denied_reason'
-        | 'dispatched_at'
-        | 'completed_at'
-        | 'result'
-        | 'failure_code'
-        | 'expires_at'
+        | "status"
+        | "approved_by"
+        | "approved_at"
+        | "denied_reason"
+        | "dispatched_at"
+        | "completed_at"
+        | "result"
+        | "failure_code"
+        | "expires_at"
       >
     >,
     updatedAt: string,
@@ -258,7 +256,7 @@ export interface PhoneStore {
   updateRoutineRun(
     runId: string,
     patch: Partial<
-      Pick<PhoneRoutineRunRecord, 'status' | 'started_at' | 'completed_at' | 'result'>
+      Pick<PhoneRoutineRunRecord, "status" | "started_at" | "completed_at" | "result">
     >,
     updatedAt: string,
   ): PhoneRoutineRunRecord | null;

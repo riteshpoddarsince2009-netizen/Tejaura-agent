@@ -1,35 +1,29 @@
-import crypto from 'node:crypto';
-import argon2 from 'argon2';
+import crypto from "node:crypto";
+import argon2 from "argon2";
 
-import type { ExecutionEnvironment } from '../../contracts/types/index.ts';
-import type { EncryptedEnvelope, SecurityConfig } from './validate-security-config.ts';
+import type { ExecutionEnvironment } from "../../contracts/types/index.ts";
+import type { EncryptedEnvelope, SecurityConfig } from "./validate-security-config.ts";
 
 export type PasswordValidationResult =
-  | { valid: true }
-  | { valid: false; code: string; error: string };
+  { valid: true } | { valid: false; code: string; error: string };
 
 export interface TransportCheckInput {
   protocol?: string;
   encrypted?: boolean;
   host?: string;
   forwardedProto?: string;
-  environment?: ExecutionEnvironment | 'development' | 'test';
+  environment?: ExecutionEnvironment | "development" | "test";
 }
 
 export type TransportCheckResult =
-  | { allowed: true; protocol: 'https' | 'http-loopback-dev' }
+  | { allowed: true; protocol: "https" | "http-loopback-dev" }
   | { allowed: false; code: string; error: string };
 
-const LOOPBACK_HOSTS = new Set([
-  '127.0.0.1',
-  'localhost',
-  '::1',
-  '[::1]',
-]);
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
 export function constantTimeEqualStrings(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf8');
-  const bufB = Buffer.from(b, 'utf8');
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
   if (bufA.length !== bufB.length) {
     // Perform a dummy equal-length compare to reduce timing variance.
     crypto.timingSafeEqual(bufA, Buffer.alloc(bufA.length));
@@ -40,31 +34,31 @@ export function constantTimeEqualStrings(a: string, b: string): boolean {
 
 export function generateOpaqueToken(byteLength = 32): string {
   if (!Number.isInteger(byteLength) || byteLength < 16 || byteLength > 128) {
-    throw new Error('Opaque token length must be between 16 and 128 bytes.');
+    throw new Error("Opaque token length must be between 16 and 128 bytes.");
   }
-  return crypto.randomBytes(byteLength).toString('base64url');
+  return crypto.randomBytes(byteLength).toString("base64url");
 }
 
 export function sha256Hex(value: string): string {
-  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+  return crypto.createHash("sha256").update(value, "utf8").digest("hex");
 }
 
 export function validatePasswordStrength(
   password: string,
-  policy: SecurityConfig['passwordPolicy'],
+  policy: SecurityConfig["passwordPolicy"],
 ): PasswordValidationResult {
-  if (typeof password !== 'string') {
+  if (typeof password !== "string") {
     return {
       valid: false,
-      code: 'INVALID_PASSWORD_TYPE',
-      error: 'Password must be a string.',
+      code: "INVALID_PASSWORD_TYPE",
+      error: "Password must be a string.",
     };
   }
 
   if (password.length < policy.minLength) {
     return {
       valid: false,
-      code: 'PASSWORD_TOO_SHORT',
+      code: "PASSWORD_TOO_SHORT",
       error: `Password must be at least ${policy.minLength} characters long.`,
     };
   }
@@ -72,7 +66,7 @@ export function validatePasswordStrength(
   if (password.length > policy.maxLength) {
     return {
       valid: false,
-      code: 'PASSWORD_TOO_LONG',
+      code: "PASSWORD_TOO_LONG",
       error: `Password must not exceed ${policy.maxLength} characters.`,
     };
   }
@@ -80,8 +74,8 @@ export function validatePasswordStrength(
   if (/^\s|\s$/.test(password)) {
     return {
       valid: false,
-      code: 'PASSWORD_LEADING_TRAILING_WHITESPACE',
-      error: 'Password must not begin or end with whitespace.',
+      code: "PASSWORD_LEADING_TRAILING_WHITESPACE",
+      error: "Password must not begin or end with whitespace.",
     };
   }
 
@@ -94,7 +88,7 @@ export function validatePasswordStrength(
   if (classes < policy.requireCharacterClasses) {
     return {
       valid: false,
-      code: 'PASSWORD_COMPLEXITY_INSUFFICIENT',
+      code: "PASSWORD_COMPLEXITY_INSUFFICIENT",
       error: `Password must contain at least ${policy.requireCharacterClasses} character classes (lowercase, uppercase, digits, symbols).`,
     };
   }
@@ -108,10 +102,10 @@ export function validatePasswordStrength(
  */
 export async function hashSecretArgon2id(
   secretValue: string,
-  params: SecurityConfig['argon2id'],
+  params: SecurityConfig["argon2id"],
 ): Promise<string> {
-  if (typeof secretValue !== 'string' || secretValue.length === 0) {
-    throw new Error('Cannot hash an empty secret.');
+  if (typeof secretValue !== "string" || secretValue.length === 0) {
+    throw new Error("Cannot hash an empty secret.");
   }
 
   const uniqueSalt = crypto.randomBytes(params.saltBytes);
@@ -130,10 +124,10 @@ export async function verifySecretArgon2id(
   storedHash: string,
 ): Promise<boolean> {
   if (
-    typeof secretValue !== 'string' ||
+    typeof secretValue !== "string" ||
     secretValue.length === 0 ||
-    typeof storedHash !== 'string' ||
-    !storedHash.startsWith('$argon2id$')
+    typeof storedHash !== "string" ||
+    !storedHash.startsWith("$argon2id$")
   ) {
     return false;
   }
@@ -151,35 +145,33 @@ export async function verifySecretArgon2id(
  */
 export function deriveAes256Key(
   keyMaterial: Buffer | string,
-  context = 'tejaura-stage2b-storage-v1',
+  context = "tejaura-stage2b-storage-v1",
 ): Buffer {
   if (Buffer.isBuffer(keyMaterial)) {
     if (keyMaterial.length < 32) {
-      throw new Error('AES-256-GCM key buffer must be at least 32 bytes.');
+      throw new Error("AES-256-GCM key buffer must be at least 32 bytes.");
     }
     return Buffer.from(
       crypto.hkdfSync(
-        'sha256',
+        "sha256",
         keyMaterial,
-        Buffer.from('tejaura-hkdf-salt-v1', 'utf8'),
-        Buffer.from(context, 'utf8'),
+        Buffer.from("tejaura-hkdf-salt-v1", "utf8"),
+        Buffer.from(context, "utf8"),
         32,
       ),
     );
   }
 
-  if (typeof keyMaterial !== 'string' || keyMaterial.trim().length < 16) {
-    throw new Error(
-      'Encryption master key material must be at least 16 characters.',
-    );
+  if (typeof keyMaterial !== "string" || keyMaterial.trim().length < 16) {
+    throw new Error("Encryption master key material must be at least 16 characters.");
   }
 
   return Buffer.from(
     crypto.hkdfSync(
-      'sha256',
-      Buffer.from(keyMaterial, 'utf8'),
-      Buffer.from('tejaura-hkdf-salt-v1', 'utf8'),
-      Buffer.from(context, 'utf8'),
+      "sha256",
+      Buffer.from(keyMaterial, "utf8"),
+      Buffer.from("tejaura-hkdf-salt-v1", "utf8"),
+      Buffer.from(context, "utf8"),
       32,
     ),
   );
@@ -192,26 +184,23 @@ export function encryptAes256Gcm(
   keyId?: string,
 ): EncryptedEnvelope {
   if (!Buffer.isBuffer(key) || key.length !== 32) {
-    throw new Error('AES-256-GCM encryption requires a 32-byte key.');
+    throw new Error("AES-256-GCM encryption requires a 32-byte key.");
   }
 
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   if (aad) {
-    cipher.setAAD(Buffer.from(aad, 'utf8'));
+    cipher.setAAD(Buffer.from(aad, "utf8"));
   }
 
-  const ciphertext = Buffer.concat([
-    cipher.update(plaintext, 'utf8'),
-    cipher.final(),
-  ]);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
 
   const envelope: EncryptedEnvelope = {
-    alg: 'aes-256-gcm',
-    iv_b64: iv.toString('base64'),
-    tag_b64: tag.toString('base64'),
-    ciphertext_b64: ciphertext.toString('base64'),
+    alg: "aes-256-gcm",
+    iv_b64: iv.toString("base64"),
+    tag_b64: tag.toString("base64"),
+    ciphertext_b64: ciphertext.toString("base64"),
   };
 
   if (keyId) {
@@ -221,89 +210,75 @@ export function encryptAes256Gcm(
   return envelope;
 }
 
-export function decryptAes256Gcm(
-  envelope: EncryptedEnvelope,
-  key: Buffer,
-  aad?: string,
-): string {
+export function decryptAes256Gcm(envelope: EncryptedEnvelope, key: Buffer, aad?: string): string {
   if (!Buffer.isBuffer(key) || key.length !== 32) {
-    throw new Error('AES-256-GCM decryption requires a 32-byte key.');
+    throw new Error("AES-256-GCM decryption requires a 32-byte key.");
   }
-  if (!envelope || envelope.alg !== 'aes-256-gcm') {
-    throw new Error('Unsupported or malformed encryption envelope.');
+  if (!envelope || envelope.alg !== "aes-256-gcm") {
+    throw new Error("Unsupported or malformed encryption envelope.");
   }
 
-  const iv = Buffer.from(envelope.iv_b64, 'base64');
-  const tag = Buffer.from(envelope.tag_b64, 'base64');
-  const ciphertext = Buffer.from(envelope.ciphertext_b64, 'base64');
+  const iv = Buffer.from(envelope.iv_b64, "base64");
+  const tag = Buffer.from(envelope.tag_b64, "base64");
+  const ciphertext = Buffer.from(envelope.ciphertext_b64, "base64");
 
   if (iv.length !== 12 || tag.length !== 16) {
-    throw new Error('Invalid AES-256-GCM IV or authentication tag length.');
+    throw new Error("Invalid AES-256-GCM IV or authentication tag length.");
   }
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
   if (aad) {
-    decipher.setAAD(Buffer.from(aad, 'utf8'));
+    decipher.setAAD(Buffer.from(aad, "utf8"));
   }
   decipher.setAuthTag(tag);
 
-  const decrypted = Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]);
-  return decrypted.toString('utf8');
+  const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  return decrypted.toString("utf8");
 }
 
 function normalizeHostName(rawHost: string | undefined): string {
-  if (!rawHost) return '';
+  if (!rawHost) return "";
   const trimmed = rawHost.trim().toLowerCase();
-  if (trimmed.startsWith('[')) {
-    const endIdx = trimmed.indexOf(']');
+  if (trimmed.startsWith("[")) {
+    const endIdx = trimmed.indexOf("]");
     return endIdx >= 0 ? trimmed.slice(0, endIdx + 1) : trimmed;
   }
-  return trimmed.split(':')[0] ?? '';
+  return trimmed.split(":")[0] ?? "";
 }
 
 export function enforceHttpsTransport(
   input: TransportCheckInput,
-  transport: SecurityConfig['transport'],
+  transport: SecurityConfig["transport"],
 ): TransportCheckResult {
   if (input.encrypted === true) {
-    return { allowed: true, protocol: 'https' };
+    return { allowed: true, protocol: "https" };
   }
 
-  const rawProto = (input.protocol ?? '').trim().toLowerCase().replace(/:$/, '');
-  if (rawProto === 'https') {
-    return { allowed: true, protocol: 'https' };
+  const rawProto = (input.protocol ?? "").trim().toLowerCase().replace(/:$/, "");
+  if (rawProto === "https") {
+    return { allowed: true, protocol: "https" };
   }
 
   if (transport.trustProxyProtoHeader && input.forwardedProto) {
-    const firstProto = input.forwardedProto
-      .split(',')[0]
-      ?.trim()
-      .toLowerCase();
-    if (firstProto === 'https') {
-      return { allowed: true, protocol: 'https' };
+    const firstProto = input.forwardedProto.split(",")[0]?.trim().toLowerCase();
+    if (firstProto === "https") {
+      return { allowed: true, protocol: "https" };
     }
   }
 
   const host = normalizeHostName(input.host);
-  const env = input.environment ?? 'production';
+  const env = input.environment ?? "production";
   const isNonDeploymentEnv =
-    env === 'local' || env === 'sandbox' || env === 'development' || env === 'test';
+    env === "local" || env === "sandbox" || env === "development" || env === "test";
 
-  if (
-    transport.allowLocalLoopbackHttpInDev &&
-    isNonDeploymentEnv &&
-    LOOPBACK_HOSTS.has(host)
-  ) {
-    return { allowed: true, protocol: 'http-loopback-dev' };
+  if (transport.allowLocalLoopbackHttpInDev && isNonDeploymentEnv && LOOPBACK_HOSTS.has(host)) {
+    return { allowed: true, protocol: "http-loopback-dev" };
   }
 
   return {
     allowed: false,
-    code: 'HTTPS_REQUIRED',
+    code: "HTTPS_REQUIRED",
     error:
-      'HTTPS transport is required for TEJAURA authentication, sessions, and sensitive operations.',
+      "HTTPS transport is required for TEJAURA authentication, sessions, and sensitive operations.",
   };
 }

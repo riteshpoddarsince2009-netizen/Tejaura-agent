@@ -1,40 +1,23 @@
 export type LocalRuntimeType =
-  | 'airllm'
-  | 'ollama'
-  | 'llama_cpp'
-  | 'vllm'
-  | 'sglang'
-  | 'openai_compatible_local';
+  "airllm" | "ollama" | "llama_cpp" | "vllm" | "sglang" | "openai_compatible_local";
 
-export const PRIMARY_LOCAL_RUNTIME: LocalRuntimeType = 'airllm';
+export const PRIMARY_LOCAL_RUNTIME: LocalRuntimeType = "airllm";
 
-export type ModelCompatibilityStatus =
-  | 'verified'
-  | 'untested'
-  | 'unsupported';
+export type ModelCompatibilityStatus = "verified" | "untested" | "unsupported";
 
-export type ModelModality =
-  | 'text'
-  | 'multimodal_vision'
-  | 'image_generation'
-  | 'audio';
+export type ModelModality = "text" | "multimodal_vision" | "image_generation" | "audio";
 
 export type ModelCapability =
-  | 'text_generation'
-  | 'chat'
-  | 'code'
-  | 'reasoning'
-  | 'embeddings'
-  | 'vision'
-  | 'tool_calling'
-  | 'structured_output';
+  | "text_generation"
+  | "chat"
+  | "code"
+  | "reasoning"
+  | "embeddings"
+  | "vision"
+  | "tool_calling"
+  | "structured_output";
 
-export type ModelAvailabilityStatus =
-  | 'available'
-  | 'loading'
-  | 'unavailable'
-  | 'offline'
-  | 'error';
+export type ModelAvailabilityStatus = "available" | "loading" | "unavailable" | "offline" | "error";
 
 export interface TrustedRuntimeEndpoint {
   endpoint_id: string;
@@ -93,7 +76,7 @@ export interface LoadModelMetadata {
   local_model_path?: string | null;
   compatibility_status?: ModelCompatibilityStatus;
   modality?: ModelModality;
-  compression?: '4bit' | '8bit' | null;
+  compression?: "4bit" | "8bit" | null;
   layer_shards_saving_path?: string | null;
 }
 
@@ -102,13 +85,13 @@ export interface RuntimeLoadUnloadResult {
   supported: boolean;
   runtime_type: LocalRuntimeType;
   model_name: string;
-  action: 'load' | 'unload';
+  action: "load" | "unload";
   message: string;
   code?: string;
 }
 
 export interface InferenceMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: "system" | "user" | "assistant";
   content: string;
 }
 

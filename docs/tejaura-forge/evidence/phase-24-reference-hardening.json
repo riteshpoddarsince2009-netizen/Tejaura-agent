@@ -51,10 +51,7 @@
           "tool_hijack",
           "hidden_instruction"
         ],
-        "fence_markers": [
-          "[UNTRUSTED EXTERNAL CONTENT ...]",
-          "[END UNTRUSTED EXTERNAL CONTENT]"
-        ],
+        "fence_markers": ["[UNTRUSTED EXTERNAL CONTENT ...]", "[END UNTRUSTED EXTERNAL CONTENT]"],
         "stored_evidence_mutated": false,
         "model_prompt_fenced": true,
         "injection_flag_exposed_to_prompt": true

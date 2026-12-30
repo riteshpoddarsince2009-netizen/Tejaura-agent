@@ -1,10 +1,10 @@
-import type { ContractValidationError } from '../../contracts/validation/index.ts';
+import type { ContractValidationError } from "../../contracts/validation/index.ts";
 import {
   parseAndValidateModelRegistry,
   validateModelRegistry,
   type ModelEntry,
   type ModelRegistry,
-} from './validate-model-registry.ts';
+} from "./validate-model-registry.ts";
 
 export interface LoadedModelRegistry {
   readonly registry: ModelRegistry;
@@ -20,11 +20,7 @@ export type RegistryLoadResult =
     }
   | {
       ok: false;
-      code:
-        | 'INVALID_REGISTRY'
-        | 'DISABLED_MODEL'
-        | 'MODEL_NOT_FOUND'
-        | 'READ_ERROR';
+      code: "INVALID_REGISTRY" | "DISABLED_MODEL" | "MODEL_NOT_FOUND" | "READ_ERROR";
       errors: ContractValidationError[];
     };
 
@@ -46,14 +42,12 @@ function cloneRegistry(registry: ModelRegistry): ModelRegistry {
 
 export function loadModelRegistry(input: unknown): RegistryLoadResult {
   const validation =
-    typeof input === 'string'
-      ? parseAndValidateModelRegistry(input)
-      : validateModelRegistry(input);
+    typeof input === "string" ? parseAndValidateModelRegistry(input) : validateModelRegistry(input);
 
   if (!validation.valid) {
     return {
       ok: false,
-      code: 'INVALID_REGISTRY',
+      code: "INVALID_REGISTRY",
       errors: validation.errors,
     };
   }
@@ -93,15 +87,15 @@ export function loadModelRegistryFromSource(
   sourcePath: string,
   readFile: (filePath: string) => string,
 ): RegistryLoadResult {
-  if (typeof sourcePath !== 'string' || sourcePath.trim().length === 0) {
+  if (typeof sourcePath !== "string" || sourcePath.trim().length === 0) {
     return {
       ok: false,
-      code: 'READ_ERROR',
+      code: "READ_ERROR",
       errors: [
         {
-          path: '$',
-          keyword: 'invalid_path',
-          message: 'Model registry source path must be a non-empty string.',
+          path: "$",
+          keyword: "invalid_path",
+          message: "Model registry source path must be a non-empty string.",
         },
       ],
     };
@@ -113,15 +107,15 @@ export function loadModelRegistryFromSource(
   } catch (err) {
     return {
       ok: false,
-      code: 'READ_ERROR',
+      code: "READ_ERROR",
       errors: [
         {
-          path: '$',
-          keyword: 'read_error',
+          path: "$",
+          keyword: "read_error",
           message:
             err instanceof Error
               ? `Failed to read model registry: ${err.message}`
-              : 'Failed to read model registry.',
+              : "Failed to read model registry.",
         },
       ],
     };

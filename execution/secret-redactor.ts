@@ -1,4 +1,4 @@
-import type { AgentExecutionError } from '../control-plane/db/index.ts';
+import type { AgentExecutionError } from "../control-plane/db/index.ts";
 
 const SECRET_KEY_PATTERN =
   /(^|[_.-])(password|passphrase|secret|secret_?key|api_?key|apikey|access_?token|refresh_?token|bearer_?token|auth_?token|id_?token|session_?token|worker_?token|private_?key|client_?secret|credentials?|authorization|jwt|ssh_?key|encryption_?key|signing_?key|master_?key|recovery_?code)$/i;
@@ -26,24 +26,22 @@ export function redactSensitiveText(
   let redactedCount = 0;
 
   for (const pattern of INLINE_SECRET_PATTERNS) {
-    const flags = pattern.flags.includes('g')
-      ? pattern.flags
-      : `${pattern.flags}g`;
+    const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
     const re = new RegExp(pattern.source, flags);
     output = output.replace(re, () => {
       redactedCount += 1;
-      return '[REDACTED_SECRET]';
+      return "[REDACTED_SECRET]";
     });
   }
 
   for (const secret of knownSecrets) {
-    if (typeof secret !== 'string' || secret.length < 8) {
+    if (typeof secret !== "string" || secret.length < 8) {
       continue;
     }
     if (output.includes(secret)) {
       const parts = output.split(secret);
       redactedCount += parts.length - 1;
-      output = parts.join('[REDACTED_SECRET]');
+      output = parts.join("[REDACTED_SECRET]");
     }
   }
 
@@ -57,19 +55,19 @@ export function redactSensitiveValue(
   depth = 0,
 ): RedactionResult<unknown> {
   if (depth > 24) {
-    return { value: '[TRUNCATED_DEPTH]', redactedCount: 0 };
+    return { value: "[TRUNCATED_DEPTH]", redactedCount: 0 };
   }
 
-  if (typeof input === 'string') {
+  if (typeof input === "string") {
     return redactSensitiveText(input, knownSecrets);
   }
 
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== "object") {
     return { value: input, redactedCount: 0 };
   }
 
   if (visited.has(input)) {
-    return { value: '[CIRCULAR_REFERENCE]', redactedCount: 0 };
+    return { value: "[CIRCULAR_REFERENCE]", redactedCount: 0 };
   }
   visited.add(input);
   try {
@@ -77,12 +75,7 @@ export function redactSensitiveValue(
 
     if (Array.isArray(input)) {
       const mapped = input.map((item) => {
-        const itemRes = redactSensitiveValue(
-          item,
-          knownSecrets,
-          visited,
-          depth + 1,
-        );
+        const itemRes = redactSensitiveValue(item, knownSecrets, visited, depth + 1);
         totalRedacted += itemRes.redactedCount;
         return itemRes.value;
       });
@@ -93,11 +86,11 @@ export function redactSensitiveValue(
     for (const [key, val] of Object.entries(input)) {
       if (
         SECRET_KEY_PATTERN.test(key) ||
-        key.toUpperCase() === 'TEJAURA_SECRETS_MASTER_KEY' ||
-        key.toUpperCase() === 'TEJAURA_AIRLLM_WORKER_TOKEN'
+        key.toUpperCase() === "TEJAURA_SECRETS_MASTER_KEY" ||
+        key.toUpperCase() === "TEJAURA_AIRLLM_WORKER_TOKEN"
       ) {
         totalRedacted += 1;
-        out[key] = '[REDACTED_SECRET]';
+        out[key] = "[REDACTED_SECRET]";
         continue;
       }
       const nested = redactSensitiveValue(val, knownSecrets, visited, depth + 1);

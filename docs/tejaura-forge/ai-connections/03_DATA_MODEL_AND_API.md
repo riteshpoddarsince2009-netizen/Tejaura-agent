@@ -252,13 +252,13 @@ Error:
 
 ### 3.2 Headers
 
-| Header | When |
-|---|---|
-| `X-TEJAURA-CSRF: 1` | Every non-GET |
-| `Idempotency-Key` | Create, validate, probe, rotate |
+| Header                       | When                                 |
+| ---------------------------- | ------------------------------------ |
+| `X-TEJAURA-CSRF: 1`          | Every non-GET                        |
+| `Idempotency-Key`            | Create, validate, probe, rotate      |
 | `If-Match: "<id>:<version>"` | PATCH/DELETE, preference, assignment |
-| `ETag` | Response on versioned resources |
-| `X-TEJAURA-API-Version: 1` | All `/api/v1` responses |
+| `ETag`                       | Response on versioned resources      |
+| `X-TEJAURA-API-Version: 1`   | All `/api/v1` responses              |
 
 ### 3.3 Error codes
 
@@ -594,24 +594,24 @@ No `value`, no `ciphertext`, no reveal URL.
 
 ## 9. Permissions
 
-| Route | Permission | CSRF | Idempotent | If-Match | Audit |
-|---|---|---|---|---|---|
-| `GET /connections` | `connections:read` | N/A | Yes | No | Optional |
-| `POST /connections` | `connections:write` | Yes | Required | No | Required |
-| `GET /connections/:id` | `connections:read` | N/A | Yes | No | Optional |
-| `PATCH /connections/:id` | `connections:write` | Yes | No | Required | Required |
-| `DELETE /connections/:id` | `connections:write` | Yes | No | Required | Required |
-| `POST /connections/:id/validate` | `connections:validate` | Yes | Required | No | Required |
-| `POST /connections/:id/probe` | `connections:probe` + `model:invoke:remote` | Yes | Required | No | Required |
-| `POST /connections/:id/rotate-secret` | `connections:write` + `secrets:write` | Yes | Required | Required | Required |
-| `GET /models` | `connections:read` | N/A | Yes | No | Optional |
-| `PATCH /models/:id/preference` | `connections:write` | Yes | No | Required | Required |
-| `GET /routing/preview` | `connections:read` | N/A | Yes | No | Optional |
-| `PUT /routing/assignments/:task_class` | `connections:write` | Yes | No | Required | Required |
-| `GET /vault` | `secrets:inventory` | N/A | Yes | No | Optional |
-| `POST /vault` | `secrets:write` | Yes | Required | No | Required |
-| `POST /vault/:key/rotate` | `secrets:rotate` | Yes | Required | No | Required |
-| `DELETE /vault/:key` | `secrets:rotate` | Yes | No | No | Required |
+| Route                                  | Permission                                  | CSRF | Idempotent | If-Match | Audit    |
+| -------------------------------------- | ------------------------------------------- | ---- | ---------- | -------- | -------- |
+| `GET /connections`                     | `connections:read`                          | N/A  | Yes        | No       | Optional |
+| `POST /connections`                    | `connections:write`                         | Yes  | Required   | No       | Required |
+| `GET /connections/:id`                 | `connections:read`                          | N/A  | Yes        | No       | Optional |
+| `PATCH /connections/:id`               | `connections:write`                         | Yes  | No         | Required | Required |
+| `DELETE /connections/:id`              | `connections:write`                         | Yes  | No         | Required | Required |
+| `POST /connections/:id/validate`       | `connections:validate`                      | Yes  | Required   | No       | Required |
+| `POST /connections/:id/probe`          | `connections:probe` + `model:invoke:remote` | Yes  | Required   | No       | Required |
+| `POST /connections/:id/rotate-secret`  | `connections:write` + `secrets:write`       | Yes  | Required   | Required | Required |
+| `GET /models`                          | `connections:read`                          | N/A  | Yes        | No       | Optional |
+| `PATCH /models/:id/preference`         | `connections:write`                         | Yes  | No         | Required | Required |
+| `GET /routing/preview`                 | `connections:read`                          | N/A  | Yes        | No       | Optional |
+| `PUT /routing/assignments/:task_class` | `connections:write`                         | Yes  | No         | Required | Required |
+| `GET /vault`                           | `secrets:inventory`                         | N/A  | Yes        | No       | Optional |
+| `POST /vault`                          | `secrets:write`                             | Yes  | Required   | No       | Required |
+| `POST /vault/:key/rotate`              | `secrets:rotate`                            | Yes  | Required   | No       | Required |
+| `DELETE /vault/:key`                   | `secrets:rotate`                            | Yes  | No         | No       | Required |
 
 Agents never receive `connections:*`, `secrets:*`, or `model:invoke:remote`.
 
@@ -619,16 +619,16 @@ Agents never receive `connections:*`, `secrets:*`, or `model:invoke:remote`.
 
 ## 10. Rate limits
 
-| Bucket | Limit |
-|---|---|
-| Connection read | 120/min |
-| Connection write | 20/min |
-| Validation | 10/min per connection |
-| Probe | 3/min per connection |
-| Vault read | 60/min |
-| Vault write | 10/min |
-| Model registry read | 120/min |
-| Routing preview | 60/min |
+| Bucket              | Limit                 |
+| ------------------- | --------------------- |
+| Connection read     | 120/min               |
+| Connection write    | 20/min                |
+| Validation          | 10/min per connection |
+| Probe               | 3/min per connection  |
+| Vault read          | 60/min                |
+| Vault write         | 10/min                |
+| Model registry read | 120/min               |
+| Routing preview     | 60/min                |
 
 All buckets are per owner and IP. Return `429` with `Retry-After`.
 

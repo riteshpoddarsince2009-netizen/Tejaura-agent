@@ -30,8 +30,8 @@ function safeFloat(buffer: Buffer, offset: number, size: number): number | null 
 }
 
 export function extractPngMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.length < 33 || buffer.toString('ascii', 12, 16) !== 'IHDR') {
-    throw new Error('PNG_INVALID');
+  if (buffer.length < 33 || buffer.toString("ascii", 12, 16) !== "IHDR") {
+    throw new Error("PNG_INVALID");
   }
   const metadata: Record<string, unknown> = {
     width: buffer.readUInt32BE(16),
@@ -44,29 +44,32 @@ export function extractPngMetadata(buffer: Buffer): MediaMetadataResult {
   let textChunks = 0;
   while (cursor + 12 <= buffer.length && textChunks < 20) {
     const length = buffer.readUInt32BE(cursor);
-    const type = buffer.toString('ascii', cursor + 4, cursor + 8);
+    const type = buffer.toString("ascii", cursor + 4, cursor + 8);
     if (length > buffer.length || cursor + 12 + length > buffer.length) break;
-    if (type === 'tEXt' || type === 'iTXt') {
+    if (type === "tEXt" || type === "iTXt") {
       const raw = buffer.subarray(cursor + 8, cursor + 8 + length);
       const separator = raw.indexOf(0);
       if (separator > 0) {
-        const key = raw.subarray(0, separator).toString('latin1').slice(0, 80);
-        const value = raw.subarray(separator + 1).toString('utf8').slice(0, 500);
-        if (key && value) metadata[`text_${key.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`] = value;
+        const key = raw.subarray(0, separator).toString("latin1").slice(0, 80);
+        const value = raw
+          .subarray(separator + 1)
+          .toString("utf8")
+          .slice(0, 500);
+        if (key && value) metadata[`text_${key.toLowerCase().replace(/[^a-z0-9_]/g, "_")}`] = value;
       }
       textChunks += 1;
     }
     cursor += 12 + length;
-    if (type === 'IEND') break;
+    if (type === "IEND") break;
   }
   return { metadata, warnings: [] };
 }
 
 function parseExifOrientation(buffer: Buffer, start: number, length: number): number | null {
   const end = Math.min(start + length, buffer.length);
-  if (start + 14 > end || buffer.toString('ascii', start, start + 6) !== 'Exif\0\0') return null;
+  if (start + 14 > end || buffer.toString("ascii", start, start + 6) !== "Exif\0\0") return null;
   const tiff = start + 6;
-  const little = buffer.toString('ascii', tiff, tiff + 2) === 'II';
+  const little = buffer.toString("ascii", tiff, tiff + 2) === "II";
   const read16 = (offset: number): number =>
     little ? buffer.readUInt16LE(offset) : buffer.readUInt16BE(offset);
   const read32 = (offset: number): number =>
@@ -120,16 +123,16 @@ export function extractJpegMetadata(buffer: Buffer): MediaMetadataResult {
     }
     cursor += length;
   }
-  if (typeof metadata.width !== 'number' || typeof metadata.height !== 'number') {
-    throw new Error('JPEG_INVALID');
+  if (typeof metadata.width !== "number" || typeof metadata.height !== "number") {
+    throw new Error("JPEG_INVALID");
   }
   if (orientation !== null) metadata.orientation = orientation;
-  warnings.push('EXIF metadata extraction is limited to orientation and image dimensions.');
+  warnings.push("EXIF metadata extraction is limited to orientation and image dimensions.");
   return { metadata, warnings };
 }
 
 export function extractGifMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.length < 13) throw new Error('GIF_INVALID');
+  if (buffer.length < 13) throw new Error("GIF_INVALID");
   const width = buffer.readUInt16LE(6);
   const height = buffer.readUInt16LE(8);
   let frames = 0;
@@ -169,72 +172,74 @@ export function extractGifMetadata(buffer: Buffer): MediaMetadataResult {
   }
   return {
     metadata: { width, height, frame_count: frames, animated: frames > 1 },
-    warnings: frames === 0 ? ['GIF frame count could not be determined.'] : [],
+    warnings: frames === 0 ? ["GIF frame count could not be determined."] : [],
   };
 }
 
 export function extractWebpMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.length < 30 || buffer.toString('ascii', 0, 4) !== 'RIFF') throw new Error('WEBP_INVALID');
-  const chunk = buffer.toString('ascii', 12, 16);
-  const metadata: Record<string, unknown> = { container: 'RIFF/WEBP', chunk };
-  if (chunk === 'VP8X') {
+  if (buffer.length < 30 || buffer.toString("ascii", 0, 4) !== "RIFF")
+    throw new Error("WEBP_INVALID");
+  const chunk = buffer.toString("ascii", 12, 16);
+  const metadata: Record<string, unknown> = { container: "RIFF/WEBP", chunk };
+  if (chunk === "VP8X") {
     const flags = buffer[20] ?? 0;
     metadata.width = readUInt24LE(buffer, 24) + 1;
     metadata.height = readUInt24LE(buffer, 27) + 1;
     metadata.animated = (flags & 0x02) !== 0;
     metadata.alpha = (flags & 0x10) !== 0;
-  } else if (chunk === 'VP8 ') {
-    if (buffer.length < 40) throw new Error('WEBP_INVALID');
+  } else if (chunk === "VP8 ") {
+    if (buffer.length < 40) throw new Error("WEBP_INVALID");
     metadata.width = buffer.readUInt16LE(26) & 0x3fff;
     metadata.height = buffer.readUInt16LE(28) & 0x3fff;
-  } else if (chunk === 'VP8L') {
-    if (buffer.length < 25) throw new Error('WEBP_INVALID');
+  } else if (chunk === "VP8L") {
+    if (buffer.length < 25) throw new Error("WEBP_INVALID");
     const bits = buffer.readUInt32LE(21);
     metadata.width = (bits & 0x3fff) + 1;
     metadata.height = ((bits >>> 14) & 0x3fff) + 1;
     metadata.alpha = ((bits >>> 28) & 1) === 1;
   } else {
-    throw new Error('WEBP_UNSUPPORTED_CHUNK');
+    throw new Error("WEBP_UNSUPPORTED_CHUNK");
   }
   return { metadata, warnings: [] };
 }
 
 export function extractWavMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') {
-    throw new Error('WAV_INVALID');
+  if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") {
+    throw new Error("WAV_INVALID");
   }
   let cursor = 12;
   const metadata: Record<string, unknown> = {};
   while (cursor + 8 <= buffer.length) {
-    const id = buffer.toString('ascii', cursor, cursor + 4);
+    const id = buffer.toString("ascii", cursor, cursor + 4);
     const size = buffer.readUInt32LE(cursor + 4);
     const dataStart = cursor + 8;
     if (dataStart + size > buffer.length) break;
-    if (id === 'fmt ' && size >= 16) {
+    if (id === "fmt " && size >= 16) {
       metadata.audio_format = buffer.readUInt16LE(dataStart);
       metadata.channels = buffer.readUInt16LE(dataStart + 2);
       metadata.sample_rate = buffer.readUInt32LE(dataStart + 4);
       metadata.byte_rate = buffer.readUInt32LE(dataStart + 8);
       metadata.bits_per_sample = buffer.readUInt16LE(dataStart + 14);
-    } else if (id === 'data') {
+    } else if (id === "data") {
       metadata.data_bytes = size;
-      if (typeof metadata.byte_rate === 'number' && metadata.byte_rate > 0) {
+      if (typeof metadata.byte_rate === "number" && metadata.byte_rate > 0) {
         const duration = size / metadata.byte_rate;
         metadata.duration_seconds = Math.round(duration * 1000) / 1000;
       }
     }
     cursor = dataStart + size + (size % 2);
   }
-  if (typeof metadata.sample_rate !== 'number') throw new Error('WAV_INVALID');
+  if (typeof metadata.sample_rate !== "number") throw new Error("WAV_INVALID");
   return { metadata, warnings: [] };
 }
 
 export function extractFlacMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.toString('ascii', 0, 4) !== 'fLaC' || buffer.length < 42) throw new Error('FLAC_INVALID');
+  if (buffer.toString("ascii", 0, 4) !== "fLaC" || buffer.length < 42)
+    throw new Error("FLAC_INVALID");
   const type = buffer[4]! & 0x7f;
-  if (type !== 0) throw new Error('FLAC_STREAMINFO_MISSING');
+  if (type !== 0) throw new Error("FLAC_STREAMINFO_MISSING");
   const length = readUInt24BE(buffer, 5);
-  if (length < 34 || buffer.length < 8 + 34) throw new Error('FLAC_INVALID');
+  if (length < 34 || buffer.length < 8 + 34) throw new Error("FLAC_INVALID");
   const start = 8;
   let bitOffset = start * 8;
   const take = (bits: number): number => {
@@ -261,38 +266,42 @@ export function extractFlacMetadata(buffer: Buffer): MediaMetadataResult {
       channels,
       bits_per_sample: bitsPerSample,
       total_samples: totalSamples,
-      duration_seconds: sampleRate > 0 ? Math.round((totalSamples / sampleRate) * 1000) / 1000 : null,
+      duration_seconds:
+        sampleRate > 0 ? Math.round((totalSamples / sampleRate) * 1000) / 1000 : null,
     },
     warnings: [],
   };
 }
 
 function id3Text(buffer: Buffer, encoding: number, start: number, end: number): string {
-  if (start >= end) return '';
+  if (start >= end) return "";
   try {
-    if (encoding === 0) return buffer.subarray(start, end).toString('latin1').replace(/\0+$/g, '').trim();
-    if (encoding === 3) return buffer.subarray(start, end).toString('utf8').replace(/\0+$/g, '').trim();
+    if (encoding === 0)
+      return buffer.subarray(start, end).toString("latin1").replace(/\0+$/g, "").trim();
+    if (encoding === 3)
+      return buffer.subarray(start, end).toString("utf8").replace(/\0+$/g, "").trim();
     if (encoding === 1 || encoding === 2) {
       const content = buffer.subarray(start, end);
       if (content[0] === 0xff && content[1] === 0xfe) {
-        return content.subarray(2).toString('utf16le').replace(/\0+$/g, '').trim();
+        return content.subarray(2).toString("utf16le").replace(/\0+$/g, "").trim();
       }
       if (content[0] === 0xfe && content[1] === 0xff) {
         const swapped = Buffer.from(content.subarray(2));
         swapped.swap16();
-        return swapped.toString('utf16le').replace(/\0+$/g, '').trim();
+        return swapped.toString("utf16le").replace(/\0+$/g, "").trim();
       }
-      return content.toString('utf16le').replace(/\0+$/g, '').trim();
+      return content.toString("utf16le").replace(/\0+$/g, "").trim();
     }
   } catch {
-    return '';
+    return "";
   }
-  return '';
+  return "";
 }
 
 function parseId3(buffer: Buffer): { metadata: Record<string, unknown>; audioStart: number } {
   const metadata: Record<string, unknown> = {};
-  if (buffer.toString('ascii', 0, 3) !== 'ID3' || buffer.length < 10) return { metadata, audioStart: 0 };
+  if (buffer.toString("ascii", 0, 3) !== "ID3" || buffer.length < 10)
+    return { metadata, audioStart: 0 };
   const major = buffer[3]!;
   const size =
     ((buffer[6]! & 0x7f) << 21) |
@@ -304,7 +313,7 @@ function parseId3(buffer: Buffer): { metadata: Record<string, unknown>; audioSta
   const frameHeader = major === 2 ? 6 : 10;
   const idLength = major === 2 ? 3 : 4;
   while (cursor + frameHeader <= end) {
-    const id = buffer.toString('ascii', cursor, cursor + idLength);
+    const id = buffer.toString("ascii", cursor, cursor + idLength);
     if (!/^[A-Z0-9]+$/.test(id)) break;
     const frameSize =
       major === 2
@@ -318,16 +327,16 @@ function parseId3(buffer: Buffer): { metadata: Record<string, unknown>; audioSta
     if (frameSize <= 0 || cursor + frameHeader + frameSize > end) break;
     const data = cursor + frameHeader;
     const key =
-      id === 'TIT2' || id === 'TT2'
-        ? 'title'
-        : id === 'TPE1' || id === 'TP1'
-          ? 'artist'
-          : id === 'TALB' || id === 'TAL'
-            ? 'album'
-            : id === 'TDRC' || id === 'TYER'
-              ? 'year'
-              : id === 'TRCK' || id === 'TRK'
-                ? 'track'
+      id === "TIT2" || id === "TT2"
+        ? "title"
+        : id === "TPE1" || id === "TP1"
+          ? "artist"
+          : id === "TALB" || id === "TAL"
+            ? "album"
+            : id === "TDRC" || id === "TYER"
+              ? "year"
+              : id === "TRCK" || id === "TRK"
+                ? "track"
                 : null;
     if (key) {
       const value = id3Text(buffer, buffer[data]!, data + 1, data + frameSize);
@@ -345,7 +354,13 @@ function findMp3Frame(buffer: Buffer, start: number): number {
       const layer = (buffer[index + 1]! >> 1) & 0x03;
       const bitrateIndex = (buffer[index + 2]! >> 4) & 0x0f;
       const sampleIndex = (buffer[index + 2]! >> 2) & 0x03;
-      if (version !== 1 && layer !== 0 && bitrateIndex !== 0 && bitrateIndex !== 15 && sampleIndex !== 3) {
+      if (
+        version !== 1 &&
+        layer !== 0 &&
+        bitrateIndex !== 0 &&
+        bitrateIndex !== 15 &&
+        sampleIndex !== 3
+      ) {
         return index;
       }
     }
@@ -354,12 +369,12 @@ function findMp3Frame(buffer: Buffer, start: number): number {
 }
 
 const MP3_BITRATES: Record<string, number[]> = {
-  '1-1': [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-  '1-2': [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-  '1-3': [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
-  '2-1': [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
-  '2-2': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-  '2-3': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  "1-1": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+  "1-2": [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+  "1-3": [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  "2-1": [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+  "2-2": [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  "2-3": [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
 };
 
 const MP3_SAMPLE_RATES: Record<number, number[]> = {
@@ -372,33 +387,38 @@ export function extractMp3Metadata(buffer: Buffer): MediaMetadataResult {
   const { metadata, audioStart } = parseId3(buffer);
   const frameStart = findMp3Frame(buffer, audioStart);
   const warnings: string[] = [];
-  if (frameStart < 0) throw new Error('MP3_FRAME_NOT_FOUND');
+  if (frameStart < 0) throw new Error("MP3_FRAME_NOT_FOUND");
   const version = (buffer[frameStart + 1]! >> 3) & 0x03;
   const layerBits = (buffer[frameStart + 1]! >> 1) & 0x03;
   const layer = layerBits === 3 ? 1 : layerBits === 2 ? 2 : 3;
   const bitrateIndex = (buffer[frameStart + 2]! >> 4) & 0x0f;
   const sampleIndex = (buffer[frameStart + 2]! >> 2) & 0x03;
   const channelMode = (buffer[frameStart + 3]! >> 6) & 0x03;
-  const versionKey = version === 3 ? '1' : '2';
+  const versionKey = version === 3 ? "1" : "2";
   const bitrate = MP3_BITRATES[`${versionKey}-${layer}`]?.[bitrateIndex] ?? 0;
   const sampleRate = MP3_SAMPLE_RATES[version]?.[sampleIndex] ?? 0;
-  metadata.version = version === 3 ? 'MPEG-1' : version === 2 ? 'MPEG-2' : 'MPEG-2.5';
+  metadata.version = version === 3 ? "MPEG-1" : version === 2 ? "MPEG-2" : "MPEG-2.5";
   metadata.layer = layer;
   metadata.bitrate_kbps = bitrate;
   metadata.sample_rate = sampleRate;
   metadata.channels = channelMode === 3 ? 1 : 2;
   if (bitrate > 0) {
-    metadata.duration_seconds = Math.round((((buffer.length - frameStart) * 8) / (bitrate * 1000)) * 1000) / 1000;
+    metadata.duration_seconds =
+      Math.round((((buffer.length - frameStart) * 8) / (bitrate * 1000)) * 1000) / 1000;
     metadata.duration_estimated = true;
-    warnings.push('MP3 duration is estimated from the first frame bitrate and may be inaccurate for VBR audio.');
+    warnings.push(
+      "MP3 duration is estimated from the first frame bitrate and may be inaccurate for VBR audio.",
+    );
   }
   return { metadata, warnings };
 }
 
-const AAC_SAMPLE_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+const AAC_SAMPLE_RATES = [
+  96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
+];
 
 export function extractAacMetadata(buffer: Buffer): MediaMetadataResult {
-  let cursor = buffer.toString('ascii', 0, 3) === 'ID3' ? parseId3(buffer).audioStart : 0;
+  let cursor = buffer.toString("ascii", 0, 3) === "ID3" ? parseId3(buffer).audioStart : 0;
   let frames = 0;
   let samples = 0;
   let sampleRate = 0;
@@ -410,7 +430,10 @@ export function extractAacMetadata(buffer: Buffer): MediaMetadataResult {
     }
     const sampleIndex = (buffer[cursor + 2]! >> 2) & 0x0f;
     const channelConfig = ((buffer[cursor + 2]! & 0x01) << 2) | ((buffer[cursor + 3]! >> 6) & 0x03);
-    const frameLength = ((buffer[cursor + 3]! & 0x03) << 11) | (buffer[cursor + 4]! << 3) | ((buffer[cursor + 5]! >> 5) & 0x07);
+    const frameLength =
+      ((buffer[cursor + 3]! & 0x03) << 11) |
+      (buffer[cursor + 4]! << 3) |
+      ((buffer[cursor + 5]! >> 5) & 0x07);
     if (frameLength < 7) break;
     sampleRate = AAC_SAMPLE_RATES[sampleIndex] ?? 0;
     channels = channelConfig === 0 ? 0 : channelConfig;
@@ -418,7 +441,7 @@ export function extractAacMetadata(buffer: Buffer): MediaMetadataResult {
     frames += 1;
     cursor += frameLength;
   }
-  if (frames === 0 || sampleRate === 0) throw new Error('AAC_INVALID');
+  if (frames === 0 || sampleRate === 0) throw new Error("AAC_INVALID");
   return {
     metadata: {
       sample_rate: sampleRate,
@@ -432,21 +455,21 @@ export function extractAacMetadata(buffer: Buffer): MediaMetadataResult {
 }
 
 export function extractOggMetadata(buffer: Buffer): MediaMetadataResult {
-  if (buffer.toString('ascii', 0, 4) !== 'OggS') throw new Error('OGG_INVALID');
-  const metadata: Record<string, unknown> = { container: 'Ogg' };
+  if (buffer.toString("ascii", 0, 4) !== "OggS") throw new Error("OGG_INVALID");
+  const metadata: Record<string, unknown> = { container: "Ogg" };
   let sampleRate = 0;
   let preSkip = 0;
-  let codec = 'unknown';
+  let codec = "unknown";
   const packet = buffer.indexOf(Buffer.from([0x01, 0x76, 0x6f, 0x72, 0x62, 0x69, 0x73]));
   if (packet >= 0 && packet + 16 <= buffer.length) {
-    codec = 'Vorbis';
+    codec = "Vorbis";
     metadata.channels = buffer[packet + 11];
     sampleRate = buffer.readUInt32LE(packet + 12);
     metadata.bitrate_nominal = buffer.readInt32LE(packet + 20);
   } else {
-    const opus = buffer.indexOf(Buffer.from('OpusHead'));
+    const opus = buffer.indexOf(Buffer.from("OpusHead"));
     if (opus >= 0 && opus + 19 <= buffer.length) {
-      codec = 'Opus';
+      codec = "Opus";
       metadata.channels = buffer[opus + 9];
       preSkip = buffer.readUInt16LE(opus + 10);
       sampleRate = buffer.readUInt32LE(opus + 12) || 48000;
@@ -456,7 +479,7 @@ export function extractOggMetadata(buffer: Buffer): MediaMetadataResult {
   let lastGranule = 0;
   let search = buffer.length - 4;
   while (search >= 0) {
-    const index = buffer.lastIndexOf(Buffer.from('OggS'), search);
+    const index = buffer.lastIndexOf(Buffer.from("OggS"), search);
     if (index < 0) break;
     if (index + 14 <= buffer.length) {
       lastGranule = readUInt64LE(buffer, index + 6);
@@ -470,7 +493,7 @@ export function extractOggMetadata(buffer: Buffer): MediaMetadataResult {
   if (sampleRate > 0 && lastGranule > preSkip) {
     metadata.duration_seconds = Math.round(((lastGranule - preSkip) / sampleRate) * 1000) / 1000;
   }
-  return { metadata, warnings: codec === 'unknown' ? ['Ogg codec was not recognized.'] : [] };
+  return { metadata, warnings: codec === "unknown" ? ["Ogg codec was not recognized."] : [] };
 }
 
 interface Mp4Box {
@@ -485,7 +508,7 @@ function readMp4Boxes(buffer: Buffer, start: number, end: number, limit = 10_000
   let cursor = start;
   while (cursor + 8 <= end && boxes.length < limit) {
     let size = buffer.readUInt32BE(cursor);
-    const type = buffer.toString('ascii', cursor + 4, cursor + 8);
+    const type = buffer.toString("ascii", cursor + 4, cursor + 8);
     let header = 8;
     if (size === 1) {
       if (cursor + 16 > end) break;
@@ -507,14 +530,17 @@ function mp4Child(buffer: Buffer, box: Mp4Box, type: string): Mp4Box | null {
 }
 
 function mp4Handler(buffer: Buffer, trak: Mp4Box): string | null {
-  const mdia = mp4Child(buffer, trak, 'mdia');
+  const mdia = mp4Child(buffer, trak, "mdia");
   if (!mdia) return null;
-  const hdlr = mp4Child(buffer, mdia, 'hdlr');
+  const hdlr = mp4Child(buffer, mdia, "hdlr");
   if (!hdlr || hdlr.data + 12 > hdlr.end) return null;
-  return buffer.toString('ascii', hdlr.data + 8, hdlr.data + 12);
+  return buffer.toString("ascii", hdlr.data + 8, hdlr.data + 12);
 }
 
-function mp4TimescaleDuration(buffer: Buffer, box: Mp4Box): { timescale: number; duration: number } | null {
+function mp4TimescaleDuration(
+  buffer: Buffer,
+  box: Mp4Box,
+): { timescale: number; duration: number } | null {
   if (box.data + 4 > box.end) return null;
   const version = buffer[box.data]!;
   try {
@@ -533,30 +559,35 @@ function mp4TimescaleDuration(buffer: Buffer, box: Mp4Box): { timescale: number;
 
 export function extractMp4Metadata(buffer: Buffer): MediaMetadataResult {
   const top = readMp4Boxes(buffer, 0, buffer.length);
-  const ftyp = top.find((box) => box.type === 'ftyp');
-  const moov = top.find((box) => box.type === 'moov');
-  if (!moov) throw new Error('MP4_MOOV_MISSING');
+  const ftyp = top.find((box) => box.type === "ftyp");
+  const moov = top.find((box) => box.type === "moov");
+  if (!moov) throw new Error("MP4_MOOV_MISSING");
   const metadata: Record<string, unknown> = {
-    brand: ftyp && ftyp.data + 4 <= ftyp.end ? buffer.toString('ascii', ftyp.data, ftyp.data + 4).trim() : null,
+    brand:
+      ftyp && ftyp.data + 4 <= ftyp.end
+        ? buffer.toString("ascii", ftyp.data, ftyp.data + 4).trim()
+        : null,
   };
-  const mvhd = mp4Child(buffer, moov, 'mvhd');
+  const mvhd = mp4Child(buffer, moov, "mvhd");
   if (mvhd) {
     const timing = mp4TimescaleDuration(buffer, mvhd);
     if (timing) {
       metadata.timescale = timing.timescale;
       metadata.duration_seconds =
-        timing.timescale > 0 ? Math.round((timing.duration / timing.timescale) * 1000) / 1000 : null;
+        timing.timescale > 0
+          ? Math.round((timing.duration / timing.timescale) * 1000) / 1000
+          : null;
     }
   }
-  const tracks = readMp4Boxes(buffer, moov.data, moov.end).filter((box) => box.type === 'trak');
+  const tracks = readMp4Boxes(buffer, moov.data, moov.end).filter((box) => box.type === "trak");
   const trackMetadata: Array<Record<string, unknown>> = [];
   let hasVideo = false;
   let hasAudio = false;
   for (const trak of tracks.slice(0, 32)) {
     const handler = mp4Handler(buffer, trak);
-    const tkhd = mp4Child(buffer, trak, 'tkhd');
-    const mdia = mp4Child(buffer, trak, 'mdia');
-    const mdhd = mdia ? mp4Child(buffer, mdia, 'mdhd') : null;
+    const tkhd = mp4Child(buffer, trak, "tkhd");
+    const mdia = mp4Child(buffer, trak, "mdia");
+    const mdhd = mdia ? mp4Child(buffer, mdia, "mdhd") : null;
     const timing = mdhd ? mp4TimescaleDuration(buffer, mdhd) : null;
     const track: Record<string, unknown> = {
       handler,
@@ -569,12 +600,12 @@ export function extractMp4Metadata(buffer: Buffer): MediaMetadataResult {
       track.width = Math.round(buffer.readUInt32BE(tkhd.end - 8) / 65536);
       track.height = Math.round(buffer.readUInt32BE(tkhd.end - 4) / 65536);
     }
-    if (handler === 'vide') {
+    if (handler === "vide") {
       hasVideo = true;
-      if (typeof track.width === 'number' && track.width > 0) metadata.width = track.width;
-      if (typeof track.height === 'number' && track.height > 0) metadata.height = track.height;
+      if (typeof track.width === "number" && track.width > 0) metadata.width = track.width;
+      if (typeof track.height === "number" && track.height > 0) metadata.height = track.height;
     }
-    if (handler === 'soun') hasAudio = true;
+    if (handler === "soun") hasAudio = true;
     trackMetadata.push(track);
   }
   metadata.track_count = tracks.length;
@@ -583,14 +614,19 @@ export function extractMp4Metadata(buffer: Buffer): MediaMetadataResult {
   metadata.has_audio = hasAudio;
   return {
     metadata,
-    warnings:
-      hasVideo
-        ? ['Video frame extraction, audio extraction and transcription require ffmpeg, which is not installed.']
-        : [],
+    warnings: hasVideo
+      ? [
+          "Video frame extraction, audio extraction and transcription require ffmpeg, which is not installed.",
+        ]
+      : [],
   };
 }
 
-function readEbmlVint(buffer: Buffer, offset: number, lengthMask: boolean): { value: number; length: number } | null {
+function readEbmlVint(
+  buffer: Buffer,
+  offset: number,
+  lengthMask: boolean,
+): { value: number; length: number } | null {
   if (offset >= buffer.length) return null;
   const first = buffer[offset]!;
   if (first === 0) return null;
@@ -662,15 +698,15 @@ function parseEbmlMetadata(
       const value = safeFloat(buffer, dataStart, dataEnd - dataStart);
       if (value !== null) metadata.duration_raw = value;
     } else if (id === 0x7ba9) {
-      metadata.title = buffer.subarray(dataStart, dataEnd).toString('utf8').slice(0, 500);
+      metadata.title = buffer.subarray(dataStart, dataEnd).toString("utf8").slice(0, 500);
     } else if (id === 0x4d80) {
-      metadata.muxing_app = buffer.subarray(dataStart, dataEnd).toString('utf8').slice(0, 200);
+      metadata.muxing_app = buffer.subarray(dataStart, dataEnd).toString("utf8").slice(0, 200);
     } else if (id === 0x5741) {
-      metadata.writing_app = buffer.subarray(dataStart, dataEnd).toString('utf8').slice(0, 200);
+      metadata.writing_app = buffer.subarray(dataStart, dataEnd).toString("utf8").slice(0, 200);
     } else if (id === 0x83) {
       metadata.track_type = Number(readVariableUInt(buffer, dataStart, dataEnd) ?? 0);
     } else if (id === 0x86) {
-      metadata.codec_id = buffer.subarray(dataStart, dataEnd).toString('ascii').slice(0, 100);
+      metadata.codec_id = buffer.subarray(dataStart, dataEnd).toString("ascii").slice(0, 100);
     } else if (id === 0xb0) {
       metadata.pixel_width = Number(readVariableUInt(buffer, dataStart, dataEnd) ?? 0);
     } else if (id === 0xba) {
@@ -693,15 +729,18 @@ function readVariableUInt(buffer: Buffer, start: number, end: number): number | 
   return value;
 }
 
-export function extractWebmMetadata(buffer: Buffer, format: 'WEBM' | 'MKV'): MediaMetadataResult {
-  if (buffer.length < 4 || buffer.readUInt32BE(0) !== 0x1a45dfa3) throw new Error('WEBM_INVALID');
+export function extractWebmMetadata(buffer: Buffer, format: "WEBM" | "MKV"): MediaMetadataResult {
+  if (buffer.length < 4 || buffer.readUInt32BE(0) !== 0x1a45dfa3) throw new Error("WEBM_INVALID");
   const metadata: Record<string, unknown> = { container: format };
   parseEbmlMetadata(buffer, 0, buffer.length, metadata, 0);
-  const scale = typeof metadata.timecode_scale_ns === 'number' ? metadata.timecode_scale_ns : 1_000_000;
-  if (typeof metadata.duration_raw === 'number') {
+  const scale =
+    typeof metadata.timecode_scale_ns === "number" ? metadata.timecode_scale_ns : 1_000_000;
+  if (typeof metadata.duration_raw === "number") {
     metadata.duration_seconds = Math.round(((metadata.duration_raw * scale) / 1e9) * 1000) / 1000;
   }
-  const tracks = Array.isArray(metadata.tracks) ? (metadata.tracks as Array<Record<string, unknown>>) : [];
+  const tracks = Array.isArray(metadata.tracks)
+    ? (metadata.tracks as Array<Record<string, unknown>>)
+    : [];
   const videoTrack = tracks.find((track) => track.track_type === 1);
   metadata.has_video = Boolean(videoTrack);
   metadata.has_audio = tracks.some((track) => track.track_type === 2);
@@ -713,7 +752,7 @@ export function extractWebmMetadata(buffer: Buffer, format: 'WEBM' | 'MKV'): Med
   return {
     metadata,
     warnings: [
-      'Matroska/WebM parsing is bounded and metadata-only; frame extraction and transcription are not implemented.',
+      "Matroska/WebM parsing is bounded and metadata-only; frame extraction and transcription are not implemented.",
     ],
   };
 }

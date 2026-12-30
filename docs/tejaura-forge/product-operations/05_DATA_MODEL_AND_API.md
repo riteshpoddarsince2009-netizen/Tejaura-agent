@@ -6,18 +6,18 @@
 
 ## 1. Reuse map
 
-| Need | Existing asset | Decision |
-|---|---|---|
-| Product identity | `managed_projects` | Extend with 1:1 profile |
-| Tasks | `tasks`, `task_events` | Add product/team scope, kind, evidence, dependencies |
-| Schedules | `schedules` | Add recurrence and product/team scope |
-| Multi-agent execution | `delegation_projects`, `delegation_tasks` | Use for execution graphs; no duplicate |
-| Agents | `managed_agents`, `department_agent_state` | Reference by id |
-| Approvals | `approvals`, `core/approvals` | Reuse |
-| Audit | audit log | Reuse |
-| Alerts | `execution_alerts` | Link to incidents |
-| Models | `intelligence/model-registry` | Consume |
-| Connections | AI Connections design | Consume |
+| Need                  | Existing asset                             | Decision                                             |
+| --------------------- | ------------------------------------------ | ---------------------------------------------------- |
+| Product identity      | `managed_projects`                         | Extend with 1:1 profile                              |
+| Tasks                 | `tasks`, `task_events`                     | Add product/team scope, kind, evidence, dependencies |
+| Schedules             | `schedules`                                | Add recurrence and product/team scope                |
+| Multi-agent execution | `delegation_projects`, `delegation_tasks`  | Use for execution graphs; no duplicate               |
+| Agents                | `managed_agents`, `department_agent_state` | Reference by id                                      |
+| Approvals             | `approvals`, `core/approvals`              | Reuse                                                |
+| Audit                 | audit log                                  | Reuse                                                |
+| Alerts                | `execution_alerts`                         | Link to incidents                                    |
+| Models                | `intelligence/model-registry`              | Consume                                              |
+| Connections           | AI Connections design                      | Consume                                              |
 
 No table in this design duplicates a name, slug, task status, agent identity, or approval
 record that already exists.
@@ -28,12 +28,12 @@ record that already exists.
 
 Phase 2.4 already reserves Migrations 5–10. Product Operations must not renumber them. The original 8–11 numbering collided with the core block; this package now uses 11–14. See [../continuous-operations/README.md](../continuous-operations/README.md) §7.
 
-| Migration | Name | Contents | Gate |
-|---|---|---|---|
-| 11 | `011_product_operations_registry` | `product_operations_profile`, `product_teams`, `product_team_members` | H3/H5/H6 closed for mutations |
-| 12 | `012_product_operations_scheduling` | `schedules` additive columns, `task_dependencies`, `tasks` additive columns | H6 closed; schedule idempotency tested |
-| 13 | `013_product_operations_incidents` | `incidents`, `incident_events`, `incident_actions`, `product_health_samples` | Audit and approval path tested |
-| 14 | `014_product_operations_knowledge_reports` | `product_knowledge_entries`, `operations_reports` | Read-only reports tested |
+| Migration | Name                                       | Contents                                                                     | Gate                                   |
+| --------- | ------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------- |
+| 11        | `011_product_operations_registry`          | `product_operations_profile`, `product_teams`, `product_team_members`        | H3/H5/H6 closed for mutations          |
+| 12        | `012_product_operations_scheduling`        | `schedules` additive columns, `task_dependencies`, `tasks` additive columns  | H6 closed; schedule idempotency tested |
+| 13        | `013_product_operations_incidents`         | `incidents`, `incident_events`, `incident_actions`, `product_health_samples` | Audit and approval path tested         |
+| 14        | `014_product_operations_knowledge_reports` | `product_knowledge_entries`, `operations_reports`                            | Read-only reports tested               |
 
 All migrations are additive, idempotent, and reversible by feature flag. No destructive
 `ALTER TABLE` and no data loss.
@@ -233,37 +233,37 @@ Mutation routes require CSRF, `If-Match` (after H3/H5), and `Idempotency-Key` (a
 
 ### 4.1 Read routes
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/v1/products` | Product registry with operations summary |
-| GET | `/api/v1/products/:id/operations` | Product operations profile and status |
-| GET | `/api/v1/products/:id/team` | Assigned team and members |
-| GET | `/api/v1/products/:id/schedule` | Product schedules |
-| GET | `/api/v1/products/:id/tasks` | Product tasks with filters |
-| GET | `/api/v1/products/:id/incidents` | Product incidents |
-| GET | `/api/v1/products/:id/reports` | Product reports |
-| GET | `/api/v1/operations/central` | All products, teams, health, escalations |
-| GET | `/api/v1/operations/schedule` | Global schedule |
-| GET | `/api/v1/operations/tasks` | Cross-product task coordination |
-| GET | `/api/v1/operations/incidents` | Cross-product incident queue |
-| GET | `/api/v1/operations/reports` | Consolidated reports |
+| Method | Route                             | Purpose                                  |
+| ------ | --------------------------------- | ---------------------------------------- |
+| GET    | `/api/v1/products`                | Product registry with operations summary |
+| GET    | `/api/v1/products/:id/operations` | Product operations profile and status    |
+| GET    | `/api/v1/products/:id/team`       | Assigned team and members                |
+| GET    | `/api/v1/products/:id/schedule`   | Product schedules                        |
+| GET    | `/api/v1/products/:id/tasks`      | Product tasks with filters               |
+| GET    | `/api/v1/products/:id/incidents`  | Product incidents                        |
+| GET    | `/api/v1/products/:id/reports`    | Product reports                          |
+| GET    | `/api/v1/operations/central`      | All products, teams, health, escalations |
+| GET    | `/api/v1/operations/schedule`     | Global schedule                          |
+| GET    | `/api/v1/operations/tasks`        | Cross-product task coordination          |
+| GET    | `/api/v1/operations/incidents`    | Cross-product incident queue             |
+| GET    | `/api/v1/operations/reports`      | Consolidated reports                     |
 
 ### 4.2 Mutation routes
 
-| Method | Route | Approval |
-|---|---|---|
-| POST | `/api/v1/products/:id/operations` | Owner; profile change |
-| PATCH | `/api/v1/products/:id/operations` | Owner; `If-Match` |
-| POST | `/api/v1/products/:id/team` | Owner; team creation |
-| PATCH | `/api/v1/teams/:id` | Owner; membership/permission change |
-| POST | `/api/v1/products/:id/schedules` | Owner or operations manager with scope |
-| PATCH | `/api/v1/schedules/:id` | Scope + `If-Match` |
-| POST | `/api/v1/products/:id/tasks` | Scope; gated if deploy/security |
-| PATCH | `/api/v1/tasks/:id` | Scope + `If-Match` |
-| POST | `/api/v1/products/:id/incidents` | Scope |
-| PATCH | `/api/v1/incidents/:id` | Scope; SEV1/SEV2 close requires owner |
-| POST | `/api/v1/products/:id/reports` | Scope; read-only generation |
-| POST | `/api/v1/operations/reports` | Owner or central read scope |
+| Method | Route                             | Approval                               |
+| ------ | --------------------------------- | -------------------------------------- |
+| POST   | `/api/v1/products/:id/operations` | Owner; profile change                  |
+| PATCH  | `/api/v1/products/:id/operations` | Owner; `If-Match`                      |
+| POST   | `/api/v1/products/:id/team`       | Owner; team creation                   |
+| PATCH  | `/api/v1/teams/:id`               | Owner; membership/permission change    |
+| POST   | `/api/v1/products/:id/schedules`  | Owner or operations manager with scope |
+| PATCH  | `/api/v1/schedules/:id`           | Scope + `If-Match`                     |
+| POST   | `/api/v1/products/:id/tasks`      | Scope; gated if deploy/security        |
+| PATCH  | `/api/v1/tasks/:id`               | Scope + `If-Match`                     |
+| POST   | `/api/v1/products/:id/incidents`  | Scope                                  |
+| PATCH  | `/api/v1/incidents/:id`           | Scope; SEV1/SEV2 close requires owner  |
+| POST   | `/api/v1/products/:id/reports`    | Scope; read-only generation            |
+| POST   | `/api/v1/operations/reports`      | Owner or central read scope            |
 
 ### 4.3 Error model
 
@@ -307,15 +307,15 @@ Common codes:
 
 ### 4.5 Audit events
 
-| Event | Fields |
-|---|---|
-| `product.operations.updated` | product id, actor, changed fields, approval id |
-| `team.created` / `team.updated` | team id, members, scope, approval id |
-| `schedule.created` / `schedule.updated` | schedule id, product, cadence, actor |
-| `task.created` / `task.transitioned` | task id, from/to, actor, evidence |
-| `incident.created` / `incident.transitioned` | incident id, severity, from/to, actor |
-| `incident.escalated` | incident id, recipient, reason |
-| `report.generated` | report id, scope, period, actor |
+| Event                                        | Fields                                         |
+| -------------------------------------------- | ---------------------------------------------- |
+| `product.operations.updated`                 | product id, actor, changed fields, approval id |
+| `team.created` / `team.updated`              | team id, members, scope, approval id           |
+| `schedule.created` / `schedule.updated`      | schedule id, product, cadence, actor           |
+| `task.created` / `task.transitioned`         | task id, from/to, actor, evidence              |
+| `incident.created` / `incident.transitioned` | incident id, severity, from/to, actor          |
+| `incident.escalated`                         | incident id, recipient, reason                 |
+| `report.generated`                           | report id, scope, period, actor                |
 
 Audit failure blocks the mutation.
 

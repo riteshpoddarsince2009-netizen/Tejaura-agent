@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from "node:sqlite";
 
 export interface SchemaMigration {
   version: number;
@@ -9,7 +9,7 @@ export interface SchemaMigration {
 export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   {
     version: 1,
-    name: '001_initial_stage3_orchestration',
+    name: "001_initial_stage3_orchestration",
     sql: `
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version INTEGER PRIMARY KEY,
@@ -156,7 +156,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 2,
-    name: '002_stage4_agent_execution',
+    name: "002_stage4_agent_execution",
     sql: `
       CREATE TABLE IF NOT EXISTS agent_execution_jobs (
         job_id TEXT PRIMARY KEY,
@@ -243,7 +243,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 3,
-    name: '003_stage45_management_center',
+    name: "003_stage45_management_center",
     sql: `
       CREATE TABLE IF NOT EXISTS managed_agents (
         id TEXT PRIMARY KEY,
@@ -404,7 +404,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 4,
-    name: '004_stage46_multi_agent_execution',
+    name: "004_stage46_multi_agent_execution",
     sql: `
       CREATE TABLE IF NOT EXISTS department_agent_state (
         agent_id TEXT PRIMARY KEY,
@@ -535,7 +535,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 5,
-    name: '005_m1_conversations_and_messages',
+    name: "005_m1_conversations_and_messages",
     sql: `
       CREATE TABLE IF NOT EXISTS conversations (
         conversation_id TEXT PRIMARY KEY,
@@ -673,7 +673,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 6,
-    name: '006_m1_idempotency_and_artifacts',
+    name: "006_m1_idempotency_and_artifacts",
     sql: `
       CREATE TABLE IF NOT EXISTS api_idempotency_keys (
         key_hash TEXT PRIMARY KEY,
@@ -718,7 +718,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 7,
-    name: '007_m1_approval_subjects_and_versions',
+    name: "007_m1_approval_subjects_and_versions",
     sql: `
       ALTER TABLE approvals ADD COLUMN subject_type TEXT
         CHECK (subject_type IN ('task', 'project', 'delegation_task', 'worker', 'conversation'));
@@ -755,7 +755,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 8,
-    name: '008_m2_intelligence_and_execution',
+    name: "008_m2_intelligence_and_execution",
     sql: `
       CREATE TABLE IF NOT EXISTS missions (
         mission_id TEXT PRIMARY KEY,
@@ -966,7 +966,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 9,
-    name: '009_delegation_queue_priority',
+    name: "009_delegation_queue_priority",
     sql: `
       ALTER TABLE delegation_tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 50
         CHECK (priority >= 0 AND priority <= 100);
@@ -978,7 +978,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 10,
-    name: '010_execution_job_origin',
+    name: "010_execution_job_origin",
     sql: `
       ALTER TABLE agent_execution_jobs ADD COLUMN origin TEXT NOT NULL DEFAULT 'direct'
         CHECK (origin IN ('direct', 'delegation'));
@@ -989,7 +989,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 11,
-    name: '011_delegation_task_leases',
+    name: "011_delegation_task_leases",
     sql: `
       ALTER TABLE delegation_tasks ADD COLUMN lease_owner TEXT;
       ALTER TABLE delegation_tasks ADD COLUMN lease_expires_at TEXT;
@@ -1002,7 +1002,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 12,
-    name: '012_delegation_task_fencing',
+    name: "012_delegation_task_fencing",
     sql: `
       ALTER TABLE delegation_tasks ADD COLUMN lease_token TEXT;
       ALTER TABLE delegation_tasks ADD COLUMN lease_generation INTEGER NOT NULL DEFAULT 0;
@@ -1017,7 +1017,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
 
   {
     version: 13,
-    name: '013_delegation_retry_backoff',
+    name: "013_delegation_retry_backoff",
     sql: `
       ALTER TABLE delegation_tasks ADD COLUMN next_attempt_at TEXT;
       ALTER TABLE delegation_tasks ADD COLUMN recovery_count INTEGER NOT NULL DEFAULT 0;
@@ -1028,14 +1028,14 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 14,
-    name: '014_mission_idempotency_hash',
+    name: "014_mission_idempotency_hash",
     sql: `
       ALTER TABLE missions ADD COLUMN idempotency_hash TEXT;
     `,
   },
   {
     version: 15,
-    name: '015_canonical_projects',
+    name: "015_canonical_projects",
     sql: `
       CREATE TABLE IF NOT EXISTS projects (
         project_id TEXT PRIMARY KEY,
@@ -1128,7 +1128,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 16,
-    name: '016_provider_budget_and_semantic_memory',
+    name: "016_provider_budget_and_semantic_memory",
     sql: `
       CREATE TABLE IF NOT EXISTS provider_budget_events (
         event_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1166,7 +1166,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 17,
-    name: '017_business_briefs_and_products',
+    name: "017_business_briefs_and_products",
     sql: `
       CREATE TABLE IF NOT EXISTS business_products (
         product_id TEXT PRIMARY KEY,
@@ -1210,7 +1210,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 18,
-    name: '018_agent_loop_and_tool_gateway',
+    name: "018_agent_loop_and_tool_gateway",
     sql: `
       CREATE TABLE IF NOT EXISTS agent_runs (
         run_id TEXT PRIMARY KEY,
@@ -1310,7 +1310,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 19,
-    name: '019_metric_definitions_and_samples',
+    name: "019_metric_definitions_and_samples",
     sql: `
       CREATE TABLE IF NOT EXISTS metric_definitions (
         metric_id TEXT PRIMARY KEY,
@@ -1346,7 +1346,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 20,
-    name: '020_research_sources_and_evidence',
+    name: "020_research_sources_and_evidence",
     sql: `
       CREATE TABLE IF NOT EXISTS research_sources (
         source_id TEXT PRIMARY KEY,
@@ -1383,7 +1383,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 21,
-    name: '021_publishing_channels_and_content',
+    name: "021_publishing_channels_and_content",
     sql: `
       CREATE TABLE IF NOT EXISTS content_channels (
         channel_id TEXT PRIMARY KEY,
@@ -1463,7 +1463,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 22,
-    name: '022_support_inbox_and_sla',
+    name: "022_support_inbox_and_sla",
     sql: `
       CREATE TABLE IF NOT EXISTS support_threads (
         thread_id TEXT PRIMARY KEY,
@@ -1527,7 +1527,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 23,
-    name: '023_operations_health_and_daily_brief',
+    name: "023_operations_health_and_daily_brief",
     sql: `
       CREATE TABLE IF NOT EXISTS health_checks (
         check_id TEXT PRIMARY KEY,
@@ -1566,7 +1566,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 24,
-    name: '024_skill_library',
+    name: "024_skill_library",
     sql: `
       CREATE TABLE IF NOT EXISTS skills (
         skill_id TEXT PRIMARY KEY,
@@ -1610,7 +1610,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 25,
-    name: '025_triggers_and_fires',
+    name: "025_triggers_and_fires",
     sql: `
       CREATE TABLE IF NOT EXISTS trigger_definitions (
         trigger_id TEXT PRIMARY KEY,
@@ -1641,7 +1641,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 26,
-    name: '026_improvement_loop',
+    name: "026_improvement_loop",
     sql: `
       CREATE TABLE IF NOT EXISTS improvement_proposals (
         proposal_id TEXT PRIMARY KEY,
@@ -1695,7 +1695,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 27,
-    name: '027_connector_bindings',
+    name: "027_connector_bindings",
     sql: `
       CREATE TABLE IF NOT EXISTS connector_bindings (
         binding_id TEXT PRIMARY KEY,
@@ -1713,7 +1713,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 28,
-    name: '028_billing_intents',
+    name: "028_billing_intents",
     sql: `
       CREATE TABLE IF NOT EXISTS billing_intents (
         intent_id TEXT PRIMARY KEY,
@@ -1739,7 +1739,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 29,
-    name: '029_revenue_events',
+    name: "029_revenue_events",
     sql: `
       CREATE TABLE IF NOT EXISTS revenue_events (
         event_id TEXT PRIMARY KEY,
@@ -1769,7 +1769,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 30,
-    name: '030_evolution_engine',
+    name: "030_evolution_engine",
     sql: `
       CREATE TABLE IF NOT EXISTS evolution_signals (
         signal_id TEXT PRIMARY KEY,
@@ -2022,7 +2022,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 31,
-    name: '031_evolution_finding_uniqueness',
+    name: "031_evolution_finding_uniqueness",
     sql: `
       CREATE UNIQUE INDEX IF NOT EXISTS idx_evolution_findings_owner_signal
         ON evolution_findings (owner_id, signal_id);
@@ -2030,7 +2030,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 32,
-    name: '032_evolution_benchmark_evidence',
+    name: "032_evolution_benchmark_evidence",
     sql: `
       ALTER TABLE evolution_capability_versions ADD COLUMN benchmark_sample_size INTEGER;
       ALTER TABLE evolution_capability_versions ADD COLUMN benchmark_measured_at TEXT;
@@ -2040,7 +2040,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 33,
-    name: '033_skill_replay_evidence',
+    name: "033_skill_replay_evidence",
     sql: `
       ALTER TABLE skill_versions ADD COLUMN replay_input_json TEXT;
       ALTER TABLE skill_versions ADD COLUMN source_run_id TEXT;
@@ -2050,7 +2050,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 34,
-    name: '034_trigger_watchdog',
+    name: "034_trigger_watchdog",
     sql: `
       ALTER TABLE trigger_definitions ADD COLUMN last_evaluated_at TEXT;
       ALTER TABLE trigger_definitions ADD COLUMN last_missed_at TEXT;
@@ -2061,7 +2061,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 35,
-    name: '035_improvement_governance',
+    name: "035_improvement_governance",
     sql: `
       ALTER TABLE improvement_proposals ADD COLUMN created_by TEXT NOT NULL DEFAULT 'unknown';
       ALTER TABLE improvement_proposals ADD COLUMN change_class TEXT NOT NULL DEFAULT 'workflow';
@@ -2136,7 +2136,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 36,
-    name: '036_computer_use_sessions',
+    name: "036_computer_use_sessions",
     sql: `
       CREATE TABLE IF NOT EXISTS computer_use_sessions (
         session_id TEXT PRIMARY KEY,
@@ -2180,7 +2180,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 37,
-    name: '037_security_engagements',
+    name: "037_security_engagements",
     sql: `
       CREATE TABLE IF NOT EXISTS security_engagements (
         engagement_id TEXT PRIMARY KEY,
@@ -2229,7 +2229,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 38,
-    name: '038_self_build_delegation',
+    name: "038_self_build_delegation",
     sql: `
       CREATE TABLE IF NOT EXISTS self_build_briefs (
         brief_id TEXT PRIMARY KEY,
@@ -2271,7 +2271,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 39,
-    name: '039_connection_registry',
+    name: "039_connection_registry",
     sql: `
       CREATE TABLE IF NOT EXISTS provider_connections (
         connection_id TEXT PRIMARY KEY,
@@ -2352,7 +2352,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 40,
-    name: '040_device_registry',
+    name: "040_device_registry",
     sql: `
       CREATE TABLE IF NOT EXISTS device_pairing_codes (
         code_hash TEXT PRIMARY KEY,
@@ -2382,7 +2382,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 42,
-    name: '042_domain_packs_modes_decisions',
+    name: "042_domain_packs_modes_decisions",
     sql: `
       CREATE TABLE IF NOT EXISTS domain_packs (
         pack_id TEXT PRIMARY KEY,
@@ -2472,7 +2472,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 41,
-    name: '041_operator_settings',
+    name: "041_operator_settings",
     sql: `
       CREATE TABLE IF NOT EXISTS settings (
         owner_id TEXT NOT NULL,
@@ -2488,7 +2488,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 43,
-    name: '043_phone_device_agent',
+    name: "043_phone_device_agent",
     sql: `
       CREATE TABLE IF NOT EXISTS phone_agents (
         device_id TEXT PRIMARY KEY,
@@ -2611,7 +2611,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 44,
-    name: '044_workforce_registry',
+    name: "044_workforce_registry",
     sql: `
       CREATE TABLE IF NOT EXISTS workforce_departments (
         owner_id TEXT NOT NULL,
@@ -2718,7 +2718,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 45,
-    name: '045_security_division',
+    name: "045_security_division",
     sql: `
       CREATE TABLE IF NOT EXISTS security_assets (
         asset_id TEXT PRIMARY KEY,
@@ -2778,7 +2778,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 46,
-    name: '046_desktop_companion',
+    name: "046_desktop_companion",
     sql: `
       CREATE TABLE IF NOT EXISTS desktop_sessions (
         session_id TEXT PRIMARY KEY,
@@ -2864,7 +2864,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 47,
-    name: '047_production_assurance',
+    name: "047_production_assurance",
     sql: `
       CREATE TABLE IF NOT EXISTS assurance_releases (
         release_id TEXT PRIMARY KEY,
@@ -2920,7 +2920,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 48,
-    name: '048_owner_personalization',
+    name: "048_owner_personalization",
     sql: `
       CREATE TABLE IF NOT EXISTS owner_profiles (
         owner_id TEXT PRIMARY KEY,
@@ -3007,7 +3007,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 49,
-    name: '049_benchmark_harness',
+    name: "049_benchmark_harness",
     sql: `
       CREATE TABLE IF NOT EXISTS benchmark_runs (
         run_id TEXT PRIMARY KEY,
@@ -3062,7 +3062,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 50,
-    name: '050_organisation_registry',
+    name: "050_organisation_registry",
     sql: `
       CREATE TABLE IF NOT EXISTS organisation_departments (
         department_id TEXT PRIMARY KEY,
@@ -3144,7 +3144,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 51,
-    name: '051_organisation_dispatch',
+    name: "051_organisation_dispatch",
     sql: `
       CREATE TABLE IF NOT EXISTS organisation_dispatches (
         dispatch_id TEXT PRIMARY KEY,
@@ -3169,7 +3169,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 52,
-    name: '052_hybrid_memory_provenance',
+    name: "052_hybrid_memory_provenance",
     sql: `
       ALTER TABLE context_entries ADD COLUMN source_reference TEXT;
       ALTER TABLE context_entries ADD COLUMN authority TEXT NOT NULL DEFAULT 'agent_observed'
@@ -3254,7 +3254,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 53,
-    name: '053_skill_capability_ecosystem',
+    name: "053_skill_capability_ecosystem",
     sql: `
       ALTER TABLE skills ADD COLUMN category TEXT NOT NULL DEFAULT 'general'
         CHECK (category IN ('research','content','engineering','design','analytics','support','security','operations','general'));
@@ -3352,7 +3352,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 54,
-    name: '054_agent_interoperability',
+    name: "054_agent_interoperability",
     sql: `
       CREATE TABLE IF NOT EXISTS agent_messages (
         message_id TEXT PRIMARY KEY,
@@ -3465,7 +3465,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 55,
-    name: '055_operational_intelligence',
+    name: "055_operational_intelligence",
     sql: `
       CREATE TABLE IF NOT EXISTS execution_traces (
         trace_id TEXT PRIMARY KEY,
@@ -3600,7 +3600,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 56,
-    name: '056_canonical_project_integration',
+    name: "056_canonical_project_integration",
     sql: `
       CREATE TABLE IF NOT EXISTS project_delegation_links (
         delegation_project_id TEXT PRIMARY KEY,
@@ -3740,7 +3740,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 57,
-    name: '057_instinct_engine',
+    name: "057_instinct_engine",
     sql: `
       CREATE TABLE IF NOT EXISTS instincts (
         instinct_id TEXT PRIMARY KEY,
@@ -3770,7 +3770,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 58,
-    name: '058_identity_and_self_knowledge',
+    name: "058_identity_and_self_knowledge",
     sql: `
       CREATE TABLE IF NOT EXISTS self_identity_documents (
         document_id TEXT PRIMARY KEY,
@@ -3808,7 +3808,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 59,
-    name: '059_file_media_ingestion',
+    name: "059_file_media_ingestion",
     sql: `
       CREATE TABLE IF NOT EXISTS ingested_files (
         file_id TEXT PRIMARY KEY,
@@ -3904,7 +3904,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 60,
-    name: '060_grounded_file_analyses',
+    name: "060_grounded_file_analyses",
     sql: `
       ALTER TABLE file_analyses ADD COLUMN citations_json TEXT NOT NULL DEFAULT '[]';
       ALTER TABLE file_analyses ADD COLUMN grounding_json TEXT NOT NULL DEFAULT '{}';
@@ -3912,7 +3912,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 61,
-    name: '061_autonomous_workforce',
+    name: "061_autonomous_workforce",
     sql: `
       ALTER TABLE organisation_routing_plans ADD COLUMN analysis_json TEXT NOT NULL DEFAULT '{}';
       ALTER TABLE organisation_dispatches ADD COLUMN recovery_json TEXT NOT NULL DEFAULT '{}';
@@ -3922,7 +3922,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 62,
-    name: '062_workforce_clarification_gate',
+    name: "062_workforce_clarification_gate",
     sql: `
       ALTER TABLE organisation_routing_plans ADD COLUMN clarification_status TEXT NOT NULL DEFAULT 'not_required';
       ALTER TABLE organisation_routing_plans ADD COLUMN clarification_json TEXT NOT NULL DEFAULT '[]';
@@ -3938,7 +3938,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 63,
-    name: '063_provider_circuit_state',
+    name: "063_provider_circuit_state",
     sql: `
       ALTER TABLE model_providers ADD COLUMN failure_category TEXT NOT NULL DEFAULT 'none';
       ALTER TABLE model_providers ADD COLUMN consecutive_failures INTEGER NOT NULL DEFAULT 0;
@@ -3950,7 +3950,7 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
   {
     version: 64,
-    name: '064_autonomous_core',
+    name: "064_autonomous_core",
     sql: `
       CREATE TABLE IF NOT EXISTS autonomous_tasks (
         task_id TEXT PRIMARY KEY,
@@ -4033,7 +4033,7 @@ export function applyStage3Migrations(
   `);
 
   const appliedRows = db
-    .prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC')
+    .prepare("SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC")
     .all() as unknown as AppliedMigrationRecord[];
 
   const appliedVersions = new Set(appliedRows.map((r) => r.version));
@@ -4043,20 +4043,22 @@ export function applyStage3Migrations(
       continue;
     }
 
-    db.exec('BEGIN IMMEDIATE');
+    db.exec("BEGIN IMMEDIATE");
     try {
       db.exec(migration.sql);
-      db.prepare(
-        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
-      ).run(migration.version, migration.name, nowIso);
-      db.exec('COMMIT');
+      db.prepare("INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)").run(
+        migration.version,
+        migration.name,
+        nowIso,
+      );
+      db.exec("COMMIT");
     } catch (err) {
-      db.exec('ROLLBACK');
+      db.exec("ROLLBACK");
       throw err;
     }
   }
 
   return db
-    .prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC')
+    .prepare("SELECT version, name, applied_at FROM schema_migrations ORDER BY version ASC")
     .all() as unknown as AppliedMigrationRecord[];
 }

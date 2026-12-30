@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 
-import type { OperationalResourceSignal } from './operational-intelligence-types.ts';
+import type { OperationalResourceSignal } from "./operational-intelligence-types.ts";
 
 export interface ResourceMonitorOptions {
   stateDir: string;
@@ -31,7 +31,7 @@ export class ResourceMonitor {
     const cores = Math.max(1, os.cpus().length);
     const cpuPercent = Math.max(
       0,
-      Math.min(100, ((cpu.user + cpu.system) / 1_000) / elapsedMs / cores * 100),
+      Math.min(100, ((cpu.user + cpu.system) / 1_000 / elapsedMs / cores) * 100),
     );
     const memory = process.memoryUsage();
     const totalMemory = os.totalmem();
@@ -48,7 +48,7 @@ export class ResourceMonitor {
       external_cost: {
         measured: false,
         cost_usd: null,
-        source: 'not-connected',
+        source: "not-connected",
       },
     };
   }
@@ -68,26 +68,41 @@ export class ResourceMonitor {
     }
   }
 
-  private gpuUsage(): OperationalResourceSignal['gpu'] {
+  private gpuUsage(): OperationalResourceSignal["gpu"] {
     try {
       const output = execFileSync(
-        'nvidia-smi',
-        ['--query-gpu=utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'],
-        { encoding: 'utf8', timeout: 1_000, stdio: ['ignore', 'pipe', 'ignore'] },
+        "nvidia-smi",
+        ["--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+        { encoding: "utf8", timeout: 1_000, stdio: ["ignore", "pipe", "ignore"] },
       ).trim();
-      const first = output.split('\n')[0] ?? '';
-      const [utilisation, used, total] = first.split(',').map((value) => Number(value.trim()));
-      if (!Number.isFinite(utilisation) || !Number.isFinite(used) || !Number.isFinite(total) || total <= 0) {
-        return { available: false, utilisation_percent: null, memory_percent: null, source: 'nvidia-smi:invalid' };
+      const first = output.split("\n")[0] ?? "";
+      const [utilisation, used, total] = first.split(",").map((value) => Number(value.trim()));
+      if (
+        !Number.isFinite(utilisation) ||
+        !Number.isFinite(used) ||
+        !Number.isFinite(total) ||
+        total <= 0
+      ) {
+        return {
+          available: false,
+          utilisation_percent: null,
+          memory_percent: null,
+          source: "nvidia-smi:invalid",
+        };
       }
       return {
         available: true,
         utilisation_percent: utilisation,
         memory_percent: Number(((used / total) * 100).toFixed(2)),
-        source: 'nvidia-smi',
+        source: "nvidia-smi",
       };
     } catch {
-      return { available: false, utilisation_percent: null, memory_percent: null, source: 'not-connected' };
+      return {
+        available: false,
+        utilisation_percent: null,
+        memory_percent: null,
+        source: "not-connected",
+      };
     }
   }
 }

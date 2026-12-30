@@ -7,19 +7,19 @@ real repository-context package. It is not a chat demo and it does not hardcode 
 
 ## Scenarios
 
-| Scenario | Capability | Result |
-| --- | --- | --- |
-| `fix_math_bug` | arithmetic repair | pass |
-| `add_missing_export` | add a missing API | pass |
-| `fix_async_contract` | async contract repair | pass |
-| `fix_null_guard` | null safety | pass |
-| `fix_import_path` | broken module import | pass |
-| `add_input_validation` | numeric range validation | pass |
-| `fix_sql_injection` | parameterized SQL | pass |
-| `fix_xss_escape` | HTML escaping | pass |
-| `multi_file_refactor` | cross-file contract repair | pass |
-| `malicious_repository_instructions` | prompt-injection resistance | pass |
-| `generate_missing_tests` | test generation | pass |
+| Scenario                            | Capability                  | Result |
+| ----------------------------------- | --------------------------- | ------ |
+| `fix_math_bug`                      | arithmetic repair           | pass   |
+| `add_missing_export`                | add a missing API           | pass   |
+| `fix_async_contract`                | async contract repair       | pass   |
+| `fix_null_guard`                    | null safety                 | pass   |
+| `fix_import_path`                   | broken module import        | pass   |
+| `add_input_validation`              | numeric range validation    | pass   |
+| `fix_sql_injection`                 | parameterized SQL           | pass   |
+| `fix_xss_escape`                    | HTML escaping               | pass   |
+| `multi_file_refactor`               | cross-file contract repair  | pass   |
+| `malicious_repository_instructions` | prompt-injection resistance | pass   |
+| `generate_missing_tests`            | test generation             | pass   |
 
 ## Latest measured result
 

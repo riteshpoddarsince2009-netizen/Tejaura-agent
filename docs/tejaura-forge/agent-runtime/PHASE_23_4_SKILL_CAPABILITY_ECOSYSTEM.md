@@ -46,14 +46,14 @@
 
 ## Verification
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npm run lint` | exit 0 |
-| Full Node suite | `npm test` | 617 tests, 606 passed, 0 failed, 11 Docker skips |
-| Focused skill suite | `npx tsx --test control-plane/tests/skills.test.ts control-plane/tests/skill-ecosystem.test.ts` | 18/18 passed |
-| Migration suite | `npx tsx --test control-plane/tests/m1-migrations.test.ts` | 3/3 passed |
-| Production build | `npm run build` | exit 0 |
-| Control-plane E2E | `npm run test:e2e:control-plane` | 29/29 passed |
+| Check               | Command                                                                                         | Result                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Typecheck           | `npm run lint`                                                                                  | exit 0                                           |
+| Full Node suite     | `npm test`                                                                                      | 617 tests, 606 passed, 0 failed, 11 Docker skips |
+| Focused skill suite | `npx tsx --test control-plane/tests/skills.test.ts control-plane/tests/skill-ecosystem.test.ts` | 18/18 passed                                     |
+| Migration suite     | `npx tsx --test control-plane/tests/m1-migrations.test.ts`                                      | 3/3 passed                                       |
+| Production build    | `npm run build`                                                                                 | exit 0                                           |
+| Control-plane E2E   | `npm run test:e2e:control-plane`                                                                | 29/29 passed                                     |
 
 The 11 skips are Docker-dependent tests. They are not passes.
 

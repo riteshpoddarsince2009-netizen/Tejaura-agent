@@ -1,15 +1,15 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   ObservationStatus,
   OwnerProfile,
   OwnerRuleVersion,
   OwnerRulesState,
   PersonalizationObservation,
-} from './personalization-types.ts';
-import type { PersonalizationStore } from './personalization-store.ts';
+} from "./personalization-types.ts";
+import type { PersonalizationStore } from "./personalization-store.ts";
 
 function parseJson<T>(value: string | null | undefined, fallback: T): T {
   if (!value) return fallback;
@@ -21,15 +21,19 @@ function parseJson<T>(value: string | null | undefined, fallback: T): T {
 }
 
 function safePath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
+  if (dbPath === ":memory:") return dbPath;
   const resolved = path.resolve(dbPath);
   const segments = path
     .dirname(resolved)
     .split(path.sep)
     .map((segment) => segment.toLowerCase())
     .filter(Boolean);
-  if (segments.some((segment) => ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment))) {
-    throw new Error('Refusing to place the personalization database in a web-served directory.');
+  if (
+    segments.some((segment) =>
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
+    )
+  ) {
+    throw new Error("Refusing to place the personalization database in a web-served directory.");
   }
   return resolved;
 }
@@ -39,9 +43,9 @@ interface RawProfileRow {
   preferred_name: string | null;
   language: string;
   timezone: string;
-  communication_style: OwnerProfile['communication_style'];
-  response_length: OwnerProfile['response_length'];
-  explanation_level: OwnerProfile['explanation_level'];
+  communication_style: OwnerProfile["communication_style"];
+  response_length: OwnerProfile["response_length"];
+  explanation_level: OwnerProfile["explanation_level"];
   interaction_preferences_json: string;
   ui_preferences_json: string;
   work_habits_json: string;
@@ -55,7 +59,7 @@ interface RawProfileRow {
 interface RawObservationRow {
   observation_id: string;
   owner_id: string;
-  category: PersonalizationObservation['category'];
+  category: PersonalizationObservation["category"];
   signal_key: string;
   signal_value: string;
   label: string;
@@ -103,12 +107,12 @@ function hydrateProfile(row: RawProfileRow): OwnerProfile {
       keyboard_first: false,
     }),
     ui_preferences: parseJson(row.ui_preferences_json, {
-      density: 'comfortable',
+      density: "comfortable",
       reduce_motion: false,
       compact_summaries: false,
     }),
     work_habits: parseJson(row.work_habits_json, {
-      planning_style: 'structured',
+      planning_style: "structured",
       focus_hours: null,
       pinned_project_ids: [],
     }),
@@ -158,10 +162,10 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(safePath(options.dbPath));
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -170,9 +174,8 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
   }
 
   getProfile(ownerId: string): OwnerProfile | null {
-    const row = this.db
-      .prepare('SELECT * FROM owner_profiles WHERE owner_id = ?')
-      .get(ownerId) as RawProfileRow | undefined;
+    const row = this.db.prepare("SELECT * FROM owner_profiles WHERE owner_id = ?").get(ownerId) as
+      RawProfileRow | undefined;
     return row ? hydrateProfile(row) : null;
   }
 
@@ -220,10 +223,7 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
     return this.getProfile(profile.owner_id)!;
   }
 
-  listObservations(
-    ownerId: string,
-    status?: ObservationStatus,
-  ): PersonalizationObservation[] {
+  listObservations(ownerId: string, status?: ObservationStatus): PersonalizationObservation[] {
     const rows = status
       ? (this.db
           .prepare(
@@ -245,7 +245,7 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
   getObservation(ownerId: string, observationId: string): PersonalizationObservation | null {
     const row = this.db
       .prepare(
-        'SELECT * FROM personalization_observations WHERE owner_id = ? AND observation_id = ?',
+        "SELECT * FROM personalization_observations WHERE owner_id = ? AND observation_id = ?",
       )
       .get(ownerId, observationId) as RawObservationRow | undefined;
     return row ? hydrateObservation(row) : null;
@@ -306,14 +306,13 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
   }
 
   getRules(ownerId: string): OwnerRulesState | null {
-    const row = this.db
-      .prepare('SELECT * FROM owner_rules WHERE owner_id = ?')
-      .get(ownerId) as RawRulesRow | undefined;
+    const row = this.db.prepare("SELECT * FROM owner_rules WHERE owner_id = ?").get(ownerId) as
+      RawRulesRow | undefined;
     return row ? hydrateRules(row) : null;
   }
 
   saveRules(state: OwnerRulesState, source: string): OwnerRulesState {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -345,9 +344,9 @@ export class SqlitePersonalizationStore implements PersonalizationStore {
           source,
           state.updated_at ?? new Date().toISOString(),
         );
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (error) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw error;
     }
     return this.getRules(state.owner_id)!;

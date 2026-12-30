@@ -32,12 +32,8 @@
     {
       "case_id": "keyword_exact",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
-      ],
-      "selected_entry_ids": [
-        "ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"
-      ],
+      "expected_entry_ids": ["ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"],
+      "selected_entry_ids": ["ctx_63976c9d-edfa-4ebf-8a28-a432d4f2008a"],
       "hit_at_1": true,
       "precision": 1,
       "recall": 1,
@@ -70,9 +66,7 @@
     {
       "case_id": "semantic_ranking",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2"
-      ],
+      "expected_entry_ids": ["ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2"],
       "selected_entry_ids": [
         "ctx_e6baa2ba-acdb-4847-91b5-fd581f1afbf2",
         "ctx_fecf4931-c0b4-4916-91f0-16988480a635",
@@ -110,9 +104,7 @@
     {
       "case_id": "hybrid_natural_language",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_fecf4931-c0b4-4916-91f0-16988480a635"
-      ],
+      "expected_entry_ids": ["ctx_fecf4931-c0b4-4916-91f0-16988480a635"],
       "selected_entry_ids": [
         "ctx_fecf4931-c0b4-4916-91f0-16988480a635",
         "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
@@ -151,12 +143,8 @@
     {
       "case_id": "cross_project_isolation",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_a441953b-1ad7-4ce1-a752-5885700b667d"
-      ],
-      "selected_entry_ids": [
-        "ctx_a441953b-1ad7-4ce1-a752-5885700b667d"
-      ],
+      "expected_entry_ids": ["ctx_a441953b-1ad7-4ce1-a752-5885700b667d"],
+      "selected_entry_ids": ["ctx_a441953b-1ad7-4ce1-a752-5885700b667d"],
       "hit_at_1": true,
       "precision": 1,
       "recall": 1,
@@ -189,9 +177,7 @@
     {
       "case_id": "provenance_attribution",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"
-      ],
+      "expected_entry_ids": ["ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"],
       "selected_entry_ids": [
         "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
         "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30",
@@ -229,9 +215,7 @@
     {
       "case_id": "freshness_filter",
       "passed": true,
-      "expected_entry_ids": [
-        "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"
-      ],
+      "expected_entry_ids": ["ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80"],
       "selected_entry_ids": [
         "ctx_62fd0fb7-f3dd-4529-a357-3f8f68172d80",
         "ctx_528a0c61-0fbc-4c20-86b7-af3394251b30"

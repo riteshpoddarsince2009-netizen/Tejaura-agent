@@ -5,24 +5,24 @@ import type {
   SecurityScopeManifest,
   SecurityTestCapability,
   SecurityTimeWindow,
-} from '../security-testing/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import type { WorkforceEmployeeRecord } from '../workforce/index.ts';
+} from "../security-testing/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { WorkforceEmployeeRecord } from "../workforce/index.ts";
 
 export const SECURITY_ASSET_KINDS = [
-  'web_app',
-  'api',
-  'domain',
-  'container',
-  'repository',
-  'lab',
+  "web_app",
+  "api",
+  "domain",
+  "container",
+  "repository",
+  "lab",
 ] as const;
 export type SecurityAssetKind = (typeof SECURITY_ASSET_KINDS)[number];
 
-export const SECURITY_ASSET_ENVIRONMENTS = ['lab', 'staging', 'production'] as const;
+export const SECURITY_ASSET_ENVIRONMENTS = ["lab", "staging", "production"] as const;
 export type SecurityAssetEnvironment = (typeof SECURITY_ASSET_ENVIRONMENTS)[number];
 
-export type SecurityAssetStatus = 'pending' | 'authorized' | 'revoked';
+export type SecurityAssetStatus = "pending" | "authorized" | "revoked";
 
 export interface SecurityAssetRecord {
   asset_id: string;
@@ -41,11 +41,11 @@ export interface SecurityAssetRecord {
 }
 
 export const SECURITY_DIVISION_ROLE_IDS = [
-  'ethical_hacker',
-  'vulnerability_researcher',
-  'exploit_validation_specialist',
-  'blue_team_defender',
-  'security_auditor',
+  "ethical_hacker",
+  "vulnerability_researcher",
+  "exploit_validation_specialist",
+  "blue_team_defender",
+  "security_auditor",
 ] as const;
 export type SecurityDivisionRoleId = (typeof SECURITY_DIVISION_ROLE_IDS)[number];
 
@@ -55,13 +55,13 @@ export interface SecurityDivisionStaff {
 }
 
 export const SECURITY_FINDING_STATUSES = [
-  'open',
-  'validated',
-  'fix_in_progress',
-  'fixed',
-  'verified',
-  'closed',
-  'rejected',
+  "open",
+  "validated",
+  "fix_in_progress",
+  "fixed",
+  "verified",
+  "closed",
+  "rejected",
 ] as const;
 export type SecurityFindingStatus = (typeof SECURITY_FINDING_STATUSES)[number];
 
@@ -84,7 +84,7 @@ export interface SecurityDivisionFinding {
   assigned_to_employee_id: string | null;
   fixed_by_employee_id: string | null;
   verified_by_employee_id: string | null;
-  retest_result: 'passed' | 'failed' | null;
+  retest_result: "passed" | "failed" | null;
   created_at: string;
   updated_at: string;
   closed_at: string | null;
@@ -96,7 +96,7 @@ export interface SecurityRetestRecord {
   engagement_id: string;
   owner_id: string;
   performed_by_employee_id: string;
-  status: 'pending' | 'passed' | 'failed';
+  status: "pending" | "passed" | "failed";
   evidence: string[];
   notes: string;
   created_at: string;
@@ -106,7 +106,7 @@ export interface SecurityRetestRecord {
 export interface SecurityDivisionEngagement {
   engagement_id: string;
   owner_id: string;
-  status: 'active' | 'expired' | 'revoked';
+  status: "active" | "expired" | "revoked";
   asset_ids: string[];
   production_approved: boolean;
   manifest: SecurityScopeManifest;
@@ -156,7 +156,7 @@ export interface SecurityDivisionStore {
     ownerId: string,
     assetId: string,
     patch: Partial<
-      Pick<SecurityAssetRecord, 'status' | 'owner_approved' | 'approved_at' | 'updated_at'>
+      Pick<SecurityAssetRecord, "status" | "owner_approved" | "approved_at" | "updated_at">
     >,
   ): SecurityAssetRecord | null;
   attachEngagementAssets(input: {
@@ -186,15 +186,15 @@ export interface SecurityDivisionStore {
     patch: Partial<
       Pick<
         SecurityDivisionFinding,
-        | 'status'
-        | 'assigned_to_employee_id'
-        | 'fixed_by_employee_id'
-        | 'verified_by_employee_id'
-        | 'evidence'
-        | 'reproduction_evidence'
-        | 'retest_result'
-        | 'updated_at'
-        | 'closed_at'
+        | "status"
+        | "assigned_to_employee_id"
+        | "fixed_by_employee_id"
+        | "verified_by_employee_id"
+        | "evidence"
+        | "reproduction_evidence"
+        | "retest_result"
+        | "updated_at"
+        | "closed_at"
       >
     >,
   ): SecurityDivisionFinding | null;
@@ -213,8 +213,7 @@ export interface SecurityDivisionStore {
 }
 
 export type SecurityDivisionOutcome<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string; error: string };
+  { ok: true; data: T } | { ok: false; code: string; error: string };
 
 export interface SecurityDivisionContext {
   actor: PolicyActor;

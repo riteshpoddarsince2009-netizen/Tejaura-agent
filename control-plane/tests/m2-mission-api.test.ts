@@ -1,18 +1,18 @@
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
-import path from 'node:path';
-import { after, describe, it } from 'node:test';
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, describe, it } from "node:test";
 
-import securityConfigDefault from '../../core/security/security-config.example.json' with { type: 'json' };
-import type { SecurityConfig } from '../../core/security/index.ts';
-import { createControlPlaneApp } from '../server/create-control-plane-app.ts';
+import securityConfigDefault from "../../core/security/security-config.example.json" with { type: "json" };
+import type { SecurityConfig } from "../../core/security/index.ts";
+import { createControlPlaneApp } from "../server/create-control-plane-app.ts";
 
-const OWNER_PASS = 'TejauraOwnerPass!987654';
+const OWNER_PASS = "TejauraOwnerPass!987654";
 
 async function startHarness() {
-  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-m2-api-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-m2-api-"));
   const securityConfig: SecurityConfig = {
     ...(securityConfigDefault as SecurityConfig),
     argon2id: {
@@ -24,16 +24,16 @@ async function startHarness() {
   };
   const bundle = createControlPlaneApp({
     stateDir,
-    masterKeyMaterial: 'synthetic-m2-control-plane-master-key-32',
+    masterKeyMaterial: "synthetic-m2-control-plane-master-key-32",
     securityConfig,
-    environment: 'development',
-    clock: () => new Date('2026-11-22T08:00:00.000Z'),
+    environment: "development",
+    clock: () => new Date("2026-11-22T08:00:00.000Z"),
     missionRuntimeIntervalMs: 60_000,
   });
   const server = http.createServer(bundle.app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Failed to bind test server');
+  if (!address || typeof address === "string") throw new Error("Failed to bind test server");
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,
     bundle,
@@ -52,58 +52,57 @@ function headers(cookie?: string, csrf = false): Record<string, string> {
   const value: Record<string, string> = {};
   if (cookie) value.Cookie = cookie;
   if (csrf) {
-    value['Content-Type'] = 'application/json';
-    value['X-TEJAURA-CSRF'] = '1';
+    value["Content-Type"] = "application/json";
+    value["X-TEJAURA-CSRF"] = "1";
   }
   return value;
 }
 
 async function login(baseUrl: string): Promise<string> {
   const setup = await fetch(`${baseUrl}/api/auth/setup`, {
-    method: 'POST',
+    method: "POST",
     headers: headers(undefined, true),
     body: JSON.stringify({
-      owner_id: 'owner_m2_api',
-      username: 'owner_m2_api',
-      email: 'owner_m2_api@example.com',
+      owner_id: "owner_m2_api",
+      username: "owner_m2_api",
+      email: "owner_m2_api@example.com",
       password: OWNER_PASS,
     }),
   });
   assert.equal(setup.status, 201);
   const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
-    method: 'POST',
+    method: "POST",
     headers: headers(undefined, true),
-    body: JSON.stringify({ identifier: 'owner_m2_api', password: OWNER_PASS }),
+    body: JSON.stringify({ identifier: "owner_m2_api", password: OWNER_PASS }),
   });
   assert.equal(loginResponse.status, 200);
-  return (loginResponse.headers.getSetCookie()[0] ?? '').split(';')[0] ?? '';
+  return (loginResponse.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "";
 }
 
-describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
+describe("M2 — mission, context, provider and runtime HTTP APIs", () => {
   const cleanups: Array<() => Promise<void>> = [];
   after(async () => {
     while (cleanups.length > 0) await cleanups.pop()!();
   });
 
-  it('compiles, starts and completes a mission through owner APIs, then exposes events and metrics', async () => {
+  it("compiles, starts and completes a mission through owner APIs, then exposes events and metrics", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
 
     const unauthorized = await fetch(`${harness.baseUrl}/api/missions/compile`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(undefined, true),
-      body: JSON.stringify({ instruction: 'Research the local AI market and produce a brief' }),
+      body: JSON.stringify({ instruction: "Research the local AI market and produce a brief" }),
     });
     assert.equal(unauthorized.status, 401);
 
     const compileBody = {
-      instruction:
-        'Research the local AI market and produce an evidence brief with market metrics',
-      idempotency_key: 'm2-api-mission-1',
+      instruction: "Research the local AI market and produce an evidence brief with market metrics",
+      idempotency_key: "m2-api-mission-1",
     };
     const compiled = await fetch(`${harness.baseUrl}/api/missions/compile`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify(compileBody),
     });
@@ -113,16 +112,16 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
       steps: Array<{ key: string; selected_tools: string[] }>;
       plan: { parallel_groups: string[][]; selected_tools: string[] };
     };
-    assert.equal(compiledJson.mission.status, 'compiled');
+    assert.equal(compiledJson.mission.status, "compiled");
     assert.deepEqual(
       compiledJson.steps.map((step) => step.key),
-      ['research', 'analytics', 'qa'],
+      ["research", "analytics", "qa"],
     );
-    assert.ok(compiledJson.plan.selected_tools.includes('research_source_reader'));
-    assert.equal(compiledJson.plan.parallel_groups[0].includes('research'), true);
+    assert.ok(compiledJson.plan.selected_tools.includes("research_source_reader"));
+    assert.equal(compiledJson.plan.parallel_groups[0].includes("research"), true);
 
     const replay = await fetch(`${harness.baseUrl}/api/missions/compile`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify(compileBody),
     });
@@ -133,7 +132,7 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     const started = await fetch(
       `${harness.baseUrl}/api/missions/${compiledJson.mission.mission_id}/start`,
       {
-        method: 'POST',
+        method: "POST",
         headers: headers(cookie, true),
         body: JSON.stringify({ expected_version: compiledJson.mission.version }),
       },
@@ -151,9 +150,9 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     let detailJson: MissionDetailResponse | null = null;
     for (let tick = 0; tick < 8; tick += 1) {
       const tickResponse = await fetch(`${harness.baseUrl}/api/runtime/tick`, {
-        method: 'POST',
+        method: "POST",
         headers: headers(cookie, true),
-        body: '{}',
+        body: "{}",
       });
       assert.equal(tickResponse.status, 200);
       const detail = await fetch(
@@ -162,15 +161,18 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
       );
       assert.equal(detail.status, 200);
       detailJson = (await detail.json()) as MissionDetailResponse;
-      if (detailJson && ['completed', 'failed'].includes(detailJson.mission.status)) break;
+      if (detailJson && ["completed", "failed"].includes(detailJson.mission.status)) break;
     }
     assert.ok(detailJson);
-    assert.equal(detailJson!.mission.status, 'completed');
+    assert.equal(detailJson!.mission.status, "completed");
     assert.equal(detailJson!.progress.percent_complete, 100);
-    assert.equal(detailJson!.steps.every((step) => step.status === 'succeeded'), true);
+    assert.equal(
+      detailJson!.steps.every((step) => step.status === "succeeded"),
+      true,
+    );
     assert.ok(detailJson!.final_report);
-    assert.ok(detailJson!.events.some((event) => event.event_type === 'mission.started'));
-    assert.ok(detailJson!.events.some((event) => event.event_type === 'mission.completed'));
+    assert.ok(detailJson!.events.some((event) => event.event_type === "mission.started"));
+    assert.ok(detailJson!.events.some((event) => event.event_type === "mission.completed"));
     assert.ok(detailJson!.checkpoints.length > 0);
 
     const events = await fetch(
@@ -191,18 +193,18 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     assert.equal(metricsJson.metrics.completed_missions, 1);
   });
 
-  it('streams persisted mission events without fabricating progress', async () => {
+  it("streams persisted mission events without fabricating progress", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
 
     const compiled = await fetch(`${harness.baseUrl}/api/missions/compile`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
         instruction:
-          'Research the local AI market and produce an evidence brief with market metrics',
-        idempotency_key: 'm2-api-stream-1',
+          "Research the local AI market and produce an evidence brief with market metrics",
+        idempotency_key: "m2-api-stream-1",
       }),
     });
     assert.equal(compiled.status, 201);
@@ -212,7 +214,7 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     const started = await fetch(
       `${harness.baseUrl}/api/missions/${compiledJson.mission.mission_id}/start`,
       {
-        method: 'POST',
+        method: "POST",
         headers: headers(cookie, true),
         body: JSON.stringify({ expected_version: compiledJson.mission.version }),
       },
@@ -220,9 +222,9 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     assert.equal(started.status, 202);
 
     const tick = await fetch(`${harness.baseUrl}/api/runtime/tick`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
-      body: '{}',
+      body: "{}",
     });
     assert.equal(tick.status, 200);
 
@@ -232,17 +234,14 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
       { headers: headers(cookie), signal: controller.signal },
     );
     assert.equal(streamResponse.status, 200);
-    assert.match(
-      streamResponse.headers.get('content-type') ?? '',
-      /text\/event-stream/,
-    );
+    assert.match(streamResponse.headers.get("content-type") ?? "", /text\/event-stream/);
     const reader = streamResponse.body!.getReader();
     const decoder = new TextDecoder();
-    let text = '';
+    let text = "";
     const deadline = Date.now() + 5_000;
     while (
       Date.now() < deadline &&
-      (!text.includes('event: mission.snapshot') || !text.includes('event: mission_event'))
+      (!text.includes("event: mission.snapshot") || !text.includes("event: mission_event"))
     ) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -261,32 +260,32 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     assert.ok(text.includes('"total_steps"'));
   });
 
-  it('isolates context by project and rejects secret-like context writes', async () => {
+  it("isolates context by project and rejects secret-like context writes", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
 
     const writeA = await fetch(`${harness.baseUrl}/api/context`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
-        scope: 'project',
-        project_id: 'proj_a',
-        title: 'Project A launch positioning',
-        content: 'Project A targets local-first small businesses with governed automation.',
-        tags: ['launch', 'positioning'],
+        scope: "project",
+        project_id: "proj_a",
+        title: "Project A launch positioning",
+        content: "Project A targets local-first small businesses with governed automation.",
+        tags: ["launch", "positioning"],
       }),
     });
     assert.equal(writeA.status, 201);
     const writeB = await fetch(`${harness.baseUrl}/api/context`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
-        scope: 'project',
-        project_id: 'proj_b',
-        title: 'Project B launch positioning',
-        content: 'Project B targets enterprise buyers with a different plan.',
-        tags: ['launch', 'positioning'],
+        scope: "project",
+        project_id: "proj_b",
+        title: "Project B launch positioning",
+        content: "Project B targets enterprise buyers with a different plan.",
+        tags: ["launch", "positioning"],
       }),
     });
     assert.equal(writeB.status, 201);
@@ -299,28 +298,28 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     const retrievedJson = (await retrieved.json()) as {
       selection: { entries: Array<{ project_id: string | null }> };
     };
-    assert.ok(retrievedJson.selection.entries.some((entry) => entry.project_id === 'proj_a'));
+    assert.ok(retrievedJson.selection.entries.some((entry) => entry.project_id === "proj_a"));
     assert.equal(
-      retrievedJson.selection.entries.some((entry) => entry.project_id === 'proj_b'),
+      retrievedJson.selection.entries.some((entry) => entry.project_id === "proj_b"),
       false,
     );
 
     const secret = await fetch(`${harness.baseUrl}/api/context`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
-        scope: 'project',
-        project_id: 'proj_a',
-        title: 'Credential note',
-        content: 'api_key = sk-live-1234567890abcdef',
+        scope: "project",
+        project_id: "proj_a",
+        title: "Credential note",
+        content: "api_key = sk-live-1234567890abcdef",
       }),
     });
     assert.equal(secret.status, 400);
     const secretJson = (await secret.json()) as { code: string };
-    assert.equal(secretJson.code, 'CONTEXT_SECRET_FORBIDDEN');
+    assert.equal(secretJson.code, "CONTEXT_SECRET_FORBIDDEN");
   });
 
-  it('exposes tools and providers, blocks paid API hosts, and controls the runtime', async () => {
+  it("exposes tools and providers, blocks paid API hosts, and controls the runtime", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
@@ -334,7 +333,10 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
       verification: Array<{ available: boolean }>;
     };
     assert.ok(toolsJson.tools.length > 10);
-    assert.equal(toolsJson.verification.every((item) => item.available), true);
+    assert.equal(
+      toolsJson.verification.every((item) => item.available),
+      true,
+    );
 
     const providers = await fetch(`${harness.baseUrl}/api/providers`, {
       headers: headers(cookie),
@@ -343,7 +345,7 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     const providersJson = (await providers.json()) as {
       providers: Array<{ provider_id: string }>;
     };
-    assert.ok(providersJson.providers.some((item) => item.provider_id === 'local_registry'));
+    assert.ok(providersJson.providers.some((item) => item.provider_id === "local_registry"));
 
     const providerStatus = await fetch(`${harness.baseUrl}/api/providers/status`, {
       headers: headers(cookie),
@@ -372,80 +374,85 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     assert.equal(fallbackPolicyJson.ok, true);
     assert.equal(fallbackPolicyJson.validation.valid, true);
     assert.ok(fallbackPolicyJson.groups.length >= 8);
-    assert.equal(fallbackPolicyJson.groups.every((group) => group.paid_api_allowed === false), true);
+    assert.equal(
+      fallbackPolicyJson.groups.every((group) => group.paid_api_allowed === false),
+      true,
+    );
 
     const blocked = await fetch(`${harness.baseUrl}/api/providers`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
-        provider_type: 'openai_compatible',
-        name: 'Paid API',
-        base_url: 'https://api.openai.com/v1',
-        model_ids: ['gpt'],
+        provider_type: "openai_compatible",
+        name: "Paid API",
+        base_url: "https://api.openai.com/v1",
+        model_ids: ["gpt"],
       }),
     });
     assert.equal(blocked.status, 400);
     const blockedJson = (await blocked.json()) as { code: string };
-    assert.equal(blockedJson.code, 'PAID_THIRD_PARTY_API_FORBIDDEN');
+    assert.equal(blockedJson.code, "PAID_THIRD_PARTY_API_FORBIDDEN");
 
     const pause = await fetch(`${harness.baseUrl}/api/runtime/pause`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
-      body: JSON.stringify({ reason: 'API emergency pause test' }),
+      body: JSON.stringify({ reason: "API emergency pause test" }),
     });
     assert.equal(pause.status, 200);
     const pausedJson = (await pause.json()) as { runtime: { paused: boolean } };
     assert.equal(pausedJson.runtime.paused, true);
 
     const tick = await fetch(`${harness.baseUrl}/api/runtime/tick`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
-      body: '{}',
+      body: "{}",
     });
     assert.equal(tick.status, 200);
-    const tickJson = (await tick.json()) as { report: { paused: boolean; processed_tasks: number } };
+    const tickJson = (await tick.json()) as {
+      report: { paused: boolean; processed_tasks: number };
+    };
     assert.equal(tickJson.report.paused, true);
     assert.equal(tickJson.report.processed_tasks, 0);
 
     const resume = await fetch(`${harness.baseUrl}/api/runtime/resume`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
-      body: '{}',
+      body: "{}",
     });
     assert.equal(resume.status, 200);
     const resumedJson = (await resume.json()) as { runtime: { paused: boolean } };
     assert.equal(resumedJson.runtime.paused, false);
   });
 
-  it('consolidates and projects owner memory through authenticated APIs', async () => {
+  it("consolidates and projects owner memory through authenticated APIs", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
 
     const unauthorized = await fetch(`${harness.baseUrl}/api/context/consolidate`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(undefined, true),
-      body: '{}',
+      body: "{}",
     });
     assert.equal(unauthorized.status, 401);
 
-    for (const content of ['First duplicate lesson.', 'Second duplicate lesson.']) {
+    for (const content of ["First duplicate lesson.", "Second duplicate lesson."]) {
       const written = await fetch(`${harness.baseUrl}/api/context`, {
-        method: 'POST',
+        method: "POST",
         headers: headers(cookie, true),
         body: JSON.stringify({
-          scope: 'lesson',
-          project_id: 'proj_memory_api',
-          title: 'Repeated lesson',
+          scope: "lesson",
+          project_id: "proj_memory_api",
+          title: "Repeated lesson",
           content,
-          tags: ['memory'],
+          tags: ["memory"],
         }),
       });
       assert.equal(written.status, 201);
     }
 
     const consolidated = await fetch(`${harness.baseUrl}/api/context/consolidate`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({ dry_run: false }),
     });
@@ -457,35 +464,37 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     assert.equal(consolidatedJson.result.duplicate_groups, 1);
 
     const projected = await fetch(`${harness.baseUrl}/api/context/project`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
-      body: '{}',
+      body: "{}",
     });
     assert.equal(projected.status, 200);
     const projectedJson = (await projected.json()) as {
       result: { memory_path: string; user_path: string; memory_entries: number };
     };
-    assert.equal(projectedJson.result.memory_path, path.join(harness.stateDir, 'workspace', 'MEMORY.md'));
+    assert.equal(
+      projectedJson.result.memory_path,
+      path.join(harness.stateDir, "workspace", "MEMORY.md"),
+    );
     assert.ok(fs.existsSync(projectedJson.result.memory_path));
     assert.ok(fs.existsSync(projectedJson.result.user_path));
-    const memory = fs.readFileSync(projectedJson.result.memory_path, 'utf8');
+    const memory = fs.readFileSync(projectedJson.result.memory_path, "utf8");
     assert.match(memory, /Repeated lesson/);
     assert.match(memory, /First duplicate lesson/);
     assert.match(memory, /Second duplicate lesson/);
   });
 
-  it('persists and toggles recurring mission schedules through the API', async () => {
+  it("persists and toggles recurring mission schedules through the API", async () => {
     const harness = await startHarness();
     cleanups.push(harness.close);
     const cookie = await login(harness.baseUrl);
 
     const compiled = await fetch(`${harness.baseUrl}/api/missions/compile`, {
-      method: 'POST',
+      method: "POST",
       headers: headers(cookie, true),
       body: JSON.stringify({
-        instruction:
-          'Every day monitor the website uptime and produce an operations report',
-        idempotency_key: 'm2-api-recurring-1',
+        instruction: "Every day monitor the website uptime and produce an operations report",
+        idempotency_key: "m2-api-recurring-1",
       }),
     });
     assert.equal(compiled.status, 201);
@@ -511,7 +520,7 @@ describe('M2 — mission, context, provider and runtime HTTP APIs', () => {
     const toggle = await fetch(
       `${harness.baseUrl}/api/missions/schedules/${compiledJson.schedule!.schedule_id}/toggle`,
       {
-        method: 'POST',
+        method: "POST",
         headers: headers(cookie, true),
         body: JSON.stringify({ enabled: false }),
       },

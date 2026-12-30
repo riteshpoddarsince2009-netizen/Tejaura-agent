@@ -6,18 +6,13 @@
   "summary": "MissionRuntime reconciles queued organisation dispatches, the owner Organisation screen routes, dispatches and auto-reconciles a live plan, and bounded specialist aliases resolve to deterministic handlers. The dispatch loop still shares the mission runtime, most specialists remain model-blocked, and automated Playwright/accessibility coverage is absent.",
   "migration_head": 51,
   "migration_added": null,
-  "tables": [
-    "organisation_dispatches"
-  ],
+  "tables": ["organisation_dispatches"],
   "runtime": {
     "component": "MissionRuntime",
     "interval_ms_default": 2000,
     "callback": "reconcileOrganisationDispatches",
     "service_method": "OrganisationExecutionService.reconcilePendingDispatches",
-    "statuses_scanned": [
-      "queued",
-      "running"
-    ],
+    "statuses_scanned": ["queued", "running"],
     "audit_event": "organisation.dispatch.reconciled",
     "audit_actor_type": "system"
   },
@@ -131,11 +126,7 @@
     "limit": "monitoring adapter only; not a full workflow engine"
   },
   "audit_schema": {
-    "resource_types_added": [
-      "personalization",
-      "organisation_plan",
-      "organisation_dispatch"
-    ],
+    "resource_types_added": ["personalization", "organisation_plan", "organisation_dispatch"],
     "reason": "Phase 4 audit writes used resource types that the JSON schema did not accept, so the logger rejected them silently."
   },
   "checks": {

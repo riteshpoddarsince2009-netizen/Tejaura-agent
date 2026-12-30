@@ -2,6 +2,7 @@
 
 **Registry Schema Version:** 1.0.0  
 **Current State:**
+
 - **Stage 1 Baseline (`models.json` / `model-registry.schema.json`):** Validated empty baseline (`0` registered models).
 - **Stage 2A Local-First Registry (`local-models.json` / `local-model.schema.json` / `local-model-registry.ts`):** Implemented & tested strict schema (`preferred_runtime: "airllm"`, `local_first_only: true`, `allow_paid_third_party_apis: false`, `allow_secrets: false`) with `L4` owner-gated mutations and fail-closed compatibility/modality checks.
 

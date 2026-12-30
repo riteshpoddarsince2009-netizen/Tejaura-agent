@@ -1,16 +1,16 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   DesktopActionEventRecord,
   DesktopActionFilters,
   DesktopActionRecord,
   DesktopSessionRecord,
   DesktopStore,
-} from './desktop-types.ts';
+} from "./desktop-types.ts";
 
 function json<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string') return fallback;
+  if (typeof value !== "string") return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -23,7 +23,7 @@ function toSession(row: Record<string, unknown>): DesktopSessionRecord {
     session_id: String(row.session_id),
     owner_id: String(row.owner_id),
     device_id: String(row.device_id),
-    status: row.status as DesktopSessionRecord['status'],
+    status: row.status as DesktopSessionRecord["status"],
     mode: String(row.mode),
     visible: Number(row.visible) === 1,
     recording: Number(row.recording) === 1,
@@ -53,8 +53,8 @@ function toAction(row: Record<string, unknown>): DesktopActionRecord {
     tool_name: String(row.tool_name),
     title: String(row.title),
     args: json<Record<string, unknown>>(row.args_json, {}),
-    risk: row.risk as DesktopActionRecord['risk'],
-    status: row.status as DesktopActionRecord['status'],
+    risk: row.risk as DesktopActionRecord["risk"],
+    status: row.status as DesktopActionRecord["status"],
     requires_approval: Number(row.requires_approval) === 1,
     requires_on_screen_confirm: Number(row.requires_on_screen_confirm) === 1,
     visible_session_required: Number(row.visible_session_required) === 1,
@@ -91,8 +91,8 @@ export class SqliteDesktopStore implements DesktopStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Desktop store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Desktop store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -139,7 +139,7 @@ export class SqliteDesktopStore implements DesktopStore {
 
   getSession(sessionId: string, ownerId: string): DesktopSessionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM desktop_sessions WHERE session_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM desktop_sessions WHERE session_id = ? AND owner_id = ?")
       .get(sessionId, ownerId) as Record<string, unknown> | undefined;
     return row ? toSession(row) : null;
   }
@@ -168,7 +168,7 @@ export class SqliteDesktopStore implements DesktopStore {
   updateSession(
     sessionId: string,
     ownerId: string,
-    patch: Parameters<DesktopStore['updateSession']>[2],
+    patch: Parameters<DesktopStore["updateSession"]>[2],
     now: string,
   ): DesktopSessionRecord | null {
     const columns: string[] = [];
@@ -177,19 +177,21 @@ export class SqliteDesktopStore implements DesktopStore {
       columns.push(`${column} = ?`);
       values.push(value);
     };
-    if (patch.status !== undefined) add('status', patch.status);
-    if (patch.current_task !== undefined) add('current_task', patch.current_task);
-    if (patch.steps !== undefined) add('steps_json', JSON.stringify(patch.steps));
-    if (patch.last_heartbeat_at !== undefined) add('last_heartbeat_at', patch.last_heartbeat_at);
-    if (patch.stopped_at !== undefined) add('stopped_at', patch.stopped_at);
-    if (patch.stop_reason !== undefined) add('stop_reason', patch.stop_reason);
+    if (patch.status !== undefined) add("status", patch.status);
+    if (patch.current_task !== undefined) add("current_task", patch.current_task);
+    if (patch.steps !== undefined) add("steps_json", JSON.stringify(patch.steps));
+    if (patch.last_heartbeat_at !== undefined) add("last_heartbeat_at", patch.last_heartbeat_at);
+    if (patch.stopped_at !== undefined) add("stopped_at", patch.stopped_at);
+    if (patch.stop_reason !== undefined) add("stop_reason", patch.stop_reason);
     if (patch.emergency_stopped_at !== undefined) {
-      add('emergency_stopped_at', patch.emergency_stopped_at);
+      add("emergency_stopped_at", patch.emergency_stopped_at);
     }
-    add('updated_at', patch.updated_at ?? now);
+    add("updated_at", patch.updated_at ?? now);
     values.push(sessionId, ownerId);
     const result = this.db
-      .prepare(`UPDATE desktop_sessions SET ${columns.join(', ')} WHERE session_id = ? AND owner_id = ?`)
+      .prepare(
+        `UPDATE desktop_sessions SET ${columns.join(", ")} WHERE session_id = ? AND owner_id = ?`,
+      )
       .run(...values);
     if (Number(result.changes) === 0) return null;
     return this.getSession(sessionId, ownerId);
@@ -239,33 +241,33 @@ export class SqliteDesktopStore implements DesktopStore {
 
   getAction(actionId: string, ownerId: string): DesktopActionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM desktop_actions WHERE action_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM desktop_actions WHERE action_id = ? AND owner_id = ?")
       .get(actionId, ownerId) as Record<string, unknown> | undefined;
     return row ? toAction(row) : null;
   }
 
   getActionForDevice(actionId: string, deviceId: string): DesktopActionRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM desktop_actions WHERE action_id = ? AND device_id = ?')
+      .prepare("SELECT * FROM desktop_actions WHERE action_id = ? AND device_id = ?")
       .get(actionId, deviceId) as Record<string, unknown> | undefined;
     return row ? toAction(row) : null;
   }
 
   listActions(ownerId: string, filters: DesktopActionFilters = {}): DesktopActionRecord[] {
-    const where = ['owner_id = ?'];
+    const where = ["owner_id = ?"];
     const values: Array<string | number | null> = [ownerId];
     if (filters.session_id) {
-      where.push('session_id = ?');
+      where.push("session_id = ?");
       values.push(filters.session_id);
     }
     if (filters.status) {
-      where.push('status = ?');
+      where.push("status = ?");
       values.push(filters.status);
     }
     values.push(Math.min(Math.max(filters.limit ?? 50, 1), 200));
     const rows = this.db
       .prepare(
-        `SELECT * FROM desktop_actions WHERE ${where.join(' AND ')}
+        `SELECT * FROM desktop_actions WHERE ${where.join(" AND ")}
          ORDER BY requested_at DESC LIMIT ?`,
       )
       .all(...values) as Record<string, unknown>[];
@@ -275,7 +277,7 @@ export class SqliteDesktopStore implements DesktopStore {
   updateAction(
     actionId: string,
     ownerId: string,
-    patch: Parameters<DesktopStore['updateAction']>[2],
+    patch: Parameters<DesktopStore["updateAction"]>[2],
     now: string,
   ): DesktopActionRecord | null {
     const columns: string[] = [];
@@ -284,23 +286,25 @@ export class SqliteDesktopStore implements DesktopStore {
       columns.push(`${column} = ?`);
       values.push(value);
     };
-    if (patch.status !== undefined) add('status', patch.status);
-    if (patch.approval_id !== undefined) add('approval_id', patch.approval_id);
-    if (patch.approved_by !== undefined) add('approved_by', patch.approved_by);
-    if (patch.approved_at !== undefined) add('approved_at', patch.approved_at);
-    if (patch.confirmed_at !== undefined) add('confirmed_at', patch.confirmed_at);
-    if (patch.denied_reason !== undefined) add('denied_reason', patch.denied_reason);
-    if (patch.dispatched_at !== undefined) add('dispatched_at', patch.dispatched_at);
-    if (patch.completed_at !== undefined) add('completed_at', patch.completed_at);
+    if (patch.status !== undefined) add("status", patch.status);
+    if (patch.approval_id !== undefined) add("approval_id", patch.approval_id);
+    if (patch.approved_by !== undefined) add("approved_by", patch.approved_by);
+    if (patch.approved_at !== undefined) add("approved_at", patch.approved_at);
+    if (patch.confirmed_at !== undefined) add("confirmed_at", patch.confirmed_at);
+    if (patch.denied_reason !== undefined) add("denied_reason", patch.denied_reason);
+    if (patch.dispatched_at !== undefined) add("dispatched_at", patch.dispatched_at);
+    if (patch.completed_at !== undefined) add("completed_at", patch.completed_at);
     if (patch.result !== undefined) {
-      add('result_json', patch.result === null ? null : JSON.stringify(patch.result));
+      add("result_json", patch.result === null ? null : JSON.stringify(patch.result));
     }
-    if (patch.evidence !== undefined) add('evidence_json', JSON.stringify(patch.evidence));
-    if (patch.failure_code !== undefined) add('failure_code', patch.failure_code);
-    add('updated_at', patch.updated_at ?? now);
+    if (patch.evidence !== undefined) add("evidence_json", JSON.stringify(patch.evidence));
+    if (patch.failure_code !== undefined) add("failure_code", patch.failure_code);
+    add("updated_at", patch.updated_at ?? now);
     values.push(actionId, ownerId);
     const result = this.db
-      .prepare(`UPDATE desktop_actions SET ${columns.join(', ')} WHERE action_id = ? AND owner_id = ?`)
+      .prepare(
+        `UPDATE desktop_actions SET ${columns.join(", ")} WHERE action_id = ? AND owner_id = ?`,
+      )
       .run(...values);
     if (Number(result.changes) === 0) return null;
     return this.getAction(actionId, ownerId);
@@ -373,20 +377,20 @@ export class SqliteDesktopStore implements DesktopStore {
     ownerId: string,
     filters: { session_id?: string; action_id?: string; limit?: number } = {},
   ): DesktopActionEventRecord[] {
-    const where = ['owner_id = ?'];
+    const where = ["owner_id = ?"];
     const values: Array<string | number | null> = [ownerId];
     if (filters.session_id) {
-      where.push('session_id = ?');
+      where.push("session_id = ?");
       values.push(filters.session_id);
     }
     if (filters.action_id) {
-      where.push('action_id = ?');
+      where.push("action_id = ?");
       values.push(filters.action_id);
     }
     values.push(Math.min(Math.max(filters.limit ?? 50, 1), 500));
     const rows = this.db
       .prepare(
-        `SELECT * FROM desktop_action_events WHERE ${where.join(' AND ')}
+        `SELECT * FROM desktop_action_events WHERE ${where.join(" AND ")}
          ORDER BY created_at DESC LIMIT ?`,
       )
       .all(...values) as Record<string, unknown>[];

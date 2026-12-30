@@ -1,16 +1,16 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { AuditEvent } from '../../contracts/types/index.ts';
-import { validateAuditEvent } from '../../contracts/validation/index.ts';
+import type { AuditEvent } from "../../contracts/types/index.ts";
+import { validateAuditEvent } from "../../contracts/validation/index.ts";
 import type {
   AuditLogInput,
   AuditLoggerOptions,
   AuditLogResult,
   AuditStorage,
   AuditStorageWriteResult,
-} from './audit-types.ts';
+} from "./audit-types.ts";
 
 const SECRET_KEY_PATTERN =
   /^(password|passphrase|secret|secret_?key|api_?key|access_?token|refresh_?token|bearer_?token|auth_?token|id_?token|session_?token|private_?key|client_?secret|credentials?|authorization|jwt|ssh_?key|encryption_?key|signing_?key)$/i;
@@ -23,14 +23,7 @@ const SECRET_VALUE_PATTERNS: RegExp[] = [
   /-----BEGIN\s+[A-Z ]*PRIVATE KEY-----/,
 ];
 
-const FORBIDDEN_PUBLIC_DIR_NAMES = new Set([
-  'public',
-  'dist',
-  'build',
-  'src',
-  'static',
-  'www',
-]);
+const FORBIDDEN_PUBLIC_DIR_NAMES = new Set(["public", "dist", "build", "src", "static", "www"]);
 
 function containsRawSecretValue(value: string): boolean {
   return SECRET_VALUE_PATTERNS.some((pattern) => pattern.test(value));
@@ -43,30 +36,28 @@ function sanitizeValue(
   depth = 0,
 ): unknown {
   if (depth > 24) {
-    return '[TRUNCATED_DEPTH]';
+    return "[TRUNCATED_DEPTH]";
   }
 
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     if (containsRawSecretValue(value)) {
       redactedTracker.count += 1;
-      return '[REDACTED_SECRET]';
+      return "[REDACTED_SECRET]";
     }
     return value;
   }
 
-  if (value === null || typeof value !== 'object') {
+  if (value === null || typeof value !== "object") {
     return value;
   }
 
   if (visited.has(value)) {
-    return '[CIRCULAR_REFERENCE]';
+    return "[CIRCULAR_REFERENCE]";
   }
   visited.add(value);
 
   if (Array.isArray(value)) {
-    return value.map((item) =>
-      sanitizeValue(item, redactedTracker, visited, depth + 1),
-    );
+    return value.map((item) => sanitizeValue(item, redactedTracker, visited, depth + 1));
   }
 
   const sanitized: Record<string, unknown> = {};
@@ -87,7 +78,7 @@ export function sanitizeAuditMetadata(
 ): Record<string, unknown> {
   const tracker = { count: 0 };
   const base =
-    metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
       ? (sanitizeValue(metadata, tracker) as Record<string, unknown>)
       : {};
 
@@ -107,8 +98,8 @@ export class InMemoryAuditStorage implements AuditStorage {
   private readonly lines: string[] = [];
 
   appendLine(jsonLine: string): AuditStorageWriteResult {
-    if (typeof jsonLine !== 'string' || jsonLine.trim().length === 0) {
-      return { ok: false, error: 'Audit line must be a non-empty string.' };
+    if (typeof jsonLine !== "string" || jsonLine.trim().length === 0) {
+      return { ok: false, error: "Audit line must be a non-empty string." };
     }
     this.lines.push(jsonLine);
     return { ok: true };
@@ -141,29 +132,26 @@ export class JsonlAuditStorage implements AuditStorage {
   private readonly initError: string | null;
 
   constructor(options: JsonlAuditStorageOptions) {
-    const fileName = options.fileName ?? 'audit.jsonl';
+    const fileName = options.fileName ?? "audit.jsonl";
 
-    if (
-      typeof options.auditDir !== 'string' ||
-      options.auditDir.trim().length === 0
-    ) {
-      this.resolvedDir = '';
-      this.resolvedFilePath = '';
-      this.initError = 'Audit directory path must be a non-empty string.';
+    if (typeof options.auditDir !== "string" || options.auditDir.trim().length === 0) {
+      this.resolvedDir = "";
+      this.resolvedFilePath = "";
+      this.initError = "Audit directory path must be a non-empty string.";
       return;
     }
 
     if (
-      typeof fileName !== 'string' ||
-      fileName.includes('\0') ||
-      fileName.includes('..') ||
+      typeof fileName !== "string" ||
+      fileName.includes("\0") ||
+      fileName.includes("..") ||
       path.basename(fileName) !== fileName ||
-      !fileName.endsWith('.jsonl')
+      !fileName.endsWith(".jsonl")
     ) {
-      this.resolvedDir = '';
-      this.resolvedFilePath = '';
+      this.resolvedDir = "";
+      this.resolvedFilePath = "";
       this.initError =
-        'Audit file name must be a plain .jsonl filename without directory segments.';
+        "Audit file name must be a plain .jsonl filename without directory segments.";
       return;
     }
 
@@ -175,25 +163,20 @@ export class JsonlAuditStorage implements AuditStorage {
 
     if (
       segments.some((segment) => FORBIDDEN_PUBLIC_DIR_NAMES.has(segment)) ||
-      fs.existsSync(path.join(resolvedDir, 'index.html'))
+      fs.existsSync(path.join(resolvedDir, "index.html"))
     ) {
-      this.resolvedDir = '';
-      this.resolvedFilePath = '';
-      this.initError =
-        'Refusing to store audit logs inside a public or web-served directory.';
+      this.resolvedDir = "";
+      this.resolvedFilePath = "";
+      this.initError = "Refusing to store audit logs inside a public or web-served directory.";
       return;
     }
 
     const resolvedFilePath = path.resolve(resolvedDir, fileName);
     const relative = path.relative(resolvedDir, resolvedFilePath);
-    if (
-      relative.startsWith('..') ||
-      path.isAbsolute(relative) ||
-      relative !== fileName
-    ) {
-      this.resolvedDir = '';
-      this.resolvedFilePath = '';
-      this.initError = 'Audit file path escaped the configured audit directory.';
+    if (relative.startsWith("..") || path.isAbsolute(relative) || relative !== fileName) {
+      this.resolvedDir = "";
+      this.resolvedFilePath = "";
+      this.initError = "Audit file path escaped the configured audit directory.";
       return;
     }
 
@@ -212,14 +195,14 @@ export class JsonlAuditStorage implements AuditStorage {
     }
 
     if (
-      typeof jsonLine !== 'string' ||
+      typeof jsonLine !== "string" ||
       jsonLine.trim().length === 0 ||
-      jsonLine.includes('\n') ||
-      jsonLine.includes('\r')
+      jsonLine.includes("\n") ||
+      jsonLine.includes("\r")
     ) {
       return {
         ok: false,
-        error: 'Audit line must be a single non-empty JSON line.',
+        error: "Audit line must be a single non-empty JSON line.",
       };
     }
 
@@ -230,7 +213,7 @@ export class JsonlAuditStorage implements AuditStorage {
       if (realDir !== this.resolvedDir) {
         return {
           ok: false,
-          error: 'Audit directory must not resolve through a symlink.',
+          error: "Audit directory must not resolve through a symlink.",
         };
       }
 
@@ -239,14 +222,14 @@ export class JsonlAuditStorage implements AuditStorage {
         if (stat.isSymbolicLink() || !stat.isFile()) {
           return {
             ok: false,
-            error: 'Audit target must be a regular file, not a symlink.',
+            error: "Audit target must be a regular file, not a symlink.",
           };
         }
       }
 
       fs.appendFileSync(this.resolvedFilePath, `${jsonLine}\n`, {
-        encoding: 'utf8',
-        flag: 'a',
+        encoding: "utf8",
+        flag: "a",
         mode: 0o600,
       });
 
@@ -257,7 +240,7 @@ export class JsonlAuditStorage implements AuditStorage {
         error:
           err instanceof Error
             ? `Failed to append audit event: ${err.message}`
-            : 'Failed to append audit event.',
+            : "Failed to append audit event.",
       };
     }
   }
@@ -271,22 +254,18 @@ export class AuditLogger {
   constructor(options: AuditLoggerOptions) {
     this.storage = options.storage;
     this.clock = options.clock ?? (() => new Date());
-    this.idGenerator =
-      options.idGenerator ?? (() => `evt_${crypto.randomUUID()}`);
+    this.idGenerator = options.idGenerator ?? (() => `evt_${crypto.randomUUID()}`);
   }
 
   logEvent(input: AuditLogInput): AuditLogResult {
-    if (!input || typeof input !== 'object') {
-      return { ok: false, error: 'Audit log input must be an object.' };
+    if (!input || typeof input !== "object") {
+      return { ok: false, error: "Audit log input must be an object." };
     }
 
-    if (
-      typeof input.correlation_id !== 'string' ||
-      input.correlation_id.trim().length < 2
-    ) {
+    if (typeof input.correlation_id !== "string" || input.correlation_id.trim().length < 2) {
       return {
         ok: false,
-        error: 'Audit log entry requires a valid correlation_id.',
+        error: "Audit log entry requires a valid correlation_id.",
       };
     }
 
@@ -294,7 +273,7 @@ export class AuditLogger {
     try {
       timestamp = this.clock().toISOString();
     } catch {
-      return { ok: false, error: 'Audit logger clock failed.' };
+      return { ok: false, error: "Audit logger clock failed." };
     }
 
     const eventCandidate: AuditEvent = {
@@ -309,14 +288,14 @@ export class AuditLogger {
       outcome: input.outcome,
       approval_id: input.approval_id ?? null,
       metadata: sanitizeAuditMetadata(input.metadata, input.correlation_id),
-      schema_version: '1.0.0',
+      schema_version: "1.0.0",
     };
 
     const validation = validateAuditEvent(eventCandidate);
     if (!validation.valid) {
       return {
         ok: false,
-        error: validation.errors.map((e) => e.message).join('; '),
+        error: validation.errors.map((e) => e.message).join("; "),
       };
     }
 
@@ -324,7 +303,7 @@ export class AuditLogger {
     try {
       serialized = JSON.stringify(validation.data);
     } catch {
-      return { ok: false, error: 'Failed to serialize audit event.' };
+      return { ok: false, error: "Failed to serialize audit event." };
     }
 
     const writeResult = this.storage.appendLine(serialized);
@@ -336,23 +315,23 @@ export class AuditLogger {
   }
 
   logPolicyDecision(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
-    resource_type: AuditEvent['resource_type'];
+    resource_type: AuditEvent["resource_type"];
     resource_id: string;
     action: string;
-    decision: 'allow' | 'deny' | 'require_approval';
+    decision: "allow" | "deny" | "require_approval";
     reason_code: string;
     correlation_id: string;
     approval_id?: string | null;
     metadata?: Record<string, unknown>;
   }): AuditLogResult {
-    const outcome: AuditEvent['outcome'] =
-      params.decision === 'allow'
-        ? 'success'
-        : params.decision === 'require_approval'
-          ? 'pending'
-          : 'denied';
+    const outcome: AuditEvent["outcome"] =
+      params.decision === "allow"
+        ? "success"
+        : params.decision === "require_approval"
+          ? "pending"
+          : "denied";
 
     return this.logEvent({
       actor_type: params.actor_type,
@@ -377,15 +356,15 @@ export class AuditLogger {
     approval_id: string;
     task_id: string;
     action: string;
-    outcome: AuditEvent['outcome'];
+    outcome: AuditEvent["outcome"];
     correlation_id: string;
     metadata?: Record<string, unknown>;
   }): AuditLogResult {
     return this.logEvent({
-      actor_type: 'agent',
+      actor_type: "agent",
       actor_id: params.actor_id,
-      event_type: 'approval.requested',
-      resource_type: 'approval',
+      event_type: "approval.requested",
+      resource_type: "approval",
       resource_id: params.approval_id,
       action: params.action,
       outcome: params.outcome,
@@ -399,19 +378,19 @@ export class AuditLogger {
   }
 
   logApprovalDecision(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
     approval_id: string;
     action: string;
-    outcome: AuditEvent['outcome'];
+    outcome: AuditEvent["outcome"];
     correlation_id: string;
     metadata?: Record<string, unknown>;
   }): AuditLogResult {
     return this.logEvent({
       actor_type: params.actor_type,
       actor_id: params.actor_id,
-      event_type: 'approval.decided',
-      resource_type: 'approval',
+      event_type: "approval.decided",
+      resource_type: "approval",
       resource_id: params.approval_id,
       action: params.action,
       outcome: params.outcome,
@@ -422,9 +401,9 @@ export class AuditLogger {
   }
 
   logFailure(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
-    resource_type: AuditEvent['resource_type'];
+    resource_type: AuditEvent["resource_type"];
     resource_id: string;
     action: string;
     error_code: string;
@@ -435,11 +414,11 @@ export class AuditLogger {
     return this.logEvent({
       actor_type: params.actor_type,
       actor_id: params.actor_id,
-      event_type: 'system.failure',
+      event_type: "system.failure",
       resource_type: params.resource_type,
       resource_id: params.resource_id,
       action: params.action,
-      outcome: 'failure',
+      outcome: "failure",
       correlation_id: params.correlation_id,
       approval_id: params.approval_id ?? null,
       metadata: {
@@ -450,31 +429,31 @@ export class AuditLogger {
   }
 
   logAuthEvent(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
     event_type:
-      | 'auth.setup.completed'
-      | 'auth.login.succeeded'
-      | 'auth.login.failed'
-      | 'auth.logout'
-      | 'auth.profile.updated'
-      | 'auth.password.changed'
-      | 'auth.session.revoked'
-      | 'auth.session.revoked_others'
-      | 'auth.mfa.enrolled'
-      | 'auth.mfa.verified'
-      | 'auth.mfa.failed'
-      | 'auth.mfa.toggled'
-      | 'auth.mfa.removed'
-      | 'auth.passkey.registered'
-      | 'auth.passkey.verified'
-      | 'auth.passkey.failed'
-      | 'auth.recovery.generated'
-      | 'auth.recovery.succeeded'
-      | 'auth.recovery.failed';
+      | "auth.setup.completed"
+      | "auth.login.succeeded"
+      | "auth.login.failed"
+      | "auth.logout"
+      | "auth.profile.updated"
+      | "auth.password.changed"
+      | "auth.session.revoked"
+      | "auth.session.revoked_others"
+      | "auth.mfa.enrolled"
+      | "auth.mfa.verified"
+      | "auth.mfa.failed"
+      | "auth.mfa.toggled"
+      | "auth.mfa.removed"
+      | "auth.passkey.registered"
+      | "auth.passkey.verified"
+      | "auth.passkey.failed"
+      | "auth.recovery.generated"
+      | "auth.recovery.succeeded"
+      | "auth.recovery.failed";
     resource_id: string;
     action: string;
-    outcome: AuditEvent['outcome'];
+    outcome: AuditEvent["outcome"];
     correlation_id: string;
     metadata?: Record<string, unknown>;
   }): AuditLogResult {
@@ -482,7 +461,7 @@ export class AuditLogger {
       actor_type: params.actor_type,
       actor_id: params.actor_id,
       event_type: params.event_type,
-      resource_type: 'system',
+      resource_type: "system",
       resource_id: params.resource_id,
       action: params.action,
       outcome: params.outcome,
@@ -493,16 +472,13 @@ export class AuditLogger {
   }
 
   logPermissionChange(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
     target_actor_id: string;
     event_type:
-      | 'rbac.role.assigned'
-      | 'rbac.role.revoked'
-      | 'rbac.permission.changed'
-      | 'rbac.access.denied';
+      "rbac.role.assigned" | "rbac.role.revoked" | "rbac.permission.changed" | "rbac.access.denied";
     action: string;
-    outcome: AuditEvent['outcome'];
+    outcome: AuditEvent["outcome"];
     correlation_id: string;
     approval_id?: string | null;
     metadata?: Record<string, unknown>;
@@ -511,7 +487,7 @@ export class AuditLogger {
       actor_type: params.actor_type,
       actor_id: params.actor_id,
       event_type: params.event_type,
-      resource_type: 'governance',
+      resource_type: "governance",
       resource_id: `rbac:${params.target_actor_id}`,
       action: params.action,
       outcome: params.outcome,
@@ -522,17 +498,17 @@ export class AuditLogger {
   }
 
   logSecretAccess(params: {
-    actor_type: AuditEvent['actor_type'];
+    actor_type: AuditEvent["actor_type"];
     actor_id: string;
     secret_key_name: string;
     event_type:
-      | 'secret.accessed'
-      | 'secret.stored'
-      | 'secret.rotated'
-      | 'secret.deleted'
-      | 'secret.access_denied';
+      | "secret.accessed"
+      | "secret.stored"
+      | "secret.rotated"
+      | "secret.deleted"
+      | "secret.access_denied";
     action: string;
-    outcome: AuditEvent['outcome'];
+    outcome: AuditEvent["outcome"];
     correlation_id: string;
     metadata?: Record<string, unknown>;
   }): AuditLogResult {
@@ -540,7 +516,7 @@ export class AuditLogger {
       actor_type: params.actor_type,
       actor_id: params.actor_id,
       event_type: params.event_type,
-      resource_type: 'configuration',
+      resource_type: "configuration",
       resource_id: `secret:${params.secret_key_name}`,
       action: params.action,
       outcome: params.outcome,

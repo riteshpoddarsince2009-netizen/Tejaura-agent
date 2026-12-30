@@ -1,12 +1,12 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 import type {
   BuildBriefRecord,
   SelfBuildJobRecord,
   SelfBuildJobStatus,
   SelfBuildStore,
-} from './self-build-types.ts';
+} from "./self-build-types.ts";
 
 interface BriefRow {
   brief_id: string;
@@ -19,7 +19,7 @@ interface BriefRow {
   files_likely_touched: string;
   rollback_plan: string;
   budget_usd: number | null;
-  status: BuildBriefRecord['status'];
+  status: BuildBriefRecord["status"];
   created_at: string;
   updated_at: string;
   version: number;
@@ -29,7 +29,7 @@ interface JobRow {
   job_id: string;
   brief_id: string;
   owner_id: string;
-  mode: SelfBuildJobRecord['mode'];
+  mode: SelfBuildJobRecord["mode"];
   provider_id: string;
   status: SelfBuildJobStatus;
   external_ref: string | null;
@@ -42,7 +42,7 @@ function parseList(value: string): string[] {
   try {
     const parsed: unknown = JSON.parse(value);
     return Array.isArray(parsed)
-      ? parsed.filter((entry): entry is string => typeof entry === 'string')
+      ? parsed.filter((entry): entry is string => typeof entry === "string")
       : [];
   } catch {
     return [];
@@ -61,7 +61,7 @@ function briefFromRow(row: Record<string, unknown>): BuildBriefRecord {
     files_likely_touched: parseList(String(row.files_likely_touched)),
     rollback_plan: String(row.rollback_plan),
     budget_usd: row.budget_usd === null ? null : Number(row.budget_usd),
-    status: row.status as BuildBriefRecord['status'],
+    status: row.status as BuildBriefRecord["status"],
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
     version: Number(row.version),
@@ -73,7 +73,7 @@ function jobFromRow(row: Record<string, unknown>): SelfBuildJobRecord {
     job_id: String(row.job_id),
     brief_id: String(row.brief_id),
     owner_id: String(row.owner_id),
-    mode: row.mode as SelfBuildJobRecord['mode'],
+    mode: row.mode as SelfBuildJobRecord["mode"],
     provider_id: String(row.provider_id),
     status: row.status as SelfBuildJobStatus,
     external_ref: row.external_ref === null ? null : String(row.external_ref),
@@ -87,8 +87,8 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
   private readonly db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    if (!options.dbPath || options.dbPath.includes('\0')) {
-      throw new Error('Self-build store requires a safe database path.');
+    if (!options.dbPath || options.dbPath.includes("\0")) {
+      throw new Error("Self-build store requires a safe database path.");
     }
     this.db = new DatabaseSync(options.dbPath);
     applyStage3Migrations(this.db);
@@ -128,7 +128,7 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
 
   getBrief(briefId: string, ownerId: string): BuildBriefRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM self_build_briefs WHERE brief_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM self_build_briefs WHERE brief_id = ? AND owner_id = ?")
       .get(briefId, ownerId) as Record<string, unknown> | undefined;
     return row ? briefFromRow(row) : null;
   }
@@ -136,7 +136,7 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
   listBriefs(ownerId: string, limit = 50): BuildBriefRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM self_build_briefs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM self_build_briefs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, Math.max(1, Math.min(200, limit))) as Record<string, unknown>[];
     return rows.map(briefFromRow);
@@ -145,7 +145,7 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
   updateBriefStatus(input: {
     briefId: string;
     ownerId: string;
-    status: BuildBriefRecord['status'];
+    status: BuildBriefRecord["status"];
     updatedAt: string;
   }): BuildBriefRecord | null {
     const result = this.db
@@ -184,16 +184,14 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
 
   getJob(jobId: string, ownerId: string): SelfBuildJobRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM self_build_jobs WHERE job_id = ? AND owner_id = ?')
+      .prepare("SELECT * FROM self_build_jobs WHERE job_id = ? AND owner_id = ?")
       .get(jobId, ownerId) as Record<string, unknown> | undefined;
     return row ? jobFromRow(row) : null;
   }
 
   listJobs(ownerId: string, limit = 50): SelfBuildJobRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM self_build_jobs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
-      )
+      .prepare("SELECT * FROM self_build_jobs WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, Math.max(1, Math.min(200, limit))) as Record<string, unknown>[];
     return rows.map(jobFromRow);
   }
@@ -201,7 +199,7 @@ export class SqliteSelfBuildStore implements SelfBuildStore {
   countJobsCreatedSince(ownerId: string, sinceIso: string): number {
     const row = this.db
       .prepare(
-        'SELECT COUNT(*) AS count FROM self_build_jobs WHERE owner_id = ? AND created_at >= ?',
+        "SELECT COUNT(*) AS count FROM self_build_jobs WHERE owner_id = ? AND created_at >= ?",
       )
       .get(ownerId, sinceIso) as { count: number };
     return Number(row.count);

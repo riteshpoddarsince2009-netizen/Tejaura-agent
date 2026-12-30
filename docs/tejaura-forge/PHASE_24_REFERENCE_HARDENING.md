@@ -161,7 +161,7 @@ curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:3101/
 Actual responses:
 
 ```json
-{"ok":true,"status":"ok","service":"tejaura-control-plane","primary_runtime":"airllm"}
+{ "ok": true, "status": "ok", "service": "tejaura-control-plane", "primary_runtime": "airllm" }
 ```
 
 ```text

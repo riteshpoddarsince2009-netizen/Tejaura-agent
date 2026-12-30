@@ -7,14 +7,14 @@ with zero failures.
 
 ## Repeated runs
 
-| Run | Suite | Tests | Pass | Fail | Exit |
-|---|---|---|---|---|---|
-| 1 | `npm test` | 178 | 178 | 0 | 0 |
-| 2 | `npm test` | 178 | 178 | 0 | 0 |
-| 3 | `npm test` | 178 | 178 | 0 | 0 |
-| 1 | mission reliability audit | 18 | 18 | 0 | 0 |
-| 2 | mission reliability audit | 18 | 18 | 0 | 0 |
-| 3 | mission reliability audit | 18 | 18 | 0 | 0 |
+| Run | Suite                     | Tests | Pass | Fail | Exit |
+| --- | ------------------------- | ----- | ---- | ---- | ---- |
+| 1   | `npm test`                | 178   | 178  | 0    | 0    |
+| 2   | `npm test`                | 178   | 178  | 0    | 0    |
+| 3   | `npm test`                | 178   | 178  | 0    | 0    |
+| 1   | mission reliability audit | 18    | 18   | 0    | 0    |
+| 2   | mission reliability audit | 18    | 18   | 0    | 0    |
+| 3   | mission reliability audit | 18    | 18   | 0    | 0    |
 
 - `npx tsc --noEmit` passes.
 - `npm run build` passes.
@@ -23,27 +23,27 @@ with zero failures.
 
 ## Chaos coverage exercised
 
-| Scenario | Evidence |
-|---|---|
-| Concurrent starts with the same expected version | `treats a concurrent start with the same expected version as idempotent` |
-| Crash after delegation project creation | `resumes a mission start that crashed after creating the delegation project` |
-| Stale version start rejected without partial writes | `finalizes mission start atomically and rejects a stale version without partial writes` |
-| Two missions running at once | `runs two missions concurrently without crossing project tasks` |
-| Concurrent in-process queue workers | `keeps the configured concurrency limit for concurrent in-process queue workers` |
-| Live worker not preempted, expired work recovered | `uses durable leases so live workers are not preempted and expired work is recovered` |
-| Stale lease holder after reclaim | `rejects stale lease holders with fencing tokens after a task is reclaimed` |
-| Restart recovery versus retry budget | `tracks restart recoveries separately from the business retry budget` |
-| Interrupted task watchdog recovery | `records watchdog alerts and recovers interrupted tasks without claiming success` |
-| Retry backoff | `schedules a bounded backoff before retrying a failing task` |
-| Duplicate idempotency keys | `deduplicates explicit keys and identical requests inside the automatic key window` |
-| Ambiguous reconciliation | `does not guess between ambiguous reconciliation task candidates` |
-| Owner cancellation while queued | `cancels a mission while the planning task is still queued` |
-| Cancellation of running sandbox work | `mission cancellation stops the underlying sandbox job` |
-| Graceful shutdown rejects new work and drains jobs | `rejects new work and drains active jobs during graceful shutdown` |
-| Shutdown cleanup failure reporting | `reports cleanup failures instead of claiming a clean shutdown` |
-| Application restart recovery | `persists jobs and logs across application restarts and recovers interrupted running jobs safely` |
-| Execution timeout and cancellation | `handles execution timeout and explicit owner cancellation safely` |
-| Bounded retries and duplicate prevention | `enforces bounded retry limits and idempotency duplicate prevention` |
+| Scenario                                            | Evidence                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Concurrent starts with the same expected version    | `treats a concurrent start with the same expected version as idempotent`                          |
+| Crash after delegation project creation             | `resumes a mission start that crashed after creating the delegation project`                      |
+| Stale version start rejected without partial writes | `finalizes mission start atomically and rejects a stale version without partial writes`           |
+| Two missions running at once                        | `runs two missions concurrently without crossing project tasks`                                   |
+| Concurrent in-process queue workers                 | `keeps the configured concurrency limit for concurrent in-process queue workers`                  |
+| Live worker not preempted, expired work recovered   | `uses durable leases so live workers are not preempted and expired work is recovered`             |
+| Stale lease holder after reclaim                    | `rejects stale lease holders with fencing tokens after a task is reclaimed`                       |
+| Restart recovery versus retry budget                | `tracks restart recoveries separately from the business retry budget`                             |
+| Interrupted task watchdog recovery                  | `records watchdog alerts and recovers interrupted tasks without claiming success`                 |
+| Retry backoff                                       | `schedules a bounded backoff before retrying a failing task`                                      |
+| Duplicate idempotency keys                          | `deduplicates explicit keys and identical requests inside the automatic key window`               |
+| Ambiguous reconciliation                            | `does not guess between ambiguous reconciliation task candidates`                                 |
+| Owner cancellation while queued                     | `cancels a mission while the planning task is still queued`                                       |
+| Cancellation of running sandbox work                | `mission cancellation stops the underlying sandbox job`                                           |
+| Graceful shutdown rejects new work and drains jobs  | `rejects new work and drains active jobs during graceful shutdown`                                |
+| Shutdown cleanup failure reporting                  | `reports cleanup failures instead of claiming a clean shutdown`                                   |
+| Application restart recovery                        | `persists jobs and logs across application restarts and recovers interrupted running jobs safely` |
+| Execution timeout and cancellation                  | `handles execution timeout and explicit owner cancellation safely`                                |
+| Bounded retries and duplicate prevention            | `enforces bounded retry limits and idempotency duplicate prevention`                              |
 
 ## Findings
 

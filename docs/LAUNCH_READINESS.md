@@ -23,15 +23,15 @@ departments, or a second mission engine.
 
 ## 2. What changed
 
-| Area | Change | File |
-|---|---|---|
-| Production start | `npm start` now uses `tsx`; `tsx` is a runtime dependency | `package.json` |
-| Local model worker | Created whenever a trusted Ollama endpoint is configured, not only in live-test mode | `control-plane/server/create-control-plane-app.ts` |
-| Owner model assist | `use_local_model` compile flag; compiler enables model calls only when a worker exists | `control-plane/missions/mission-compiler.ts`, `control-plane/missions/mission-types.ts`, `control-plane/server/m2-routes.ts` |
-| Clarification inheritance | A clarified mission keeps the parent model-assist and execution options | `control-plane/missions/mission-compiler.ts` |
-| Owner HQ | Local model checkbox and a project activation control | `src/components/OwnerHQView.tsx`, `src/api/client.ts` |
-| Runtime configuration | Production port, state directory, Ollama URL, local model name, and workbench roots documented; stale paid-provider example removed | `.env.example` |
-| Verification harness | Real HTTP owner mission: auth, project activation, clarification, plan approval, execution, report, pause/resume | `scripts/launch-readiness-e2e.ts` |
+| Area                      | Change                                                                                                                              | File                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Production start          | `npm start` now uses `tsx`; `tsx` is a runtime dependency                                                                           | `package.json`                                                                                                               |
+| Local model worker        | Created whenever a trusted Ollama endpoint is configured, not only in live-test mode                                                | `control-plane/server/create-control-plane-app.ts`                                                                           |
+| Owner model assist        | `use_local_model` compile flag; compiler enables model calls only when a worker exists                                              | `control-plane/missions/mission-compiler.ts`, `control-plane/missions/mission-types.ts`, `control-plane/server/m2-routes.ts` |
+| Clarification inheritance | A clarified mission keeps the parent model-assist and execution options                                                             | `control-plane/missions/mission-compiler.ts`                                                                                 |
+| Owner HQ                  | Local model checkbox and a project activation control                                                                               | `src/components/OwnerHQView.tsx`, `src/api/client.ts`                                                                        |
+| Runtime configuration     | Production port, state directory, Ollama URL, local model name, and workbench roots documented; stale paid-provider example removed | `.env.example`                                                                                                               |
+| Verification harness      | Real HTTP owner mission: auth, project activation, clarification, plan approval, execution, report, pause/resume                    | `scripts/launch-readiness-e2e.ts`                                                                                            |
 
 Model assistance is fail-safe. If the host has no local model worker, the compiler does not
 request a model call; the mission plan remains deterministic instead of failing at execution.
@@ -58,22 +58,22 @@ npx tsx scripts/launch-readiness-e2e.ts
 
 Result: `REAL PASS`.
 
-| Check | Observed |
-|---|---|
-| Owner setup and login | `201`, `200` |
-| Project create and activate | `201`, canonical status `active` |
-| Vague mission compile | `201`, `needs_clarification` |
-| Owner clarification answer | `201`, corrected mission compiled |
-| Start before plan approval | `409`, `MISSION_PLAN_APPROVAL_REQUIRED` |
-| Owner plan approval | `200` |
-| Mission start | `202` |
-| Runtime steps | research, analytics, deliverable, QA all `succeeded` |
-| Model-assisted steps | research, analytics, deliverable |
-| Research provenance | `real_local_model`, `qwen2.5:7b`, `provider_scope: local`, `external_transmission: false` |
-| Deliverable | `project-plan.json`, 10,760 bytes, SHA-256 `83bbd2649477bf0153879ecdcbf19779228cdc3f43329614facc087417d0078d`, valid JSON |
-| Mission report | `200`, markdown present, one test result, QA `pass_with_findings` |
-| QA finding | `RESEARCH_SYNTHETIC_ONLY` (expected: no external collection) |
-| Pause and resume controls | `200`, `200` |
+| Check                       | Observed                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Owner setup and login       | `201`, `200`                                                                                                              |
+| Project create and activate | `201`, canonical status `active`                                                                                          |
+| Vague mission compile       | `201`, `needs_clarification`                                                                                              |
+| Owner clarification answer  | `201`, corrected mission compiled                                                                                         |
+| Start before plan approval  | `409`, `MISSION_PLAN_APPROVAL_REQUIRED`                                                                                   |
+| Owner plan approval         | `200`                                                                                                                     |
+| Mission start               | `202`                                                                                                                     |
+| Runtime steps               | research, analytics, deliverable, QA all `succeeded`                                                                      |
+| Model-assisted steps        | research, analytics, deliverable                                                                                          |
+| Research provenance         | `real_local_model`, `qwen2.5:7b`, `provider_scope: local`, `external_transmission: false`                                 |
+| Deliverable                 | `project-plan.json`, 10,760 bytes, SHA-256 `83bbd2649477bf0153879ecdcbf19779228cdc3f43329614facc087417d0078d`, valid JSON |
+| Mission report              | `200`, markdown present, one test result, QA `pass_with_findings`                                                         |
+| QA finding                  | `RESEARCH_SYNTHETIC_ONLY` (expected: no external collection)                                                              |
+| Pause and resume controls   | `200`, `200`                                                                                                              |
 
 The model calls took 75 s, 130 s, and 75 s on this CPU-only host. That is real inference, not a
 mock. The mission did not call any paid or external model API. Model output is untrusted and
@@ -93,21 +93,21 @@ Evidence files:
 
 ## 4. Verification matrix
 
-| Check | Command | Result |
-|---|---|---|
-| Typecheck | `npx tsc --noEmit` | Pass |
-| Full Node suite | `npm test` with Docker | 768 tests, 768 pass, 0 fail, 0 skipped |
-| Docker isolation | `TEJAURA_CONTAINER_COMMAND='sudo -n docker' npx tsx --test execution/tests/stage46-sandbox.test.ts execution/tests/stage46-executor-integration.test.ts` | 8 pass, 0 skipped |
-| Production start | `npm start` with production env | Health `200`, root `200`, security headers present |
-| Production auth transport | `GET /api/auth/status` | HTTPS required, as designed |
-| Staging start | `npm start` with `NODE_ENV=staging` | Auth status `200` over loopback |
-| Local model | `npm run verify:local-inference` | 6 task categories routed to `qwen2.5:7b` |
-| Preview browser suite | `npm run test:e2e:preview` | 110 pass, 0 fail |
-| Control-plane browser suite | `npm run test:e2e:control-plane` | 31 pass, 0 fail |
-| Voice worker | `npm run test:voice` | 7 pass |
-| Backup and restore | `npm run test:backup` | Pass |
-| Production build | `npm run build` | Pass |
-| Dependency audit | `npm audit` | 0 vulnerabilities |
+| Check                       | Command                                                                                                                                                  | Result                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Typecheck                   | `npx tsc --noEmit`                                                                                                                                       | Pass                                               |
+| Full Node suite             | `npm test` with Docker                                                                                                                                   | 768 tests, 768 pass, 0 fail, 0 skipped             |
+| Docker isolation            | `TEJAURA_CONTAINER_COMMAND='sudo -n docker' npx tsx --test execution/tests/stage46-sandbox.test.ts execution/tests/stage46-executor-integration.test.ts` | 8 pass, 0 skipped                                  |
+| Production start            | `npm start` with production env                                                                                                                          | Health `200`, root `200`, security headers present |
+| Production auth transport   | `GET /api/auth/status`                                                                                                                                   | HTTPS required, as designed                        |
+| Staging start               | `npm start` with `NODE_ENV=staging`                                                                                                                      | Auth status `200` over loopback                    |
+| Local model                 | `npm run verify:local-inference`                                                                                                                         | 6 task categories routed to `qwen2.5:7b`           |
+| Preview browser suite       | `npm run test:e2e:preview`                                                                                                                               | 110 pass, 0 fail                                   |
+| Control-plane browser suite | `npm run test:e2e:control-plane`                                                                                                                         | 31 pass, 0 fail                                    |
+| Voice worker                | `npm run test:voice`                                                                                                                                     | 7 pass                                             |
+| Backup and restore          | `npm run test:backup`                                                                                                                                    | Pass                                               |
+| Production build            | `npm run build`                                                                                                                                          | Pass                                               |
+| Dependency audit            | `npm audit`                                                                                                                                              | 0 vulnerabilities                                  |
 
 Production responses include `X-Frame-Options: DENY`, `Content-Security-Policy:
 frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.

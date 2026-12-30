@@ -1,26 +1,23 @@
-import { evaluatePolicyWithAudit } from '../../core/policy/index.ts';
-import type { ComputeNode, HardwareManager } from '../hardware/index.ts';
-import type {
-  LifecyclePolicyContext,
-  ModelLifecycleManager,
-} from '../lifecycle/index.ts';
+import { evaluatePolicyWithAudit } from "../../core/policy/index.ts";
+import type { ComputeNode, HardwareManager } from "../hardware/index.ts";
+import type { LifecyclePolicyContext, ModelLifecycleManager } from "../lifecycle/index.ts";
 import {
   CAPABILITY_LEVEL_RANK,
   meetsCapabilityLevel,
   type CapabilityLevel,
   type ModelTaskCategory,
-} from '../model-registry/model-capability-types.ts';
+} from "../model-registry/model-capability-types.ts";
 import type {
   LocalModelEntry,
   LocalModelRegistry,
-} from '../model-registry/local-model-registry.ts';
+} from "../model-registry/local-model-registry.ts";
 import {
   PRIMARY_LOCAL_RUNTIME,
   type ModelCapability,
   type ModelModality,
   type RuntimeInferenceRequest,
   type RuntimeManager,
-} from '../runtime/index.ts';
+} from "../runtime/index.ts";
 import type {
   RejectedCandidate,
   RoutedInferenceResult,
@@ -28,10 +25,10 @@ import type {
   RoutingDecisionTrace,
   RoutingFactor,
   RoutingRequest,
-} from './router-types.ts';
+} from "./router-types.ts";
 
 interface EffectiveCapabilityProfile {
-  source: 'verified_profile' | 'legacy_registry';
+  source: "verified_profile" | "legacy_registry";
   capabilities: ModelCapability[];
   task_categories: ModelTaskCategory[];
   reasoning_level: CapabilityLevel;
@@ -122,8 +119,8 @@ export class ModelRouter {
     const models = this.registry.listModels();
     if (models.length === 0) {
       return this.unavailable(
-        'NO_MODELS_REGISTERED',
-        'No self-hosted local models are registered in LocalModelRegistry. Paid third-party API fallback is disabled.',
+        "NO_MODELS_REGISTERED",
+        "No self-hosted local models are registered in LocalModelRegistry. Paid third-party API fallback is disabled.",
         [],
         trace,
       );
@@ -150,56 +147,56 @@ export class ModelRouter {
       };
 
       if (excluded.has(model.model_id)) {
-        reject('MODEL_EXCLUDED', 'Model was excluded after a prior fallback failure.');
+        reject("MODEL_EXCLUDED", "Model was excluded after a prior fallback failure.");
         continue;
       }
       if (!model.enabled) {
-        reject('MODEL_DISABLED', 'Model is disabled.');
+        reject("MODEL_DISABLED", "Model is disabled.");
         continue;
       }
-      if (model.compatibility_status !== 'verified') {
+      if (model.compatibility_status !== "verified") {
         reject(
-          model.compatibility_status === 'unsupported'
-            ? 'MODEL_COMPATIBILITY_UNSUPPORTED'
-            : 'MODEL_COMPATIBILITY_UNTESTED',
+          model.compatibility_status === "unsupported"
+            ? "MODEL_COMPATIBILITY_UNSUPPORTED"
+            : "MODEL_COMPATIBILITY_UNTESTED",
           `Model compatibility_status is "${model.compatibility_status}" (only "verified" models are permitted).`,
         );
         continue;
       }
-      if (request.require_verified_profile === true && profile.source !== 'verified_profile') {
+      if (request.require_verified_profile === true && profile.source !== "verified_profile") {
         reject(
-          'VERIFIED_PROFILE_REQUIRED',
-          'Task requires a separate experimentally verified capability profile, but this model has only a legacy registry entry.',
+          "VERIFIED_PROFILE_REQUIRED",
+          "Task requires a separate experimentally verified capability profile, but this model has only a legacy registry entry.",
         );
         continue;
       }
       if (
-        model.modality !== 'text' ||
-        (model.runtime_type === 'airllm' &&
-          (request.required_capabilities.includes('vision') ||
-            model.capabilities.includes('vision')))
+        model.modality !== "text" ||
+        (model.runtime_type === "airllm" &&
+          (request.required_capabilities.includes("vision") ||
+            model.capabilities.includes("vision")))
       ) {
         reject(
-          'UNSUPPORTED_AIRLLM_MODALITY',
+          "UNSUPPORTED_AIRLLM_MODALITY",
           `Model modality "${model.modality}" or capability lacks a verified execution path.`,
         );
         continue;
       }
       if (!model.controlled_runtime_endpoint) {
-        reject('NO_RUNTIME_ENDPOINT', 'Model has no controlled_runtime_endpoint configured.');
+        reject("NO_RUNTIME_ENDPOINT", "Model has no controlled_runtime_endpoint configured.");
         continue;
       }
 
       const breaker = this.lifecycle.getBreakerState(model.model_id);
       if (breaker.circuit_open) {
         reject(
-          'CIRCUIT_OPEN',
-          `Circuit breaker is open (${breaker.last_error ?? 'runtime failure'}).`,
+          "CIRCUIT_OPEN",
+          `Circuit breaker is open (${breaker.last_error ?? "runtime failure"}).`,
         );
         continue;
       }
-      if (model.availability !== 'available') {
-        reject('MODEL_UNAVAILABLE', `Model availability is "${model.availability}".`);
+      if (model.availability !== "available") {
+        reject("MODEL_UNAVAILABLE", `Model availability is "${model.availability}".`);
         continue;
       }
 
@@ -207,21 +204,21 @@ export class ModelRouter {
         (cap) => !profile.capabilities.includes(cap),
       );
       if (missingCaps.length > 0) {
-        reject('CAPABILITY_MISMATCH', `Missing required capabilities: ${missingCaps.join(', ')}.`);
+        reject("CAPABILITY_MISMATCH", `Missing required capabilities: ${missingCaps.join(", ")}.`);
         continue;
       }
 
       if (request.task_category) {
-        if (profile.source !== 'verified_profile') {
+        if (profile.source !== "verified_profile") {
           reject(
-            'TASK_CATEGORY_UNVERIFIED',
+            "TASK_CATEGORY_UNVERIFIED",
             `Task category "${request.task_category}" requires an experimentally verified capability profile.`,
           );
           continue;
         }
         if (!profile.task_categories.includes(request.task_category)) {
           reject(
-            'TASK_CATEGORY_MISMATCH',
+            "TASK_CATEGORY_MISMATCH",
             `Model is not verified for task category "${request.task_category}".`,
           );
           continue;
@@ -229,16 +226,16 @@ export class ModelRouter {
       }
 
       if (request.min_reasoning_level) {
-        if (profile.source !== 'verified_profile') {
+        if (profile.source !== "verified_profile") {
           reject(
-            'REASONING_LEVEL_UNVERIFIED',
-            'Minimum reasoning level requires an experimentally verified capability profile.',
+            "REASONING_LEVEL_UNVERIFIED",
+            "Minimum reasoning level requires an experimentally verified capability profile.",
           );
           continue;
         }
         if (!meetsCapabilityLevel(profile.reasoning_level, request.min_reasoning_level)) {
           reject(
-            'REASONING_LEVEL_INSUFFICIENT',
+            "REASONING_LEVEL_INSUFFICIENT",
             `Verified reasoning level "${profile.reasoning_level}" is below required "${request.min_reasoning_level}".`,
           );
           continue;
@@ -246,16 +243,16 @@ export class ModelRouter {
       }
 
       if (request.min_coding_level) {
-        if (profile.source !== 'verified_profile') {
+        if (profile.source !== "verified_profile") {
           reject(
-            'CODING_LEVEL_UNVERIFIED',
-            'Minimum coding level requires an experimentally verified capability profile.',
+            "CODING_LEVEL_UNVERIFIED",
+            "Minimum coding level requires an experimentally verified capability profile.",
           );
           continue;
         }
         if (!meetsCapabilityLevel(profile.coding_level, request.min_coding_level)) {
           reject(
-            'CODING_LEVEL_INSUFFICIENT',
+            "CODING_LEVEL_INSUFFICIENT",
             `Verified coding level "${profile.coding_level}" is below required "${request.min_coding_level}".`,
           );
           continue;
@@ -263,25 +260,29 @@ export class ModelRouter {
       }
 
       const requiredInputModalities = request.required_input_modalities ?? [];
-      if (!requiredInputModalities.every((modality) => profile.input_modalities.includes(modality))) {
+      if (
+        !requiredInputModalities.every((modality) => profile.input_modalities.includes(modality))
+      ) {
         reject(
-          'INPUT_MODALITY_MISMATCH',
-          `Model does not verify required input modalities: ${requiredInputModalities.join(', ')}.`,
+          "INPUT_MODALITY_MISMATCH",
+          `Model does not verify required input modalities: ${requiredInputModalities.join(", ")}.`,
         );
         continue;
       }
       const requiredOutputModalities = request.required_output_modalities ?? [];
-      if (!requiredOutputModalities.every((modality) => profile.output_modalities.includes(modality))) {
+      if (
+        !requiredOutputModalities.every((modality) => profile.output_modalities.includes(modality))
+      ) {
         reject(
-          'OUTPUT_MODALITY_MISMATCH',
-          `Model does not verify required output modalities: ${requiredOutputModalities.join(', ')}.`,
+          "OUTPUT_MODALITY_MISMATCH",
+          `Model does not verify required output modalities: ${requiredOutputModalities.join(", ")}.`,
         );
         continue;
       }
 
       if (profile.context_length < request.min_context_length) {
         reject(
-          'CONTEXT_LENGTH_INSUFFICIENT',
+          "CONTEXT_LENGTH_INSUFFICIENT",
           `Model context_length (${profile.context_length}) is below required ${request.min_context_length}.`,
         );
         continue;
@@ -290,14 +291,14 @@ export class ModelRouter {
       if (request.min_output_tokens !== undefined) {
         if (profile.max_output_tokens === null) {
           reject(
-            'OUTPUT_LIMIT_UNVERIFIED',
-            'Task requires a minimum output size, but the model has no verified max_output_tokens.',
+            "OUTPUT_LIMIT_UNVERIFIED",
+            "Task requires a minimum output size, but the model has no verified max_output_tokens.",
           );
           continue;
         }
         if (profile.max_output_tokens < request.min_output_tokens) {
           reject(
-            'OUTPUT_LIMIT_INSUFFICIENT',
+            "OUTPUT_LIMIT_INSUFFICIENT",
             `Verified max_output_tokens (${profile.max_output_tokens}) is below required ${request.min_output_tokens}.`,
           );
           continue;
@@ -309,25 +310,24 @@ export class ModelRouter {
         profile.cost_per_1k_tokens_usd > request.max_cost_per_1k_tokens_usd
       ) {
         reject(
-          'COST_BUDGET_EXCEEDED',
+          "COST_BUDGET_EXCEEDED",
           `Model cost (${profile.cost_per_1k_tokens_usd} USD/1k tokens) exceeds the task budget (${request.max_cost_per_1k_tokens_usd}).`,
         );
         continue;
       }
 
-      const reliability =
-        health.attempts > 0 ? health.success_rate : profile.reliability;
+      const reliability = health.attempts > 0 ? health.success_rate : profile.reliability;
       if (request.min_reliability !== undefined) {
         if (reliability === null) {
           reject(
-            'RELIABILITY_UNVERIFIED',
-            'Task requires a reliability floor, but the model has no observed or verified reliability sample.',
+            "RELIABILITY_UNVERIFIED",
+            "Task requires a reliability floor, but the model has no observed or verified reliability sample.",
           );
           continue;
         }
         if (reliability < request.min_reliability) {
           reject(
-            'RELIABILITY_BELOW_MINIMUM',
+            "RELIABILITY_BELOW_MINIMUM",
             `Observed reliability ${reliability.toFixed(3)} is below required ${request.min_reliability}.`,
           );
           continue;
@@ -336,12 +336,15 @@ export class ModelRouter {
 
       if (request.max_timeout_rate !== undefined) {
         if (health.attempts === 0 || health.timeout_rate === null) {
-          reject('HEALTH_UNVERIFIED', 'Task requires a timeout-rate bound, but no observations exist.');
+          reject(
+            "HEALTH_UNVERIFIED",
+            "Task requires a timeout-rate bound, but no observations exist.",
+          );
           continue;
         }
         if (health.timeout_rate > request.max_timeout_rate) {
           reject(
-            'TIMEOUT_RATE_EXCEEDED',
+            "TIMEOUT_RATE_EXCEEDED",
             `Observed timeout rate ${health.timeout_rate.toFixed(3)} exceeds ${request.max_timeout_rate}.`,
           );
           continue;
@@ -349,12 +352,15 @@ export class ModelRouter {
       }
       if (request.max_error_rate !== undefined) {
         if (health.attempts === 0 || health.error_rate === null) {
-          reject('HEALTH_UNVERIFIED', 'Task requires an error-rate bound, but no observations exist.');
+          reject(
+            "HEALTH_UNVERIFIED",
+            "Task requires an error-rate bound, but no observations exist.",
+          );
           continue;
         }
         if (health.error_rate > request.max_error_rate) {
           reject(
-            'ERROR_RATE_EXCEEDED',
+            "ERROR_RATE_EXCEEDED",
             `Observed error rate ${health.error_rate.toFixed(3)} exceeds ${request.max_error_rate}.`,
           );
           continue;
@@ -365,14 +371,14 @@ export class ModelRouter {
       if (request.max_latency_ms !== undefined) {
         if (observedLatency === null) {
           reject(
-            'LATENCY_UNVERIFIED',
-            'Task requires a latency bound, but the model has no observed or verified latency sample.',
+            "LATENCY_UNVERIFIED",
+            "Task requires a latency bound, but the model has no observed or verified latency sample.",
           );
           continue;
         }
         if (observedLatency > request.max_latency_ms) {
           reject(
-            'LATENCY_BUDGET_EXCEEDED',
+            "LATENCY_BUDGET_EXCEEDED",
             `Observed latency ${Math.round(observedLatency)} ms exceeds ${request.max_latency_ms} ms.`,
           );
           continue;
@@ -384,7 +390,7 @@ export class ModelRouter {
         model.hardware_requirements.min_ram_mb > request.max_ram_mb
       ) {
         reject(
-          'MEMORY_BUDGET_EXCEEDED',
+          "MEMORY_BUDGET_EXCEEDED",
           `Model requires ${model.hardware_requirements.min_ram_mb} MB RAM (budget max ${request.max_ram_mb} MB).`,
         );
         continue;
@@ -394,7 +400,7 @@ export class ModelRouter {
         model.hardware_requirements.min_vram_mb > request.max_vram_mb
       ) {
         reject(
-          'VRAM_BUDGET_EXCEEDED',
+          "VRAM_BUDGET_EXCEEDED",
           `Model requires ${model.hardware_requirements.min_vram_mb} MB VRAM (budget max ${request.max_vram_mb} MB).`,
         );
         continue;
@@ -413,78 +419,74 @@ export class ModelRouter {
       };
 
       if (request.preferred_model_id === model.model_id) {
-        add('preferred_model', 10_000, 'Owner-preferred model.');
+        add("preferred_model", 10_000, "Owner-preferred model.");
       }
       if (request.preferred_runtime_type === model.runtime_type) {
-        add('preferred_runtime', 4_000, `Preferred runtime "${model.runtime_type}".`);
+        add("preferred_runtime", 4_000, `Preferred runtime "${model.runtime_type}".`);
       } else if (!request.preferred_runtime_type && model.runtime_type === PRIMARY_LOCAL_RUNTIME) {
-        add('primary_runtime', 4_000, `Primary runtime "${PRIMARY_LOCAL_RUNTIME}".`);
+        add("primary_runtime", 4_000, `Primary runtime "${PRIMARY_LOCAL_RUNTIME}".`);
       }
       if (hasImmediateCapacity) {
-        add('immediate_capacity', 5_000, 'Execution slot is immediately available.');
+        add("immediate_capacity", 5_000, "Execution slot is immediately available.");
       }
-      if (hwCheck.node.location === 'local') {
-        add('local_node', 1_000, 'Model runs on the local node.');
+      if (hwCheck.node.location === "local") {
+        add("local_node", 1_000, "Model runs on the local node.");
       }
-      if (request.priority === 'low') {
+      if (request.priority === "low") {
         add(
-          'low_priority_resource_penalty',
+          "low_priority_resource_penalty",
           -model.hardware_requirements.min_vram_mb * 0.05,
-          'Low-priority work avoids high-VRAM models.',
+          "Low-priority work avoids high-VRAM models.",
         );
       } else {
         add(
-          'context_capacity',
+          "context_capacity",
           Math.min(profile.context_length, 131_072) * 0.005,
           `Verified context capacity ${profile.context_length}.`,
         );
       }
 
       if (request.task_category && profile.task_categories.includes(request.task_category)) {
-        add(
-          'task_category_fit',
-          600,
-          `Verified for task category "${request.task_category}".`,
-        );
+        add("task_category_fit", 600, `Verified for task category "${request.task_category}".`);
       }
       if (request.min_reasoning_level) {
         add(
-          'reasoning_level_fit',
+          "reasoning_level_fit",
           CAPABILITY_LEVEL_RANK[profile.reasoning_level] * 80,
           `Verified reasoning level "${profile.reasoning_level}".`,
         );
       }
       if (request.min_coding_level) {
         add(
-          'coding_level_fit',
+          "coding_level_fit",
           CAPABILITY_LEVEL_RANK[profile.coding_level] * 80,
           `Verified coding level "${profile.coding_level}".`,
         );
       }
       if (reliability !== null) {
-        add('observed_reliability', Math.round(reliability * 300), `Reliability ${reliability.toFixed(3)}.`);
+        add(
+          "observed_reliability",
+          Math.round(reliability * 300),
+          `Reliability ${reliability.toFixed(3)}.`,
+        );
       }
       if (observedLatency !== null) {
         add(
-          'observed_latency',
+          "observed_latency",
           -Math.min(observedLatency, 60_000) * 0.02,
           `Observed latency ${Math.round(observedLatency)} ms.`,
         );
       }
       if (profile.cost_per_1k_tokens_usd > 0) {
         add(
-          'cost_penalty',
+          "cost_penalty",
           -profile.cost_per_1k_tokens_usd * 10,
           `Cost ${profile.cost_per_1k_tokens_usd} USD/1k tokens.`,
         );
       }
       const sizeMb = model.size_mb ?? model.hardware_requirements.min_storage_mb;
-      const sizePenaltyRate = request.task_category === 'classification' ? 0.0005 : 0.00005;
-      add(
-        'size_penalty',
-        -sizeMb * sizePenaltyRate,
-        `Model footprint ${Math.round(sizeMb)} MB.`,
-      );
+      const sizePenaltyRate = request.task_category === "classification" ? 0.0005 : 0.00005;
+      add("size_penalty", -sizeMb * sizePenaltyRate, `Model footprint ${Math.round(sizeMb)} MB.`);
 
       let performanceScore: number | null = null;
       let performanceSampleSize: number | null = null;
@@ -499,7 +501,7 @@ export class ModelRouter {
             performanceScore = Math.max(0, Math.min(1, measured.score));
             performanceSampleSize = measured.sample_size;
             add(
-              'measured_task_performance',
+              "measured_task_performance",
               Math.round(performanceScore * 250),
               `Measured ${request.task_type} score ${performanceScore.toFixed(3)} (n=${performanceSampleSize}).`,
             );
@@ -533,8 +535,8 @@ export class ModelRouter {
 
     if (eligible.length === 0) {
       return this.unavailable(
-        'NO_ELIGIBLE_LOCAL_MODEL',
-        'No registered local model satisfied capability, context, availability, and hardware requirements. Paid API fallback is prohibited.',
+        "NO_ELIGIBLE_LOCAL_MODEL",
+        "No registered local model satisfied capability, context, availability, and hardware requirements. Paid API fallback is prohibited.",
         rejected,
         trace,
       );
@@ -552,8 +554,8 @@ export class ModelRouter {
     if (!best.hasImmediateCapacity) {
       if (request.allow_queue !== false) {
         return {
-          decision: 'queued',
-          code: 'ELIGIBLE_MODEL_QUEUED',
+          decision: "queued",
+          code: "ELIGIBLE_MODEL_QUEUED",
           reason: `Eligible local model "${best.model.model_id}" on node "${best.node.node_id}" is at concurrency capacity; task should queue.`,
           paid_api_fallback_used: false,
           selected_model: best.model,
@@ -564,7 +566,7 @@ export class ModelRouter {
         };
       }
       return this.unavailable(
-        'CONCURRENCY_CAPACITY_EXHAUSTED',
+        "CONCURRENCY_CAPACITY_EXHAUSTED",
         `Eligible local model "${best.model.model_id}" is at concurrency capacity and allow_queue is false.`,
         rejected,
         trace,
@@ -572,9 +574,9 @@ export class ModelRouter {
     }
 
     return {
-      decision: 'routed',
-      code: 'MODEL_ROUTED',
-      reason: `Routed task "${request.task_id}" to local model "${best.model.model_id}" (${best.model.runtime_type}) on node "${best.node.node_id}" using ${best.profile.source === 'verified_profile' ? 'verified capability profile' : 'legacy registry entry'}.`,
+      decision: "routed",
+      code: "MODEL_ROUTED",
+      reason: `Routed task "${request.task_id}" to local model "${best.model.model_id}" (${best.model.runtime_type}) on node "${best.node.node_id}" using ${best.profile.source === "verified_profile" ? "verified capability profile" : "legacy registry entry"}.`,
       paid_api_fallback_used: false,
       selected_model: best.model,
       selected_node: best.node,
@@ -586,13 +588,13 @@ export class ModelRouter {
 
   async routeAndInfer(
     request: RoutingRequest,
-    inference: Omit<RuntimeInferenceRequest, 'model_name'>,
+    inference: Omit<RuntimeInferenceRequest, "model_name">,
     governance: LifecyclePolicyContext,
   ): Promise<RoutedInferenceResult> {
     const policy = evaluatePolicyWithAudit({
       actor: governance.actor,
-      action: 'model:invoke_local',
-      resource: { id: `task:${request.task_id}`, type: 'model' },
+      action: "model:invoke_local",
+      resource: { id: `task:${request.task_id}`, type: "model" },
       environment: governance.environment,
       declared_scopes: governance.declared_scopes,
       approval: governance.approval,
@@ -605,12 +607,7 @@ export class ModelRouter {
     if (!policy.allowed) {
       return {
         ok: false,
-        routing: this.unavailable(
-          policy.reason_code,
-          policy.reason,
-          [],
-          this.baseTrace(request),
-        ),
+        routing: this.unavailable(policy.reason_code, policy.reason, [], this.baseTrace(request)),
         error_code: policy.reason_code,
         error: policy.reason,
       };
@@ -618,7 +615,7 @@ export class ModelRouter {
 
     const decision = this.route(request);
     this.auditRoutingDecision(decision, request, governance);
-    if (decision.decision === 'unavailable' || !decision.selected_model) {
+    if (decision.decision === "unavailable" || !decision.selected_model) {
       return {
         ok: false,
         routing: decision,
@@ -664,9 +661,9 @@ export class ModelRouter {
       } else if (!response.cancelled) {
         this.lifecycle.recordFailure(
           model.model_id,
-          response.error ?? response.error_code ?? 'Inference failure',
+          response.error ?? response.error_code ?? "Inference failure",
           {
-            kind: response.timed_out ? 'timeout' : 'error',
+            kind: response.timed_out ? "timeout" : "error",
             latencyMs: response.latency_ms,
           },
         );
@@ -682,15 +679,12 @@ export class ModelRouter {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.lifecycle.recordFailure(model.model_id, message, {
-        kind:
-          error instanceof Error && error.name === 'AbortError'
-            ? 'cancelled'
-            : 'error',
+        kind: error instanceof Error && error.name === "AbortError" ? "cancelled" : "error",
       });
       return {
         ok: false,
         routing: decision,
-        error_code: 'RUNTIME_INFERENCE_FAILED',
+        error_code: "RUNTIME_INFERENCE_FAILED",
         error: message,
       };
     } finally {
@@ -738,7 +732,7 @@ export class ModelRouter {
     trace: RoutingDecisionTrace,
   ): RoutingDecision {
     return {
-      decision: 'unavailable',
+      decision: "unavailable",
       code,
       reason,
       paid_api_fallback_used: false,
@@ -753,7 +747,7 @@ export class ModelRouter {
     const verified = model.capability_profile?.verified;
     if (verified) {
       return {
-        source: 'verified_profile',
+        source: "verified_profile",
         capabilities: [...verified.capabilities],
         task_categories: [...verified.task_categories],
         reasoning_level: verified.reasoning_level,
@@ -772,18 +766,18 @@ export class ModelRouter {
       };
     }
     return {
-      source: 'legacy_registry',
+      source: "legacy_registry",
       capabilities: [...model.capabilities],
       task_categories: [],
-      reasoning_level: model.capabilities.includes('reasoning') ? 'standard' : 'basic',
-      coding_level: model.capabilities.includes('code') ? 'standard' : 'basic',
+      reasoning_level: model.capabilities.includes("reasoning") ? "standard" : "basic",
+      coding_level: model.capabilities.includes("code") ? "standard" : "basic",
       input_modalities: [model.modality],
       output_modalities: [model.modality],
       context_length: model.context_length,
       max_output_tokens: null,
       cost_per_1k_tokens_usd: 0,
       limitations: [
-        'Legacy registry entry: capabilities are declared, but no separate experimentally verified profile exists.',
+        "Legacy registry entry: capabilities are declared, but no separate experimentally verified profile exists.",
       ],
       verified_at: null,
       latency_p50_ms: null,
@@ -823,11 +817,11 @@ export class ModelRouter {
     governance.audit_logger.logEvent({
       actor_type: governance.actor.type,
       actor_id: governance.actor.id,
-      event_type: 'model.routing.decided',
-      resource_type: 'model',
-      resource_id: `model:${decision.selected_model?.model_id ?? 'none'}`,
-      action: 'model:route',
-      outcome: decision.decision === 'unavailable' ? 'failure' : 'success',
+      event_type: "model.routing.decided",
+      resource_type: "model",
+      resource_id: `model:${decision.selected_model?.model_id ?? "none"}`,
+      action: "model:route",
+      outcome: decision.decision === "unavailable" ? "failure" : "success",
       correlation_id: governance.correlation_id,
       metadata: {
         task_id: request.task_id,
@@ -845,7 +839,7 @@ export class ModelRouter {
   private performanceTiebreaker(
     request: RoutingRequest,
     candidate: ScoredCandidate,
-  ): RoutingDecision['performance_tiebreaker'] {
+  ): RoutingDecision["performance_tiebreaker"] {
     if (candidate.performanceScore === null || !request.task_type) return null;
     return {
       model_id: candidate.model.model_id,

@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import type {
   EvolutionBenchmarkCaseRecord,
   EvolutionBenchmarkFile,
@@ -18,16 +18,16 @@ import type {
   EvolutionProposalRecord,
   EvolutionProposalStatus,
   EvolutionStore,
-} from './evolution-types.ts';
+} from "./evolution-types.ts";
 import type {
   SandboxExperimentAdapter,
   SandboxExperimentOutcome,
-} from './evolution-experiment-adapter.ts';
+} from "./evolution-experiment-adapter.ts";
 
 const ALLOWED_TEST_COMMANDS = new Set<EvolutionBenchmarkTestCommand>([
-  'node --test',
-  'python -m unittest',
-  'pytest',
+  "node --test",
+  "python -m unittest",
+  "pytest",
 ]);
 
 const MAX_FILES = 50;
@@ -40,7 +40,7 @@ export class EvolutionExperimentError extends Error {
 
   constructor(code: string, message: string, experiment: EvolutionExperimentRecord | null = null) {
     super(message);
-    this.name = 'EvolutionExperimentError';
+    this.name = "EvolutionExperimentError";
     this.code = code;
     this.experiment = experiment;
   }
@@ -56,69 +56,72 @@ export interface EvolutionExperimentServiceOptions {
 
 function assertSafeFiles(files: unknown, allowEmpty = false): EvolutionBenchmarkFile[] {
   if (!Array.isArray(files)) {
-    throw new EvolutionExperimentError('INVALID_BENCHMARK_FILES', 'Benchmark files must be an array.');
+    throw new EvolutionExperimentError(
+      "INVALID_BENCHMARK_FILES",
+      "Benchmark files must be an array.",
+    );
   }
   if (files.length === 0) {
     if (allowEmpty) return [];
     throw new EvolutionExperimentError(
-      'INVALID_BENCHMARK_FILES',
-      'Benchmark files must contain at least one file.',
+      "INVALID_BENCHMARK_FILES",
+      "Benchmark files must contain at least one file.",
     );
   }
   if (files.length > MAX_FILES) {
     throw new EvolutionExperimentError(
-      'TOO_MANY_BENCHMARK_FILES',
+      "TOO_MANY_BENCHMARK_FILES",
       `At most ${MAX_FILES} benchmark files are allowed.`,
     );
   }
   let totalBytes = 0;
   const seen = new Set<string>();
   return files.map((file, index) => {
-    if (!file || typeof file !== 'object') {
+    if (!file || typeof file !== "object") {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_FILE',
+        "INVALID_BENCHMARK_FILE",
         `Benchmark file ${index + 1} must be an object.`,
       );
     }
     const record = file as Record<string, unknown>;
-    const filePath = typeof record.path === 'string' ? record.path.trim() : '';
-    const content = typeof record.content === 'string' ? record.content : null;
-    if (!filePath || filePath.includes('\0') || path.isAbsolute(filePath)) {
+    const filePath = typeof record.path === "string" ? record.path.trim() : "";
+    const content = typeof record.content === "string" ? record.content : null;
+    if (!filePath || filePath.includes("\0") || path.isAbsolute(filePath)) {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_FILE_PATH',
+        "INVALID_BENCHMARK_FILE_PATH",
         `Benchmark file ${index + 1} must use a safe relative path.`,
       );
     }
     const normalized = path.normalize(filePath);
-    if (normalized === '.' || normalized === '..' || normalized.startsWith(`..${path.sep}`)) {
+    if (normalized === "." || normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
       throw new EvolutionExperimentError(
-        'BENCHMARK_PATH_TRAVERSAL',
+        "BENCHMARK_PATH_TRAVERSAL",
         `Benchmark file "${filePath}" escapes the workspace.`,
       );
     }
     if (seen.has(normalized)) {
       throw new EvolutionExperimentError(
-        'DUPLICATE_BENCHMARK_FILE',
+        "DUPLICATE_BENCHMARK_FILE",
         `Benchmark file "${filePath}" is duplicated.`,
       );
     }
     if (content === null) {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_FILE_CONTENT',
+        "INVALID_BENCHMARK_FILE_CONTENT",
         `Benchmark file "${filePath}" must include string content.`,
       );
     }
-    const bytes = Buffer.byteLength(content, 'utf8');
+    const bytes = Buffer.byteLength(content, "utf8");
     if (bytes > MAX_FILE_BYTES) {
       throw new EvolutionExperimentError(
-        'BENCHMARK_FILE_TOO_LARGE',
+        "BENCHMARK_FILE_TOO_LARGE",
         `Benchmark file "${filePath}" exceeds ${MAX_FILE_BYTES} bytes.`,
       );
     }
     totalBytes += bytes;
     if (totalBytes > MAX_TOTAL_BYTES) {
       throw new EvolutionExperimentError(
-        'BENCHMARK_PAYLOAD_TOO_LARGE',
+        "BENCHMARK_PAYLOAD_TOO_LARGE",
         `Benchmark files exceed ${MAX_TOTAL_BYTES} bytes in total.`,
       );
     }
@@ -128,10 +131,10 @@ function assertSafeFiles(files: unknown, allowEmpty = false): EvolutionBenchmark
 }
 
 function assertTestCommand(value: unknown): EvolutionBenchmarkTestCommand {
-  const command = typeof value === 'string' ? value : 'node --test';
+  const command = typeof value === "string" ? value : "node --test";
   if (!ALLOWED_TEST_COMMANDS.has(command as EvolutionBenchmarkTestCommand)) {
     throw new EvolutionExperimentError(
-      'TEST_COMMAND_NOT_ALLOWED',
+      "TEST_COMMAND_NOT_ALLOWED",
       `Test command "${command}" is not allowlisted.`,
     );
   }
@@ -140,10 +143,10 @@ function assertTestCommand(value: unknown): EvolutionBenchmarkTestCommand {
 
 function assertGuardrails(value: unknown): EvolutionBenchmarkGuardrails {
   if (value === undefined || value === null) return {};
-  if (typeof value !== 'object' || Array.isArray(value)) {
+  if (typeof value !== "object" || Array.isArray(value)) {
     throw new EvolutionExperimentError(
-      'INVALID_GUARDRAILS',
-      'Benchmark guardrails must be an object.',
+      "INVALID_GUARDRAILS",
+      "Benchmark guardrails must be an object.",
     );
   }
   const record = value as Record<string, unknown>;
@@ -152,8 +155,8 @@ function assertGuardrails(value: unknown): EvolutionBenchmarkGuardrails {
     const max = Number(record.max_duration_ms);
     if (!Number.isFinite(max) || max <= 0 || max > 120_000) {
       throw new EvolutionExperimentError(
-        'INVALID_GUARDRAIL_DURATION',
-        'max_duration_ms must be between 1 and 120000.',
+        "INVALID_GUARDRAIL_DURATION",
+        "max_duration_ms must be between 1 and 120000.",
       );
     }
     guardrails.max_duration_ms = Math.round(max);
@@ -161,15 +164,15 @@ function assertGuardrails(value: unknown): EvolutionBenchmarkGuardrails {
   if (record.forbidden_output_patterns !== undefined) {
     if (!Array.isArray(record.forbidden_output_patterns)) {
       throw new EvolutionExperimentError(
-        'INVALID_GUARDRAIL_PATTERNS',
-        'forbidden_output_patterns must be an array of strings.',
+        "INVALID_GUARDRAIL_PATTERNS",
+        "forbidden_output_patterns must be an array of strings.",
       );
     }
     const patterns = record.forbidden_output_patterns.map((pattern) => {
-      if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > 200) {
+      if (typeof pattern !== "string" || pattern.length === 0 || pattern.length > 200) {
         throw new EvolutionExperimentError(
-          'INVALID_GUARDRAIL_PATTERN',
-          'Each forbidden output pattern must be a non-empty string up to 200 characters.',
+          "INVALID_GUARDRAIL_PATTERN",
+          "Each forbidden output pattern must be a non-empty string up to 200 characters.",
         );
       }
       return pattern;
@@ -197,13 +200,13 @@ function hashFiles(files: EvolutionBenchmarkFile[]): Record<string, unknown> {
     .sort((a, b) => a.path.localeCompare(b.path))
     .map((file) => ({
       path: file.path,
-      sha256: crypto.createHash('sha256').update(file.content, 'utf8').digest('hex'),
-      bytes: Buffer.byteLength(file.content, 'utf8'),
+      sha256: crypto.createHash("sha256").update(file.content, "utf8").digest("hex"),
+      bytes: Buffer.byteLength(file.content, "utf8"),
     }));
   const aggregate = crypto
-    .createHash('sha256')
-    .update(entries.map((entry) => `${entry.path}:${entry.sha256}`).join('\n'), 'utf8')
-    .digest('hex');
+    .createHash("sha256")
+    .update(entries.map((entry) => `${entry.path}:${entry.sha256}`).join("\n"), "utf8")
+    .digest("hex");
   return { files: entries, aggregate_sha256: aggregate };
 }
 
@@ -283,36 +286,38 @@ export class EvolutionExperimentService {
       source?: unknown;
     },
   ): EvolutionBenchmarkCaseRecord {
-    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    const name = typeof input.name === "string" ? input.name.trim() : "";
     if (name.length < 3 || name.length > 200) {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_NAME',
-        'Benchmark name must be 3-200 characters.',
+        "INVALID_BENCHMARK_NAME",
+        "Benchmark name must be 3-200 characters.",
       );
     }
-    const taskType = typeof input.task_type === 'string' ? input.task_type.trim() : '';
+    const taskType = typeof input.task_type === "string" ? input.task_type.trim() : "";
     if (taskType.length < 2 || taskType.length > 100) {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_TASK_TYPE',
-        'Benchmark task_type must be 2-100 characters.',
+        "INVALID_BENCHMARK_TASK_TYPE",
+        "Benchmark task_type must be 2-100 characters.",
       );
     }
-    if (!input.input || typeof input.input !== 'object' || Array.isArray(input.input)) {
+    if (!input.input || typeof input.input !== "object" || Array.isArray(input.input)) {
       throw new EvolutionExperimentError(
-        'INVALID_BENCHMARK_INPUT',
-        'Benchmark input must be an object with files and test_command.',
+        "INVALID_BENCHMARK_INPUT",
+        "Benchmark input must be an object with files and test_command.",
       );
     }
     const inputRecord = input.input as Record<string, unknown>;
     const files = assertSafeFiles(inputRecord.files);
     const testCommand = assertTestCommand(inputRecord.test_command);
     const acceptanceCriteria = Array.isArray(input.acceptance_criteria)
-      ? input.acceptance_criteria.filter((item): item is string => typeof item === 'string')
+      ? input.acceptance_criteria.filter((item): item is string => typeof item === "string")
       : [];
     const scoringRubric =
-      input.scoring_rubric && typeof input.scoring_rubric === 'object' && !Array.isArray(input.scoring_rubric)
+      input.scoring_rubric &&
+      typeof input.scoring_rubric === "object" &&
+      !Array.isArray(input.scoring_rubric)
         ? (input.scoring_rubric as Record<string, unknown>)
-        : { metric: 'pass_rate' };
+        : { metric: "pass_rate" };
     const guardrails = assertGuardrails(input.guardrails);
     const benchmarkCase: EvolutionBenchmarkCaseRecord = {
       case_id: `case_${crypto.randomUUID()}`,
@@ -323,7 +328,8 @@ export class EvolutionExperimentService {
       acceptance_criteria: acceptanceCriteria,
       scoring_rubric: scoringRubric,
       guardrails,
-      source: typeof input.source === 'string' && input.source.trim() ? input.source.trim() : 'owner',
+      source:
+        typeof input.source === "string" && input.source.trim() ? input.source.trim() : "owner",
       version: 1,
       active: true,
       created_at: this.clock().toISOString(),
@@ -332,11 +338,11 @@ export class EvolutionExperimentService {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'evolution.benchmark.created',
-      resource_type: 'system',
+      event_type: "evolution.benchmark.created",
+      resource_type: "system",
       resource_id: saved.case_id,
-      action: 'evolution.benchmark.create',
-      outcome: 'success',
+      action: "evolution.benchmark.create",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         case_id: saved.case_id,
@@ -363,10 +369,7 @@ export class EvolutionExperimentService {
     return this.store.listExperiments(ownerId, limit);
   }
 
-  listExperimentResults(
-    experimentId: string,
-    ownerId: string,
-  ): EvolutionExperimentResultRecord[] {
+  listExperimentResults(experimentId: string, ownerId: string): EvolutionExperimentResultRecord[] {
     return this.store.listExperimentResults(experimentId, ownerId);
   }
 
@@ -378,13 +381,13 @@ export class EvolutionExperimentService {
     const proposal = this.store.getProposal(proposalId, ctx.owner_id);
     if (!proposal) {
       throw new EvolutionExperimentError(
-        'EVOLUTION_PROPOSAL_NOT_FOUND',
-        'The requested evolution proposal does not exist for this owner.',
+        "EVOLUTION_PROPOSAL_NOT_FOUND",
+        "The requested evolution proposal does not exist for this owner.",
       );
     }
-    if (proposal.status !== 'proposed' && proposal.status !== 'experimenting') {
+    if (proposal.status !== "proposed" && proposal.status !== "experimenting") {
       throw new EvolutionExperimentError(
-        'PROPOSAL_NOT_EXPERIMENTABLE',
+        "PROPOSAL_NOT_EXPERIMENTABLE",
         `Proposal status "${proposal.status}" is not experimentable.`,
       );
     }
@@ -392,7 +395,7 @@ export class EvolutionExperimentService {
     const cases = this.resolveCases(ctx.owner_id, input);
     if (cases.length < input.min_sample_size) {
       throw new EvolutionExperimentError(
-        'INSUFFICIENT_SAMPLE',
+        "INSUFFICIENT_SAMPLE",
         `Experiment requires at least ${input.min_sample_size} benchmark cases; ${cases.length} were resolved.`,
       );
     }
@@ -408,13 +411,13 @@ export class EvolutionExperimentService {
     }));
     const baselineSnapshot = {
       ...hashFiles(input.baseline.files),
-      test_command: input.baseline.test_command ?? 'node --test',
+      test_command: input.baseline.test_command ?? "node --test",
       file_count: input.baseline.files.length,
       benchmark_cases: benchmarkCaseHashes,
     };
     const candidateSnapshot = {
       ...hashFiles(input.candidate.files),
-      test_command: input.candidate.test_command ?? 'node --test',
+      test_command: input.candidate.test_command ?? "node --test",
       file_count: input.candidate.files.length,
       benchmark_cases: benchmarkCaseHashes,
     };
@@ -422,7 +425,7 @@ export class EvolutionExperimentService {
       experiment_id: experimentId,
       proposal_id: proposal.proposal_id,
       owner_id: ctx.owner_id,
-      environment: 'sandbox',
+      environment: "sandbox",
       baseline_snapshot: baselineSnapshot,
       candidate_snapshot: candidateSnapshot,
       benchmark_case_ids: cases.map((benchmarkCase) => benchmarkCase.case_id),
@@ -430,22 +433,27 @@ export class EvolutionExperimentService {
       guardrails: {},
       sample_size: cases.length,
       confidence: null,
-      result: 'pending',
+      result: "pending",
       artifact_path: null,
       artifact_hash: null,
-      detail: 'Experiment started in the isolated container sandbox.',
+      detail: "Experiment started in the isolated container sandbox.",
       started_at: startedIso,
       finished_at: null,
     });
-    this.store.updateProposalStatus(proposal.proposal_id, ctx.owner_id, 'experimenting', startedIso);
+    this.store.updateProposalStatus(
+      proposal.proposal_id,
+      ctx.owner_id,
+      "experimenting",
+      startedIso,
+    );
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'evolution.experiment.started',
-      resource_type: 'system',
+      event_type: "evolution.experiment.started",
+      resource_type: "system",
       resource_id: experiment.experiment_id,
-      action: 'evolution.experiment.start',
-      outcome: 'success',
+      action: "evolution.experiment.start",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         experiment_id: experiment.experiment_id,
@@ -471,7 +479,7 @@ export class EvolutionExperimentService {
         const candidateFiles = mergeFiles(benchmarkCase.input.files, input.candidate.files);
         const baselineOutcome = await this.adapter.run({
           experiment_id: experiment.experiment_id,
-          variant: 'baseline',
+          variant: "baseline",
           case_id: benchmarkCase.case_id,
           files: baselineFiles,
           test_command: input.baseline.test_command ?? benchmarkCase.input.test_command,
@@ -479,14 +487,14 @@ export class EvolutionExperimentService {
         });
         if (!baselineOutcome.ok) {
           throw new EvolutionExperimentError(
-            baselineOutcome.error_code ?? 'SANDBOX_EXPERIMENT_FAILED',
-            baselineOutcome.error_message ?? 'The baseline sandbox run failed.',
+            baselineOutcome.error_code ?? "SANDBOX_EXPERIMENT_FAILED",
+            baselineOutcome.error_message ?? "The baseline sandbox run failed.",
             experiment,
           );
         }
         const candidateOutcome = await this.adapter.run({
           experiment_id: experiment.experiment_id,
-          variant: 'candidate',
+          variant: "candidate",
           case_id: benchmarkCase.case_id,
           files: candidateFiles,
           test_command: input.candidate.test_command ?? benchmarkCase.input.test_command,
@@ -494,8 +502,8 @@ export class EvolutionExperimentService {
         });
         if (!candidateOutcome.ok) {
           throw new EvolutionExperimentError(
-            candidateOutcome.error_code ?? 'SANDBOX_EXPERIMENT_FAILED',
-            candidateOutcome.error_message ?? 'The candidate sandbox run failed.',
+            candidateOutcome.error_code ?? "SANDBOX_EXPERIMENT_FAILED",
+            candidateOutcome.error_message ?? "The candidate sandbox run failed.",
             experiment,
           );
         }
@@ -522,7 +530,7 @@ export class EvolutionExperimentService {
         const caseReasons: string[] = [];
         if (baselineScore === 1 && candidateScore === 0) {
           caseRegression = true;
-          caseReasons.push('candidate failed a case the baseline passed');
+          caseReasons.push("candidate failed a case the baseline passed");
         }
         if (
           benchmarkCase.guardrails.max_duration_ms !== undefined &&
@@ -553,7 +561,7 @@ export class EvolutionExperimentService {
           guardrail_regression: caseRegression,
           detail:
             caseReasons.length > 0
-              ? caseReasons.join('; ')
+              ? caseReasons.join("; ")
               : `baseline=${baselineScore} candidate=${candidateScore}`,
           created_at: this.clock().toISOString(),
         });
@@ -561,7 +569,7 @@ export class EvolutionExperimentService {
       }
 
       const metrics: EvolutionExperimentMetrics = {
-        target_metric: 'pass_rate',
+        target_metric: "pass_rate",
         baseline_pass_rate: round(
           results.reduce((sum, result) => sum + (result.baseline_score ?? 0), 0) / results.length,
         ),
@@ -583,27 +591,27 @@ export class EvolutionExperimentService {
         reasons: guardrailReasons,
       };
 
-      let result: 'passed' | 'failed' | 'rejected';
+      let result: "passed" | "failed" | "rejected";
       let detail: string;
       if (baselineRequiredFailures > 0) {
-        result = 'rejected';
+        result = "rejected";
         detail = `Baseline failed ${baselineRequiredFailures} case(s) that require a passing baseline; the experiment is inconclusive.`;
       } else if (metrics.baseline_pass_rate === 0) {
-        result = 'rejected';
+        result = "rejected";
         detail = `Baseline passed 0 of ${results.length} benchmark cases; the experiment cannot establish an improvement.`;
       } else if (guardrails.regression) {
-        result = 'failed';
+        result = "failed";
         detail = `Candidate triggered ${guardrails.reasons.length} guardrail regression(s).`;
       } else if (metrics.candidate_pass_rate <= metrics.baseline_pass_rate) {
-        result = 'failed';
+        result = "failed";
         detail = `Candidate pass rate ${Math.round(
           metrics.candidate_pass_rate * 100,
         )}% did not improve on baseline ${Math.round(metrics.baseline_pass_rate * 100)}%.`;
       } else if (confidence < input.min_confidence) {
-        result = 'failed';
+        result = "failed";
         detail = `Candidate improved the pass rate but confidence ${confidence} is below ${input.min_confidence}.`;
       } else {
-        result = 'passed';
+        result = "passed";
         detail = `Candidate improved pass rate from ${Math.round(
           metrics.baseline_pass_rate * 100,
         )}% to ${Math.round(metrics.candidate_pass_rate * 100)}% across ${
@@ -626,16 +634,16 @@ export class EvolutionExperimentService {
         results,
       };
       const artifactJson = JSON.stringify(artifact, null, 2);
-      const artifactHash = crypto.createHash('sha256').update(artifactJson, 'utf8').digest('hex');
+      const artifactHash = crypto.createHash("sha256").update(artifactJson, "utf8").digest("hex");
       let artifactPath: string | null = null;
       if (this.artifactDir) {
         fs.mkdirSync(this.artifactDir, { recursive: true, mode: 0o700 });
         const fileName = `${experiment.experiment_id}.json`;
         fs.writeFileSync(path.join(this.artifactDir, fileName), artifactJson, {
-          encoding: 'utf8',
+          encoding: "utf8",
           mode: 0o600,
         });
-        artifactPath = path.join('evolution', 'experiments', fileName);
+        artifactPath = path.join("evolution", "experiments", fileName);
       }
 
       const updated = this.store.updateExperiment(experiment.experiment_id, ctx.owner_id, {
@@ -648,24 +656,25 @@ export class EvolutionExperimentService {
         detail,
         finishedAt: finishedIso,
       })!;
-      const proposalStatus: EvolutionProposalStatus = result === 'passed' ? 'evaluated' : 'rejected';
+      const proposalStatus: EvolutionProposalStatus =
+        result === "passed" ? "evaluated" : "rejected";
       const updatedProposal = this.store.updateProposalStatus(
         proposal.proposal_id,
         ctx.owner_id,
         proposalStatus,
         finishedIso,
       )!;
-      if (proposalStatus === 'rejected' && proposal.finding_id) {
-        this.store.updateFindingStatus(proposal.finding_id, ctx.owner_id, 'open', finishedIso);
+      if (proposalStatus === "rejected" && proposal.finding_id) {
+        this.store.updateFindingStatus(proposal.finding_id, ctx.owner_id, "open", finishedIso);
       }
       this.auditLogger.logEvent({
         actor_type: ctx.actor.type,
         actor_id: ctx.actor.id,
-        event_type: 'evolution.experiment.completed',
-        resource_type: 'system',
+        event_type: "evolution.experiment.completed",
+        resource_type: "system",
         resource_id: experiment.experiment_id,
-        action: 'evolution.experiment.complete',
-        outcome: result === 'passed' ? 'success' : 'failure',
+        action: "evolution.experiment.complete",
+        outcome: result === "passed" ? "success" : "failure",
         correlation_id: ctx.correlation_id,
         metadata: {
           experiment_id: experiment.experiment_id,
@@ -684,16 +693,17 @@ export class EvolutionExperimentService {
         err instanceof EvolutionExperimentError
           ? err
           : new EvolutionExperimentError(
-              'SANDBOX_EXPERIMENT_FAILED',
-              err instanceof Error ? err.message : 'The sandbox experiment failed.',
+              "SANDBOX_EXPERIMENT_FAILED",
+              err instanceof Error ? err.message : "The sandbox experiment failed.",
               experiment,
             );
-      const infrastructureFailure = error.code.startsWith('SANDBOX_') ||
-        error.code.startsWith('CONTAINER_') ||
-        error.code === 'EXECUTION_CANCELLED';
+      const infrastructureFailure =
+        error.code.startsWith("SANDBOX_") ||
+        error.code.startsWith("CONTAINER_") ||
+        error.code === "EXECUTION_CANCELLED";
       const finishedIso = this.clock().toISOString();
       const failed = this.store.updateExperiment(experiment.experiment_id, ctx.owner_id, {
-        result: 'failed',
+        result: "failed",
         metrics: {},
         guardrails: { regression: false, reasons: [error.code] },
         confidence: null,
@@ -705,17 +715,17 @@ export class EvolutionExperimentService {
       this.store.updateProposalStatus(
         proposal.proposal_id,
         ctx.owner_id,
-        infrastructureFailure ? 'proposed' : 'rejected',
+        infrastructureFailure ? "proposed" : "rejected",
         finishedIso,
       );
       this.auditLogger.logEvent({
         actor_type: ctx.actor.type,
         actor_id: ctx.actor.id,
-        event_type: 'evolution.experiment.failed',
-        resource_type: 'system',
+        event_type: "evolution.experiment.failed",
+        resource_type: "system",
         resource_id: experiment.experiment_id,
-        action: 'evolution.experiment.fail',
-        outcome: 'failure',
+        action: "evolution.experiment.fail",
+        outcome: "failure",
         correlation_id: ctx.correlation_id,
         metadata: {
           experiment_id: experiment.experiment_id,
@@ -737,22 +747,22 @@ export class EvolutionExperimentService {
     min_confidence: number;
     timeout_ms: number;
   } {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       throw new EvolutionExperimentError(
-        'INVALID_EXPERIMENT_INPUT',
-        'Experiment input must be an object.',
+        "INVALID_EXPERIMENT_INPUT",
+        "Experiment input must be an object.",
       );
     }
-    if (!raw.baseline || typeof raw.baseline !== 'object') {
+    if (!raw.baseline || typeof raw.baseline !== "object") {
       throw new EvolutionExperimentError(
-        'INVALID_BASELINE',
-        'Experiment input must include a baseline variant.',
+        "INVALID_BASELINE",
+        "Experiment input must include a baseline variant.",
       );
     }
-    if (!raw.candidate || typeof raw.candidate !== 'object') {
+    if (!raw.candidate || typeof raw.candidate !== "object") {
       throw new EvolutionExperimentError(
-        'INVALID_CANDIDATE',
-        'Experiment input must include a candidate variant.',
+        "INVALID_CANDIDATE",
+        "Experiment input must include a candidate variant.",
       );
     }
     const baselineFiles = assertSafeFiles(raw.baseline.files, true);
@@ -762,30 +772,31 @@ export class EvolutionExperimentService {
     const minSampleSize = Number(raw.min_sample_size ?? 30);
     if (!Number.isInteger(minSampleSize) || minSampleSize < 30 || minSampleSize > 200) {
       throw new EvolutionExperimentError(
-        'INVALID_SAMPLE_SIZE',
-        'min_sample_size must be an integer between 30 and 200.',
+        "INVALID_SAMPLE_SIZE",
+        "min_sample_size must be an integer between 30 and 200.",
       );
     }
     const minConfidence = Number(raw.min_confidence ?? 0.95);
     if (!Number.isFinite(minConfidence) || minConfidence < 0.95 || minConfidence > 0.999) {
       throw new EvolutionExperimentError(
-        'INVALID_CONFIDENCE',
-        'min_confidence must be between 0.95 and 0.999.',
+        "INVALID_CONFIDENCE",
+        "min_confidence must be between 0.95 and 0.999.",
       );
     }
     const timeoutMs = Number(raw.timeout_ms ?? 30_000);
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 120_000) {
       throw new EvolutionExperimentError(
-        'INVALID_TIMEOUT',
-        'timeout_ms must be an integer between 1000 and 120000.',
+        "INVALID_TIMEOUT",
+        "timeout_ms must be an integer between 1000 and 120000.",
       );
     }
     const caseIds = Array.isArray(raw.benchmark_case_ids)
-      ? raw.benchmark_case_ids.filter((id): id is string => typeof id === 'string')
+      ? raw.benchmark_case_ids.filter((id): id is string => typeof id === "string")
       : [];
     return {
       benchmark_case_ids: caseIds,
-      task_type: typeof raw.task_type === 'string' && raw.task_type.trim() ? raw.task_type.trim() : null,
+      task_type:
+        typeof raw.task_type === "string" && raw.task_type.trim() ? raw.task_type.trim() : null,
       baseline: { files: baselineFiles, test_command: baselineCommand },
       candidate: { files: candidateFiles, test_command: candidateCommand },
       min_sample_size: minSampleSize,
@@ -806,13 +817,13 @@ export class EvolutionExperimentService {
         const benchmarkCase = this.store.getBenchmarkCase(caseId, ownerId);
         if (!benchmarkCase) {
           throw new EvolutionExperimentError(
-            'BENCHMARK_CASE_NOT_FOUND',
+            "BENCHMARK_CASE_NOT_FOUND",
             `Benchmark case "${caseId}" does not exist for this owner.`,
           );
         }
         if (!benchmarkCase.active) {
           throw new EvolutionExperimentError(
-            'BENCHMARK_CASE_INACTIVE',
+            "BENCHMARK_CASE_INACTIVE",
             `Benchmark case "${caseId}" is inactive.`,
           );
         }
@@ -828,8 +839,8 @@ export class EvolutionExperimentService {
       });
     }
     throw new EvolutionExperimentError(
-      'BENCHMARK_CASES_REQUIRED',
-      'Provide benchmark_case_ids or a task_type with active benchmark cases.',
+      "BENCHMARK_CASES_REQUIRED",
+      "Provide benchmark_case_ids or a task_type with active benchmark cases.",
     );
   }
 }

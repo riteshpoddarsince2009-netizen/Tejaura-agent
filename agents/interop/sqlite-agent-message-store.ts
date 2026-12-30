@@ -1,6 +1,6 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../../control-plane/db/migrations.ts';
+import { applyStage3Migrations } from "../../control-plane/db/migrations.ts";
 import {
   AGENT_MESSAGE_CONTRACT_VERSION,
   type AgentMessageEventRecord,
@@ -8,17 +8,17 @@ import {
   type AgentMessagePatch,
   type AgentMessageRecord,
   type AgentMessageStore,
-} from './agent-message-types.ts';
+} from "./agent-message-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Agent message store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Agent message store requires a safe database path.");
   }
   return dbPath;
 }
 
 function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== 'string' || value.length === 0) return fallback;
+  if (typeof value !== "string" || value.length === 0) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -41,8 +41,8 @@ function toMessage(row: Record<string, unknown>): AgentMessageRecord {
     mission_id: row.mission_id ? String(row.mission_id) : null,
     task_id: row.task_id ? String(row.task_id) : null,
     project_id: row.project_id ? String(row.project_id) : null,
-    message_type: row.message_type as AgentMessageRecord['message_type'],
-    priority: row.priority as AgentMessageRecord['priority'],
+    message_type: row.message_type as AgentMessageRecord["message_type"],
+    priority: row.priority as AgentMessageRecord["priority"],
     payload_schema: String(row.payload_schema),
     payload: parseJson<Record<string, unknown>>(row.payload_json, {}),
     required_permissions: parseJson<string[]>(row.required_permissions_json, []),
@@ -53,16 +53,14 @@ function toMessage(row: Record<string, unknown>): AgentMessageRecord {
     completed_at: row.completed_at ? String(row.completed_at) : null,
     cancelled_at: row.cancelled_at ? String(row.cancelled_at) : null,
     acknowledgement_status:
-      row.acknowledgement_status as AgentMessageRecord['acknowledgement_status'],
-    delivery_status: row.delivery_status as AgentMessageRecord['delivery_status'],
+      row.acknowledgement_status as AgentMessageRecord["acknowledgement_status"],
+    delivery_status: row.delivery_status as AgentMessageRecord["delivery_status"],
     delivery_attempts: Number(row.delivery_attempts ?? 0),
     max_attempts: Number(row.max_attempts ?? 3),
     next_attempt_at: row.next_attempt_at ? String(row.next_attempt_at) : null,
     timeout_ms: Number(row.timeout_ms ?? 30_000),
     last_error: row.last_error ? String(row.last_error) : null,
-    result: row.result_json
-      ? parseJson<Record<string, unknown>>(row.result_json, {})
-      : null,
+    result: row.result_json ? parseJson<Record<string, unknown>>(row.result_json, {}) : null,
     approval_id: row.approval_id ? String(row.approval_id) : null,
     linked_task_id: row.linked_task_id ? String(row.linked_task_id) : null,
     idempotency_key: row.idempotency_key ? String(row.idempotency_key) : null,
@@ -93,9 +91,9 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(assertSafeDbPath(options.dbPath));
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     applyStage3Migrations(this.db);
   }
 
@@ -105,13 +103,13 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
 
   createMessage(
     message: AgentMessageRecord,
-    event: Omit<AgentMessageEventRecord, 'event_id'>,
+    event: Omit<AgentMessageEventRecord, "event_id">,
   ): { created: boolean; message: AgentMessageRecord } {
     if (message.idempotency_key) {
       const existing = this.findByIdempotencyKey(message.owner_id, message.idempotency_key);
       if (existing) return { created: false, message: existing };
     }
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
         .prepare(
@@ -172,10 +170,10 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
           message.updated_at,
         );
       this.insertEvent(event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return { created: true, message };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       if (message.idempotency_key) {
         const existing = this.findByIdempotencyKey(message.owner_id, message.idempotency_key);
         if (existing) return { created: false, message: existing };
@@ -186,16 +184,14 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
 
   getMessage(ownerId: string, messageId: string): AgentMessageRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM agent_messages WHERE owner_id = ? AND message_id = ?')
+      .prepare("SELECT * FROM agent_messages WHERE owner_id = ? AND message_id = ?")
       .get(ownerId, messageId) as Record<string, unknown> | undefined;
     return row ? toMessage(row) : null;
   }
 
   findByIdempotencyKey(ownerId: string, key: string): AgentMessageRecord | null {
     const row = this.db
-      .prepare(
-        'SELECT * FROM agent_messages WHERE owner_id = ? AND idempotency_key = ? LIMIT 1',
-      )
+      .prepare("SELECT * FROM agent_messages WHERE owner_id = ? AND idempotency_key = ? LIMIT 1")
       .get(ownerId, key) as Record<string, unknown> | undefined;
     return row ? toMessage(row) : null;
   }
@@ -230,22 +226,16 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
 
   listEvents(messageId: string): AgentMessageEventRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM agent_message_events WHERE message_id = ? ORDER BY event_id ASC',
-      )
+      .prepare("SELECT * FROM agent_message_events WHERE message_id = ? ORDER BY event_id ASC")
       .all(messageId) as Record<string, unknown>[];
     return rows.map(toEvent);
   }
 
-  claimDueMessages(
-    nowIso: string,
-    limit: number,
-    ownerId?: string,
-  ): AgentMessageRecord[] {
+  claimDueMessages(nowIso: string, limit: number, ownerId?: string): AgentMessageRecord[] {
     const bounded = Math.max(1, Math.min(limit, 100));
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
-      const ownerClause = ownerId ? 'AND owner_id = ?' : '';
+      const ownerClause = ownerId ? "AND owner_id = ?" : "";
       const params: Array<string | number> = [nowIso, nowIso];
       if (ownerId) params.push(ownerId);
       const rows = this.db
@@ -278,10 +268,10 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
         if (updated) {
           this.insertEvent({
             message_id: message.message_id,
-            event_type: 'message.claimed',
-            from_status: 'queued',
-            to_status: 'processing',
-            actor_id: 'system:agent_interop',
+            event_type: "message.claimed",
+            from_status: "queued",
+            to_status: "processing",
+            actor_id: "system:agent_interop",
             detail: `Delivery attempt ${nextAttempts} claimed.`,
             metadata: { attempt: nextAttempts },
             created_at: nowIso,
@@ -289,10 +279,10 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
           claimed.push(updated);
         }
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return claimed;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -300,7 +290,7 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
   updateMessage(
     messageId: string,
     patch: AgentMessagePatch,
-    event: Omit<AgentMessageEventRecord, 'event_id'>,
+    event: Omit<AgentMessageEventRecord, "event_id">,
   ): AgentMessageRecord | null {
     const existing = this.getById(messageId);
     if (!existing) return null;
@@ -311,32 +301,32 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
       values.push(value);
     };
     if (patch.acknowledgement_status !== undefined) {
-      add('acknowledgement_status', patch.acknowledgement_status);
+      add("acknowledgement_status", patch.acknowledgement_status);
     }
-    if (patch.delivery_status !== undefined) add('delivery_status', patch.delivery_status);
-    if (patch.acknowledged_at !== undefined) add('acknowledged_at', patch.acknowledged_at);
-    if (patch.delivered_at !== undefined) add('delivered_at', patch.delivered_at);
-    if (patch.completed_at !== undefined) add('completed_at', patch.completed_at);
-    if (patch.cancelled_at !== undefined) add('cancelled_at', patch.cancelled_at);
-    if (patch.next_attempt_at !== undefined) add('next_attempt_at', patch.next_attempt_at);
-    if (patch.last_error !== undefined) add('last_error', patch.last_error);
+    if (patch.delivery_status !== undefined) add("delivery_status", patch.delivery_status);
+    if (patch.acknowledged_at !== undefined) add("acknowledged_at", patch.acknowledged_at);
+    if (patch.delivered_at !== undefined) add("delivered_at", patch.delivered_at);
+    if (patch.completed_at !== undefined) add("completed_at", patch.completed_at);
+    if (patch.cancelled_at !== undefined) add("cancelled_at", patch.cancelled_at);
+    if (patch.next_attempt_at !== undefined) add("next_attempt_at", patch.next_attempt_at);
+    if (patch.last_error !== undefined) add("last_error", patch.last_error);
     if (patch.result !== undefined) {
-      add('result_json', patch.result ? JSON.stringify(patch.result) : null);
+      add("result_json", patch.result ? JSON.stringify(patch.result) : null);
     }
-    if (patch.approval_id !== undefined) add('approval_id', patch.approval_id);
-    if (patch.linked_task_id !== undefined) add('linked_task_id', patch.linked_task_id);
-    if (patch.recovery_count !== undefined) add('recovery_count', patch.recovery_count);
-    add('updated_at', patch.updated_at ?? event.created_at);
+    if (patch.approval_id !== undefined) add("approval_id", patch.approval_id);
+    if (patch.linked_task_id !== undefined) add("linked_task_id", patch.linked_task_id);
+    if (patch.recovery_count !== undefined) add("recovery_count", patch.recovery_count);
+    add("updated_at", patch.updated_at ?? event.created_at);
     if (columns.length === 0) return existing;
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       this.db
-        .prepare(`UPDATE agent_messages SET ${columns.join(', ')} WHERE message_id = ?`)
+        .prepare(`UPDATE agent_messages SET ${columns.join(", ")} WHERE message_id = ?`)
         .run(...values, messageId);
       this.insertEvent(event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
     return this.getById(messageId);
@@ -348,7 +338,7 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
         `SELECT * FROM agent_messages
          WHERE delivery_status IN ('queued','processing','delivered','blocked')
            AND expires_at <= ?
-           ${ownerId ? 'AND owner_id = ?' : ''}`,
+           ${ownerId ? "AND owner_id = ?" : ""}`,
       )
       .all(...(ownerId ? [nowIso, ownerId] : [nowIso])) as Record<string, unknown>[];
     const expired: AgentMessageRecord[] = [];
@@ -356,14 +346,14 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
       const message = toMessage(row);
       const updated = this.updateMessage(
         message.message_id,
-        { delivery_status: 'expired', next_attempt_at: null, updated_at: nowIso },
+        { delivery_status: "expired", next_attempt_at: null, updated_at: nowIso },
         {
           message_id: message.message_id,
-          event_type: 'message.expired',
+          event_type: "message.expired",
           from_status: message.delivery_status,
-          to_status: 'expired',
-          actor_id: 'system:agent_interop',
-          detail: 'Message expired before delivery completed.',
+          to_status: "expired",
+          actor_id: "system:agent_interop",
+          detail: "Message expired before delivery completed.",
           metadata: { expires_at: message.expires_at },
           created_at: nowIso,
         },
@@ -386,19 +376,19 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
       const updated = this.updateMessage(
         message.message_id,
         {
-          delivery_status: 'queued',
+          delivery_status: "queued",
           next_attempt_at: nowIso,
-          last_error: 'Recovered after an interrupted delivery lease.',
+          last_error: "Recovered after an interrupted delivery lease.",
           recovery_count: message.recovery_count + 1,
           updated_at: nowIso,
         },
         {
           message_id: message.message_id,
-          event_type: 'message.recovered',
-          from_status: 'processing',
-          to_status: 'queued',
-          actor_id: 'system:agent_interop',
-          detail: 'Interrupted delivery returned to the queue.',
+          event_type: "message.recovered",
+          from_status: "processing",
+          to_status: "queued",
+          actor_id: "system:agent_interop",
+          detail: "Interrupted delivery returned to the queue.",
           metadata: { previous_attempts: message.delivery_attempts },
           created_at: nowIso,
         },
@@ -408,10 +398,7 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
     return recovered;
   }
 
-  countMessages(
-    ownerId: string,
-    filter: Omit<AgentMessageFilter, 'limit'>,
-  ): number {
+  countMessages(ownerId: string, filter: Omit<AgentMessageFilter, "limit">): number {
     const { where, params } = this.buildWhere(ownerId, filter);
     const row = this.db
       .prepare(`SELECT COUNT(*) AS count FROM agent_messages WHERE ${where}`)
@@ -419,14 +406,17 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
     return Number(row?.count ?? 0);
   }
 
-  stats(ownerId: string, projectId?: string | null): {
+  stats(
+    ownerId: string,
+    projectId?: string | null,
+  ): {
     total: number;
     by_delivery_status: Record<string, number>;
     by_message_type: Record<string, number>;
     pending_acknowledgement: number;
     duplicate_risk: number;
   } {
-    const projectClause = projectId ? 'AND project_id = ?' : '';
+    const projectClause = projectId ? "AND project_id = ?" : "";
     const params = projectId ? [ownerId, projectId] : [ownerId];
     const statusRows = this.db
       .prepare(
@@ -446,10 +436,7 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
          WHERE owner_id = ? ${projectClause} AND acknowledgement_status = 'pending'`,
       )
       .get(...params) as { count?: number } | undefined;
-    const total = Object.values(statusRows).reduce(
-      (sum, row) => sum + Number(row.count),
-      0,
-    );
+    const total = Object.values(statusRows).reduce((sum, row) => sum + Number(row.count), 0);
     return {
       total,
       by_delivery_status: Object.fromEntries(
@@ -464,7 +451,7 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
   }
 
   private countDuplicateFingerprints(ownerId: string, projectId?: string | null): number {
-    const projectClause = projectId ? 'AND project_id = ?' : '';
+    const projectClause = projectId ? "AND project_id = ?" : "";
     const params = projectId ? [ownerId, projectId] : [ownerId];
     const row = this.db
       .prepare(
@@ -480,12 +467,12 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
 
   private getById(messageId: string): AgentMessageRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM agent_messages WHERE message_id = ?')
+      .prepare("SELECT * FROM agent_messages WHERE message_id = ?")
       .get(messageId) as Record<string, unknown> | undefined;
     return row ? toMessage(row) : null;
   }
 
-  private insertEvent(event: Omit<AgentMessageEventRecord, 'event_id'>): void {
+  private insertEvent(event: Omit<AgentMessageEventRecord, "event_id">): void {
     this.db
       .prepare(
         `INSERT INTO agent_message_events
@@ -508,34 +495,34 @@ export class SqliteAgentMessageStore implements AgentMessageStore {
     ownerId: string,
     filter: AgentMessageFilter,
   ): { where: string; params: Array<string | number> } {
-    const clauses = ['owner_id = ?'];
+    const clauses = ["owner_id = ?"];
     const params: Array<string | number> = [ownerId];
     if (filter.since) {
-      clauses.push('created_at >= ?');
+      clauses.push("created_at >= ?");
       params.push(filter.since);
     }
     if (filter.agent_id) {
-      clauses.push('(sender_agent_id = ? OR recipient_agent_id = ?)');
+      clauses.push("(sender_agent_id = ? OR recipient_agent_id = ?)");
       params.push(filter.agent_id, filter.agent_id);
     }
     const fields: Array<[keyof AgentMessageFilter, string]> = [
-      ['sender_agent_id', 'sender_agent_id'],
-      ['recipient_agent_id', 'recipient_agent_id'],
-      ['project_id', 'project_id'],
-      ['mission_id', 'mission_id'],
-      ['task_id', 'task_id'],
-      ['correlation_id', 'correlation_id'],
-      ['message_type', 'message_type'],
-      ['delivery_status', 'delivery_status'],
-      ['acknowledgement_status', 'acknowledgement_status'],
+      ["sender_agent_id", "sender_agent_id"],
+      ["recipient_agent_id", "recipient_agent_id"],
+      ["project_id", "project_id"],
+      ["mission_id", "mission_id"],
+      ["task_id", "task_id"],
+      ["correlation_id", "correlation_id"],
+      ["message_type", "message_type"],
+      ["delivery_status", "delivery_status"],
+      ["acknowledgement_status", "acknowledgement_status"],
     ];
     for (const [key, column] of fields) {
       const value = filter[key];
-      if (typeof value === 'string' && value.length > 0) {
+      if (typeof value === "string" && value.length > 0) {
         clauses.push(`${column} = ?`);
         params.push(value);
       }
     }
-    return { where: clauses.join(' AND '), params };
+    return { where: clauses.join(" AND "), params };
   }
 }

@@ -6,11 +6,11 @@ import type {
   RuntimeInferenceRequest,
   RuntimeInferenceResponse,
   RuntimeLoadUnloadResult,
-} from '../runtime-types.ts';
-import { normalizeBaseUrl, performSafeRuntimeHttpCall } from './http-helper.ts';
+} from "../runtime-types.ts";
+import { normalizeBaseUrl, performSafeRuntimeHttpCall } from "./http-helper.ts";
 
 export class OllamaRuntimeAdapter implements RuntimeAdapter {
-  readonly runtime_type = 'ollama' as const;
+  readonly runtime_type = "ollama" as const;
   readonly support = {
     supports_discovery: true,
     supports_health_check: true,
@@ -27,7 +27,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeHealthResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/api/tags`,
       timeoutMs,
       signal,
@@ -50,7 +50,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeDiscoveryResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'GET',
+      method: "GET",
       url: `${base}/api/tags`,
       timeoutMs,
       signal,
@@ -63,7 +63,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
         runtime_type: this.runtime_type,
         endpoint: base,
         models: [],
-        error: res.error ?? 'Failed to query Ollama /api/tags.',
+        error: res.error ?? "Failed to query Ollama /api/tags.",
       };
     }
 
@@ -72,21 +72,21 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
     const models: DiscoveredModelInfo[] = [];
 
     for (const item of rawModels) {
-      if (item && typeof item === 'object') {
+      if (item && typeof item === "object") {
         const record = item as Record<string, unknown>;
         const name =
-          typeof record.name === 'string'
+          typeof record.name === "string"
             ? record.name
-            : typeof record.model === 'string'
+            : typeof record.model === "string"
               ? record.model
               : null;
         if (name) {
           models.push({
             model_name: name,
             runtime_type: this.runtime_type,
-            size_bytes: typeof record.size === 'number' ? record.size : undefined,
+            size_bytes: typeof record.size === "number" ? record.size : undefined,
             details:
-              record.details && typeof record.details === 'object'
+              record.details && typeof record.details === "object"
                 ? (record.details as Record<string, unknown>)
                 : undefined,
           });
@@ -111,12 +111,12 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeLoadUnloadResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: `${base}/api/generate`,
       body: {
         model: modelName,
-        prompt: '',
-        keep_alive: '5m',
+        prompt: "",
+        keep_alive: "5m",
         stream: false,
       },
       timeoutMs,
@@ -128,11 +128,11 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
       supported: true,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'load',
-      code: res.ok ? 'MODEL_LOADED' : res.error_code ?? 'LOAD_FAILED',
+      action: "load",
+      code: res.ok ? "MODEL_LOADED" : (res.error_code ?? "LOAD_FAILED"),
       message: res.ok
         ? `Ollama preloaded model "${modelName}".`
-        : res.error ?? `Failed to load Ollama model "${modelName}".`,
+        : (res.error ?? `Failed to load Ollama model "${modelName}".`),
     };
   }
 
@@ -144,7 +144,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeLoadUnloadResult> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: `${base}/api/generate`,
       body: {
         model: modelName,
@@ -160,11 +160,11 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
       supported: true,
       runtime_type: this.runtime_type,
       model_name: modelName,
-      action: 'unload',
-      code: res.ok ? 'MODEL_UNLOADED' : res.error_code ?? 'UNLOAD_FAILED',
+      action: "unload",
+      code: res.ok ? "MODEL_UNLOADED" : (res.error_code ?? "UNLOAD_FAILED"),
       message: res.ok
         ? `Ollama unloaded model "${modelName}".`
-        : res.error ?? `Failed to unload Ollama model "${modelName}".`,
+        : (res.error ?? `Failed to unload Ollama model "${modelName}".`),
     };
   }
 
@@ -174,20 +174,16 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
   ): Promise<RuntimeInferenceResponse> {
     const base = normalizeBaseUrl(endpoint);
     const res = await performSafeRuntimeHttpCall({
-      method: 'POST',
+      method: "POST",
       url: `${base}/api/chat`,
       body: {
         model: request.model_name,
         messages: request.messages,
         stream: false,
-        ...(request.json_mode === true ? { format: 'json' } : {}),
+        ...(request.json_mode === true ? { format: "json" } : {}),
         options: {
-          ...(request.max_tokens !== undefined
-            ? { num_predict: request.max_tokens }
-            : {}),
-          ...(request.temperature !== undefined
-            ? { temperature: request.temperature }
-            : {}),
+          ...(request.max_tokens !== undefined ? { num_predict: request.max_tokens } : {}),
+          ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
         },
       },
       timeoutMs: request.timeout_ms ?? 30_000,
@@ -199,13 +195,13 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
         ok: false,
         runtime_type: this.runtime_type,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: res.latency_ms,
         cancelled: res.cancelled,
         timed_out: res.timed_out,
-        error_code: res.error_code ?? 'INFERENCE_FAILED',
-        error: res.error ?? 'Ollama inference failed.',
+        error_code: res.error_code ?? "INFERENCE_FAILED",
+        error: res.error ?? "Ollama inference failed.",
       };
     }
 
@@ -216,16 +212,11 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
       eval_count?: unknown;
     } | null;
 
-    const outputText =
-      typeof payload?.message?.content === 'string'
-        ? payload.message.content
-        : '';
+    const outputText = typeof payload?.message?.content === "string" ? payload.message.content : "";
     const promptTokens =
-      typeof payload?.prompt_eval_count === 'number'
-        ? payload.prompt_eval_count
-        : undefined;
+      typeof payload?.prompt_eval_count === "number" ? payload.prompt_eval_count : undefined;
     const completionTokens =
-      typeof payload?.eval_count === 'number' ? payload.eval_count : undefined;
+      typeof payload?.eval_count === "number" ? payload.eval_count : undefined;
 
     return {
       ok: true,
@@ -233,10 +224,7 @@ export class OllamaRuntimeAdapter implements RuntimeAdapter {
       model_name: request.model_name,
       output_text: outputText,
       untrusted_model_output: true,
-      finish_reason:
-        typeof payload?.done_reason === 'string'
-          ? payload.done_reason
-          : 'stop',
+      finish_reason: typeof payload?.done_reason === "string" ? payload.done_reason : "stop",
       usage:
         promptTokens !== undefined || completionTokens !== undefined
           ? {

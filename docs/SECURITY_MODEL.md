@@ -16,12 +16,12 @@
 
 ## 2. Trust Boundaries
 
-| Boundary | Trusted Inputs | Untrusted / Prohibited |
-| :--- | :--- | :--- |
+| Boundary                      | Trusted Inputs                                                                                                                 | Untrusted / Prohibited                                                                                                |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
 | **Authentication (External)** | Host/session layer provides `TrustedReviewerContext` (`authenticated: true`, `auth_source`) and `actor.trusted_authenticated`. | Approval records themselves are **not** proof of identity. Stage 1 intentionally includes no fabricated login system. |
-| **Actor Autonomy & Scopes** | Host resolves `trusted_autonomy_level`, `trusted_agent_record`, and `declared_scopes` from owner-managed policy/store. | Agent-supplied claims requesting higher autonomy or broader scopes are never trusted. |
-| **Configuration & Registry** | `system.json` and `models.json` validated strictly via Draft 2020-12 schemas before use. | Invalid configs never fall back to permissive defaults. |
-| **Audit Persistence** | `AuditStorage` confined outside public web directories (`public/`, `dist/`, `src/`). | Authorization never proceeds (`allow`) if audit logging fails in `evaluatePolicyWithAudit`. |
+| **Actor Autonomy & Scopes**   | Host resolves `trusted_autonomy_level`, `trusted_agent_record`, and `declared_scopes` from owner-managed policy/store.         | Agent-supplied claims requesting higher autonomy or broader scopes are never trusted.                                 |
+| **Configuration & Registry**  | `system.json` and `models.json` validated strictly via Draft 2020-12 schemas before use.                                       | Invalid configs never fall back to permissive defaults.                                                               |
+| **Audit Persistence**         | `AuditStorage` confined outside public web directories (`public/`, `dist/`, `src/`).                                           | Authorization never proceeds (`allow`) if audit logging fails in `evaluatePolicyWithAudit`.                           |
 
 ---
 

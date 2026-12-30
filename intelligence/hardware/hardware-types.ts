@@ -1,6 +1,6 @@
-import type { LocalRuntimeType } from '../runtime/runtime-types.ts';
+import type { LocalRuntimeType } from "../runtime/runtime-types.ts";
 
-export type ComputeNodeLocation = 'local' | 'lan' | 'owner_remote';
+export type ComputeNodeLocation = "local" | "lan" | "owner_remote";
 
 export interface ComputeNode {
   node_id: string;
@@ -21,15 +21,15 @@ export interface ComputeNode {
 }
 
 export type HardwareFitReasonCode =
-  | 'FIT_OK'
-  | 'NODE_NOT_FOUND'
-  | 'NODE_OFFLINE'
-  | 'INVALID_NODE_TELEMETRY'
-  | 'UNSUPPORTED_RUNTIME'
-  | 'GPU_REQUIRED'
-  | 'INSUFFICIENT_VRAM'
-  | 'INSUFFICIENT_RAM'
-  | 'INSUFFICIENT_STORAGE';
+  | "FIT_OK"
+  | "NODE_NOT_FOUND"
+  | "NODE_OFFLINE"
+  | "INVALID_NODE_TELEMETRY"
+  | "UNSUPPORTED_RUNTIME"
+  | "GPU_REQUIRED"
+  | "INSUFFICIENT_VRAM"
+  | "INSUFFICIENT_RAM"
+  | "INSUFFICIENT_STORAGE";
 
 export interface HardwareFitResult {
   fits: boolean;

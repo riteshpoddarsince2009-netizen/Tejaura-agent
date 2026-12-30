@@ -1,15 +1,15 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync, backup } from 'node:sqlite';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync, backup } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
 
 export interface OperationalBackupRecord {
   backup_id: string;
   owner_id: string;
   archive_path: string;
-  status: 'created' | 'verified' | 'failed';
+  status: "created" | "verified" | "failed";
   created_at: string;
   db_size_bytes: number;
   archive_size_bytes: number;
@@ -17,7 +17,7 @@ export interface OperationalBackupRecord {
   manifest: Record<string, unknown>;
   verified_at: string | null;
   restore_tested_at: string | null;
-  restore_status: 'passed' | 'failed' | null;
+  restore_status: "passed" | "failed" | null;
   notes: string;
 }
 
@@ -25,7 +25,7 @@ interface BackupManifest {
   backup_id: string;
   owner_id: string;
   created_at: string;
-  database: { file: string; sha256: string; size_bytes: number; integrity: 'ok' | 'failed' };
+  database: { file: string; sha256: string; size_bytes: number; integrity: "ok" | "failed" };
   files: Array<{ file: string; sha256: string; size_bytes: number }>;
   included_secrets: false;
   notes: string[];
@@ -35,7 +35,7 @@ const EXCLUDED_FILE_PATTERN =
   /(^|\.)env($|\.)|identity\.enc\.json|secrets\.vault\.json|dev-master\.key|id_rsa|id_ed25519|secret|vault|token|credential|\.pem$|\.key$|\.p12$|\.pfx$/i;
 
 function safePath(value: string, label: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0 || value.includes('\0')) {
+  if (typeof value !== "string" || value.trim().length === 0 || value.includes("\0")) {
     throw new Error(`${label} must be a safe path.`);
   }
   return path.resolve(value);
@@ -43,13 +43,13 @@ function safePath(value: string, label: string): string {
 
 function safeId(value: string): string {
   if (!/^[A-Za-z0-9._:-]{1,120}$/.test(value)) {
-    throw new Error('Invalid backup identifier.');
+    throw new Error("Invalid backup identifier.");
   }
   return value;
 }
 
 function sha256File(filePath: string): string {
-  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 function directorySize(dir: string): number {
@@ -67,21 +67,21 @@ function copyIfExists(source: string, destination: string): void {
   fs.chmodSync(destination, 0o600);
 }
 
-function integrityCheck(dbPath: string): 'ok' | 'failed' {
+function integrityCheck(dbPath: string): "ok" | "failed" {
   const db = new DatabaseSync(dbPath);
   try {
-    const result = db.prepare('PRAGMA integrity_check').all() as Array<Record<string, unknown>>;
-    return result.length === 1 && Object.values(result[0])[0] === 'ok' ? 'ok' : 'failed';
+    const result = db.prepare("PRAGMA integrity_check").all() as Array<Record<string, unknown>>;
+    return result.length === 1 && Object.values(result[0])[0] === "ok" ? "ok" : "failed";
   } finally {
     db.close();
   }
 }
 
 function parseManifest(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'string') return {};
+  if (typeof value !== "string") return {};
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
   } catch {
@@ -104,9 +104,9 @@ export class SqliteOperationalBackupStore implements BackupStore {
   private db: DatabaseSync;
 
   constructor(options: { dbPath: string }) {
-    this.dbPath = safePath(options.dbPath, 'Backup store database path');
+    this.dbPath = safePath(options.dbPath, "Backup store database path");
     this.db = new DatabaseSync(this.dbPath);
-    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
     applyStage3Migrations(this.db);
   }
 
@@ -117,7 +117,7 @@ export class SqliteOperationalBackupStore implements BackupStore {
   reconnect(): void {
     this.db.close();
     this.db = new DatabaseSync(this.dbPath);
-    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
     applyStage3Migrations(this.db);
   }
 
@@ -176,7 +176,7 @@ export class SqliteOperationalBackupStore implements BackupStore {
 
   get(ownerId: string, backupId: string): OperationalBackupRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM operational_backups WHERE owner_id = ? AND backup_id = ?')
+      .prepare("SELECT * FROM operational_backups WHERE owner_id = ? AND backup_id = ?")
       .get(ownerId, backupId) as Record<string, unknown> | undefined;
     return row ? this.toRecord(row) : null;
   }
@@ -184,7 +184,7 @@ export class SqliteOperationalBackupStore implements BackupStore {
   list(ownerId: string, limit = 50): OperationalBackupRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM operational_backups WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?',
+        "SELECT * FROM operational_backups WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
       )
       .all(ownerId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
     return rows.map((row) => this.toRecord(row));
@@ -199,7 +199,7 @@ export class SqliteOperationalBackupStore implements BackupStore {
       backup_id: String(row.backup_id),
       owner_id: String(row.owner_id),
       archive_path: String(row.archive_path),
-      status: row.status as OperationalBackupRecord['status'],
+      status: row.status as OperationalBackupRecord["status"],
       created_at: String(row.created_at),
       db_size_bytes: Number(row.db_size_bytes),
       archive_size_bytes: Number(row.archive_size_bytes),
@@ -207,8 +207,9 @@ export class SqliteOperationalBackupStore implements BackupStore {
       manifest: parseManifest(row.manifest_json),
       verified_at: row.verified_at === null ? null : String(row.verified_at),
       restore_tested_at: row.restore_tested_at === null ? null : String(row.restore_tested_at),
-      restore_status: row.restore_status === null ? null : (row.restore_status as 'passed' | 'failed'),
-      notes: String(row.notes ?? ''),
+      restore_status:
+        row.restore_status === null ? null : (row.restore_status as "passed" | "failed"),
+      notes: String(row.notes ?? ""),
     };
   }
 }
@@ -232,27 +233,27 @@ export class OperationalBackupService {
 
   constructor(options: OperationalBackupServiceOptions) {
     this.store = options.store;
-    this.stateDir = safePath(options.stateDir, 'State directory');
+    this.stateDir = safePath(options.stateDir, "State directory");
     this.backupRoot = safePath(
-      options.backupRoot ?? path.join(this.stateDir, '..', 'backups'),
-      'Backup root',
+      options.backupRoot ?? path.join(this.stateDir, "..", "backups"),
+      "Backup root",
     );
-    this.dbFileName = options.dbFileName ?? 'tejaura-control-plane.db';
+    this.dbFileName = options.dbFileName ?? "tejaura-control-plane.db";
     this.retention = Math.max(1, options.retention ?? 14);
     this.clock = options.clock ?? (() => new Date());
   }
 
-  async create(ownerId: string, notes = ''): Promise<OperationalBackupRecord> {
+  async create(ownerId: string, notes = ""): Promise<OperationalBackupRecord> {
     const dbPath = path.join(this.stateDir, this.dbFileName);
     if (!fs.existsSync(dbPath)) {
       throw new Error(`Database not found: ${dbPath}`);
     }
     fs.mkdirSync(this.backupRoot, { recursive: true, mode: 0o700 });
     const now = this.clock().toISOString();
-    const backupId = `backup_${now.replace(/[-:.TZ]/g, '')}_${crypto.randomUUID().slice(0, 8)}`;
+    const backupId = `backup_${now.replace(/[-:.TZ]/g, "")}_${crypto.randomUUID().slice(0, 8)}`;
     const targetDir = path.join(this.backupRoot, safeId(backupId));
     fs.mkdirSync(targetDir, { recursive: false, mode: 0o700 });
-    const databaseFile = path.join(targetDir, 'database.db');
+    const databaseFile = path.join(targetDir, "database.db");
     const source = new DatabaseSync(dbPath);
     try {
       await backup(source, databaseFile);
@@ -261,13 +262,13 @@ export class OperationalBackupService {
     }
     fs.chmodSync(databaseFile, 0o600);
 
-    const files: BackupManifest['files'] = [];
+    const files: BackupManifest["files"] = [];
     for (const entry of fs.readdirSync(this.stateDir, { withFileTypes: true })) {
       if (!entry.isFile()) continue;
       if (entry.name === this.dbFileName || entry.name.startsWith(`${this.dbFileName}-`)) continue;
       if (EXCLUDED_FILE_PATTERN.test(entry.name)) continue;
       const sourceFile = path.join(this.stateDir, entry.name);
-      const destination = path.join(targetDir, 'config', entry.name);
+      const destination = path.join(targetDir, "config", entry.name);
       fs.mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
       copyIfExists(sourceFile, destination);
       files.push({
@@ -283,7 +284,7 @@ export class OperationalBackupService {
       owner_id: ownerId,
       created_at: now,
       database: {
-        file: 'database.db',
+        file: "database.db",
         sha256: sha256File(databaseFile),
         size_bytes: fs.statSync(databaseFile).size,
         integrity,
@@ -291,18 +292,18 @@ export class OperationalBackupService {
       files,
       included_secrets: false,
       notes: [
-        'Encrypted identity, secrets vault, and master key files are excluded by design.',
-        'A restore requires the matching key outside this backup for encrypted identity or vault data.',
+        "Encrypted identity, secrets vault, and master key files are excluded by design.",
+        "A restore requires the matching key outside this backup for encrypted identity or vault data.",
       ],
     };
-    fs.writeFileSync(path.join(targetDir, 'manifest.json'), JSON.stringify(manifest, null, 2), {
+    fs.writeFileSync(path.join(targetDir, "manifest.json"), JSON.stringify(manifest, null, 2), {
       mode: 0o600,
     });
     const record: OperationalBackupRecord = {
       backup_id: backupId,
       owner_id: ownerId,
       archive_path: targetDir,
-      status: integrity === 'ok' ? 'created' : 'failed',
+      status: integrity === "ok" ? "created" : "failed",
       created_at: now,
       db_size_bytes: manifest.database.size_bytes,
       archive_size_bytes: directorySize(targetDir),
@@ -322,10 +323,10 @@ export class OperationalBackupService {
     const record = this.store.get(ownerId, safeId(backupId));
     if (!record) return null;
     try {
-      const manifestPath = path.join(record.archive_path, 'manifest.json');
-      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as BackupManifest;
+      const manifestPath = path.join(record.archive_path, "manifest.json");
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as BackupManifest;
       if (manifest.included_secrets !== false) {
-        throw new Error('Backup manifest does not prove secret exclusion.');
+        throw new Error("Backup manifest does not prove secret exclusion.");
       }
       for (const file of manifest.files) {
         const target = path.join(record.archive_path, file.file);
@@ -335,13 +336,13 @@ export class OperationalBackupService {
       }
       const dbPath = path.join(record.archive_path, manifest.database.file);
       if (sha256File(dbPath) !== manifest.database.sha256) {
-        throw new Error('Backup database checksum failed.');
+        throw new Error("Backup database checksum failed.");
       }
       const integrity = integrityCheck(dbPath);
-      if (integrity !== 'ok') throw new Error('Backup database integrity check failed.');
+      if (integrity !== "ok") throw new Error("Backup database integrity check failed.");
       const updated: OperationalBackupRecord = {
         ...record,
-        status: 'verified',
+        status: "verified",
         verified_at: this.clock().toISOString(),
         notes: record.notes,
       };
@@ -350,9 +351,9 @@ export class OperationalBackupService {
     } catch (error) {
       const updated: OperationalBackupRecord = {
         ...record,
-        status: 'failed',
-        notes: `${record.notes}${record.notes ? ' ' : ''}Verification failed: ${
-          error instanceof Error ? error.message : 'unknown error'
+        status: "failed",
+        notes: `${record.notes}${record.notes ? " " : ""}Verification failed: ${
+          error instanceof Error ? error.message : "unknown error"
         }`.slice(0, 1_000),
       };
       this.store.update(updated);
@@ -365,20 +366,20 @@ export class OperationalBackupService {
     backupId: string,
     options: { confirm: string; force?: boolean },
   ): OperationalBackupRecord | null {
-    if (options.confirm !== 'RESTORE') {
-      throw new Error('Restore requires explicit confirmation.');
+    if (options.confirm !== "RESTORE") {
+      throw new Error("Restore requires explicit confirmation.");
     }
     const record = this.store.get(ownerId, safeId(backupId));
     if (!record) return null;
-    const verified = record.status === 'verified' ? record : this.verify(ownerId, backupId);
-    if (!verified || verified.status !== 'verified') {
-      throw new Error('Backup must pass verification before restore.');
+    const verified = record.status === "verified" ? record : this.verify(ownerId, backupId);
+    if (!verified || verified.status !== "verified") {
+      throw new Error("Backup must pass verification before restore.");
     }
     const manifest = verified.manifest as unknown as BackupManifest;
     const dbSource = path.join(verified.archive_path, manifest.database.file);
     const dbTarget = path.join(this.stateDir, this.dbFileName);
     if (fs.existsSync(dbTarget) && options.force !== true) {
-      throw new Error('Existing database present. Restore requires force=true.');
+      throw new Error("Existing database present. Restore requires force=true.");
     }
     fs.mkdirSync(this.stateDir, { recursive: true, mode: 0o700 });
     const quarantine = path.join(this.stateDir, `.pre-restore-${Date.now()}`);
@@ -401,9 +402,9 @@ export class OperationalBackupService {
     const updated: OperationalBackupRecord = {
       ...verified,
       restore_tested_at: this.clock().toISOString(),
-      restore_status: integrity === 'ok' ? 'passed' : 'failed',
-      notes: `${verified.notes}${verified.notes ? ' ' : ''}Restore ${
-        integrity === 'ok' ? 'passed' : 'failed'
+      restore_status: integrity === "ok" ? "passed" : "failed",
+      notes: `${verified.notes}${verified.notes ? " " : ""}Restore ${
+        integrity === "ok" ? "passed" : "failed"
       }; restart the control plane before resuming work.`,
     };
     // The restored snapshot predates this backup record, so reinsert it when absent.

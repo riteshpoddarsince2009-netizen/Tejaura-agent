@@ -146,18 +146,18 @@ requires `advanced` reasoning. `compliance` and `risk_management` remain blocked
 
 ## 2. Verification results
 
-| Check | Result |
-| --- | --- |
-| `npx tsc --noEmit` | pass |
-| `npm test` | 761 tests, 761 pass, 0 fail, 0 skipped |
-| `npm run build` | pass |
-| `npx playwright test -c playwright.control-plane.config.ts` | 30 pass |
-| `npx tsx --test control-plane/tests/ui-render.test.ts` | 7 pass |
-| `npm run bench:live-coding` | 11/11 scenarios pass, 1.0 (latest run; earlier runs varied) |
-| `npm run test:e2e:preview` | 110 pass |
-| `npm run verify:workbench` | pass with context evidence |
-| `npm run verify:repository-context` | pass: automatic injection, local model plan, real sandbox test, QA pass |
-| `npm run verify:ecosystem` | 9 departments, 62 agents, 60 operational, 57 delegation-ready, 3 division-backed, 2 blocked |
+| Check                                                       | Result                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                          | pass                                                                                        |
+| `npm test`                                                  | 761 tests, 761 pass, 0 fail, 0 skipped                                                      |
+| `npm run build`                                             | pass                                                                                        |
+| `npx playwright test -c playwright.control-plane.config.ts` | 30 pass                                                                                     |
+| `npx tsx --test control-plane/tests/ui-render.test.ts`      | 7 pass                                                                                      |
+| `npm run bench:live-coding`                                 | 11/11 scenarios pass, 1.0 (latest run; earlier runs varied)                                 |
+| `npm run test:e2e:preview`                                  | 110 pass                                                                                    |
+| `npm run verify:workbench`                                  | pass with context evidence                                                                  |
+| `npm run verify:repository-context`                         | pass: automatic injection, local model plan, real sandbox test, QA pass                     |
+| `npm run verify:ecosystem`                                  | 9 departments, 62 agents, 60 operational, 57 delegation-ready, 3 division-backed, 2 blocked |
 
 The ecosystem counts are unchanged because the security model probe failed the
 advanced threshold. That is the correct outcome: the probe did not produce evidence
@@ -165,28 +165,28 @@ that would justify promoting the model.
 
 ## 3. Frontier capability matrix
 
-| Capability | State | Evidence or gap |
-| --- | --- | --- |
-| Repository understanding | Verified (bounded) | Bounded index and dependency-aware retrieval are implemented and tested. Engineering, security, quality assurance, design, and explicit opt-in tasks now receive role-appropriate, fenced, redacted context with evidence. Other non-code roles remain opt-in. |
-| Whole-project context | Partial | Ranking, dependency neighbours, caps, redaction, and injection flags exist. No symbol graph, call graph, or cross-language semantic index yet. |
-| Multi-file editing | Verified | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has a Patch composer that posts the JSON array and refreshes the tree. |
-| Architecture planning | Partial | Deterministic mission compiler and CEO routing plans exist. Live-model architecture quality is not benchmarked. |
-| Autonomous engineering tasks | Partial | Agent loop, tool gateway, policy, approvals, and recovery exist. Live-model task success is not benchmarked against a fixed suite. |
-| Terminal execution | Verified | Allowlisted commands, host/container modes, output caps, and fail-closed isolation requirements. |
-| Git operations | Partial | `git status` and `git diff` are host allowlisted; commit, push, branch, and merge are not agent tools. |
-| Error diagnosis and repair | Partial | Retry, loop detection, lessons, and bounded recovery exist. Repair quality is not benchmarked. |
-| Test generation | Verified (synthetic) | The 11-scenario live coding benchmark includes a test-generation case. The latest local run passed 11/11 after the scenario stated the exact imports; earlier runs varied between 9/11 and 11/11. |
-| Test execution | Verified | `node --test`, build, lint, typecheck, and Playwright paths run in workbench and CI-style scripts. |
-| Browser testing | Partial | Playwright suites exist outside the agent loop. Agents have no first-class browser tool. |
-| Backend/API/database verification | Partial | Tests and migrations are executable; no automatic live HTTP/database probe tool in the agent loop. |
-| Security analysis | Partial | ECC hooks, tool gateway, policy, secret blocking, and prompt fencing exist. Advanced security reasoning is blocked by the 3/8 probe. |
-| Code review | Partial | QA/security agents and review gates exist. Independent model review quality is not benchmarked. |
-| Checkpointing and recovery | Verified | Mission checkpoints, delegation leases/fencing, restart recovery, and interrupted-run handling are tested. |
-| Long-running missions | Partial | Durable state exists, but the runtime is in-process and host-bound. |
-| Design intelligence | Partial | Design roles, presets, and preview surfaces exist. Real image-generation model execution is not verified. |
-| Provider-independent routing | Verified | Capability profiles, hard filters, fallbacks, health, and traces are tested. |
-| Owner control | Verified | Owner sessions, CSRF, approvals, kill switch, and L4 billing gate are tested. |
-| Competitive benchmarks | Partial | A reproducible TEJAURA live coding benchmark now exists (`npm run bench:live-coding`). Direct competitor runs remain blocked without authorized accounts and equivalent hardware. |
+| Capability                        | State                | Evidence or gap                                                                                                                                                                                                                                                      |
+| --------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository understanding          | Verified (bounded)   | Bounded index and dependency-aware retrieval are implemented and tested. Engineering, security, quality assurance, design, and explicit opt-in tasks now receive role-appropriate, fenced, redacted context with evidence. Other non-code roles remain opt-in.       |
+| Whole-project context             | Partial              | Ranking, dependency neighbours, caps, redaction, and injection flags exist. No symbol graph, call graph, or cross-language semantic index yet.                                                                                                                       |
+| Multi-file editing                | Verified             | `WorkbenchService.applyPatch()` applies 1-20 files under one transaction, snapshots every target, validates expected hashes and secrets, and restores written files if any write fails. Forge has a Patch composer that posts the JSON array and refreshes the tree. |
+| Architecture planning             | Partial              | Deterministic mission compiler and CEO routing plans exist. Live-model architecture quality is not benchmarked.                                                                                                                                                      |
+| Autonomous engineering tasks      | Partial              | Agent loop, tool gateway, policy, approvals, and recovery exist. Live-model task success is not benchmarked against a fixed suite.                                                                                                                                   |
+| Terminal execution                | Verified             | Allowlisted commands, host/container modes, output caps, and fail-closed isolation requirements.                                                                                                                                                                     |
+| Git operations                    | Partial              | `git status` and `git diff` are host allowlisted; commit, push, branch, and merge are not agent tools.                                                                                                                                                               |
+| Error diagnosis and repair        | Partial              | Retry, loop detection, lessons, and bounded recovery exist. Repair quality is not benchmarked.                                                                                                                                                                       |
+| Test generation                   | Verified (synthetic) | The 11-scenario live coding benchmark includes a test-generation case. The latest local run passed 11/11 after the scenario stated the exact imports; earlier runs varied between 9/11 and 11/11.                                                                    |
+| Test execution                    | Verified             | `node --test`, build, lint, typecheck, and Playwright paths run in workbench and CI-style scripts.                                                                                                                                                                   |
+| Browser testing                   | Partial              | Playwright suites exist outside the agent loop. Agents have no first-class browser tool.                                                                                                                                                                             |
+| Backend/API/database verification | Partial              | Tests and migrations are executable; no automatic live HTTP/database probe tool in the agent loop.                                                                                                                                                                   |
+| Security analysis                 | Partial              | ECC hooks, tool gateway, policy, secret blocking, and prompt fencing exist. Advanced security reasoning is blocked by the 3/8 probe.                                                                                                                                 |
+| Code review                       | Partial              | QA/security agents and review gates exist. Independent model review quality is not benchmarked.                                                                                                                                                                      |
+| Checkpointing and recovery        | Verified             | Mission checkpoints, delegation leases/fencing, restart recovery, and interrupted-run handling are tested.                                                                                                                                                           |
+| Long-running missions             | Partial              | Durable state exists, but the runtime is in-process and host-bound.                                                                                                                                                                                                  |
+| Design intelligence               | Partial              | Design roles, presets, and preview surfaces exist. Real image-generation model execution is not verified.                                                                                                                                                            |
+| Provider-independent routing      | Verified             | Capability profiles, hard filters, fallbacks, health, and traces are tested.                                                                                                                                                                                         |
+| Owner control                     | Verified             | Owner sessions, CSRF, approvals, kill switch, and L4 billing gate are tested.                                                                                                                                                                                        |
+| Competitive benchmarks            | Partial              | A reproducible TEJAURA live coding benchmark now exists (`npm run bench:live-coding`). Direct competitor runs remain blocked without authorized accounts and equivalent hardware.                                                                                    |
 
 ## 4. Remaining blockers
 

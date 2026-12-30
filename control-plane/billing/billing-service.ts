@@ -1,19 +1,16 @@
-import crypto from 'node:crypto';
+import crypto from "node:crypto";
 
-import type { AuditLogger } from '../../core/audit/index.ts';
-import {
-  inspectSensitiveData,
-  sensitiveDataError,
-} from '../../core/privacy/index.ts';
-import { evaluatePolicyWithAudit } from '../../core/policy/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
+import { inspectSensitiveData, sensitiveDataError } from "../../core/privacy/index.ts";
+import { evaluatePolicyWithAudit } from "../../core/policy/index.ts";
 import type {
   BillingContext,
   BillingCurrency,
   BillingIntentInput,
   BillingIntentRecord,
   BillingStore,
-} from './billing-types.ts';
-import { BILLING_CURRENCIES } from './billing-types.ts';
+} from "./billing-types.ts";
+import { BILLING_CURRENCIES } from "./billing-types.ts";
 
 const MAX_AMOUNT_MINOR = 100_000_000_000;
 const CLIENT_REQUEST_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{7,127}$/;
@@ -34,34 +31,28 @@ export interface BillingServiceOptions {
 }
 
 function cleanText(value: unknown, min: number, max: number): string | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (trimmed.length < min || trimmed.length > max) return null;
   if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
   return trimmed;
 }
 
-function cleanMetadata(
-  value: unknown,
-): Record<string, string | number | boolean> | null {
+function cleanMetadata(value: unknown): Record<string, string | number | boolean> | null {
   if (value === undefined) return {};
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value);
   if (entries.length > 20) return null;
   const clean: Record<string, string | number | boolean> = {};
   for (const [key, item] of entries) {
     if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(key)) return null;
-    if (
-      typeof item !== 'string' &&
-      typeof item !== 'number' &&
-      typeof item !== 'boolean'
-    ) {
+    if (typeof item !== "string" && typeof item !== "number" && typeof item !== "boolean") {
       return null;
     }
-    if (typeof item === 'string') {
+    if (typeof item === "string") {
       if (item.length > 300 || inspectSensitiveData(item).blocked) return null;
       clean[key] = item;
-    } else if (typeof item === 'number') {
+    } else if (typeof item === "number") {
       if (!Number.isFinite(item)) return null;
       clean[key] = item;
     } else {
@@ -96,36 +87,34 @@ export class BillingService {
     if (ctx.owner_confirmed_l4 !== true) {
       return {
         ok: false,
-        code: 'L4_CONFIRMATION_REQUIRED',
-        error: 'Payment and billing actions require explicit L4 owner confirmation.',
+        code: "L4_CONFIRMATION_REQUIRED",
+        error: "Payment and billing actions require explicit L4 owner confirmation.",
         http_status: 403,
       };
     }
 
     const amount = input?.amount_minor;
     if (
-      typeof amount !== 'number' ||
+      typeof amount !== "number" ||
       !Number.isInteger(amount) ||
       amount <= 0 ||
       amount > MAX_AMOUNT_MINOR
     ) {
       return {
         ok: false,
-        code: 'INVALID_BILLING_AMOUNT',
-        error: 'Amount must be a positive integer in minor currency units within the allowed limit.',
+        code: "INVALID_BILLING_AMOUNT",
+        error:
+          "Amount must be a positive integer in minor currency units within the allowed limit.",
         http_status: 400,
       };
     }
 
     const currency = input?.currency;
-    if (
-      typeof currency !== 'string' ||
-      !BILLING_CURRENCIES.includes(currency as BillingCurrency)
-    ) {
+    if (typeof currency !== "string" || !BILLING_CURRENCIES.includes(currency as BillingCurrency)) {
       return {
         ok: false,
-        code: 'INVALID_BILLING_CURRENCY',
-        error: `Currency must be one of: ${BILLING_CURRENCIES.join(', ')}.`,
+        code: "INVALID_BILLING_CURRENCY",
+        error: `Currency must be one of: ${BILLING_CURRENCIES.join(", ")}.`,
         http_status: 400,
       };
     }
@@ -135,8 +124,8 @@ export class BillingService {
     if (!vendor || !purpose) {
       return {
         ok: false,
-        code: 'INVALID_BILLING_INTENT',
-        error: 'Vendor and purpose are required and must be within length limits.',
+        code: "INVALID_BILLING_INTENT",
+        error: "Vendor and purpose are required and must be within length limits.",
         http_status: 400,
       };
     }
@@ -145,7 +134,7 @@ export class BillingService {
     if (combined.blocked) {
       return {
         ok: false,
-        code: 'SENSITIVE_PAYMENT_DATA_BLOCKED',
+        code: "SENSITIVE_PAYMENT_DATA_BLOCKED",
         error: sensitiveDataError(combined.categories),
         http_status: 400,
       };
@@ -155,24 +144,23 @@ export class BillingService {
     if (!metadata) {
       return {
         ok: false,
-        code: 'INVALID_BILLING_METADATA',
-        error: 'Metadata must be a flat object of bounded scalar values with no sensitive data.',
+        code: "INVALID_BILLING_METADATA",
+        error: "Metadata must be a flat object of bounded scalar values with no sensitive data.",
         http_status: 400,
       };
     }
 
     const clientRequestId =
-      input?.client_request_id === undefined
-        ? null
-        : cleanText(input.client_request_id, 8, 128);
+      input?.client_request_id === undefined ? null : cleanText(input.client_request_id, 8, 128);
     if (
       input?.client_request_id !== undefined &&
       (!clientRequestId || !CLIENT_REQUEST_PATTERN.test(clientRequestId))
     ) {
       return {
         ok: false,
-        code: 'INVALID_CLIENT_REQUEST_ID',
-        error: 'Client request ID must be 8-128 characters and use letters, numbers, dots, colons, underscores, or hyphens.',
+        code: "INVALID_CLIENT_REQUEST_ID",
+        error:
+          "Client request ID must be 8-128 characters and use letters, numbers, dots, colons, underscores, or hyphens.",
         http_status: 400,
       };
     }
@@ -188,10 +176,10 @@ export class BillingService {
     const intentId = `bil_${crypto.randomUUID()}`;
     const policy = evaluatePolicyWithAudit({
       actor: ctx.actor,
-      action: 'billing:transact',
-      resource: { id: `billing:${intentId}`, type: 'billing' },
-      environment: 'local',
-      declared_scopes: ['billing:transact'],
+      action: "billing:transact",
+      resource: { id: `billing:${intentId}`, type: "billing" },
+      environment: "local",
+      declared_scopes: ["billing:transact"],
       approval: null,
       owner_confirmed_l4: true,
       now: this.clock(),
@@ -215,7 +203,7 @@ export class BillingService {
       currency: currency as BillingCurrency,
       vendor,
       purpose,
-      status: 'owner_authorized',
+      status: "owner_authorized",
       client_request_id: clientRequestId,
       approval_id: null,
       metadata,
@@ -227,11 +215,11 @@ export class BillingService {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'billing.intent_authorized',
-      resource_type: 'billing',
+      event_type: "billing.intent_authorized",
+      resource_type: "billing",
       resource_id: intentId,
-      action: 'billing:transact',
-      outcome: 'success',
+      action: "billing:transact",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
       metadata: {
         amount_minor: amount,
@@ -244,15 +232,12 @@ export class BillingService {
     return { ok: true, data: record };
   }
 
-  cancelIntent(
-    intentId: string,
-    ctx: BillingContext,
-  ): BillingOutcome<BillingIntentRecord> {
+  cancelIntent(intentId: string, ctx: BillingContext): BillingOutcome<BillingIntentRecord> {
     if (ctx.owner_confirmed_l4 !== true) {
       return {
         ok: false,
-        code: 'L4_CONFIRMATION_REQUIRED',
-        error: 'Payment and billing actions require explicit L4 owner confirmation.',
+        code: "L4_CONFIRMATION_REQUIRED",
+        error: "Payment and billing actions require explicit L4 owner confirmation.",
         http_status: 403,
       };
     }
@@ -261,21 +246,21 @@ export class BillingService {
     if (!existing) {
       return {
         ok: false,
-        code: 'BILLING_INTENT_NOT_FOUND',
+        code: "BILLING_INTENT_NOT_FOUND",
         error: `Billing intent "${intentId}" was not found.`,
         http_status: 404,
       };
     }
-    if (existing.status === 'cancelled') {
+    if (existing.status === "cancelled") {
       return { ok: true, data: existing };
     }
 
     const policy = evaluatePolicyWithAudit({
       actor: ctx.actor,
-      action: 'billing:transact',
-      resource: { id: `billing:${intentId}`, type: 'billing' },
-      environment: 'local',
-      declared_scopes: ['billing:transact'],
+      action: "billing:transact",
+      resource: { id: `billing:${intentId}`, type: "billing" },
+      environment: "local",
+      declared_scopes: ["billing:transact"],
       approval: null,
       owner_confirmed_l4: true,
       now: this.clock(),
@@ -295,19 +280,19 @@ export class BillingService {
     const updated = this.store.updateStatus(
       intentId,
       ctx.actor.id,
-      'cancelled',
+      "cancelled",
       this.clock().toISOString(),
     );
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: 'billing.intent_cancelled',
-      resource_type: 'billing',
+      event_type: "billing.intent_cancelled",
+      resource_type: "billing",
       resource_id: intentId,
-      action: 'billing:transact',
-      outcome: 'success',
+      action: "billing:transact",
+      outcome: "success",
       correlation_id: ctx.correlation_id,
-      metadata: { status: 'cancelled' },
+      metadata: { status: "cancelled" },
     });
     return { ok: true, data: updated ?? existing };
   }

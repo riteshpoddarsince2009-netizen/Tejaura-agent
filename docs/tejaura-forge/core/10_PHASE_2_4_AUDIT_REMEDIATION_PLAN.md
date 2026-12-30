@@ -13,23 +13,23 @@ M2 conversation persistence.
 
 ## 0. M1 closure evidence
 
-| Finding | Closure evidence |
-|---|---|
-| H1 | `ConversationService.getStreamSnapshot` returns `409 MESSAGE_NOT_STREAMING` when an assistant row has no job and is not terminal. The stream route only attaches/replays. `control-plane/tests/m1-conversations.test.ts` calls the snapshot twice and asserts zero router calls; `control-plane/tests/m1-conversation-api.test.ts` exercises the SSE route. |
-| H2 | Migration 5 stores pending/streaming/complete/failed/stopped. `updateConversationMessage` and `updateGenerationJob` accept `expectedStatuses` and use conditional SQL. Terminal writes use `pending|streaming`; crash recovery only finalizes queued/running jobs. Tests: one-terminal-transition and interrupted-generation recovery in `m1-conversations.test.ts`. |
-| H3 | Migration 7 adds `version`, `subject_type`, `subject_id`, `decision_reason` to approvals and `version` to agents/models/projects/workers. Records, hydration, SQL writes, API ETags, and `If-Match` checks are wired. Tests: `m1-approval-versioning.test.ts`, `m1-conversation-api.test.ts`, `m1-migrations.test.ts`. |
-| H4 | `ApprovalRecord.reason` remains the request reason; `decision_reason` stores the owner decision. SQLite upsert/hydration preserve both. Test: SQLite reload in `m1-approval-versioning.test.ts`. The approval history UI shows the decision reason when it differs. |
-| H5 | `apiRequestWithMeta` sends `X-TEJAURA-CSRF`, `Idempotency-Key`, and `If-Match`, and returns `ETag`/status/replay metadata. `contracts/tests/m1-client-transport.test.ts` asserts headers, ETag, and 409 error code. |
-| H6 | Migration 6 is assigned to M2 in `PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md` and `PHASE_2_4_API_CONTRACTS.md`. Phase 2.5 applies Migrations 5 and 6 before idempotent write routes; Phase 2.6 consumes them. Migration order test covers 1–8. |
+| Finding | Closure evidence                                                                                                                                                                                                                                                                                                                                            |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1      | `ConversationService.getStreamSnapshot` returns `409 MESSAGE_NOT_STREAMING` when an assistant row has no job and is not terminal. The stream route only attaches/replays. `control-plane/tests/m1-conversations.test.ts` calls the snapshot twice and asserts zero router calls; `control-plane/tests/m1-conversation-api.test.ts` exercises the SSE route. |
+| H2      | Migration 5 stores pending/streaming/complete/failed/stopped. `updateConversationMessage` and `updateGenerationJob` accept `expectedStatuses` and use conditional SQL. Terminal writes use `pending                                                                                                                                                         | streaming`; crash recovery only finalizes queued/running jobs. Tests: one-terminal-transition and interrupted-generation recovery in `m1-conversations.test.ts`. |
+| H3      | Migration 7 adds `version`, `subject_type`, `subject_id`, `decision_reason` to approvals and `version` to agents/models/projects/workers. Records, hydration, SQL writes, API ETags, and `If-Match` checks are wired. Tests: `m1-approval-versioning.test.ts`, `m1-conversation-api.test.ts`, `m1-migrations.test.ts`.                                      |
+| H4      | `ApprovalRecord.reason` remains the request reason; `decision_reason` stores the owner decision. SQLite upsert/hydration preserve both. Test: SQLite reload in `m1-approval-versioning.test.ts`. The approval history UI shows the decision reason when it differs.                                                                                         |
+| H5      | `apiRequestWithMeta` sends `X-TEJAURA-CSRF`, `Idempotency-Key`, and `If-Match`, and returns `ETag`/status/replay metadata. `contracts/tests/m1-client-transport.test.ts` asserts headers, ETag, and 409 error code.                                                                                                                                         |
+| H6      | Migration 6 is assigned to M2 in `PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md` and `PHASE_2_4_API_CONTRACTS.md`. Phase 2.5 applies Migrations 5 and 6 before idempotent write routes; Phase 2.6 consumes them. Migration order test covers 1–8.                                                                                                                     |
 
 Medium findings:
 
-| Finding | Status |
-|---|---|
-| M8 plaintext conversation content | Explicit gate added to the Phase 2.5 and security docs: sample content only until encryption or an owner-accepted risk decision. |
-| M9 delegation model-path overstatement | Architecture text corrected: `tryModelJson` is an unused helper and is not on deterministic handlers. |
-| M10 PR #5 title/body | Not changed in this environment because GitHub API authentication returned 401; remains an owner/reviewer action. |
-| L1 idempotency response handling | Atomic reservation + completion, in-progress conflict, safe JSON replay, corrupt-record error, and reservation rollback on failed effects. Test: idempotency reservation test in `m1-conversations.test.ts`. |
+| Finding                                | Status                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M8 plaintext conversation content      | Explicit gate added to the Phase 2.5 and security docs: sample content only until encryption or an owner-accepted risk decision.                                                                             |
+| M9 delegation model-path overstatement | Architecture text corrected: `tryModelJson` is an unused helper and is not on deterministic handlers.                                                                                                        |
+| M10 PR #5 title/body                   | Not changed in this environment because GitHub API authentication returned 401; remains an owner/reviewer action.                                                                                            |
+| L1 idempotency response handling       | Atomic reservation + completion, in-progress conflict, safe JSON replay, corrupt-record error, and reservation rollback on failed effects. Test: idempotency reservation test in `m1-conversations.test.ts`. |
 
 ---
 
@@ -229,7 +229,7 @@ Rules:
 
 ```ts
 interface ApiRequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   ifMatch?: string | number;
   idempotencyKey?: string;
@@ -303,22 +303,22 @@ Rules:
 
 ## 8. Medium gaps to close before M2
 
-| Gap | Required action |
-|---|---|
-| `/api/v1` duplicates existing resources | Adopt namespace policy; no duplicate writes |
-| `/conversations/search` shadowed by `/:id` | Register exact route first or use a router |
-| `decision_reason`/`reason` mismatch | H4 |
-| `version`/ETag mismatch | H3/H5 |
-| Expired approvals not swept | Add scheduled expiry and persist `expired` |
-| Error code drift | Normalize catalogue against service returns |
-| Vault `last_rotated_at`/`needs_rotation` absent | Add metadata or remove from contract |
-| Project evidence/decision versioning absent | Add version/supersedes fields |
-| `proj_`/`dproj_` conflation | Add canonical project link and explicit ID types |
-| Attachments no upload path | Add artifact API or remove attachment claim |
-| Draft no storage | Add draft table or make draft client-only and say so |
-| Audit hash chain absent | Schedule for M12; do not claim it |
-| Step-up MFA absent | Schedule for M12; do not claim it |
-| CSRF absent Origin/Referer allowed | Harden in M1/M12; add test |
+| Gap                                             | Required action                                      |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `/api/v1` duplicates existing resources         | Adopt namespace policy; no duplicate writes          |
+| `/conversations/search` shadowed by `/:id`      | Register exact route first or use a router           |
+| `decision_reason`/`reason` mismatch             | H4                                                   |
+| `version`/ETag mismatch                         | H3/H5                                                |
+| Expired approvals not swept                     | Add scheduled expiry and persist `expired`           |
+| Error code drift                                | Normalize catalogue against service returns          |
+| Vault `last_rotated_at`/`needs_rotation` absent | Add metadata or remove from contract                 |
+| Project evidence/decision versioning absent     | Add version/supersedes fields                        |
+| `proj_`/`dproj_` conflation                     | Add canonical project link and explicit ID types     |
+| Attachments no upload path                      | Add artifact API or remove attachment claim          |
+| Draft no storage                                | Add draft table or make draft client-only and say so |
+| Audit hash chain absent                         | Schedule for M12; do not claim it                    |
+| Step-up MFA absent                              | Schedule for M12; do not claim it                    |
+| CSRF absent Origin/Referer allowed              | Harden in M1/M12; add test                           |
 
 ---
 

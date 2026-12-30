@@ -108,11 +108,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "ceo_strategy",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "governance:read"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "governance:read"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -127,11 +123,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor",
-        "agent:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "ops:monitor", "agent:monitor"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -146,11 +138,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "business_development_rep",
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor",
-        "agent:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "ops:monitor", "agent:monitor"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -165,12 +153,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "agent:analyze",
-        "ops:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "agent:analyze", "ops:monitor"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -185,11 +168,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "partnerships_manager",
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor",
-        "agent:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "ops:monitor", "agent:monitor"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -204,11 +183,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "planning",
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor",
-        "agent:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "ops:monitor", "agent:monitor"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -223,10 +198,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -241,11 +213,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "operations_manager",
-      "permission_ceiling": [
-        "agent:plan",
-        "ops:monitor",
-        "agent:monitor"
-      ],
+      "permission_ceiling": ["agent:plan", "ops:monitor", "agent:monitor"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -280,10 +248,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "support_escalation_specialist",
-      "permission_ceiling": [
-        "agent:support_draft",
-        "support:draft"
-      ],
+      "permission_ceiling": ["agent:support_draft", "support:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -298,10 +263,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -316,10 +278,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "customer_support",
-      "permission_ceiling": [
-        "agent:support_draft",
-        "support:draft"
-      ],
+      "permission_ceiling": ["agent:support_draft", "support:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -334,10 +293,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "customer_support",
-      "permission_ceiling": [
-        "agent:support_draft",
-        "support:draft"
-      ],
+      "permission_ceiling": ["agent:support_draft", "support:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -352,10 +308,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -370,10 +323,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -388,10 +338,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "brand_designer",
-      "permission_ceiling": [
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:design", "design:write"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -406,12 +353,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "design",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "agent:design", "design:write"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -426,10 +368,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "ux_researcher",
-      "permission_ceiling": [
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:design", "design:write"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -444,10 +383,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "ui_designer",
-      "permission_ceiling": [
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:design", "design:write"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -462,10 +398,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "design",
-      "permission_ceiling": [
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:design", "design:write"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -480,10 +413,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "design",
-      "permission_ceiling": [
-        "agent:design",
-        "design:write"
-      ],
+      "permission_ceiling": ["agent:design", "design:write"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -660,10 +590,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -678,10 +605,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -696,10 +620,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -714,12 +635,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "agent:analyze", "analytics:read"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -734,10 +650,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -752,10 +665,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "billing_operations_analyst",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -770,10 +680,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:analyze", "analytics:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -788,12 +695,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "agent:research", "research:read"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -808,10 +710,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -826,10 +725,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "evidence_auditor",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -844,10 +740,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -862,10 +755,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:research",
-        "research:read"
-      ],
+      "permission_ceiling": ["agent:research", "research:read"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -880,9 +770,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "planning",
-      "permission_ceiling": [
-        "agent:plan"
-      ],
+      "permission_ceiling": ["agent:plan"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -897,10 +785,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "brand_manager",
-      "permission_ceiling": [
-        "agent:draft_content",
-        "content:draft"
-      ],
+      "permission_ceiling": ["agent:draft_content", "content:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -935,10 +820,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "content_strategist",
-      "permission_ceiling": [
-        "agent:draft_content",
-        "content:draft"
-      ],
+      "permission_ceiling": ["agent:draft_content", "content:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -953,10 +835,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "content_social",
-      "permission_ceiling": [
-        "agent:draft_content",
-        "content:draft"
-      ],
+      "permission_ceiling": ["agent:draft_content", "content:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -971,10 +850,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "growth_analyst",
-      "permission_ceiling": [
-        "agent:draft_content",
-        "content:draft"
-      ],
+      "permission_ceiling": ["agent:draft_content", "content:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -989,10 +865,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "seo",
-      "permission_ceiling": [
-        "agent:seo_analyze",
-        "seo:analyze"
-      ],
+      "permission_ceiling": ["agent:seo_analyze", "seo:analyze"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1007,10 +880,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "content_social",
-      "permission_ceiling": [
-        "agent:draft_content",
-        "content:draft"
-      ],
+      "permission_ceiling": ["agent:draft_content", "content:draft"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1025,12 +895,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "analytics",
-      "permission_ceiling": [
-        "agent:plan",
-        "delegation:create",
-        "agent:analyze",
-        "analytics:read"
-      ],
+      "permission_ceiling": ["agent:plan", "delegation:create", "agent:analyze", "analytics:read"],
       "max_autonomy": "L3",
       "ready": true,
       "operational": true,
@@ -1045,10 +910,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:plan",
-        "agent:research"
-      ],
+      "permission_ceiling": ["agent:plan", "agent:research"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1063,10 +925,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "planning",
-      "permission_ceiling": [
-        "agent:plan",
-        "agent:research"
-      ],
+      "permission_ceiling": ["agent:plan", "agent:research"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1081,10 +940,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "research",
-      "permission_ceiling": [
-        "agent:plan",
-        "agent:research"
-      ],
+      "permission_ceiling": ["agent:plan", "agent:research"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1099,10 +955,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "planning",
-      "permission_ceiling": [
-        "agent:plan",
-        "agent:research"
-      ],
+      "permission_ceiling": ["agent:plan", "agent:research"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1117,10 +970,7 @@
       "runtime_binding": "agent_loop",
       "requires_model": true,
       "execution_agent_id": "planning",
-      "permission_ceiling": [
-        "agent:plan",
-        "agent:research"
-      ],
+      "permission_ceiling": ["agent:plan", "agent:research"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1135,10 +985,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "security",
-      "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
-      ],
+      "permission_ceiling": ["agent:security_review", "security:review"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1153,18 +1000,12 @@
       "runtime_binding": "security_division",
       "requires_model": false,
       "execution_agent_id": "blue_team_defender",
-      "permission_ceiling": [
-        "agent:write_code",
-        "fs:write:sandbox",
-        "exec:run:sandbox"
-      ],
+      "permission_ceiling": ["agent:write_code", "fs:write:sandbox", "exec:run:sandbox"],
       "max_autonomy": "L2",
       "ready": false,
       "operational": true,
       "readiness_path": "security_division",
-      "blockers": [
-        "RUNTIME_BINDING_SECURITY_DIVISION"
-      ]
+      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
     },
     {
       "agent_id": "chief_security_officer",
@@ -1194,10 +1035,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "compliance_analyst",
-      "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
-      ],
+      "permission_ceiling": ["agent:security_review", "security:review"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1212,17 +1050,12 @@
       "runtime_binding": "security_division",
       "requires_model": false,
       "execution_agent_id": "ethical_hacker",
-      "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
-      ],
+      "permission_ceiling": ["agent:security_review", "security:review"],
       "max_autonomy": "L2",
       "ready": false,
       "operational": true,
       "readiness_path": "security_division",
-      "blockers": [
-        "RUNTIME_BINDING_SECURITY_DIVISION"
-      ]
+      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
     },
     {
       "agent_id": "risk_management",
@@ -1232,10 +1065,7 @@
       "runtime_binding": "mission_handler",
       "requires_model": false,
       "execution_agent_id": "incident_reviewer",
-      "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
-      ],
+      "permission_ceiling": ["agent:security_review", "security:review"],
       "max_autonomy": "L2",
       "ready": true,
       "operational": true,
@@ -1250,17 +1080,12 @@
       "runtime_binding": "security_division",
       "requires_model": false,
       "execution_agent_id": "security_auditor",
-      "permission_ceiling": [
-        "agent:security_review",
-        "security:review"
-      ],
+      "permission_ceiling": ["agent:security_review", "security:review"],
       "max_autonomy": "L2",
       "ready": false,
       "operational": true,
       "readiness_path": "security_division",
-      "blockers": [
-        "RUNTIME_BINDING_SECURITY_DIVISION"
-      ]
+      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
     }
   ]
 }

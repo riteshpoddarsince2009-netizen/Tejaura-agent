@@ -1,18 +1,18 @@
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/index.ts';
+import { applyStage3Migrations } from "../db/index.ts";
 import type {
   RevenueEventRecord,
   RevenueProvider,
   RevenueStore,
   RevenueSummary,
-} from './revenue-types.ts';
+} from "./revenue-types.ts";
 
 function assertSafeDbPath(dbPath: string): string {
-  if (dbPath === ':memory:') return dbPath;
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
-    throw new Error('Revenue database path must be a non-empty path.');
+  if (dbPath === ":memory:") return dbPath;
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
+    throw new Error("Revenue database path must be a non-empty path.");
   }
   const resolved = path.resolve(dbPath);
   const segments = path
@@ -22,10 +22,10 @@ function assertSafeDbPath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((segment) =>
-      ['public', 'dist', 'build', 'src', 'static', 'www'].includes(segment),
+      ["public", "dist", "build", "src", "static", "www"].includes(segment),
     )
   ) {
-    throw new Error('Refusing to place the revenue database in a web-served directory.');
+    throw new Error("Refusing to place the revenue database in a web-served directory.");
   }
   return resolved;
 }
@@ -33,14 +33,10 @@ function assertSafeDbPath(dbPath: string): string {
 function parseMetadata(value: string): Record<string, string | number | boolean> {
   try {
     const parsed = JSON.parse(value) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
     const clean: Record<string, string | number | boolean> = {};
     for (const [key, item] of Object.entries(parsed)) {
-      if (
-        typeof item === 'string' ||
-        typeof item === 'number' ||
-        typeof item === 'boolean'
-      ) {
+      if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") {
         clean[key] = item;
       }
     }
@@ -54,11 +50,11 @@ function toEvent(row: Record<string, unknown>): RevenueEventRecord {
   return {
     event_id: String(row.event_id),
     owner_id: String(row.owner_id),
-    provider: String(row.provider) as RevenueEventRecord['provider'],
-    event_type: String(row.event_type) as RevenueEventRecord['event_type'],
+    provider: String(row.provider) as RevenueEventRecord["provider"],
+    event_type: String(row.event_type) as RevenueEventRecord["event_type"],
     amount_minor: Number(row.amount_minor),
     currency: String(row.currency),
-    status: String(row.status) as RevenueEventRecord['status'],
+    status: String(row.status) as RevenueEventRecord["status"],
     external_id: String(row.external_id),
     description: String(row.description),
     metadata: parseMetadata(String(row.metadata_json)),

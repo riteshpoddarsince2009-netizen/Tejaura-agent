@@ -16,13 +16,19 @@
         --amber: #c7a26b;
         --rust: #b56a5a;
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         min-height: 100vh;
         background: var(--ink);
         color: var(--ivory);
-        font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        font:
+          13px/1.5 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          sans-serif;
       }
       header {
         padding: 18px 20px 12px;
@@ -35,17 +41,41 @@
         letter-spacing: 0.22em;
         text-transform: uppercase;
       }
-      h1 { margin: 0; font: 600 24px/1.15 Georgia, serif; }
-      .byline { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
-      main { padding: 16px 20px 24px; display: grid; gap: 14px; }
+      h1 {
+        margin: 0;
+        font:
+          600 24px/1.15 Georgia,
+          serif;
+      }
+      .byline {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      main {
+        padding: 16px 20px 24px;
+        display: grid;
+        gap: 14px;
+      }
       section {
         border: 1px solid var(--line);
         border-radius: 4px;
         background: var(--surface);
         padding: 14px;
       }
-      h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
       .badge {
         border: 1px solid var(--line);
         border-radius: 999px;
@@ -53,12 +83,32 @@
         color: var(--muted);
         font-size: 11px;
       }
-      .badge.on { border-color: rgba(143, 185, 174, 0.5); color: var(--jade); }
-      .badge.rec { border-color: rgba(181, 106, 90, 0.6); color: var(--rust); }
-      .task { margin: 0 0 8px; font-size: 16px; }
-      ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
-      li { margin: 3px 0; }
-      label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+      .badge.on {
+        border-color: rgba(143, 185, 174, 0.5);
+        color: var(--jade);
+      }
+      .badge.rec {
+        border-color: rgba(181, 106, 90, 0.6);
+        color: var(--rust);
+      }
+      .task {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      ol {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        color: var(--muted);
+      }
+      li {
+        margin: 3px 0;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        color: var(--muted);
+        font-size: 11px;
+      }
       input {
         width: 100%;
         min-height: 38px;
@@ -79,14 +129,40 @@
         font: inherit;
         cursor: pointer;
       }
-      button.primary { border-color: rgba(143, 185, 174, 0.55); background: rgba(143, 185, 174, 0.12); }
-      button.danger { border-color: rgba(181, 106, 90, 0.65); color: var(--rust); }
-      button:disabled { opacity: 0.45; cursor: not-allowed; }
-      .grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
-      .muted { color: var(--muted); }
-      .error { color: var(--rust); min-height: 18px; }
-      .transcript { min-height: 54px; white-space: pre-wrap; color: var(--ivory); }
-      footer { padding: 0 20px 20px; color: var(--muted); font-size: 11px; }
+      button.primary {
+        border-color: rgba(143, 185, 174, 0.55);
+        background: rgba(143, 185, 174, 0.12);
+      }
+      button.danger {
+        border-color: rgba(181, 106, 90, 0.65);
+        color: var(--rust);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .grid {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .error {
+        color: var(--rust);
+        min-height: 18px;
+      }
+      .transcript {
+        min-height: 54px;
+        white-space: pre-wrap;
+        color: var(--ivory);
+      }
+      footer {
+        padding: 0 20px 20px;
+        color: var(--muted);
+        font-size: 11px;
+      }
     </style>
   </head>
   <body>
@@ -137,7 +213,9 @@
             Local wake word (off by default)
           </label>
         </div>
-        <p class="transcript" id="transcript">Voice stays on this computer and the local voice worker.</p>
+        <p class="transcript" id="transcript">
+          Voice stays on this computer and the local voice worker.
+        </p>
         <p class="error" id="error"></p>
       </section>
     </main>

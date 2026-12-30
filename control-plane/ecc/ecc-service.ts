@@ -1,4 +1,4 @@
-import type { AuditLogger } from '../../core/audit/index.ts';
+import type { AuditLogger } from "../../core/audit/index.ts";
 import {
   LIFECYCLE_HOOK_POINTS,
   createDefaultLifecycleHookRegistry,
@@ -6,12 +6,12 @@ import {
   type LifecycleHookEvaluation,
   type LifecycleHookPoint,
   type LifecycleHookRegistry,
-} from '../../core/hooks/index.ts';
+} from "../../core/hooks/index.ts";
 import {
   runEccSecurityScan,
   type EccSecurityScanInput,
   type EccSecurityScanReport,
-} from '../../core/security/index.ts';
+} from "../../core/security/index.ts";
 import {
   buildEngineeringProtocolSummary,
   evaluateTddVerificationLoop,
@@ -20,7 +20,7 @@ import {
   type MissionStepRecord,
   type TddVerificationLoopInput,
   type TddVerificationLoopReport,
-} from '../missions/index.ts';
+} from "../missions/index.ts";
 
 export interface EccServiceOptions {
   hooks?: LifecycleHookRegistry;
@@ -57,12 +57,12 @@ export interface EccStatusReport {
 }
 
 const VERIFICATION_GATES = [
-  'tdd_red',
-  'typecheck',
-  'tests',
-  'build',
-  'security_scan',
-  'independent_review',
+  "tdd_red",
+  "typecheck",
+  "tests",
+  "build",
+  "security_scan",
+  "independent_review",
 ];
 
 export class EccService {
@@ -86,14 +86,14 @@ export class EccService {
 
   evaluate(
     point: LifecycleHookPoint,
-    ctx: Omit<LifecycleHookContext, 'point'>,
+    ctx: Omit<LifecycleHookContext, "point">,
   ): EccHookEvaluationRecord {
     const evaluated = this.registry.evaluate({ ...ctx, point });
     const evaluatedAt = this.clock().toISOString();
     this.evaluations += 1;
     this.lastEvaluationAt = evaluatedAt;
     if (!evaluated.allow) this.blocks += 1;
-    this.audit(evaluated.allow ? 'ecc.lifecycle_hook.allowed' : 'ecc.lifecycle_hook.blocked', {
+    this.audit(evaluated.allow ? "ecc.lifecycle_hook.allowed" : "ecc.lifecycle_hook.blocked", {
       point,
       actorId: ctx.actorId ?? null,
       toolId: ctx.toolId ?? null,
@@ -109,9 +109,9 @@ export class EccService {
   scan(input: EccSecurityScanInput): EccSecurityScanReport {
     const report = runEccSecurityScan(input, () => this.clock().toISOString());
     this.lastScan = report;
-    this.audit(report.passed ? 'ecc.security_scan.passed' : 'ecc.security_scan.failed', {
+    this.audit(report.passed ? "ecc.security_scan.passed" : "ecc.security_scan.failed", {
       findings: report.findings.length,
-      high: report.findings.filter((finding) => finding.severity === 'high').length,
+      high: report.findings.filter((finding) => finding.severity === "high").length,
       checkedAt: report.checked_at,
     });
     return report;
@@ -119,7 +119,7 @@ export class EccService {
 
   verify(input: TddVerificationLoopInput): TddVerificationLoopReport {
     const report = evaluateTddVerificationLoop(input);
-    this.audit(report.passed ? 'ecc.verification_loop.passed' : 'ecc.verification_loop.blocked', {
+    this.audit(report.passed ? "ecc.verification_loop.passed" : "ecc.verification_loop.blocked", {
       tdd_phase: report.tdd_phase,
       gates: report.gates,
       blockers: report.blockers,
@@ -128,12 +128,12 @@ export class EccService {
   }
 
   verifyMissionCompletion(
-    mission: Pick<MissionRecord, 'mission_id' | 'status' | 'plan' | 'mission_type'>,
+    mission: Pick<MissionRecord, "mission_id" | "status" | "plan" | "mission_type">,
     steps: readonly MissionStepRecord[],
     qaVerdict: string | null,
   ): EccMissionVerificationResult {
     const protocol = buildEngineeringProtocolSummary(mission, steps, qaVerdict);
-    if (mission.mission_type !== 'website') {
+    if (mission.mission_type !== "website") {
       return {
         enforced: false,
         allowed: true,
@@ -142,7 +142,7 @@ export class EccService {
         reason: null,
       };
     }
-    const evaluation = this.evaluate('post_mission_verify', {
+    const evaluation = this.evaluate("post_mission_verify", {
       missionId: mission.mission_id,
       payload: protocol,
     });
@@ -177,12 +177,13 @@ export class EccService {
     try {
       this.auditLogger.logEvent({
         event_type: eventType,
-        actor_id: 'ecc_enforcement',
-        actor_type: 'system',
-        resource_type: 'configuration',
-        resource_id: 'ecc',
-        action: 'ecc:evaluate',
-        outcome: eventType.endsWith('blocked') || eventType.endsWith('failed') ? 'denied' : 'success',
+        actor_id: "ecc_enforcement",
+        actor_type: "system",
+        resource_type: "configuration",
+        resource_id: "ecc",
+        action: "ecc:evaluate",
+        outcome:
+          eventType.endsWith("blocked") || eventType.endsWith("failed") ? "denied" : "success",
         correlation_id: `ecc_${this.clock().toISOString()}`,
         metadata,
       });

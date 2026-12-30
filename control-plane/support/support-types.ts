@@ -1,4 +1,4 @@
-export const SUPPORT_CHANNELS = ['email', 'x_dm', 'instagram_dm', 'manual'] as const;
+export const SUPPORT_CHANNELS = ["email", "x_dm", "instagram_dm", "manual"] as const;
 export type SupportChannel = (typeof SUPPORT_CHANNELS)[number];
 
 export interface SupportThreadRecord {
@@ -8,7 +8,7 @@ export interface SupportThreadRecord {
   external_thread_id: string | null;
   customer_ref: string;
   subject: string;
-  status: 'open' | 'pending_approval' | 'resolved' | 'escalated' | 'closed';
+  status: "open" | "pending_approval" | "resolved" | "escalated" | "closed";
   intent: string;
   sla_due_at: string | null;
   created_at: string;
@@ -18,7 +18,7 @@ export interface SupportThreadRecord {
 export interface SupportMessageRecord {
   message_id: string;
   thread_id: string;
-  direction: 'inbound' | 'outbound';
+  direction: "inbound" | "outbound";
   body: string;
   actor_id: string;
   created_at: string;
@@ -29,7 +29,7 @@ export interface SupportDraftRecord {
   thread_id: string;
   body: string;
   policy_citation: string;
-  status: 'pending_approval' | 'approved' | 'sent' | 'rejected' | 'escalated';
+  status: "pending_approval" | "approved" | "sent" | "rejected" | "escalated";
   approval_id: string | null;
   created_at: string;
   updated_at: string;
@@ -65,12 +65,16 @@ export interface SupportStore {
   updateThread(params: {
     threadId: string;
     ownerId: string;
-    status?: SupportThreadRecord['status'];
+    status?: SupportThreadRecord["status"];
     intent?: string;
     slaDueAt?: string | null;
     updatedAt: string;
   }): SupportThreadRecord | null;
-  listThreads(ownerId: string, status?: SupportThreadRecord['status'], limit?: number): SupportThreadRecord[];
+  listThreads(
+    ownerId: string,
+    status?: SupportThreadRecord["status"],
+    limit?: number,
+  ): SupportThreadRecord[];
   addMessage(message: SupportMessageRecord): SupportMessageRecord;
   listMessages(threadId: string): SupportMessageRecord[];
   createDraft(draft: SupportDraftRecord): SupportDraftRecord;
@@ -79,7 +83,7 @@ export interface SupportStore {
   updateDraft(params: {
     draftId: string;
     ownerId: string;
-    status: SupportDraftRecord['status'];
+    status: SupportDraftRecord["status"];
     approvalId?: string | null;
     body?: string;
     updatedAt: string;

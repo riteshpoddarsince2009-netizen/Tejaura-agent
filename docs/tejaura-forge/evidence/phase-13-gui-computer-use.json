@@ -52,10 +52,7 @@
     "POST /api/computer-use/sessions/:id/actions",
     "POST /api/computer-use/sessions/:id/stop"
   ],
-  "tables": [
-    "computer_use_sessions",
-    "computer_use_actions"
-  ],
+  "tables": ["computer_use_sessions", "computer_use_actions"],
   "limitations": [
     "the shipped adapter drives a local X display through xdotool and ImageMagick import",
     "production must provide an isolated container or VM behind the ComputerUseAdapter interface",

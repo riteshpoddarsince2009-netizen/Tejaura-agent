@@ -1,29 +1,29 @@
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
-import path from 'node:path';
-import { after, describe, it } from 'node:test';
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, describe, it } from "node:test";
 
-import { AuditLogger, InMemoryAuditStorage } from '../../core/audit/index.ts';
-import systemConfig from '../../core/configuration/system.json' with { type: 'json' };
-import type { PolicyActor } from '../../core/policy/index.ts';
-import { HardwareManager, type ComputeNode } from '../../intelligence/hardware/index.ts';
-import { ModelLifecycleManager } from '../../intelligence/lifecycle/index.ts';
-import localModelsBaseline from '../../intelligence/model-registry/local-models.json' with { type: 'json' };
+import { AuditLogger, InMemoryAuditStorage } from "../../core/audit/index.ts";
+import systemConfig from "../../core/configuration/system.json" with { type: "json" };
+import type { PolicyActor } from "../../core/policy/index.ts";
+import { HardwareManager, type ComputeNode } from "../../intelligence/hardware/index.ts";
+import { ModelLifecycleManager } from "../../intelligence/lifecycle/index.ts";
+import localModelsBaseline from "../../intelligence/model-registry/local-models.json" with { type: "json" };
 import {
   LocalModelRegistry,
   type LocalModelEntry,
   type LocalModelRegistryDocument,
-} from '../../intelligence/model-registry/local-model-registry.ts';
-import { ModelRouter } from '../../intelligence/router/index.ts';
-import { RuntimeManager } from '../../intelligence/runtime/index.ts';
-import { ContextService } from '../context/index.ts';
-import { SqliteOrchestrationStore } from '../db/index.ts';
-import { SqliteMissionStore } from '../missions/sqlite-mission-store.ts';
-import { TaskOrchestrator } from '../orchestrator/index.ts';
+} from "../../intelligence/model-registry/local-model-registry.ts";
+import { ModelRouter } from "../../intelligence/router/index.ts";
+import { RuntimeManager } from "../../intelligence/runtime/index.ts";
+import { ContextService } from "../context/index.ts";
+import { SqliteOrchestrationStore } from "../db/index.ts";
+import { SqliteMissionStore } from "../missions/sqlite-mission-store.ts";
+import { TaskOrchestrator } from "../orchestrator/index.ts";
 
-function makeClock(startIso = '2026-11-20T12:00:00.000Z') {
+function makeClock(startIso = "2026-11-20T12:00:00.000Z") {
   let ms = new Date(startIso).getTime();
   return {
     now: () => new Date(ms),
@@ -33,53 +33,53 @@ function makeClock(startIso = '2026-11-20T12:00:00.000Z') {
   };
 }
 
-function ownerActor(id = 'owner_primary'): PolicyActor {
+function ownerActor(id = "owner_primary"): PolicyActor {
   return {
     id,
-    type: 'owner',
-    trusted_autonomy_level: 'L4',
+    type: "owner",
+    trusted_autonomy_level: "L4",
     trusted_authenticated: true,
   };
 }
 
-function agentActor(id = 'agent_planner'): PolicyActor {
+function agentActor(id = "agent_planner"): PolicyActor {
   return {
     id,
-    type: 'agent',
-    trusted_autonomy_level: 'L3',
+    type: "agent",
+    trusted_autonomy_level: "L3",
     trusted_authenticated: true,
   };
 }
 
 function buildAirLlmEntry(endpoint: string): LocalModelEntry {
   return {
-    model_id: 'llama-3.1-70b-airllm',
-    model_name: 'Meta-Llama-3.1-70B-Instruct',
-    model_family: 'llama3.1',
-    model_version: '70b-instruct',
+    model_id: "llama-3.1-70b-airllm",
+    model_name: "Meta-Llama-3.1-70B-Instruct",
+    model_family: "llama3.1",
+    model_version: "70b-instruct",
     model_repository: {
-      repo_id: 'meta-llama/Llama-3.1-70B-Instruct',
-      revision: 'main',
-      source: 'local_mirror',
+      repo_id: "meta-llama/Llama-3.1-70B-Instruct",
+      revision: "main",
+      source: "local_mirror",
     },
-    local_model_path: 'models/llama-3.1-70b-instruct',
+    local_model_path: "models/llama-3.1-70b-instruct",
     controlled_runtime_endpoint: endpoint,
-    runtime_type: 'airllm',
-    compatibility_status: 'verified',
-    modality: 'text',
-    capabilities: ['chat', 'text_generation', 'reasoning'],
+    runtime_type: "airllm",
+    compatibility_status: "verified",
+    modality: "text",
+    capabilities: ["chat", "text_generation", "reasoning"],
     hardware_requirements: {
       min_ram_mb: 16384,
       min_vram_mb: 4096,
       min_storage_mb: 45000,
       requires_gpu: true,
     },
-    quantization: '4bit',
+    quantization: "4bit",
     context_length: 32768,
     enabled: true,
-    availability: 'available',
+    availability: "available",
     license: {
-      name: 'Llama 3.1 Community License',
+      name: "Llama 3.1 Community License",
       open_weight: true,
       commercial_use_allowed: true,
     },
@@ -88,9 +88,9 @@ function buildAirLlmEntry(endpoint: string): LocalModelEntry {
 
 function buildNode(): ComputeNode {
   return {
-    node_id: 'node-owner-gpu',
-    name: 'Owner Desktop 8GB GPU',
-    location: 'lan',
+    node_id: "node-owner-gpu",
+    name: "Owner Desktop 8GB GPU",
+    location: "lan",
     total_ram_mb: 32768,
     available_ram_mb: 24576,
     total_vram_mb: 8192,
@@ -98,37 +98,37 @@ function buildNode(): ComputeNode {
     total_storage_mb: 1_000_000,
     available_storage_mb: 400_000,
     has_gpu: true,
-    gpu_name: 'RTX 4060 8GB',
-    supported_runtimes: ['airllm', 'ollama'],
-    installed_model_ids: ['llama-3.1-70b-airllm'],
+    gpu_name: "RTX 4060 8GB",
+    supported_runtimes: ["airllm", "ollama"],
+    installed_model_ids: ["llama-3.1-70b-airllm"],
     online: true,
-    last_seen_at: '2026-11-20T12:00:00Z',
+    last_seen_at: "2026-11-20T12:00:00Z",
   };
 }
 
 async function startMockAirLlmServer(expectedToken: string) {
   let loadedModel = false;
   const server = http.createServer((req, res) => {
-    const authHeader = req.headers['x-tejaura-worker-token'];
+    const authHeader = req.headers["x-tejaura-worker-token"];
     if (authHeader !== expectedToken) {
       res.statusCode = 401;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ ok: false, error: 'Unauthorized worker token' }));
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ ok: false, error: "Unauthorized worker token" }));
       return;
     }
 
-    res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/internal/health' && req.method === 'GET') {
-      res.end(JSON.stringify({ ok: true, status: 'ok', engine: 'airllm', loaded: loadedModel }));
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/internal/health" && req.method === "GET") {
+      res.end(JSON.stringify({ ok: true, status: "ok", engine: "airllm", loaded: loadedModel }));
       return;
     }
-    if (req.url === '/internal/models' && req.method === 'GET') {
+    if (req.url === "/internal/models" && req.method === "GET") {
       res.end(
         JSON.stringify({
           models: [
             {
-              model_id: 'llama-3.1-70b-airllm',
-              model_name: 'Meta-Llama-3.1-70B-Instruct',
+              model_id: "llama-3.1-70b-airllm",
+              model_name: "Meta-Llama-3.1-70B-Instruct",
               loaded: loadedModel,
             },
           ],
@@ -136,33 +136,33 @@ async function startMockAirLlmServer(expectedToken: string) {
       );
       return;
     }
-    if (req.url === '/internal/models/load' && req.method === 'POST') {
+    if (req.url === "/internal/models/load" && req.method === "POST") {
       loadedModel = true;
-      res.end(JSON.stringify({ ok: true, status: 'loaded', runtime_type: 'airllm' }));
+      res.end(JSON.stringify({ ok: true, status: "loaded", runtime_type: "airllm" }));
       return;
     }
-    if (req.url === '/internal/models/unload' && req.method === 'POST') {
+    if (req.url === "/internal/models/unload" && req.method === "POST") {
       loadedModel = false;
-      res.end(JSON.stringify({ ok: true, status: 'unloaded', runtime_type: 'airllm' }));
+      res.end(JSON.stringify({ ok: true, status: "unloaded", runtime_type: "airllm" }));
       return;
     }
-    if (req.url === '/internal/infer' && req.method === 'POST') {
+    if (req.url === "/internal/infer" && req.method === "POST") {
       res.end(
         JSON.stringify({
           ok: true,
-          output_text: 'Local AirLLM verified response.',
-          finish_reason: 'stop',
+          output_text: "Local AirLLM verified response.",
+          finish_reason: "stop",
         }),
       );
       return;
     }
     res.statusCode = 404;
-    res.end('{}');
+    res.end("{}");
   });
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const addr = server.address();
-  if (!addr || typeof addr === 'string') throw new Error('Failed to bind mock AirLLM worker');
+  if (!addr || typeof addr === "string") throw new Error("Failed to bind mock AirLLM worker");
   return {
     url: `http://127.0.0.1:${addr.port}`,
     close: () =>
@@ -195,13 +195,13 @@ function createHarness(options: {
     trustedEndpoints: options.airllmEndpoint
       ? [
           {
-            endpoint_id: 'ep-airllm-test',
-            runtime_type: 'airllm',
+            endpoint_id: "ep-airllm-test",
+            runtime_type: "airllm",
             base_url: options.airllmEndpoint,
-            node_id: 'node-owner-gpu',
+            node_id: "node-owner-gpu",
             enabled: true,
             requires_auth: true,
-            auth_token_env_var: 'TEJAURA_AIRLLM_WORKER_TOKEN',
+            auth_token_env_var: "TEJAURA_AIRLLM_WORKER_TOKEN",
           },
         ]
       : [],
@@ -212,7 +212,7 @@ function createHarness(options: {
 
   const orchestrator = new TaskOrchestrator({
     store,
-    designatedOwnerId: 'owner_primary',
+    designatedOwnerId: "owner_primary",
     systemConfig,
     auditLogger,
     registry,
@@ -227,11 +227,11 @@ function createHarness(options: {
   return { store, orchestrator, auditLogger };
 }
 
-describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
+describe("Stage 3 — SQLite Persistence & TaskOrchestrator Governance", () => {
   const tempRoots: string[] = [];
 
   function makeDbPath(name: string): string {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tejaura-stage3-orch-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-stage3-orch-"));
     tempRoots.push(dir);
     return path.join(dir, `${name}.db`);
   }
@@ -242,9 +242,9 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     }
   });
 
-  it('persists tasks, events, attempts, and approvals across SQLite reopen and recovers abandoned leases safely', async () => {
+  it("persists tasks, events, attempts, and approvals across SQLite reopen and recovers abandoned leases safely", async () => {
     const clock = makeClock();
-    const dbPath = makeDbPath('restart-recovery');
+    const dbPath = makeDbPath("restart-recovery");
     const h1 = createHarness({
       dbPath,
       clock: clock.now,
@@ -254,27 +254,27 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     // 1. Idempotent task that crashes mid-lease -> should be safely requeued on restart
     const idemSub = h1.orchestrator.submitTask(
       {
-        type: 'governance.read',
-        title: 'Inventory snapshot',
-        description: 'Inspect local models and compute nodes.',
-        action: 'governance:read',
-        resource_id: 'system:inventory',
-        environment: 'local',
-        autonomy_level: 'L0',
-        declared_scopes: ['governance:read'],
+        type: "governance.read",
+        title: "Inventory snapshot",
+        description: "Inspect local models and compute nodes.",
+        action: "governance:read",
+        resource_id: "system:inventory",
+        environment: "local",
+        autonomy_level: "L0",
+        declared_scopes: ["governance:read"],
         priority: 70,
         idempotent_action: true,
         max_retries: 2,
         input: {},
       },
-      { actor: ownerActor(), correlation_id: 'corr_idem_1' },
+      { actor: ownerActor(), correlation_id: "corr_idem_1" },
     );
     assert.equal(idemSub.ok, true);
 
     // Manually lease it to simulate an abrupt process crash before completion.
     const leased1 = h1.store.acquireNextTaskLease({
-      workerId: 'crashed-worker-1',
-      leaseToken: 'lease-crashed-1',
+      workerId: "crashed-worker-1",
+      leaseToken: "lease-crashed-1",
       leaseDurationMs: 5_000,
       maxConcurrentRunning: 2,
       nowIso: clock.now().toISOString(),
@@ -285,48 +285,48 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     // 2. Non-idempotent external task where external effect WAS dispatched before crash -> must NOT auto-retry
     const nonIdemSub = h1.orchestrator.submitTask(
       {
-        type: 'external.api_call',
-        title: 'Dispatch non-idempotent webhook',
-        description: 'Deliver webhook notification.',
-        action: 'external:api_call',
-        resource_id: 'webhook:staging',
-        environment: 'staging',
-        autonomy_level: 'L3',
-        declared_scopes: ['net:egress:approved'],
+        type: "external.api_call",
+        title: "Dispatch non-idempotent webhook",
+        description: "Deliver webhook notification.",
+        action: "external:api_call",
+        resource_id: "webhook:staging",
+        environment: "staging",
+        autonomy_level: "L3",
+        declared_scopes: ["net:egress:approved"],
         priority: 80,
         idempotent_action: false,
         max_retries: 2,
         input: {},
       },
-      { actor: ownerActor(), correlation_id: 'corr_nonidem_1' },
+      { actor: ownerActor(), correlation_id: "corr_nonidem_1" },
     );
     assert.equal(nonIdemSub.ok, true);
     assert.ok(nonIdemSub.approval_id);
-    assert.equal(nonIdemSub.task.status, 'waiting_for_approval');
+    assert.equal(nonIdemSub.task.status, "waiting_for_approval");
 
     const approveRes = h1.orchestrator.decideApprovalAndResumeTask({
       approval_id: nonIdemSub.approval_id,
-      decision: 'approved',
+      decision: "approved",
       reviewer: {
-        actor_id: 'owner_primary',
-        actor_type: 'owner',
+        actor_id: "owner_primary",
+        actor_type: "owner",
         authenticated: true,
-        auth_source: 'session-test',
+        auth_source: "session-test",
       },
-      reason: 'Verified webhook endpoint in staging',
-      correlation_id: 'corr_approve_nonidem',
+      reason: "Verified webhook endpoint in staging",
+      correlation_id: "corr_approve_nonidem",
     });
     assert.equal(approveRes.ok, true);
 
     const leased2 = h1.store.acquireNextTaskLease({
-      workerId: 'crashed-worker-2',
-      leaseToken: 'lease-crashed-2',
+      workerId: "crashed-worker-2",
+      leaseToken: "lease-crashed-2",
       leaseDurationMs: 5_000,
       maxConcurrentRunning: 4,
       nowIso: clock.now().toISOString(),
     });
     assert.ok(leased2);
-    h1.store.markExternalEffectDispatched(leased2.attempt.attempt_id, 'lease-crashed-2');
+    h1.store.markExternalEffectDispatched(leased2.attempt.attempt_id, "lease-crashed-2");
 
     // Close DB to simulate process exit
     h1.store.close();
@@ -338,35 +338,32 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     assert.equal(recovery.recovered_count, 2);
 
     const idemDetailAfterRecover = h2.orchestrator.getTaskDetail(idemSub.task.id)!;
-    assert.equal(idemDetailAfterRecover.task.status, 'queued');
-    assert.equal(idemDetailAfterRecover.attempts[0]?.status, 'abandoned');
+    assert.equal(idemDetailAfterRecover.task.status, "queued");
+    assert.equal(idemDetailAfterRecover.attempts[0]?.status, "abandoned");
 
     const nonIdemAfterRecover = h2.orchestrator.getTaskDetail(nonIdemSub.task.id)!;
-    assert.equal(nonIdemAfterRecover.task.status, 'failed');
-    assert.equal(
-      nonIdemAfterRecover.task.error?.code,
-      'NON_IDEMPOTENT_STATE_UNCERTAIN',
-    );
+    assert.equal(nonIdemAfterRecover.task.status, "failed");
+    assert.equal(nonIdemAfterRecover.task.error?.code, "NON_IDEMPOTENT_STATE_UNCERTAIN");
 
     // Attempting manual retry without explicit confirmation must fail closed
     const blockedRetry = h2.orchestrator.retryTask({
       taskId: nonIdemSub.task.id,
       actor: ownerActor(),
       confirmNonIdempotentRetry: false,
-      correlation_id: 'corr_retry_blocked',
+      correlation_id: "corr_retry_blocked",
     });
     assert.equal(blockedRetry.ok, false);
-    assert.equal(blockedRetry.code, 'NON_IDEMPOTENT_CONFIRMATION_REQUIRED');
+    assert.equal(blockedRetry.code, "NON_IDEMPOTENT_CONFIRMATION_REQUIRED");
 
     // Explicit owner confirmation unlocks retry
     const confirmedRetry = h2.orchestrator.retryTask({
       taskId: nonIdemSub.task.id,
       actor: ownerActor(),
       confirmNonIdempotentRetry: true,
-      correlation_id: 'corr_retry_confirmed',
+      correlation_id: "corr_retry_confirmed",
     });
     assert.equal(confirmedRetry.ok, true);
-    assert.equal(confirmedRetry.task.status, 'queued');
+    assert.equal(confirmedRetry.task.status, "queued");
 
     // Worker tick executes the recovered idempotent task cleanly
     const tick = await h2.orchestrator.runWorkerTick();
@@ -374,12 +371,12 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     h2.store.close();
   });
 
-  it('enforces idempotency deduplication, priority order, governance self-approval guard, and cancellation', async () => {
+  it("enforces idempotency deduplication, priority order, governance self-approval guard, and cancellation", async () => {
     const clock = makeClock();
-    const dbPath = makeDbPath('governance-priority');
+    const dbPath = makeDbPath("governance-priority");
     const h = createHarness({ dbPath, clock: clock.now });
     const missionStore = new SqliteMissionStore({
-      dbPath: makeDbPath('governance-lessons'),
+      dbPath: makeDbPath("governance-lessons"),
     });
     const contextService = new ContextService({
       store: missionStore,
@@ -390,71 +387,71 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     // Agent cannot submit L4 / owner-exclusive deploy:production
     const deniedL4 = h.orchestrator.submitTask(
       {
-        type: 'deploy.production',
-        title: 'Unauthorized prod deploy',
-        description: 'Attempt prod deployment by agent.',
-        action: 'deploy:production',
-        resource_id: 'prod:cluster-1',
-        environment: 'production',
-        autonomy_level: 'L4',
-        declared_scopes: ['deploy:production'],
+        type: "deploy.production",
+        title: "Unauthorized prod deploy",
+        description: "Attempt prod deployment by agent.",
+        action: "deploy:production",
+        resource_id: "prod:cluster-1",
+        environment: "production",
+        autonomy_level: "L4",
+        declared_scopes: ["deploy:production"],
         input: {},
       },
-      { actor: agentActor('agent_rogue'), correlation_id: 'corr_l4_deny' },
+      { actor: agentActor("agent_rogue"), correlation_id: "corr_l4_deny" },
     );
     assert.equal(deniedL4.ok, false);
 
     // Agent submits L3 action -> enters waiting_for_approval and blocks agent self-approval
     const agentL3 = h.orchestrator.submitTask(
       {
-        type: 'external.api_call',
-        title: 'Call approved endpoint',
-        description: 'Fetch weather status.',
-        action: 'external:api_call',
-        resource_id: 'endpoint:status',
-        environment: 'staging',
-        autonomy_level: 'L3',
-        declared_scopes: ['net:egress:approved'],
+        type: "external.api_call",
+        title: "Call approved endpoint",
+        description: "Fetch weather status.",
+        action: "external:api_call",
+        resource_id: "endpoint:status",
+        environment: "staging",
+        autonomy_level: "L3",
+        declared_scopes: ["net:egress:approved"],
         input: {},
       },
-      { actor: agentActor('agent_worker_1'), correlation_id: 'corr_l3_agent' },
+      { actor: agentActor("agent_worker_1"), correlation_id: "corr_l3_agent" },
     );
     assert.equal(agentL3.ok, true);
     assert.ok(agentL3.approval_id);
 
     const selfApproveAttempt = h.orchestrator.decideApprovalAndResumeTask({
       approval_id: agentL3.approval_id,
-      decision: 'approved',
+      decision: "approved",
       reviewer: {
-        actor_id: 'agent_worker_1',
-        actor_type: 'agent',
+        actor_id: "agent_worker_1",
+        actor_type: "agent",
         authenticated: true,
-        auth_source: 'agent-test',
+        auth_source: "agent-test",
       },
-      reason: 'Trying self approval',
-      correlation_id: 'corr_self_approve',
+      reason: "Trying self approval",
+      correlation_id: "corr_self_approve",
     });
     assert.equal(selfApproveAttempt.ok, false);
-    assert.equal(selfApproveAttempt.code, 'AGENT_APPROVAL_FORBIDDEN');
+    assert.equal(selfApproveAttempt.code, "AGENT_APPROVAL_FORBIDDEN");
 
     // Owner rejection cancels awaiting task
     const rejectAttempt = h.orchestrator.decideApprovalAndResumeTask({
       approval_id: agentL3.approval_id,
-      decision: 'rejected',
+      decision: "rejected",
       reviewer: {
-        actor_id: 'owner_primary',
-        actor_type: 'owner',
+        actor_id: "owner_primary",
+        actor_type: "owner",
         authenticated: true,
-        auth_source: 'session-test',
+        auth_source: "session-test",
       },
-      reason: 'Endpoint maintenance window active',
-      correlation_id: 'corr_owner_reject',
+      reason: "Endpoint maintenance window active",
+      correlation_id: "corr_owner_reject",
     });
     assert.equal(rejectAttempt.ok, true);
-    assert.equal(rejectAttempt.task?.status, 'cancelled');
+    assert.equal(rejectAttempt.task?.status, "cancelled");
     const rejectionLessons = missionStore.listContextEntries({
-      ownerId: 'owner_primary',
-      scopes: ['lesson'],
+      ownerId: "owner_primary",
+      scopes: ["lesson"],
     });
     assert.equal(rejectionLessons.length, 1);
     assert.match(rejectionLessons[0]!.title, /Approval rejected/);
@@ -465,38 +462,38 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     // Idempotency key deduplicates second submission
     const lowPri = h.orchestrator.submitTask(
       {
-        type: 'governance.read',
-        title: 'Low priority read',
-        description: 'Inspect state at low priority.',
-        action: 'governance:read',
-        resource_id: 'system:inventory',
-        environment: 'local',
-        autonomy_level: 'L0',
-        declared_scopes: ['governance:read'],
+        type: "governance.read",
+        title: "Low priority read",
+        description: "Inspect state at low priority.",
+        action: "governance:read",
+        resource_id: "system:inventory",
+        environment: "local",
+        autonomy_level: "L0",
+        declared_scopes: ["governance:read"],
         priority: 10,
-        idempotency_key: 'idem-read-low-1',
+        idempotency_key: "idem-read-low-1",
         input: {},
       },
-      { actor: ownerActor(), correlation_id: 'corr_low_1' },
+      { actor: ownerActor(), correlation_id: "corr_low_1" },
     );
     assert.equal(lowPri.ok, true);
     assert.equal(lowPri.duplicate, false);
 
     const dup = h.orchestrator.submitTask(
       {
-        type: 'governance.read',
-        title: 'Low priority read duplicate',
-        description: 'Duplicate request.',
-        action: 'governance:read',
-        resource_id: 'system:inventory',
-        environment: 'local',
-        autonomy_level: 'L0',
-        declared_scopes: ['governance:read'],
+        type: "governance.read",
+        title: "Low priority read duplicate",
+        description: "Duplicate request.",
+        action: "governance:read",
+        resource_id: "system:inventory",
+        environment: "local",
+        autonomy_level: "L0",
+        declared_scopes: ["governance:read"],
         priority: 99,
-        idempotency_key: 'idem-read-low-1',
+        idempotency_key: "idem-read-low-1",
         input: {},
       },
-      { actor: ownerActor(), correlation_id: 'corr_low_dup' },
+      { actor: ownerActor(), correlation_id: "corr_low_dup" },
     );
     assert.equal(dup.ok, true);
     assert.equal(dup.duplicate, true);
@@ -504,18 +501,18 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
 
     const highPri = h.orchestrator.submitTask(
       {
-        type: 'governance.read',
-        title: 'High priority read',
-        description: 'Inspect state urgently.',
-        action: 'governance:read',
-        resource_id: 'system:inventory',
-        environment: 'local',
-        autonomy_level: 'L0',
-        declared_scopes: ['governance:read'],
+        type: "governance.read",
+        title: "High priority read",
+        description: "Inspect state urgently.",
+        action: "governance:read",
+        resource_id: "system:inventory",
+        environment: "local",
+        autonomy_level: "L0",
+        declared_scopes: ["governance:read"],
         priority: 95,
         input: {},
       },
-      { actor: ownerActor(), correlation_id: 'corr_high_1' },
+      { actor: ownerActor(), correlation_id: "corr_high_1" },
     );
     assert.equal(highPri.ok, true);
 
@@ -523,28 +520,28 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
     const tick1 = await h.orchestrator.runWorkerTick();
     assert.equal(tick1.task_executed, true);
     assert.equal(tick1.executed_task_id, highPri.task.id);
-    assert.equal(tick1.executed_status, 'succeeded');
+    assert.equal(tick1.executed_status, "succeeded");
 
     // Cancel remaining queued low-priority task
     const cancelRes = h.orchestrator.cancelTask({
       taskId: lowPri.task.id,
       actor: ownerActor(),
-      reason: 'No longer needed',
-      correlation_id: 'corr_cancel_low',
+      reason: "No longer needed",
+      correlation_id: "corr_cancel_low",
     });
     assert.equal(cancelRes.ok, true);
-    assert.equal(cancelRes.task.status, 'cancelled');
+    assert.equal(cancelRes.task.status, "cancelled");
 
     h.store.close();
   });
 
-  it('executes scheduled tasks and AirLLM primary inference tasks without paid API fallback', async () => {
+  it("executes scheduled tasks and AirLLM primary inference tasks without paid API fallback", async () => {
     const clock = makeClock();
-    const workerToken = 'synthetic-airllm-worker-token-test';
+    const workerToken = "synthetic-airllm-worker-token-test";
     const worker = await startMockAirLlmServer(workerToken);
 
     try {
-      const dbPath = makeDbPath('airllm-schedules');
+      const dbPath = makeDbPath("airllm-schedules");
       const h = createHarness({
         dbPath,
         clock: clock.now,
@@ -555,27 +552,27 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
       // Schedule recurring task (triggers on clock advance)
       const schedRes = h.orchestrator.createSchedule(
         {
-          name: 'Recurring AirLLM Prompt Check',
-          description: 'Periodic local AirLLM inference smoke check.',
+          name: "Recurring AirLLM Prompt Check",
+          description: "Periodic local AirLLM inference smoke check.",
           interval_seconds: 60,
           task_template: {
-            type: 'model.invoke_local',
-            title: 'Local AirLLM Ping',
-            description: 'Respond with verification message.',
-            action: 'model:invoke_local',
-            resource_id: 'model:llama-3.1-70b-airllm',
-            environment: 'local',
-            autonomy_level: 'L2',
-            declared_scopes: ['model:invoke:local'],
+            type: "model.invoke_local",
+            title: "Local AirLLM Ping",
+            description: "Respond with verification message.",
+            action: "model:invoke_local",
+            resource_id: "model:llama-3.1-70b-airllm",
+            environment: "local",
+            autonomy_level: "L2",
+            declared_scopes: ["model:invoke:local"],
             priority: 65,
             idempotent_action: true,
             max_retries: 1,
             timeout_ms: 10_000,
-            input: { prompt: 'Summarize local node readiness.' },
+            input: { prompt: "Summarize local node readiness." },
           },
         },
         ownerActor(),
-        'corr_sched_1',
+        "corr_sched_1",
       );
       assert.equal(schedRes.ok, true);
 
@@ -589,13 +586,13 @@ describe('Stage 3 — SQLite Persistence & TaskOrchestrator Governance', () => {
       const dueTick = await h.orchestrator.runWorkerTick();
       assert.equal(dueTick.schedules_triggered, 1);
       assert.equal(dueTick.task_executed, true);
-      assert.equal(dueTick.executed_status, 'succeeded');
+      assert.equal(dueTick.executed_status, "succeeded");
 
       const detail = h.orchestrator.getTaskDetail(dueTick.executed_task_id!)!;
       assert.equal(detail.task.result?.paid_api_fallback_used, false);
-      assert.equal(detail.task.result?.output_text, 'Local AirLLM verified response.');
-      assert.equal(detail.attempts[0]?.runtime_type, 'airllm');
-      assert.equal(detail.attempts[0]?.model_id, 'llama-3.1-70b-airllm');
+      assert.equal(detail.task.result?.output_text, "Local AirLLM verified response.");
+      assert.equal(detail.attempts[0]?.runtime_type, "airllm");
+      assert.equal(detail.attempts[0]?.model_id, "llama-3.1-70b-airllm");
 
       h.store.close();
     } finally {

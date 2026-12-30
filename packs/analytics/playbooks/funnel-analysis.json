@@ -3,9 +3,7 @@
   "description": "Identify the largest funnel drop with source evidence.",
   "input_schema": {
     "type": "object",
-    "required": [
-      "window"
-    ],
+    "required": ["window"],
     "properties": {
       "window": {
         "type": "string"

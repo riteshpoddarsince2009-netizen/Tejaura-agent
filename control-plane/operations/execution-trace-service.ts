@@ -1,18 +1,18 @@
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
-import { applyStage3Migrations } from '../db/migrations.ts';
-import { redactSensitiveText, redactSensitiveValue } from '../../execution/secret-redactor.ts';
+import { applyStage3Migrations } from "../db/migrations.ts";
+import { redactSensitiveText, redactSensitiveValue } from "../../execution/secret-redactor.ts";
 
-export const TRACE_STATUSES = ['running', 'completed', 'failed', 'blocked', 'cancelled'] as const;
+export const TRACE_STATUSES = ["running", "completed", "failed", "blocked", "cancelled"] as const;
 export type TraceStatus = (typeof TRACE_STATUSES)[number];
 
 export const VERIFICATION_STATUSES = [
-  'unknown',
-  'pending',
-  'verified',
-  'failed',
-  'not_required',
+  "unknown",
+  "pending",
+  "verified",
+  "failed",
+  "not_required",
 ] as const;
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
@@ -46,7 +46,7 @@ export interface TraceSpanRecord {
   parent_span_id: string | null;
   name: string;
   component: string;
-  actor_type: 'owner' | 'agent' | 'system' | 'adapter';
+  actor_type: "owner" | "agent" | "system" | "adapter";
   actor_id: string | null;
   status: TraceStatus;
   detail: string;
@@ -63,7 +63,10 @@ export interface ExecutionTraceStore {
   updateTrace(trace: ExecutionTraceRecord): ExecutionTraceRecord;
   getTrace(ownerId: string, traceId: string): ExecutionTraceRecord | null;
   getTraceById(traceId: string): ExecutionTraceRecord | null;
-  listTraces(ownerId: string, filter?: { limit?: number; status?: TraceStatus; taskId?: string; missionId?: string }): ExecutionTraceRecord[];
+  listTraces(
+    ownerId: string,
+    filter?: { limit?: number; status?: TraceStatus; taskId?: string; missionId?: string },
+  ): ExecutionTraceRecord[];
   listByCorrelation(ownerId: string, correlationId: string, limit?: number): ExecutionTraceRecord[];
   createSpan(span: TraceSpanRecord): TraceSpanRecord;
   listSpans(traceId: string): TraceSpanRecord[];
@@ -71,17 +74,20 @@ export interface ExecutionTraceStore {
 }
 
 function safePath(dbPath: string): string {
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0 || dbPath.includes('\0')) {
-    throw new Error('Execution trace store requires a safe database path.');
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0 || dbPath.includes("\0")) {
+    throw new Error("Execution trace store requires a safe database path.");
   }
   return dbPath;
 }
 
-function parseJson(value: unknown, fallback: Record<string, unknown> = {}): Record<string, unknown> {
-  if (typeof value !== 'string' || value.trim().length === 0) return fallback;
+function parseJson(
+  value: unknown,
+  fallback: Record<string, unknown> = {},
+): Record<string, unknown> {
+  if (typeof value !== "string" || value.trim().length === 0) return fallback;
   try {
     const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : fallback;
   } catch {
@@ -104,7 +110,7 @@ function toTrace(row: Record<string, unknown>): ExecutionTraceRecord {
     started_at: String(row.started_at),
     finished_at: row.finished_at === null ? null : String(row.finished_at),
     duration_ms: row.duration_ms === null ? null : Number(row.duration_ms),
-    input_summary: String(row.input_summary ?? ''),
+    input_summary: String(row.input_summary ?? ""),
     output_summary: row.output_summary === null ? null : String(row.output_summary),
     error_code: row.error_code === null ? null : String(row.error_code),
     error_message: row.error_message === null ? null : String(row.error_message),
@@ -122,10 +128,10 @@ function toSpan(row: Record<string, unknown>): TraceSpanRecord {
     parent_span_id: row.parent_span_id === null ? null : String(row.parent_span_id),
     name: String(row.name),
     component: String(row.component),
-    actor_type: row.actor_type as TraceSpanRecord['actor_type'],
+    actor_type: row.actor_type as TraceSpanRecord["actor_type"],
     actor_id: row.actor_id === null ? null : String(row.actor_id),
     status: row.status as TraceStatus,
-    detail: String(row.detail ?? ''),
+    detail: String(row.detail ?? ""),
     metadata: parseJson(row.metadata_json),
     started_at: String(row.started_at),
     finished_at: row.finished_at === null ? null : String(row.finished_at),
@@ -139,7 +145,7 @@ export class SqliteExecutionTraceStore implements ExecutionTraceStore {
 
   constructor(options: { dbPath: string }) {
     this.db = new DatabaseSync(safePath(options.dbPath));
-    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
     applyStage3Migrations(this.db);
   }
 
@@ -221,14 +227,14 @@ export class SqliteExecutionTraceStore implements ExecutionTraceStore {
 
   getTrace(ownerId: string, traceId: string): ExecutionTraceRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM execution_traces WHERE owner_id = ? AND trace_id = ?')
+      .prepare("SELECT * FROM execution_traces WHERE owner_id = ? AND trace_id = ?")
       .get(ownerId, traceId) as Record<string, unknown> | undefined;
     return row ? toTrace(row) : null;
   }
 
   getTraceById(traceId: string): ExecutionTraceRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM execution_traces WHERE trace_id = ?')
+      .prepare("SELECT * FROM execution_traces WHERE trace_id = ?")
       .get(traceId) as Record<string, unknown> | undefined;
     return row ? toTrace(row) : null;
   }
@@ -300,7 +306,9 @@ export class SqliteExecutionTraceStore implements ExecutionTraceStore {
 
   listSpans(traceId: string): TraceSpanRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM execution_trace_spans WHERE trace_id = ? ORDER BY started_at ASC, created_at ASC')
+      .prepare(
+        "SELECT * FROM execution_trace_spans WHERE trace_id = ? ORDER BY started_at ASC, created_at ASC",
+      )
       .all(traceId) as Record<string, unknown>[];
     return rows.map(toSpan);
   }
@@ -338,7 +346,7 @@ export interface SpanInput {
   parent_span_id?: string | null;
   name: string;
   component: string;
-  actor_type?: TraceSpanRecord['actor_type'];
+  actor_type?: TraceSpanRecord["actor_type"];
   actor_id?: string | null;
   status?: TraceStatus;
   detail?: string;
@@ -385,7 +393,7 @@ export class ExecutionTraceService {
 
   startTrace(input: TraceStartInput): ExecutionTraceRecord {
     const now = input.started_at ?? this.clock().toISOString();
-    const inputSummary = redactSensitiveText(clip(input.input_summary ?? '', 1_000)).value;
+    const inputSummary = redactSensitiveText(clip(input.input_summary ?? "", 1_000)).value;
     const metadata = redactSensitiveValue(input.metadata ?? {}).value as Record<string, unknown>;
     const trace: ExecutionTraceRecord = {
       trace_id: `trace_${crypto.randomUUID()}`,
@@ -397,7 +405,7 @@ export class ExecutionTraceService {
       task_id: input.task_id ?? null,
       agent_id: input.agent_id ?? null,
       model_id: input.model_id ?? null,
-      status: 'running',
+      status: "running",
       started_at: now,
       finished_at: null,
       duration_ms: null,
@@ -405,7 +413,7 @@ export class ExecutionTraceService {
       output_summary: null,
       error_code: null,
       error_message: null,
-      verification_status: 'unknown',
+      verification_status: "unknown",
       metadata,
       created_at: now,
       updated_at: now,
@@ -421,8 +429,9 @@ export class ExecutionTraceService {
   recordSpan(traceId: string, input: SpanInput): TraceSpanRecord | null {
     const now = this.clock().toISOString();
     const startedAt = input.started_at ?? now;
-    const finishedAt = input.finished_at ?? (input.status && input.status !== 'running' ? now : null);
-    const detail = redactSensitiveText(clip(input.detail ?? '', 2_000)).value;
+    const finishedAt =
+      input.finished_at ?? (input.status && input.status !== "running" ? now : null);
+    const detail = redactSensitiveText(clip(input.detail ?? "", 2_000)).value;
     const metadata = redactSensitiveValue(input.metadata ?? {}).value as Record<string, unknown>;
     const span: TraceSpanRecord = {
       span_id: `span_${crypto.randomUUID()}`,
@@ -430,9 +439,9 @@ export class ExecutionTraceService {
       parent_span_id: input.parent_span_id ?? null,
       name: input.name,
       component: input.component,
-      actor_type: input.actor_type ?? 'system',
+      actor_type: input.actor_type ?? "system",
       actor_id: input.actor_id ?? null,
-      status: input.status ?? 'completed',
+      status: input.status ?? "completed",
       detail,
       metadata,
       started_at: startedAt,
@@ -453,7 +462,11 @@ export class ExecutionTraceService {
   finishTrace(traceId: string, input: TraceFinishInput): ExecutionTraceRecord | null {
     const existing = this.store.getTraceById(traceId);
     if (!existing) return null;
-    if (input.owner_id && existing.owner_id !== input.owner_id && existing.owner_id !== 'anonymous') {
+    if (
+      input.owner_id &&
+      existing.owner_id !== input.owner_id &&
+      existing.owner_id !== "anonymous"
+    ) {
       return null;
     }
     const now = input.finished_at ?? this.clock().toISOString();
@@ -515,17 +528,17 @@ export class ExecutionTraceService {
     try {
       const result = await operation(trace);
       this.finishTrace(trace.trace_id, {
-        status: 'completed',
-        output_summary: 'Operation completed.',
-        verification_status: 'not_required',
+        status: "completed",
+        output_summary: "Operation completed.",
+        verification_status: "not_required",
       });
       return result;
     } catch (error) {
       this.finishTrace(trace.trace_id, {
-        status: 'failed',
-        error_code: 'OPERATION_FAILED',
-        error_message: error instanceof Error ? error.message : 'Unknown operation error.',
-        verification_status: 'failed',
+        status: "failed",
+        error_code: "OPERATION_FAILED",
+        error_message: error instanceof Error ? error.message : "Unknown operation error.",
+        verification_status: "failed",
       });
       throw error;
     }

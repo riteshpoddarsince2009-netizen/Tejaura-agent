@@ -7,12 +7,7 @@
     "head": 63,
     "name": "provider_circuit_state",
     "additive": true,
-    "columns": [
-      "failure_category",
-      "consecutive_failures",
-      "last_failure_at",
-      "cooldown_until"
-    ]
+    "columns": ["failure_category", "consecutive_failures", "last_failure_at", "cooldown_until"]
   },
   "provider_resilience": {
     "failure_categories": [
@@ -68,11 +63,7 @@
   },
   "security_division": {
     "evidence": "docs/tejaura-forge/evidence/phase-32-security-division-acceptance.json",
-    "roles": [
-      "ethical_hacker",
-      "blue_team_defender",
-      "security_auditor"
-    ],
+    "roles": ["ethical_hacker", "blue_team_defender", "security_auditor"],
     "workflow": [
       "record finding",
       "assign blue fix",
@@ -97,11 +88,7 @@
       "evidence": "docs/tejaura-forge/evidence/phase-32-owner-hq-mission.json",
       "project_created": true,
       "mission_compiled": true,
-      "compiled_steps": [
-        "design",
-        "engineering",
-        "qa"
-      ],
+      "compiled_steps": ["design", "engineering", "qa"],
       "design_step": "succeeded",
       "engineering_step": "failed",
       "engineering_error": "SANDBOX_TEST_FAILED",
@@ -119,16 +106,8 @@
         "mission_completed": true,
         "all_steps_completed": true,
         "report_available": true,
-        "steps": [
-          "design",
-          "engineering",
-          "qa"
-        ],
-        "owner_supplied_files": [
-          "index.html",
-          "styles.css",
-          "test/site.test.mjs"
-        ],
+        "steps": ["design", "engineering", "qa"],
+        "owner_supplied_files": ["index.html", "styles.css", "test/site.test.mjs"],
         "engineering_generated_files": false,
         "sandbox_provider": "isolated_container_v1",
         "conclusion": "The full owner-facing compile/approve/start/delegation/QA/report pipeline completes with owner-supplied starter files and a real Docker test. It does not prove model-driven code generation."
@@ -136,11 +115,7 @@
     }
   },
   "owner_hq_inputs": {
-    "organisation_route_client_fields": [
-      "requested_agent_ids",
-      "workspace_files",
-      "test_command"
-    ],
+    "organisation_route_client_fields": ["requested_agent_ids", "workspace_files", "test_command"],
     "owner_hq_passes_workspace_files": true,
     "mission_compile_client_fields": [
       "workspace_files",

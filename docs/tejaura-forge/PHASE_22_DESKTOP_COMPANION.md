@@ -39,12 +39,12 @@ Migration **46** (`046_desktop_companion`) adds:
 
 Fifteen tools are seeded into the Tool Gateway and mirrored in the desktop service:
 
-| Risk | Tools |
-| --- | --- |
-| low | `desktop_clipboard_read`, `desktop_file_read`, `desktop_screenshot`, `desktop_media_control`, `desktop_volume`, `desktop_timer` |
-| medium | `desktop_open_app`, `desktop_window_manage`, `desktop_clipboard_write`, `desktop_file_write`, `desktop_brightness`, `desktop_reminder`, `desktop_gesture` |
-| high | `desktop_terminal` |
-| destructive | `desktop_input_control` |
+| Risk        | Tools                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| low         | `desktop_clipboard_read`, `desktop_file_read`, `desktop_screenshot`, `desktop_media_control`, `desktop_volume`, `desktop_timer`                           |
+| medium      | `desktop_open_app`, `desktop_window_manage`, `desktop_clipboard_write`, `desktop_file_write`, `desktop_brightness`, `desktop_reminder`, `desktop_gesture` |
+| high        | `desktop_terminal`                                                                                                                                        |
+| destructive | `desktop_input_control`                                                                                                                                   |
 
 Low-risk tools run automatically. Medium, high, and destructive tools need owner approval.
 `desktop_file_write`, `desktop_terminal`, and `desktop_input_control` are irreversible and also need

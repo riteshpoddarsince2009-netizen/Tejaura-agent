@@ -1,28 +1,22 @@
-import type {
-  LocalRuntimeType,
-  TrustedRuntimeEndpoint,
-} from './runtime-types.ts';
+import type { LocalRuntimeType, TrustedRuntimeEndpoint } from "./runtime-types.ts";
 
 const FORBIDDEN_THIRD_PARTY_API_HOSTS = [
-  'api.openai.com',
-  'api.anthropic.com',
-  'generativelanguage.googleapis.com',
-  'aiplatform.googleapis.com',
-  'api.groq.com',
-  'api.together.xyz',
-  'api.cohere.ai',
-  'api.cohere.com',
-  'api.mistral.ai',
-  'api.perplexity.ai',
-  'api.deepseek.com',
-  'api.fireworks.ai',
-  'api.replicate.com',
+  "api.openai.com",
+  "api.anthropic.com",
+  "generativelanguage.googleapis.com",
+  "aiplatform.googleapis.com",
+  "api.groq.com",
+  "api.together.xyz",
+  "api.cohere.ai",
+  "api.cohere.com",
+  "api.mistral.ai",
+  "api.perplexity.ai",
+  "api.deepseek.com",
+  "api.fireworks.ai",
+  "api.replicate.com",
 ];
 
-const FORBIDDEN_HOST_SUFFIXES = [
-  '.openai.azure.com',
-  '.amazonaws.com',
-];
+const FORBIDDEN_HOST_SUFFIXES = [".openai.azure.com", ".amazonaws.com"];
 
 export interface EndpointCheckResult {
   valid: boolean;
@@ -40,11 +34,11 @@ export function isForbiddenThirdPartyHost(hostname: string): boolean {
 }
 
 export function isPrivateOrLoopbackHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (lower === 'localhost' || lower === '127.0.0.1' || lower === '::1') {
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (lower === "localhost" || lower === "127.0.0.1" || lower === "::1") {
     return true;
   }
-  if (lower.startsWith('10.') || lower.startsWith('192.168.')) {
+  if (lower.startsWith("10.") || lower.startsWith("192.168.")) {
     return true;
   }
   const match172 = /^172\.(\d+)\./.exec(lower);
@@ -55,14 +49,12 @@ export function isPrivateOrLoopbackHost(hostname: string): boolean {
   return false;
 }
 
-export function validateControlledEndpointUrl(
-  rawUrl: string,
-): EndpointCheckResult {
-  if (typeof rawUrl !== 'string' || rawUrl.trim().length === 0) {
+export function validateControlledEndpointUrl(rawUrl: string): EndpointCheckResult {
+  if (typeof rawUrl !== "string" || rawUrl.trim().length === 0) {
     return {
       valid: false,
-      code: 'INVALID_ENDPOINT_URL',
-      error: 'Runtime endpoint URL must be a non-empty string.',
+      code: "INVALID_ENDPOINT_URL",
+      error: "Runtime endpoint URL must be a non-empty string.",
     };
   }
 
@@ -72,15 +64,15 @@ export function validateControlledEndpointUrl(
   } catch {
     return {
       valid: false,
-      code: 'MALFORMED_ENDPOINT_URL',
+      code: "MALFORMED_ENDPOINT_URL",
       error: `Runtime endpoint "${rawUrl}" is not a valid URL.`,
     };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return {
       valid: false,
-      code: 'UNSUPPORTED_ENDPOINT_PROTOCOL',
+      code: "UNSUPPORTED_ENDPOINT_PROTOCOL",
       error: `Runtime endpoint protocol "${parsed.protocol}" is not permitted.`,
     };
   }
@@ -88,28 +80,28 @@ export function validateControlledEndpointUrl(
   if (parsed.username.length > 0 || parsed.password.length > 0) {
     return {
       valid: false,
-      code: 'ENDPOINT_CREDENTIALS_FORBIDDEN',
-      error: 'Runtime endpoint URL must not embed credentials.',
+      code: "ENDPOINT_CREDENTIALS_FORBIDDEN",
+      error: "Runtime endpoint URL must not embed credentials.",
     };
   }
 
   if (isForbiddenThirdPartyHost(parsed.hostname)) {
     return {
       valid: false,
-      code: 'PAID_THIRD_PARTY_API_FORBIDDEN',
+      code: "PAID_THIRD_PARTY_API_FORBIDDEN",
       error: `Third-party commercial AI API host "${parsed.hostname}" is prohibited by TEJAURA local-first policy.`,
     };
   }
 
-  if (parsed.protocol === 'http:' && !isPrivateOrLoopbackHost(parsed.hostname)) {
+  if (parsed.protocol === "http:" && !isPrivateOrLoopbackHost(parsed.hostname)) {
     return {
       valid: false,
-      code: 'INSECURE_REMOTE_HTTP_FORBIDDEN',
+      code: "INSECURE_REMOTE_HTTP_FORBIDDEN",
       error: `Non-local endpoint "${parsed.hostname}" must use HTTPS.`,
     };
   }
 
-  const normalized = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+  const normalized = `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
   return {
     valid: true,
     normalized_url: normalized,
@@ -131,8 +123,8 @@ export function resolveTrustedEndpoint(
   if (!urlCheck.valid || !urlCheck.normalized_url) {
     return {
       trusted: false,
-      code: urlCheck.code ?? 'INVALID_ENDPOINT_URL',
-      error: urlCheck.error ?? 'Invalid runtime endpoint URL.',
+      code: urlCheck.code ?? "INVALID_ENDPOINT_URL",
+      error: urlCheck.error ?? "Invalid runtime endpoint URL.",
     };
   }
 
@@ -142,8 +134,8 @@ export function resolveTrustedEndpoint(
   } catch {
     return {
       trusted: false,
-      code: 'MALFORMED_ENDPOINT_URL',
-      error: 'Failed to parse requested endpoint origin.',
+      code: "MALFORMED_ENDPOINT_URL",
+      error: "Failed to parse requested endpoint origin.",
     };
   }
 
@@ -173,7 +165,7 @@ export function resolveTrustedEndpoint(
 
   return {
     trusted: false,
-    code: 'UNTRUSTED_RUNTIME_ENDPOINT',
+    code: "UNTRUSTED_RUNTIME_ENDPOINT",
     error: `Endpoint "${requestedEndpoint}" is not registered in the trusted owner-configured runtime allowlist.`,
   };
 }

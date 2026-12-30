@@ -1,7 +1,3 @@
 {
-  "keys": [
-    "strategic_bets",
-    "constraints",
-    "review_cadence"
-  ]
+  "keys": ["strategic_bets", "constraints", "review_cadence"]
 }

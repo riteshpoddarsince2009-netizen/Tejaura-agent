@@ -8,4 +8,4 @@ export {
   type LifecycleHookEvaluation,
   type LifecycleHookPoint,
   type LifecycleHookResult,
-} from './lifecycle-hooks.ts';
+} from "./lifecycle-hooks.ts";

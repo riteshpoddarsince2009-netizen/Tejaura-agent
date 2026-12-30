@@ -1,4 +1,4 @@
-import zlib from 'node:zlib';
+import zlib from "node:zlib";
 
 const EOCD_SIGNATURE = 0x06054b50;
 const CENTRAL_SIGNATURE = 0x02014b50;
@@ -50,12 +50,12 @@ function crc32(buffer: Buffer): number {
 
 function isUnsafeName(name: string): boolean {
   if (name.length === 0 || name.length > MAX_NAME_BYTES) return true;
-  if (name.startsWith('/') || name.startsWith('\\')) return true;
+  if (name.startsWith("/") || name.startsWith("\\")) return true;
   if (/^[a-zA-Z]:/.test(name)) return true;
-  const normalized = name.replace(/\\/g, '/');
+  const normalized = name.replace(/\\/g, "/");
   return normalized
-    .split('/')
-    .some((segment) => segment === '..' || segment === '' || segment.includes('\u0000'));
+    .split("/")
+    .some((segment) => segment === ".." || segment === "" || segment.includes("\u0000"));
 }
 
 export class SafeZipArchive {
@@ -68,7 +68,7 @@ export class SafeZipArchive {
   }
 
   static open(buffer: Buffer): SafeZipArchive {
-    if (buffer.length < 22) throw new ZipLimitError('ZIP_TOO_SMALL', 'ZIP archive is too small.');
+    if (buffer.length < 22) throw new ZipLimitError("ZIP_TOO_SMALL", "ZIP archive is too small.");
     const searchStart = Math.max(0, buffer.length - 65_557);
     let eocd = -1;
     for (let offset = buffer.length - 22; offset >= searchStart; offset -= 1) {
@@ -77,7 +77,8 @@ export class SafeZipArchive {
         break;
       }
     }
-    if (eocd < 0) throw new ZipLimitError('ZIP_INVALID', 'ZIP end-of-central-directory record was not found.');
+    if (eocd < 0)
+      throw new ZipLimitError("ZIP_INVALID", "ZIP end-of-central-directory record was not found.");
 
     const diskNumber = buffer.readUInt16LE(eocd + 4);
     const centralDisk = buffer.readUInt16LE(eocd + 6);
@@ -86,28 +87,31 @@ export class SafeZipArchive {
     const centralSize = buffer.readUInt32LE(eocd + 12);
     const centralOffset = buffer.readUInt32LE(eocd + 16);
     if (diskNumber !== 0 || centralDisk !== 0 || entriesOnDisk !== entryCount) {
-      throw new ZipLimitError('ZIP_MULTIDISK', 'Multi-disk ZIP archives are not supported.');
+      throw new ZipLimitError("ZIP_MULTIDISK", "Multi-disk ZIP archives are not supported.");
     }
     if (entryCount > MAX_ENTRY_COUNT) {
-      throw new ZipLimitError('ZIP_ENTRY_LIMIT', 'ZIP archive contains too many entries.');
+      throw new ZipLimitError("ZIP_ENTRY_LIMIT", "ZIP archive contains too many entries.");
     }
-    if (entryCount === 0) throw new ZipLimitError('ZIP_EMPTY', 'ZIP archive contains no files.');
+    if (entryCount === 0) throw new ZipLimitError("ZIP_EMPTY", "ZIP archive contains no files.");
     if (centralSize > MAX_CENTRAL_DIRECTORY_BYTES) {
-      throw new ZipLimitError('ZIP_CENTRAL_LIMIT', 'ZIP central directory is too large.');
+      throw new ZipLimitError("ZIP_CENTRAL_LIMIT", "ZIP central directory is too large.");
     }
     if (centralOffset + centralSize > buffer.length || centralOffset < 0) {
-      throw new ZipLimitError('ZIP_INVALID', 'ZIP central directory is outside the file.');
+      throw new ZipLimitError("ZIP_INVALID", "ZIP central directory is outside the file.");
     }
     if (buffer.length >= 20 && buffer.readUInt32LE(eocd - 20) === ZIP64_LOCATOR_SIGNATURE) {
-      throw new ZipLimitError('ZIP64_UNSUPPORTED', 'ZIP64 archives are not supported.');
+      throw new ZipLimitError("ZIP64_UNSUPPORTED", "ZIP64 archives are not supported.");
     }
 
     const entries = new Map<string, ZipEntry>();
     let cursor = centralOffset;
     let totalUncompressed = 0;
     for (let index = 0; index < entryCount; index += 1) {
-      if (cursor + 46 > centralOffset + centralSize || buffer.readUInt32LE(cursor) !== CENTRAL_SIGNATURE) {
-        throw new ZipLimitError('ZIP_INVALID', 'ZIP central directory entry is malformed.');
+      if (
+        cursor + 46 > centralOffset + centralSize ||
+        buffer.readUInt32LE(cursor) !== CENTRAL_SIGNATURE
+      ) {
+        throw new ZipLimitError("ZIP_INVALID", "ZIP central directory entry is malformed.");
       }
       const flags = buffer.readUInt16LE(cursor + 8);
       const compression = buffer.readUInt16LE(cursor + 10);
@@ -117,45 +121,64 @@ export class SafeZipArchive {
       const extraLength = buffer.readUInt16LE(cursor + 30);
       const commentLength = buffer.readUInt16LE(cursor + 32);
       const localOffset = buffer.readUInt32LE(cursor + 42);
-      if (nameLength === 0 || nameLength > MAX_NAME_BYTES || cursor + 46 + nameLength > buffer.length) {
-        throw new ZipLimitError('ZIP_INVALID', 'ZIP entry name is malformed.');
+      if (
+        nameLength === 0 ||
+        nameLength > MAX_NAME_BYTES ||
+        cursor + 46 + nameLength > buffer.length
+      ) {
+        throw new ZipLimitError("ZIP_INVALID", "ZIP entry name is malformed.");
       }
-      const name = buffer.subarray(cursor + 46, cursor + 46 + nameLength).toString('utf8');
+      const name = buffer.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8");
       if (isUnsafeName(name)) {
-        throw new ZipLimitError('ZIP_PATH_TRAVERSAL', 'ZIP entry uses an unsafe path.');
+        throw new ZipLimitError("ZIP_PATH_TRAVERSAL", "ZIP entry uses an unsafe path.");
       }
       if ((flags & 0x0001) !== 0) {
-        throw new ZipLimitError('ZIP_ENCRYPTED', 'Encrypted ZIP entries are not supported.');
+        throw new ZipLimitError("ZIP_ENCRYPTED", "Encrypted ZIP entries are not supported.");
       }
       if (compression !== 0 && compression !== 8) {
-        throw new ZipLimitError('ZIP_COMPRESSION_UNSUPPORTED', 'ZIP entry uses an unsupported compression method.');
+        throw new ZipLimitError(
+          "ZIP_COMPRESSION_UNSUPPORTED",
+          "ZIP entry uses an unsupported compression method.",
+        );
       }
       if (
         compressedSize === 0xffffffff ||
         uncompressedSize === 0xffffffff ||
         localOffset === 0xffffffff
       ) {
-        throw new ZipLimitError('ZIP64_UNSUPPORTED', 'ZIP64 entries are not supported.');
+        throw new ZipLimitError("ZIP64_UNSUPPORTED", "ZIP64 entries are not supported.");
       }
       if (uncompressedSize > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-        throw new ZipLimitError('ZIP_ENTRY_TOO_LARGE', 'ZIP entry exceeds the uncompressed size limit.');
+        throw new ZipLimitError(
+          "ZIP_ENTRY_TOO_LARGE",
+          "ZIP entry exceeds the uncompressed size limit.",
+        );
       }
       totalUncompressed += uncompressedSize;
       if (totalUncompressed > MAX_TOTAL_UNCOMPRESSED_BYTES) {
-        throw new ZipLimitError('ZIP_BOMB_SUSPECTED', 'ZIP archive exceeds the total uncompressed size limit.');
+        throw new ZipLimitError(
+          "ZIP_BOMB_SUSPECTED",
+          "ZIP archive exceeds the total uncompressed size limit.",
+        );
       }
       if (
         compression === 8 &&
         compressedSize > 0 &&
         uncompressedSize / compressedSize > MAX_COMPRESSION_RATIO
       ) {
-        throw new ZipLimitError('ZIP_BOMB_SUSPECTED', 'ZIP entry compression ratio is suspicious.');
+        throw new ZipLimitError("ZIP_BOMB_SUSPECTED", "ZIP entry compression ratio is suspicious.");
       }
-      if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== LOCAL_SIGNATURE) {
-        throw new ZipLimitError('ZIP_INVALID', 'ZIP local header is malformed.');
+      if (
+        localOffset + 30 > buffer.length ||
+        buffer.readUInt32LE(localOffset) !== LOCAL_SIGNATURE
+      ) {
+        throw new ZipLimitError("ZIP_INVALID", "ZIP local header is malformed.");
       }
       if (entries.has(name)) {
-        throw new ZipLimitError('ZIP_DUPLICATE_ENTRY', 'ZIP archive contains duplicate entry names.');
+        throw new ZipLimitError(
+          "ZIP_DUPLICATE_ENTRY",
+          "ZIP archive contains duplicate entry names.",
+        );
       }
       entries.set(name, {
         name,
@@ -167,7 +190,7 @@ export class SafeZipArchive {
       cursor += 46 + nameLength + extraLength + commentLength;
     }
     if (cursor > centralOffset + centralSize) {
-      throw new ZipLimitError('ZIP_INVALID', 'ZIP central directory size is inconsistent.');
+      throw new ZipLimitError("ZIP_INVALID", "ZIP central directory size is inconsistent.");
     }
     return new SafeZipArchive(buffer, entries);
   }
@@ -181,14 +204,14 @@ export class SafeZipArchive {
   }
 
   readText(name: string, maxBytes = MAX_ENTRY_UNCOMPRESSED_BYTES): string {
-    return this.read(name, maxBytes).toString('utf8');
+    return this.read(name, maxBytes).toString("utf8");
   }
 
   read(name: string, maxBytes = MAX_ENTRY_UNCOMPRESSED_BYTES): Buffer {
     const entry = this.entries.get(name);
-    if (!entry) throw new ZipLimitError('ZIP_ENTRY_MISSING', `ZIP entry ${name} was not found.`);
+    if (!entry) throw new ZipLimitError("ZIP_ENTRY_MISSING", `ZIP entry ${name} was not found.`);
     if (entry.uncompressed_size > maxBytes) {
-      throw new ZipLimitError('ZIP_ENTRY_TOO_LARGE', `ZIP entry ${name} exceeds the read limit.`);
+      throw new ZipLimitError("ZIP_ENTRY_TOO_LARGE", `ZIP entry ${name} exceeds the read limit.`);
     }
     const local = entry.local_header_offset;
     const nameLength = this.buffer.readUInt16LE(local + 26);
@@ -196,7 +219,7 @@ export class SafeZipArchive {
     const dataStart = local + 30 + nameLength + extraLength;
     const dataEnd = dataStart + entry.compressed_size;
     if (dataEnd > this.buffer.length) {
-      throw new ZipLimitError('ZIP_INVALID', `ZIP entry ${name} data is outside the file.`);
+      throw new ZipLimitError("ZIP_INVALID", `ZIP entry ${name} data is outside the file.`);
     }
     const compressed = this.buffer.subarray(dataStart, dataEnd);
     let output: Buffer;
@@ -208,15 +231,21 @@ export class SafeZipArchive {
           maxOutputLength: Math.max(entry.uncompressed_size, 1),
         });
       } catch {
-        throw new ZipLimitError('ZIP_DECOMPRESSION_FAILED', `ZIP entry ${name} could not be decompressed safely.`);
+        throw new ZipLimitError(
+          "ZIP_DECOMPRESSION_FAILED",
+          `ZIP entry ${name} could not be decompressed safely.`,
+        );
       }
     }
     if (output.length !== entry.uncompressed_size) {
-      throw new ZipLimitError('ZIP_SIZE_MISMATCH', `ZIP entry ${name} size does not match its header.`);
+      throw new ZipLimitError(
+        "ZIP_SIZE_MISMATCH",
+        `ZIP entry ${name} size does not match its header.`,
+      );
     }
     const expectedCrc = this.buffer.readUInt32LE(local + 14);
     if (crc32(output) !== expectedCrc) {
-      throw new ZipLimitError('ZIP_CRC_MISMATCH', `ZIP entry ${name} failed its CRC check.`);
+      throw new ZipLimitError("ZIP_CRC_MISMATCH", `ZIP entry ${name} failed its CRC check.`);
     }
     return output;
   }

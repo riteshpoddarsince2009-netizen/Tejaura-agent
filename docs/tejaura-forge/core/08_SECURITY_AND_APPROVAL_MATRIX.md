@@ -12,13 +12,13 @@ adapter.
 
 ## 1. Authority model
 
-| Level | Name | Who | Examples | Approval |
-|---|---|---|---|---|
-| `L0` | Observe | Owner, agent, system | Read status, health, audit | None |
-| `L1` | Propose | Owner, agent | Draft plan, analysis, content draft | Owner applies |
-| `L2` | Bounded local | Owner, agent | Sandbox write/test, local model invoke | Policy scope; no external effect |
-| `L3` | Supervised action | Owner, agent | Staging deploy, external API call, runtime manage | Explicit owner approval |
-| `L4` | Owner exclusive | Owner only | Production deploy, payment, publish, governance, credentials, destructive | Explicit owner approval; no agent |
+| Level | Name              | Who                  | Examples                                                                  | Approval                          |
+| ----- | ----------------- | -------------------- | ------------------------------------------------------------------------- | --------------------------------- |
+| `L0`  | Observe           | Owner, agent, system | Read status, health, audit                                                | None                              |
+| `L1`  | Propose           | Owner, agent         | Draft plan, analysis, content draft                                       | Owner applies                     |
+| `L2`  | Bounded local     | Owner, agent         | Sandbox write/test, local model invoke                                    | Policy scope; no external effect  |
+| `L3`  | Supervised action | Owner, agent         | Staging deploy, external API call, runtime manage                         | Explicit owner approval           |
+| `L4`  | Owner exclusive   | Owner only           | Production deploy, payment, publish, governance, credentials, destructive | Explicit owner approval; no agent |
 
 The current agent ceiling is `L3`; agents must never hold `L4`. The owner is the only `L4`
 authority.
@@ -49,72 +49,72 @@ The policy catalog is the source of truth. This matrix summarizes the intended a
 If a new action is added, it must be added to `POLICY_ACTION_CATALOG` with a required
 autonomy, scope, environment, and owner-exclusive flag.
 
-| Action | Level | Owner approval | Notes |
-|---|---|---|---|
-| `workspace:read` | `L0` | No | Approved workspace paths only |
-| `governance:read` | `L0` | No | Read policy documents |
-| `proposal:draft` | `L1` | No | Non-mutating |
-| `sandbox:write` | `L2` | No | Sandbox only |
-| `sandbox:execute` | `L2` | No | Sandbox only |
-| `agent:plan` | `L1` | No | Non-mutating |
-| `agent:delegate` | `L2` | No | Allowlisted agents |
-| `agent:write_code` | `L2` | No | Sandbox only |
-| `agent:test` | `L2` | No | Allowlisted command |
-| `agent:design` | `L1` | No | No external effect |
-| `agent:seo_analyze` | `L1` | No | Supplied context |
-| `agent:draft_content` | `L1` | No | No publish |
-| `agent:support_draft` | `L1` | No | No send |
-| `agent:analyze` | `L1` | No | Supplied metrics |
-| `agent:security_review` | `L1` | No | Review only |
-| `agent:review` | `L1` | No | Review only |
-| `agent:research` | `L1` | No | Supplied evidence only |
-| `agent:monitor` | `L0` | No | Read-only alerts |
-| `model:invoke_local` | `L2` | No | Registered local model |
-| `model:discover` | `L0` | No | Trusted runtime |
-| `model:load` | `L2` | No | Controlled runtime |
-| `model:unload` | `L2` | No | Controlled runtime |
-| `external:api_call` | `L3` | Yes | Allowlisted endpoint |
-| `deploy:staging` | `L3` | Yes | Staging only |
-| `model:invoke_remote` | `L3` | Yes | Owner-controlled remote |
-| `model:download` | `L3` | Yes | Open weights |
-| `runtime:manage` | `L3` | Yes | Endpoint/runtime change |
-| `model:registry_write` | `L4` | Yes | Owner only |
-| `deploy:production` | `L4` | Yes | Owner only |
-| `billing:transact` | `L4` | Yes | Owner only |
-| `publish:public` | `L4` | Yes | Owner only |
-| `governance:modify` | `L4` | Yes | Owner only |
-| `permission:grant` | `L4` | Yes | Owner only |
-| `approval:decide` | `L4` | Yes | Owner only |
-| `credential:access` | `L4` | Yes | Owner only |
-| `auth:admin` | `L4` | Yes | Owner only |
-| `rbac:manage` | `L4` | Yes | Owner only |
-| `data:delete` | `L4` | Yes | Owner only |
+| Action                  | Level | Owner approval | Notes                         |
+| ----------------------- | ----- | -------------- | ----------------------------- |
+| `workspace:read`        | `L0`  | No             | Approved workspace paths only |
+| `governance:read`       | `L0`  | No             | Read policy documents         |
+| `proposal:draft`        | `L1`  | No             | Non-mutating                  |
+| `sandbox:write`         | `L2`  | No             | Sandbox only                  |
+| `sandbox:execute`       | `L2`  | No             | Sandbox only                  |
+| `agent:plan`            | `L1`  | No             | Non-mutating                  |
+| `agent:delegate`        | `L2`  | No             | Allowlisted agents            |
+| `agent:write_code`      | `L2`  | No             | Sandbox only                  |
+| `agent:test`            | `L2`  | No             | Allowlisted command           |
+| `agent:design`          | `L1`  | No             | No external effect            |
+| `agent:seo_analyze`     | `L1`  | No             | Supplied context              |
+| `agent:draft_content`   | `L1`  | No             | No publish                    |
+| `agent:support_draft`   | `L1`  | No             | No send                       |
+| `agent:analyze`         | `L1`  | No             | Supplied metrics              |
+| `agent:security_review` | `L1`  | No             | Review only                   |
+| `agent:review`          | `L1`  | No             | Review only                   |
+| `agent:research`        | `L1`  | No             | Supplied evidence only        |
+| `agent:monitor`         | `L0`  | No             | Read-only alerts              |
+| `model:invoke_local`    | `L2`  | No             | Registered local model        |
+| `model:discover`        | `L0`  | No             | Trusted runtime               |
+| `model:load`            | `L2`  | No             | Controlled runtime            |
+| `model:unload`          | `L2`  | No             | Controlled runtime            |
+| `external:api_call`     | `L3`  | Yes            | Allowlisted endpoint          |
+| `deploy:staging`        | `L3`  | Yes            | Staging only                  |
+| `model:invoke_remote`   | `L3`  | Yes            | Owner-controlled remote       |
+| `model:download`        | `L3`  | Yes            | Open weights                  |
+| `runtime:manage`        | `L3`  | Yes            | Endpoint/runtime change       |
+| `model:registry_write`  | `L4`  | Yes            | Owner only                    |
+| `deploy:production`     | `L4`  | Yes            | Owner only                    |
+| `billing:transact`      | `L4`  | Yes            | Owner only                    |
+| `publish:public`        | `L4`  | Yes            | Owner only                    |
+| `governance:modify`     | `L4`  | Yes            | Owner only                    |
+| `permission:grant`      | `L4`  | Yes            | Owner only                    |
+| `approval:decide`       | `L4`  | Yes            | Owner only                    |
+| `credential:access`     | `L4`  | Yes            | Owner only                    |
+| `auth:admin`            | `L4`  | Yes            | Owner only                    |
+| `rbac:manage`           | `L4`  | Yes            | Owner only                    |
+| `data:delete`           | `L4`  | Yes            | Owner only                    |
 
 ### 3.1 New core actions to add before use
 
-| Proposed action | Level | Approval | Purpose |
-|---|---|---|---|
-| `conversation:read` | `L0` | No | Owner conversation access |
-| `conversation:write` | `L1` | No | Create/rename/archive |
-| `message:send` | `L1` | No | Append message and start generation |
-| `message:stop` | `L1` | No | Cancel generation |
-| `project:read` | `L0` | No | Owner project access |
-| `project:write` | `L1` | No | Project metadata |
-| `project:evidence:write` | `L1` | No | Evidence/decision records |
-| `memory:read` | `L0` | No | Scoped retrieval |
-| `memory:write` | `L1` | No | Scoped memory write |
-| `provider:read` | `L0` | No | Provider status |
-| `provider:write` | `L4` | Yes | Add/update/disconnect provider |
-| `provider:test` | `L3` | Yes | Connection/model test |
-| `model:role:assign` | `L4` | Yes | Route model to a role |
-| `integration:read` | `L0` | No | Integration status |
-| `integration:write` | `L4` | Yes | Add/update integration |
-| `integration:grant` | `L4` | Yes | Grant project scopes |
-| `tool:invoke` | `L2`/`L3` | Depends | Brokered tool call |
-| `mission:write` | `L1` | No | Create/compile mission |
-| `mission:approve` | `L4` | Yes | Approve plan/budget |
-| `workflow:advance` | `L1`/`L3` | Depends | Stage transition |
-| `backup:restore` | `L4` | Yes | Restore data |
+| Proposed action          | Level     | Approval | Purpose                             |
+| ------------------------ | --------- | -------- | ----------------------------------- |
+| `conversation:read`      | `L0`      | No       | Owner conversation access           |
+| `conversation:write`     | `L1`      | No       | Create/rename/archive               |
+| `message:send`           | `L1`      | No       | Append message and start generation |
+| `message:stop`           | `L1`      | No       | Cancel generation                   |
+| `project:read`           | `L0`      | No       | Owner project access                |
+| `project:write`          | `L1`      | No       | Project metadata                    |
+| `project:evidence:write` | `L1`      | No       | Evidence/decision records           |
+| `memory:read`            | `L0`      | No       | Scoped retrieval                    |
+| `memory:write`           | `L1`      | No       | Scoped memory write                 |
+| `provider:read`          | `L0`      | No       | Provider status                     |
+| `provider:write`         | `L4`      | Yes      | Add/update/disconnect provider      |
+| `provider:test`          | `L3`      | Yes      | Connection/model test               |
+| `model:role:assign`      | `L4`      | Yes      | Route model to a role               |
+| `integration:read`       | `L0`      | No       | Integration status                  |
+| `integration:write`      | `L4`      | Yes      | Add/update integration              |
+| `integration:grant`      | `L4`      | Yes      | Grant project scopes                |
+| `tool:invoke`            | `L2`/`L3` | Depends  | Brokered tool call                  |
+| `mission:write`          | `L1`      | No       | Create/compile mission              |
+| `mission:approve`        | `L4`      | Yes      | Approve plan/budget                 |
+| `workflow:advance`       | `L1`/`L3` | Depends  | Stage transition                    |
+| `backup:restore`         | `L4`      | Yes      | Restore data                        |
 
 Do not implement a route that uses an action absent from the catalog.
 
@@ -320,16 +320,16 @@ Isolation tests must attempt cross-project retrieval and cross-owner access and 
 
 ## 12. Data protection and retention
 
-| Data | At rest today | Target |
-|---|---|---|
-| Owner account | Encrypted identity store | Preserve |
-| Secrets | AES-GCM vault | Preserve; add rotation metadata |
-| Tasks/approvals | SQLite plaintext | Evaluate encryption/OS protection |
-| Conversations/messages | Not implemented | Decide encryption before M2 |
-| Project evidence | Not implemented | Project-scoped, retention policy |
-| Audit | JSONL plaintext | Hash chain/WORM option |
-| Backups | Plaintext SQLite/management backups | Encrypt or classify |
-| Provider credentials | Not implemented | Vault reference only |
+| Data                   | At rest today                       | Target                            |
+| ---------------------- | ----------------------------------- | --------------------------------- |
+| Owner account          | Encrypted identity store            | Preserve                          |
+| Secrets                | AES-GCM vault                       | Preserve; add rotation metadata   |
+| Tasks/approvals        | SQLite plaintext                    | Evaluate encryption/OS protection |
+| Conversations/messages | Not implemented                     | Decide encryption before M2       |
+| Project evidence       | Not implemented                     | Project-scoped, retention policy  |
+| Audit                  | JSONL plaintext                     | Hash chain/WORM option            |
+| Backups                | Plaintext SQLite/management backups | Encrypt or classify               |
+| Provider credentials   | Not implemented                     | Vault reference only              |
 
 Retention defaults must be explicit. “Keep forever” is a decision, not a default.
 

@@ -37,12 +37,12 @@ and vault clients use the versioned contracts.
 
 ## 2. Base URL and compatibility
 
-| Surface | Base | Status |
-|---|---|---|
-| Existing control plane | `/api` | **VERIFIED EXISTING** |
-| New integration | `/api/v1` | **PROPOSED** |
-| Health | `/api/health` | **VERIFIED EXISTING** |
-| Static UI | `/`, `/prototype.html` | **VERIFIED EXISTING** |
+| Surface                | Base                   | Status                |
+| ---------------------- | ---------------------- | --------------------- |
+| Existing control plane | `/api`                 | **VERIFIED EXISTING** |
+| New integration        | `/api/v1`              | **PROPOSED**          |
+| Health                 | `/api/health`          | **VERIFIED EXISTING** |
+| Static UI              | `/`, `/prototype.html` | **VERIFIED EXISTING** |
 
 The version is in the path, not a query parameter. A future breaking change creates
 `/api/v2`; it does not silently change `/api/v1`.
@@ -55,17 +55,17 @@ transition.
 
 ## 3. Common request headers
 
-| Header | Required | Purpose |
-|---|---|---|
-| `Cookie` | Yes, for protected routes | Owner session |
-| `X-TEJAURA-CSRF: 1` | Yes, non-GET | CSRF defense |
-| `Content-Type: application/json` | Yes, JSON body | Body parsing |
-| `Accept: application/json` | Recommended | Response type |
-| `Accept: text/event-stream` | SSE stream | Streaming |
-| `Idempotency-Key` | Required on selected POSTs | Safe retry |
-| `If-Match` | Required on versioned PATCH/DELETE | Optimistic concurrency |
-| `X-Request-Id` | Optional | Correlation; server generates if absent |
-| `Last-Event-ID` | SSE reconnect | Resume point |
+| Header                           | Required                           | Purpose                                 |
+| -------------------------------- | ---------------------------------- | --------------------------------------- |
+| `Cookie`                         | Yes, for protected routes          | Owner session                           |
+| `X-TEJAURA-CSRF: 1`              | Yes, non-GET                       | CSRF defense                            |
+| `Content-Type: application/json` | Yes, JSON body                     | Body parsing                            |
+| `Accept: application/json`       | Recommended                        | Response type                           |
+| `Accept: text/event-stream`      | SSE stream                         | Streaming                               |
+| `Idempotency-Key`                | Required on selected POSTs         | Safe retry                              |
+| `If-Match`                       | Required on versioned PATCH/DELETE | Optimistic concurrency                  |
+| `X-Request-Id`                   | Optional                           | Correlation; server generates if absent |
+| `Last-Event-ID`                  | SSE reconnect                      | Resume point                            |
 
 `X-Request-Id` is not an identity. The server must ignore any client-supplied actor,
 role, owner, approval, or scope header.
@@ -101,9 +101,7 @@ List responses put the array in `data.items` and pagination in `meta`.
   "error": "One or more fields are invalid.",
   "request_id": "corr_http_7f4c2d1a9b3e",
   "retryable": false,
-  "details": [
-    { "field": "title", "code": "TOO_LONG", "message": "Maximum 120 characters." }
-  ]
+  "details": [{ "field": "title", "code": "TOO_LONG", "message": "Maximum 120 characters." }]
 }
 ```
 
@@ -125,24 +123,24 @@ rewritten. New clients may normalize both shapes. A later major version can alig
 
 ## 5. Status codes
 
-| Status | Meaning |
-|---|---|
-| `200` | Read or synchronous update succeeded |
-| `201` | Resource created |
-| `202` | Accepted; work is pending, approval required, or stream created |
-| `204` | No content (used only if the client does not need a body) |
-| `400` | Invalid syntax, validation, or state |
-| `401` | Missing/expired session |
-| `403` | Authenticated but not permitted; CSRF/policy denial |
-| `404` | Resource not found or not visible to this owner |
-| `409` | Conflict: version, duplicate, terminal state, slug |
-| `413` | Body too large |
-| `415` | Unsupported media type |
-| `422` | Semantically valid but unprocessable (reserved; prefer 400) |
-| `426` | HTTPS required |
-| `429` | Rate limited |
-| `500` | Internal failure |
-| `503` | Dependency unavailable (model/worker/audit) |
+| Status | Meaning                                                         |
+| ------ | --------------------------------------------------------------- |
+| `200`  | Read or synchronous update succeeded                            |
+| `201`  | Resource created                                                |
+| `202`  | Accepted; work is pending, approval required, or stream created |
+| `204`  | No content (used only if the client does not need a body)       |
+| `400`  | Invalid syntax, validation, or state                            |
+| `401`  | Missing/expired session                                         |
+| `403`  | Authenticated but not permitted; CSRF/policy denial             |
+| `404`  | Resource not found or not visible to this owner                 |
+| `409`  | Conflict: version, duplicate, terminal state, slug              |
+| `413`  | Body too large                                                  |
+| `415`  | Unsupported media type                                          |
+| `422`  | Semantically valid but unprocessable (reserved; prefer 400)     |
+| `426`  | HTTPS required                                                  |
+| `429`  | Rate limited                                                    |
+| `500`  | Internal failure                                                |
+| `503`  | Dependency unavailable (model/worker/audit)                     |
 
 ---
 
@@ -235,25 +233,25 @@ not start M2.
 
 These routes are **VERIFIED EXISTING** and remain unchanged.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/auth/status` | Initialized/authenticated status |
-| `POST` | `/api/auth/setup` | One-time owner setup |
-| `POST` | `/api/auth/login` | Password plus optional TOTP |
-| `POST` | `/api/auth/logout` | Clear session |
-| `POST` | `/api/auth/recover` | Recovery code and new password |
-| `GET` | `/api/auth/profile` | Owner profile |
-| `PATCH` | `/api/auth/profile` | Display name/email/timezone |
-| `POST` | `/api/auth/password` | Change password |
-| `GET` | `/api/auth/sessions` | List sessions |
-| `POST` | `/api/auth/sessions/revoke-all` | Revoke all |
-| `POST` | `/api/auth/sessions/revoke-others` | Revoke others |
-| `POST` | `/api/auth/sessions/:id/revoke` | Revoke one |
-| `POST` | `/api/auth/mfa/enroll` | Enroll TOTP |
-| `GET` | `/api/auth/mfa` | List factors |
-| `POST` | `/api/auth/mfa/:id/toggle` | Enable/disable |
-| `DELETE` | `/api/auth/mfa/:id` | Remove factor |
-| `POST` | `/api/auth/recovery-codes/regenerate` | New recovery codes |
+| Method   | Path                                  | Purpose                          |
+| -------- | ------------------------------------- | -------------------------------- |
+| `GET`    | `/api/auth/status`                    | Initialized/authenticated status |
+| `POST`   | `/api/auth/setup`                     | One-time owner setup             |
+| `POST`   | `/api/auth/login`                     | Password plus optional TOTP      |
+| `POST`   | `/api/auth/logout`                    | Clear session                    |
+| `POST`   | `/api/auth/recover`                   | Recovery code and new password   |
+| `GET`    | `/api/auth/profile`                   | Owner profile                    |
+| `PATCH`  | `/api/auth/profile`                   | Display name/email/timezone      |
+| `POST`   | `/api/auth/password`                  | Change password                  |
+| `GET`    | `/api/auth/sessions`                  | List sessions                    |
+| `POST`   | `/api/auth/sessions/revoke-all`       | Revoke all                       |
+| `POST`   | `/api/auth/sessions/revoke-others`    | Revoke others                    |
+| `POST`   | `/api/auth/sessions/:id/revoke`       | Revoke one                       |
+| `POST`   | `/api/auth/mfa/enroll`                | Enroll TOTP                      |
+| `GET`    | `/api/auth/mfa`                       | List factors                     |
+| `POST`   | `/api/auth/mfa/:id/toggle`            | Enable/disable                   |
+| `DELETE` | `/api/auth/mfa/:id`                   | Remove factor                    |
+| `POST`   | `/api/auth/recovery-codes/regenerate` | New recovery codes               |
 
 Contract notes:
 
@@ -276,7 +274,7 @@ interface ConversationSummary {
   title: string;
   project_id: string | null;
   agent_id: string | null;
-  status: 'active' | 'archived';
+  status: "active" | "archived";
   message_count: number;
   last_message_at: string | null;
   created_at: string;
@@ -292,9 +290,9 @@ interface ConversationDetail extends ConversationSummary {
 interface Message {
   message_id: string;
   conversation_id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
+  role: "user" | "assistant" | "system" | "tool";
   content: string;
-  status: 'pending' | 'sent' | 'streaming' | 'complete' | 'failed' | 'stopped';
+  status: "pending" | "sent" | "streaming" | "complete" | "failed" | "stopped";
   citations: Citation[];
   action_ref: ActionRef | null;
   model: {
@@ -315,11 +313,11 @@ interface Citation {
 }
 
 type ActionRef =
-  | { kind: 'approval'; id: string }
-  | { kind: 'task'; id: string }
-  | { kind: 'project'; id: string }
-  | { kind: 'mission_draft'; id: string }
-  | { kind: 'delegation_task'; id: string };
+  | { kind: "approval"; id: string }
+  | { kind: "task"; id: string }
+  | { kind: "project"; id: string }
+  | { kind: "mission_draft"; id: string }
+  | { kind: "delegation_task"; id: string };
 ```
 
 ### 9.2 List conversations
@@ -586,13 +584,13 @@ another project's content.
 ```ts
 interface ApprovalDetail {
   approval_id: string;
-  subject_type: 'task' | 'project' | 'delegation_task' | 'mission' | 'worker' | 'model';
+  subject_type: "task" | "project" | "delegation_task" | "mission" | "worker" | "model";
   subject_id: string;
   task_id: string; // legacy compatibility
   action: string;
   requested_by: string;
   requested_at: string;
-  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  status: "pending" | "approved" | "rejected" | "expired";
   reviewed_by: string | null;
   reviewed_at: string | null;
   reason: string;
@@ -603,7 +601,7 @@ interface ApprovalDetail {
     single_use: boolean;
     expires_at: string | null;
   };
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  environment: "sandbox" | "local" | "staging" | "production";
   consumed_at: string | null;
   consumed_for_task_id: string | null;
   version: number;
@@ -649,7 +647,11 @@ GET /api/v1/approvals/pending-count
 ```
 
 ```json
-{ "ok": true, "data": { "pending": 2 }, "meta": { "request_id": "corr_http_...", "api_version": "1" } }
+{
+  "ok": true,
+  "data": { "pending": 2 },
+  "meta": { "request_id": "corr_http_...", "api_version": "1" }
+}
 ```
 
 ### 10.5 Decide
@@ -698,14 +700,15 @@ or subscribes to events. A rejection never starts execution.
 ```ts
 interface WorkItemSummary {
   work_item_id: string;
-  kind: 'task' | 'execution_job' | 'delegation_task';
+  kind: "task" | "execution_job" | "delegation_task";
   title: string;
   status: string;
-  display_status: 'queued' | 'running' | 'waiting_for_approval' | 'complete' | 'failed' | 'cancelled';
+  display_status:
+    "queued" | "running" | "waiting_for_approval" | "complete" | "failed" | "cancelled";
   project_id: string | null;
   agent_id: string | null;
   approval_id: string | null;
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  environment: "sandbox" | "local" | "staging" | "production";
   source_route: string;
   created_at: string;
   updated_at: string;
@@ -744,12 +747,12 @@ interface ProjectSummary {
   project_id: string;
   name: string;
   slug: string;
-  project_type: 'website' | 'web_app' | 'api_service' | 'automation';
+  project_type: "website" | "web_app" | "api_service" | "automation";
   description: string;
   domain_url: string | null;
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
-  deployment_status: 'draft' | 'pending_approval' | 'deployed' | 'degraded' | 'failed' | 'paused';
-  health_status: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  environment: "sandbox" | "local" | "staging" | "production";
+  deployment_status: "draft" | "pending_approval" | "deployed" | "degraded" | "failed" | "paused";
+  health_status: "healthy" | "degraded" | "offline" | "unknown";
   assigned_agent_ids: string[];
   pending_approval_id: string | null;
   last_deployed_at: string | null;
@@ -778,8 +781,8 @@ interface EvidenceItem {
   evidence_id: string;
   label: string;
   detail: string;
-  state: 'verified' | 'missing' | 'stale';
-  source_kind: 'task' | 'approval' | 'audit' | 'manual' | 'artifact';
+  state: "verified" | "missing" | "stale";
+  source_kind: "task" | "approval" | "audit" | "manual" | "artifact";
   source_id: string | null;
   verified_at: string | null;
 }
@@ -794,7 +797,7 @@ interface DecisionItem {
 
 interface ActivityItem {
   activity_id: string;
-  kind: 'project' | 'task' | 'approval' | 'deployment' | 'audit';
+  kind: "project" | "task" | "approval" | "deployment" | "audit";
   title: string;
   detail: string;
   actor_id: string;
@@ -899,10 +902,10 @@ interface AgentSummary {
   department: string;
   role: string;
   description: string;
-  status: 'active' | 'paused' | 'disabled' | 'retired';
+  status: "active" | "paused" | "disabled" | "retired";
   enabled: boolean;
-  permitted_autonomy_level: 'L0' | 'L1' | 'L2' | 'L3';
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  permitted_autonomy_level: "L0" | "L1" | "L2" | "L3";
+  health: "healthy" | "degraded" | "offline" | "unknown";
   capabilities: string[];
   allowed_tool_ids: string[];
   preferred_model_ids: string[];
@@ -969,15 +972,15 @@ interface ModelSummary {
   model_name: string;
   model_family: string;
   model_version: string;
-  source: 'modelscope' | 'huggingface' | 'local_mirror' | 'owner_archive';
+  source: "modelscope" | "huggingface" | "local_mirror" | "owner_archive";
   runtime_type: string;
-  compatibility_status: 'verified' | 'untested' | 'unsupported';
-  modality: 'text' | 'code' | 'vision' | 'audio' | 'multimodal';
+  compatibility_status: "verified" | "untested" | "unsupported";
+  modality: "text" | "code" | "vision" | "audio" | "multimodal";
   capabilities: string[];
   quantization: string;
   context_length: number;
   size_mb: number;
-  install_status: 'not_installed' | 'downloading' | 'installed_unverified' | 'verified' | 'error';
+  install_status: "not_installed" | "downloading" | "installed_unverified" | "verified" | "error";
   verified_on_disk: boolean;
   enabled: boolean;
   is_default: boolean;
@@ -1042,13 +1045,13 @@ interface VaultItem {
   // The current backend returns 'env' | 'vault'. The legacy frontend type
   // declares 'environment' | 'encrypted_vault'; the new API must use the
   // backend values and the client must map them explicitly.
-  source: 'env' | 'vault';
-  scope: 'worker_runtime' | 'external_credential' | 'encryption_key' | 'owner_credential';
+  source: "env" | "vault";
+  scope: "worker_runtime" | "external_credential" | "encryption_key" | "owner_credential";
   present: boolean;
   created_at: string | null;
   updated_at: string | null;
   last_rotated_at: string | null;
-  status: 'active' | 'needs_rotation' | 'missing';
+  status: "active" | "needs_rotation" | "missing";
 }
 ```
 
@@ -1119,7 +1122,12 @@ Response:
       }
     ]
   },
-  "meta": { "request_id": "corr_http_...", "api_version": "1", "next_cursor": null, "has_more": false }
+  "meta": {
+    "request_id": "corr_http_...",
+    "api_version": "1",
+    "next_cursor": null,
+    "has_more": false
+  }
 }
 ```
 
@@ -1140,15 +1148,15 @@ filtered query.
 
 ## 17. System and health API
 
-| Method | Path | Status | Notes |
-|---|---|---|---|
-| `GET` | `/api/health` | **VERIFIED EXISTING** | Liveness only; no auth |
-| `GET` | `/api/system/overview` | **VERIFIED EXISTING** | Owner session + counts |
-| `GET` | `/api/system/admin` | **VERIFIED EXISTING** | DB/storage/queue health |
-| `GET` | `/api/system/logs` | **VERIFIED EXISTING** | Bounded projection |
-| `GET` | `/api/system/backups` | **VERIFIED EXISTING** | Backup records |
-| `POST` | `/api/system/backups` | **VERIFIED EXISTING** | Management snapshot |
-| `POST` | `/api/system/backups/:id/restore` | **VERIFIED EXISTING** | SHA-256 checked |
+| Method | Path                              | Status                | Notes                   |
+| ------ | --------------------------------- | --------------------- | ----------------------- |
+| `GET`  | `/api/health`                     | **VERIFIED EXISTING** | Liveness only; no auth  |
+| `GET`  | `/api/system/overview`            | **VERIFIED EXISTING** | Owner session + counts  |
+| `GET`  | `/api/system/admin`               | **VERIFIED EXISTING** | DB/storage/queue health |
+| `GET`  | `/api/system/logs`                | **VERIFIED EXISTING** | Bounded projection      |
+| `GET`  | `/api/system/backups`             | **VERIFIED EXISTING** | Backup records          |
+| `POST` | `/api/system/backups`             | **VERIFIED EXISTING** | Management snapshot     |
+| `POST` | `/api/system/backups/:id/restore` | **VERIFIED EXISTING** | SHA-256 checked         |
 
 The health route must not expose model inventory, secrets, or owner identity. A future
 readiness route may report model/worker readiness, but it must be authenticated.
@@ -1157,66 +1165,66 @@ readiness route may report model/worker readiness, but it must be authenticated.
 
 ## 18. Error code catalogue
 
-| Code | Status | Meaning |
-|---|---|---|
-| `INVALID_BODY` | 400 | Body is not a JSON object |
-| `INVALID_JSON` | 400 | Malformed JSON |
-| `VALIDATION_FAILED` | 400 | Field validation failed |
-| `INVALID_CURSOR` | 400 | Cursor malformed/expired |
-| `PAYLOAD_TOO_LARGE` | 413 | Over 64KB JSON limit |
-| `UNAUTHENTICATED` | 401 | No valid session |
-| `SESSION_EXPIRED` | 401 | Session absolute/idle expiry |
-| `SESSION_REVOKED` | 401 | Session revoked |
-| `HTTPS_REQUIRED` | 426 | Transport not safe |
-| `CSRF_HEADER_REQUIRED` | 403 | Missing CSRF header |
-| `CSRF_ORIGIN_MISMATCH` | 403 | Origin host mismatch |
-| `PERMISSION_NOT_GRANTED` | 403 | RBAC denial |
-| `AGENT_PRIVILEGE_FORBIDDEN` | 403 | Agent attempted privileged action |
-| `POLICY_DENIED` | 403 | Policy evaluator denial |
-| `SELF_APPROVAL_FORBIDDEN` | 403 | Requester tried to decide |
-| `NON_DESIGNATED_OWNER_FORBIDDEN` | 403 | Wrong owner |
-| `APPROVAL_ALREADY_DECIDED` | 409 | Terminal approval |
-| `APPROVAL_EXPIRED` | 409 | Approval expiry |
-| `APPROVAL_NOT_FOUND` | 404 | Missing approval |
-| `VERSION_CONFLICT` | 409 | `If-Match` mismatch |
-| `IDEMPOTENCY_KEY_REUSED` | 409 | Same key, different body |
-| `CONVERSATION_NOT_FOUND` | 404 | Missing/unowned conversation |
-| `MESSAGE_NOT_FOUND` | 404 | Missing/unowned message |
-| `MESSAGE_NOT_STREAMING` | 409 | Stop requested on terminal message |
-| `MODEL_UNAVAILABLE` | 503 | No eligible local model |
-| `MODEL_DISABLED` | 409 | Owner disabled model |
-| `MODEL_NOT_VERIFIED` | 409 | Compatibility not verified |
-| `WORKER_OFFLINE` | 503 | Worker health failed |
-| `CIRCUIT_OPEN` | 503 | Circuit breaker open |
-| `MODEL_TIMEOUT` | 504 | Inference timeout |
-| `QUEUE_FULL` | 503 | Lifecycle queue full |
-| `STREAM_REPLAY_UNAVAILABLE` | 409 | SSE resume impossible |
-| `AUDIT_STORAGE_FAILURE` | 500 | Audit write failed; action blocked |
-| `RATE_LIMITED` | 429 | Request rate exceeded |
-| `INTERNAL_CONTROL_PLANE_ERROR` | 500 | Sanitized internal error |
+| Code                             | Status | Meaning                            |
+| -------------------------------- | ------ | ---------------------------------- |
+| `INVALID_BODY`                   | 400    | Body is not a JSON object          |
+| `INVALID_JSON`                   | 400    | Malformed JSON                     |
+| `VALIDATION_FAILED`              | 400    | Field validation failed            |
+| `INVALID_CURSOR`                 | 400    | Cursor malformed/expired           |
+| `PAYLOAD_TOO_LARGE`              | 413    | Over 64KB JSON limit               |
+| `UNAUTHENTICATED`                | 401    | No valid session                   |
+| `SESSION_EXPIRED`                | 401    | Session absolute/idle expiry       |
+| `SESSION_REVOKED`                | 401    | Session revoked                    |
+| `HTTPS_REQUIRED`                 | 426    | Transport not safe                 |
+| `CSRF_HEADER_REQUIRED`           | 403    | Missing CSRF header                |
+| `CSRF_ORIGIN_MISMATCH`           | 403    | Origin host mismatch               |
+| `PERMISSION_NOT_GRANTED`         | 403    | RBAC denial                        |
+| `AGENT_PRIVILEGE_FORBIDDEN`      | 403    | Agent attempted privileged action  |
+| `POLICY_DENIED`                  | 403    | Policy evaluator denial            |
+| `SELF_APPROVAL_FORBIDDEN`        | 403    | Requester tried to decide          |
+| `NON_DESIGNATED_OWNER_FORBIDDEN` | 403    | Wrong owner                        |
+| `APPROVAL_ALREADY_DECIDED`       | 409    | Terminal approval                  |
+| `APPROVAL_EXPIRED`               | 409    | Approval expiry                    |
+| `APPROVAL_NOT_FOUND`             | 404    | Missing approval                   |
+| `VERSION_CONFLICT`               | 409    | `If-Match` mismatch                |
+| `IDEMPOTENCY_KEY_REUSED`         | 409    | Same key, different body           |
+| `CONVERSATION_NOT_FOUND`         | 404    | Missing/unowned conversation       |
+| `MESSAGE_NOT_FOUND`              | 404    | Missing/unowned message            |
+| `MESSAGE_NOT_STREAMING`          | 409    | Stop requested on terminal message |
+| `MODEL_UNAVAILABLE`              | 503    | No eligible local model            |
+| `MODEL_DISABLED`                 | 409    | Owner disabled model               |
+| `MODEL_NOT_VERIFIED`             | 409    | Compatibility not verified         |
+| `WORKER_OFFLINE`                 | 503    | Worker health failed               |
+| `CIRCUIT_OPEN`                   | 503    | Circuit breaker open               |
+| `MODEL_TIMEOUT`                  | 504    | Inference timeout                  |
+| `QUEUE_FULL`                     | 503    | Lifecycle queue full               |
+| `STREAM_REPLAY_UNAVAILABLE`      | 409    | SSE resume impossible              |
+| `AUDIT_STORAGE_FAILURE`          | 500    | Audit write failed; action blocked |
+| `RATE_LIMITED`                   | 429    | Request rate exceeded              |
+| `INTERNAL_CONTROL_PLANE_ERROR`   | 500    | Sanitized internal error           |
 
 ---
 
 ## 19. Validation and limits
 
-| Field | Limit |
-|---|---|
-| JSON body | 64KB existing limit |
-| Conversation title | 1–120 chars |
-| Message content | 1–16,000 chars |
-| Message attachments | max 5 |
-| Approval reason | 2–500 chars |
-| Project name | 2–120 chars |
-| Project description | max 1,000 chars |
-| Project slug | `^[a-z0-9][a-z0-9-]{1,80}$` |
-| Agent name | 2–100 chars |
-| Agent description | max 2,000 chars |
-| Model context length | 512–1,048,576 |
-| Model size | >= 0 |
-| Secret key | `^[A-Z][A-Z0-9_]{2,127}$` |
-| Secret value | 1–8,192 chars |
-| Pagination limit | 1–100 |
-| Request timeout | 30s default; model-specific bounds |
+| Field                | Limit                              |
+| -------------------- | ---------------------------------- |
+| JSON body            | 64KB existing limit                |
+| Conversation title   | 1–120 chars                        |
+| Message content      | 1–16,000 chars                     |
+| Message attachments  | max 5                              |
+| Approval reason      | 2–500 chars                        |
+| Project name         | 2–120 chars                        |
+| Project description  | max 1,000 chars                    |
+| Project slug         | `^[a-z0-9][a-z0-9-]{1,80}$`        |
+| Agent name           | 2–100 chars                        |
+| Agent description    | max 2,000 chars                    |
+| Model context length | 512–1,048,576                      |
+| Model size           | >= 0                               |
+| Secret key           | `^[A-Z][A-Z0-9_]{2,127}$`          |
+| Secret value         | 1–8,192 chars                      |
+| Pagination limit     | 1–100                              |
+| Request timeout      | 30s default; model-specific bounds |
 
 Unknown fields are rejected on new `/api/v1` endpoints (`additionalProperties: false`).
 Existing endpoints keep their current permissive/ignored behavior to avoid a breaking change.
@@ -1230,16 +1238,16 @@ recovery have a separate 5-attempt/15-minute lockout.
 
 Proposed route buckets for Phase 2.5+:
 
-| Bucket | Limit | Applies to |
-|---|---|---|
-| Read | 120/min | Lists/details/audit |
-| Conversation write | 30/min | Create/rename/archive |
-| Message send | 12/min | New user messages |
-| Stream connect | 30/min | SSE connections |
-| Approval decision | 20/min | Decide |
-| Secret write | 10/min | Create/rotate |
-| Model probe | 20/min | Probe/verify |
-| Admin | 10/min | Backups/config |
+| Bucket             | Limit   | Applies to            |
+| ------------------ | ------- | --------------------- |
+| Read               | 120/min | Lists/details/audit   |
+| Conversation write | 30/min  | Create/rename/archive |
+| Message send       | 12/min  | New user messages     |
+| Stream connect     | 30/min  | SSE connections       |
+| Approval decision  | 20/min  | Decide                |
+| Secret write       | 10/min  | Create/rotate         |
+| Model probe        | 20/min  | Probe/verify          |
+| Admin              | 10/min  | Backups/config        |
 
 Buckets are per owner and IP. The server returns `429` with `Retry-After`. The client shows a
 countdown and never retries a non-idempotent mutation blindly.
@@ -1248,20 +1256,20 @@ countdown and never retries a non-idempotent mutation blindly.
 
 ## 21. Security requirements per endpoint
 
-| Endpoint family | Auth | Permission | CSRF | Idempotent | Audit |
-|---|---|---|---|---|---|
-| Auth status/login/recover | Public | — | Yes for POST | Login is rate-limited | Yes |
-| Conversations read | Owner | `governance:read` | N/A | Yes | Optional read audit |
-| Conversations write | Owner | `governance:write` | Yes | Create/message required | Yes |
-| Approvals read | Owner | `governance:read` | N/A | Yes | Optional |
-| Approval decide | Owner | `approval:decide` | Yes | State-idempotent | Required |
-| Projects write | Owner | `governance:write` | Yes | Deploy required | Required |
-| Agents write | Owner | `governance:write` | Yes | No | Required |
-| Models write | Owner | `model:registry:write` | Yes | No | Required |
-| Vault read | Owner | `secrets:inventory` | N/A | Yes | Optional |
-| Vault write/rotate/delete | Owner | `secrets:write` / `secrets:rotate` | Yes | Create/rotate required | Required |
-| Audit read | Owner | `audit:read` | N/A | Yes | Optional |
-| System admin | Owner | `governance:read` | N/A | Yes | Optional |
+| Endpoint family           | Auth   | Permission                         | CSRF         | Idempotent              | Audit               |
+| ------------------------- | ------ | ---------------------------------- | ------------ | ----------------------- | ------------------- |
+| Auth status/login/recover | Public | —                                  | Yes for POST | Login is rate-limited   | Yes                 |
+| Conversations read        | Owner  | `governance:read`                  | N/A          | Yes                     | Optional read audit |
+| Conversations write       | Owner  | `governance:write`                 | Yes          | Create/message required | Yes                 |
+| Approvals read            | Owner  | `governance:read`                  | N/A          | Yes                     | Optional            |
+| Approval decide           | Owner  | `approval:decide`                  | Yes          | State-idempotent        | Required            |
+| Projects write            | Owner  | `governance:write`                 | Yes          | Deploy required         | Required            |
+| Agents write              | Owner  | `governance:write`                 | Yes          | No                      | Required            |
+| Models write              | Owner  | `model:registry:write`             | Yes          | No                      | Required            |
+| Vault read                | Owner  | `secrets:inventory`                | N/A          | Yes                     | Optional            |
+| Vault write/rotate/delete | Owner  | `secrets:write` / `secrets:rotate` | Yes          | Create/rotate required  | Required            |
+| Audit read                | Owner  | `audit:read`                       | N/A          | Yes                     | Optional            |
+| System admin              | Owner  | `governance:read`                  | N/A          | Yes                     | Optional            |
 
 Agents never call these HTTP routes. Internal worker calls use the worker service identity
 and a separate token path, not an owner cookie.

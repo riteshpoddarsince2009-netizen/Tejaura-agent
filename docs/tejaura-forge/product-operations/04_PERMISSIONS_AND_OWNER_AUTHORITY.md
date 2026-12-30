@@ -43,13 +43,13 @@ product and carry a recorded reason.
 
 ## 3. Autonomy levels
 
-| Level | Product Operations use |
-|---|---|
-| L0 | Read product status, logs, reports, and health samples |
-| L1 | Draft plans, tasks, incident summaries, reports, and recommendations |
-| L2 | Reversible local/sandbox work: tests, scans, drafts, documentation, non-production builds |
-| L3 | Supervised external or side-effecting action with owner approval |
-| L4 | Owner-exclusive; agents never hold it |
+| Level | Product Operations use                                                                    |
+| ----- | ----------------------------------------------------------------------------------------- |
+| L0    | Read product status, logs, reports, and health samples                                    |
+| L1    | Draft plans, tasks, incident summaries, reports, and recommendations                      |
+| L2    | Reversible local/sandbox work: tests, scans, drafts, documentation, non-production builds |
+| L3    | Supervised external or side-effecting action with owner approval                          |
+| L4    | Owner-exclusive; agents never hold it                                                     |
 
 A product team’s autonomy ceiling is the minimum of:
 
@@ -83,20 +83,20 @@ permissions.
 
 ## 5. Owner approval required
 
-| Action | Approval scope |
-|---|---|
-| Production deployment | `deploy:production` + product id + environment |
-| Staging deployment when policy requires it | `deploy:staging` + product id |
-| Payment or paid infrastructure change | `billing:transact` + resource |
-| External publishing | `publish:public` + destination |
-| Destructive database operation | `db:destructive` + product + table scope |
-| Major architecture change | `architecture:change` + product |
-| Account, security, or permission change | `security:change` / `permission:grant` |
-| Action affecting another product | cross-product scope + both product ids |
-| Secret rotation or export | `secrets:rotate` / `secrets:export`; export is prohibited |
-| Disabling monitoring or a safety check | `monitor:disable` + product + reason |
-| Closing a SEV1/SEV2 incident | incident id + owner sign-off |
-| Deleting a product or team | `product:delete` / `team:delete` |
+| Action                                     | Approval scope                                            |
+| ------------------------------------------ | --------------------------------------------------------- |
+| Production deployment                      | `deploy:production` + product id + environment            |
+| Staging deployment when policy requires it | `deploy:staging` + product id                             |
+| Payment or paid infrastructure change      | `billing:transact` + resource                             |
+| External publishing                        | `publish:public` + destination                            |
+| Destructive database operation             | `db:destructive` + product + table scope                  |
+| Major architecture change                  | `architecture:change` + product                           |
+| Account, security, or permission change    | `security:change` / `permission:grant`                    |
+| Action affecting another product           | cross-product scope + both product ids                    |
+| Secret rotation or export                  | `secrets:rotate` / `secrets:export`; export is prohibited |
+| Disabling monitoring or a safety check     | `monitor:disable` + product + reason                      |
+| Closing a SEV1/SEV2 incident               | incident id + owner sign-off                              |
+| Deleting a product or team                 | `product:delete` / `team:delete`                          |
 
 The approval request must include requester id, exact action and resource, product and
 environment, reason and expected impact, reversibility and rollback plan, scope and expiry,
@@ -131,18 +131,18 @@ Read-only dependency status may be shared without owner approval if the team has
 
 ## 8. Data access matrix
 
-| Data | Product team | Central operations | Owner |
-|---|---|---|---|
-| Product metadata | Read own | Read all | Full |
-| Task queue | Read/write own | Read all, propose changes | Full |
-| Schedule | Read own; write if granted | Read all; propose changes | Full |
-| Health samples | Read own | Read all | Full |
-| Incident | Read/write own | Read all; escalate | Full |
-| Secret reference | Reference own | Reference metadata only | Full |
-| Secret value | Never | Never | Vault operation only |
-| Audit log | Read own product scope | Read all operational events | Full |
-| Model routing | Read assigned models | Read all; propose | Full |
-| Cross-product change | Approval required | Approval required | Full |
+| Data                 | Product team               | Central operations          | Owner                |
+| -------------------- | -------------------------- | --------------------------- | -------------------- |
+| Product metadata     | Read own                   | Read all                    | Full                 |
+| Task queue           | Read/write own             | Read all, propose changes   | Full                 |
+| Schedule             | Read own; write if granted | Read all; propose changes   | Full                 |
+| Health samples       | Read own                   | Read all                    | Full                 |
+| Incident             | Read/write own             | Read all; escalate          | Full                 |
+| Secret reference     | Reference own              | Reference metadata only     | Full                 |
+| Secret value         | Never                      | Never                       | Vault operation only |
+| Audit log            | Read own product scope     | Read all operational events | Full                 |
+| Model routing        | Read assigned models       | Read all; propose           | Full                 |
+| Cross-product change | Approval required          | Approval required           | Full                 |
 
 ---
 

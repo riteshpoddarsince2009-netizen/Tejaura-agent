@@ -2,36 +2,30 @@ import type {
   ModelCapability,
   ModelCompatibilityStatus,
   ModelModality,
-} from '../../runtime/index.ts';
+} from "../../runtime/index.ts";
 import type {
   CapabilityLevel,
   ModelTaskCategory,
-} from '../../model-registry/model-capability-types.ts';
-import type { DataClass } from '../../../core/privacy/data-class.ts';
-import type { PolicyActor } from '../../../core/policy/index.ts';
-import type { Approval } from '../../../contracts/types/index.ts';
+} from "../../model-registry/model-capability-types.ts";
+import type { DataClass } from "../../../core/privacy/data-class.ts";
+import type { PolicyActor } from "../../../core/policy/index.ts";
+import type { Approval } from "../../../contracts/types/index.ts";
 
-export const PROVIDER_TYPES = [
-  'local',
-  'openai_compatible',
-  'gemini',
-  'groq',
-  'custom',
-] as const;
+export const PROVIDER_TYPES = ["local", "openai_compatible", "gemini", "groq", "custom"] as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
 
-export type ProviderHealth = 'healthy' | 'degraded' | 'offline' | 'unknown';
+export type ProviderHealth = "healthy" | "degraded" | "offline" | "unknown";
 
 export type ProviderFailureCategory =
-  | 'none'
-  | 'budget_exhausted'
-  | 'authentication'
-  | 'authorization'
-  | 'rate_limited'
-  | 'unavailable'
-  | 'invalid_request'
-  | 'unknown';
+  | "none"
+  | "budget_exhausted"
+  | "authentication"
+  | "authorization"
+  | "rate_limited"
+  | "unavailable"
+  | "invalid_request"
+  | "unknown";
 
 export interface ModelProviderRecord {
   provider_id: string;
@@ -120,7 +114,7 @@ export interface ProviderUsageRecord {
 }
 
 export interface RegisterProviderInput {
-  provider_type: Exclude<ProviderType, 'local'>;
+  provider_type: Exclude<ProviderType, "local">;
   name: string;
   base_url: string;
   auth_secret_name?: string | null;
@@ -158,7 +152,7 @@ export interface ProviderRoutingRequest {
   mission_id?: string;
   required_capabilities: ModelCapability[];
   min_context_length: number;
-  priority?: 'low' | 'normal' | 'high';
+  priority?: "low" | "normal" | "high";
   task_type?: string;
   task_category?: ModelTaskCategory;
   min_reasoning_level?: CapabilityLevel;
@@ -183,7 +177,7 @@ export interface ProviderRoutingRequest {
 }
 
 export interface ProviderRouteDecision {
-  decision: 'routed' | 'queued' | 'unavailable' | 'approval_required';
+  decision: "routed" | "queued" | "unavailable" | "approval_required";
   code: string;
   reason: string;
   provider: ModelProviderRecord | null;
@@ -202,12 +196,12 @@ export interface ProviderRouteDecision {
     score: number;
     sample_size: number;
   } | null;
-  decision_trace?: import('../../router/router-types.ts').RoutingDecisionTrace;
+  decision_trace?: import("../../router/router-types.ts").RoutingDecisionTrace;
 }
 
 export interface ProviderInferenceRequest {
   request_id?: string;
-  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
   max_tokens?: number;
   temperature?: number;
   timeout_ms?: number;
@@ -242,10 +236,10 @@ export interface ProviderInferenceResponse {
 export interface ProviderGovernanceContext {
   actor: PolicyActor;
   declared_scopes: string[];
-  environment: 'sandbox' | 'local' | 'staging' | 'production';
+  environment: "sandbox" | "local" | "staging" | "production";
   approval?: Approval | null;
   system_config: unknown;
-  audit_logger: import('../../../core/audit/index.ts').AuditLogger;
+  audit_logger: import("../../../core/audit/index.ts").AuditLogger;
   correlation_id: string;
   now?: Date;
 }
@@ -280,11 +274,11 @@ export interface ProviderStatusSummary {
   cloud_provider_available: boolean;
   external_transmission_enabled: boolean;
   fallback_state:
-    | 'local_primary'
-    | 'external_owner_approved'
-    | 'external_approval_required'
-    | 'cooldown'
-    | 'unavailable';
+    | "local_primary"
+    | "external_owner_approved"
+    | "external_approval_required"
+    | "cooldown"
+    | "unavailable";
   budget: ProviderBudgetStatus;
   budget_exhaustion: {
     tejaura_budget_exhausted: boolean;

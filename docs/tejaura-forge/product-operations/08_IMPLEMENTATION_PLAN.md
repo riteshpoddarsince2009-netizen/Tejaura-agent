@@ -111,18 +111,18 @@ Exit gate: owner approves the automation scope; independent review; rollback dri
 
 ## 3. Test matrix
 
-| Area | Required tests |
-|---|---|
-| Registry | create/read/update, unique product, team membership, scope |
-| Isolation | product A cannot read/write product B |
-| Permissions | default deny, no wildcard, no self-escalation, no self-approval |
-| Scheduling | due slot, duplicate slot, missed slot, paused team, maintenance window |
-| Tasks | priority, due date, dependency, blocked, evidence, failure |
-| Monitoring | connected, unknown, not connected, stale, degraded |
-| Incidents | severity, transition, escalation, recovery, close gate, dedupe |
-| Connections | model health propagation, no secret value, routing approval |
-| Audit | mutation event, denial event, report generation, incident action |
-| UI | route, tabs, product/team selection, axe, 390px overflow, dark mode |
+| Area        | Required tests                                                         |
+| ----------- | ---------------------------------------------------------------------- |
+| Registry    | create/read/update, unique product, team membership, scope             |
+| Isolation   | product A cannot read/write product B                                  |
+| Permissions | default deny, no wildcard, no self-escalation, no self-approval        |
+| Scheduling  | due slot, duplicate slot, missed slot, paused team, maintenance window |
+| Tasks       | priority, due date, dependency, blocked, evidence, failure             |
+| Monitoring  | connected, unknown, not connected, stale, degraded                     |
+| Incidents   | severity, transition, escalation, recovery, close gate, dedupe         |
+| Connections | model health propagation, no secret value, routing approval            |
+| Audit       | mutation event, denial event, report generation, incident action       |
+| UI          | route, tabs, product/team selection, axe, 390px overflow, dark mode    |
 
 ---
 
@@ -140,18 +140,18 @@ Exit gate: owner approves the automation scope; independent review; rollback dri
 
 ## 5. Definition of Done mapping
 
-| Requirement | Evidence |
-|---|---|
-| Register multiple products | Product registry with at least two real products |
+| Requirement                            | Evidence                                                    |
+| -------------------------------------- | ----------------------------------------------------------- |
+| Register multiple products             | Product registry with at least two real products            |
 | Dedicated operational team per product | Team registry and membership with explicit responsibilities |
-| Schedules and recurring tasks | Real schedule records and materialised tasks |
-| Monitoring health | At least one real signal and honest unknown states |
-| Coordinated maintenance | Central task coordination and dependency view |
-| Reporting to owner | Product and consolidated reports with evidence |
-| Two product workspaces + central view | Representative UI and, later, real routes |
-| No false autonomy claim | UI copy and docs state what is not connected |
-| Owner authority | Approval records for gated actions |
-| Tests and independent review | Passing test matrix and review record |
+| Schedules and recurring tasks          | Real schedule records and materialised tasks                |
+| Monitoring health                      | At least one real signal and honest unknown states          |
+| Coordinated maintenance                | Central task coordination and dependency view               |
+| Reporting to owner                     | Product and consolidated reports with evidence              |
+| Two product workspaces + central view  | Representative UI and, later, real routes                   |
+| No false autonomy claim                | UI copy and docs state what is not connected                |
+| Owner authority                        | Approval records for gated actions                          |
+| Tests and independent review           | Passing test matrix and review record                       |
 
 ---
 

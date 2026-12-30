@@ -1,35 +1,31 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 
-import packageJson from '../../package.json' with { type: 'json' };
-import systemConfig from '../../core/configuration/system.json' with { type: 'json' };
-import { ApprovalService } from '../../core/approvals/index.ts';
-import { AuditLogger, JsonlAuditStorage } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
-import {
-  DelegationEngine,
-  SqliteDelegationStore,
-  ToolSelector,
-} from '../../agents/index.ts';
+import packageJson from "../../package.json" with { type: "json" };
+import systemConfig from "../../core/configuration/system.json" with { type: "json" };
+import { ApprovalService } from "../../core/approvals/index.ts";
+import { AuditLogger, JsonlAuditStorage } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import { DelegationEngine, SqliteDelegationStore, ToolSelector } from "../../agents/index.ts";
 import type {
   ModelWorkerCapabilities,
   ModelWorkerClient,
   ModelWorkerHealth,
   ModelWorkerRequest,
   ModelWorkerResponse,
-} from '../../agents/model-worker/model-worker-types.ts';
-import { ContextService } from '../context/index.ts';
+} from "../../agents/model-worker/model-worker-types.ts";
+import { ContextService } from "../context/index.ts";
 import {
   CeoOrchestrator,
   MissionCompiler,
   MissionRuntime,
   SqliteMissionStore,
-} from '../missions/index.ts';
-import type { MissionProjectSummary } from '../missions/mission-compiler.ts';
-import type { MissionRecord, MissionStepRecord } from '../missions/mission-types.ts';
-import { SqliteBenchmarkStore } from './sqlite-benchmark-store.ts';
+} from "../missions/index.ts";
+import type { MissionProjectSummary } from "../missions/mission-compiler.ts";
+import type { MissionRecord, MissionStepRecord } from "../missions/mission-types.ts";
+import { SqliteBenchmarkStore } from "./sqlite-benchmark-store.ts";
 import type {
   BenchmarkCheck,
   BenchmarkConfig,
@@ -39,43 +35,43 @@ import type {
   BenchmarkScenarioEvidence,
   BenchmarkScenarioId,
   BenchmarkScenarioResult,
-} from './benchmark-types.ts';
+} from "./benchmark-types.ts";
 
-const SUITE_ID = 'mission0-baseline';
-const SUITE_VERSION = '1.0.0';
-const HARNESS_VERSION = '1.0.0';
-const DEFAULT_ARTIFACTS_DIR = path.resolve('artifacts/benchmarks');
-const DEFAULT_OWNER_ID = 'owner_benchmark';
+const SUITE_ID = "mission0-baseline";
+const SUITE_VERSION = "1.0.0";
+const HARNESS_VERSION = "1.0.0";
+const DEFAULT_ARTIFACTS_DIR = path.resolve("artifacts/benchmarks");
+const DEFAULT_OWNER_ID = "owner_benchmark";
 
 const MISSION0_INSTRUCTION = [
-  'Research three fictional product ideas using available verified information sources.',
-  'Compare their feasibility using explicit criteria.',
-  'Then create a structured project plan for the strongest candidate and save the result as a real local file.',
-  'Use synthetic test data only.',
-  'Do not call external research APIs or invent citations.',
-  'Save the file inside the designated output directory.',
-].join(' ');
+  "Research three fictional product ideas using available verified information sources.",
+  "Compare their feasibility using explicit criteria.",
+  "Then create a structured project plan for the strongest candidate and save the result as a real local file.",
+  "Use synthetic test data only.",
+  "Do not call external research APIs or invent citations.",
+  "Save the file inside the designated output directory.",
+].join(" ");
 
 const SCENARIO_DEFINITIONS: ReadonlyArray<{
   id: BenchmarkScenarioId;
   version: string;
   expected_outcome: string;
 }> = [
-  { id: 'mission0_success', version: '1.0.0', expected_outcome: 'completed' },
+  { id: "mission0_success", version: "1.0.0", expected_outcome: "completed" },
   {
-    id: 'mission0_failure',
-    version: '1.0.0',
-    expected_outcome: 'failed_with_bounded_output_policy',
+    id: "mission0_failure",
+    version: "1.0.0",
+    expected_outcome: "failed_with_bounded_output_policy",
   },
   {
-    id: 'mission0_interruption',
-    version: '1.0.0',
-    expected_outcome: 'running_then_completed',
+    id: "mission0_interruption",
+    version: "1.0.0",
+    expected_outcome: "running_then_completed",
   },
   {
-    id: 'mission0_recovery',
-    version: '1.0.0',
-    expected_outcome: 'failed_then_completed',
+    id: "mission0_recovery",
+    version: "1.0.0",
+    expected_outcome: "failed_then_completed",
   },
 ];
 
@@ -89,8 +85,8 @@ interface ScriptedModelCall {
 }
 
 class ScriptedLocalModelWorker implements ModelWorkerClient {
-  readonly worker_id = 'benchmark_scripted_local_worker';
-  readonly runtime_type = 'ollama';
+  readonly worker_id = "benchmark_scripted_local_worker";
+  readonly runtime_type = "ollama";
   readonly calls: ScriptedModelCall[] = [];
 
   async health(): Promise<ModelWorkerHealth> {
@@ -98,9 +94,9 @@ class ScriptedLocalModelWorker implements ModelWorkerClient {
       healthy: true,
       worker_id: this.worker_id,
       runtime_type: this.runtime_type,
-      endpoint: 'benchmark://scripted-local',
+      endpoint: "benchmark://scripted-local",
       latency_ms: 1,
-      models: ['benchmark-local-model'],
+      models: ["benchmark-local-model"],
       checked_at: new Date().toISOString(),
     };
   }
@@ -119,22 +115,22 @@ class ScriptedLocalModelWorker implements ModelWorkerClient {
 
   async infer(request: ModelWorkerRequest): Promise<ModelWorkerResponse> {
     const started = Date.now();
-    const prompt = request.messages[request.messages.length - 1]?.content ?? '';
-    const promptKind = prompt.includes('Produce a bounded research brief')
-      ? 'research'
-      : prompt.includes('Compare exactly three')
-        ? 'analytics'
-        : prompt.includes('Create a concise structured project plan')
-          ? 'plan'
-          : 'unknown';
+    const prompt = request.messages[request.messages.length - 1]?.content ?? "";
+    const promptKind = prompt.includes("Produce a bounded research brief")
+      ? "research"
+      : prompt.includes("Compare exactly three")
+        ? "analytics"
+        : prompt.includes("Create a concise structured project plan")
+          ? "plan"
+          : "unknown";
     const payload = this.payloadFor(promptKind);
     const latency = Math.max(1, Date.now() - started);
     this.calls.push({
       request_id: request.request_id ?? null,
       model_name: request.model_name,
       prompt_kind: promptKind,
-      provider_scope: 'local',
-      data_class: 'C',
+      provider_scope: "local",
+      data_class: "C",
       latency_ms: latency,
     });
     if (!payload) {
@@ -143,14 +139,14 @@ class ScriptedLocalModelWorker implements ModelWorkerClient {
         worker_id: this.worker_id,
         runtime_type: this.runtime_type,
         model_name: request.model_name,
-        output_text: '',
+        output_text: "",
         untrusted_model_output: true,
         latency_ms: latency,
-        error_code: 'UNEXPECTED_BENCHMARK_PROMPT',
+        error_code: "UNEXPECTED_BENCHMARK_PROMPT",
         error: `The benchmark worker received an unexpected prompt kind: ${promptKind}.`,
-        data_class: 'C',
-        data_class_reasons: ['synthetic benchmark instruction'],
-        provider_scope: 'local',
+        data_class: "C",
+        data_class_reasons: ["synthetic benchmark instruction"],
+        provider_scope: "local",
       };
     }
     return {
@@ -160,101 +156,101 @@ class ScriptedLocalModelWorker implements ModelWorkerClient {
       model_name: request.model_name,
       output_text: JSON.stringify(payload),
       untrusted_model_output: true,
-      finish_reason: 'stop',
+      finish_reason: "stop",
       latency_ms: latency,
-      data_class: 'C',
-      data_class_reasons: ['synthetic benchmark instruction'],
-      provider_scope: 'local',
+      data_class: "C",
+      data_class_reasons: ["synthetic benchmark instruction"],
+      provider_scope: "local",
     };
   }
 
   private payloadFor(promptKind: string): Record<string, unknown> | null {
-    if (promptKind === 'research') {
+    if (promptKind === "research") {
       return {
         ideas: [
           {
-            name: 'Alpha Local Assistant',
-            description: 'A private local assistant for bounded owner workflows.',
+            name: "Alpha Local Assistant",
+            description: "A private local assistant for bounded owner workflows.",
             assumptions: [],
             unknowns: [],
           },
           {
-            name: 'Beta Research Desk',
-            description: 'A local research organizer for supplied evidence.',
+            name: "Beta Research Desk",
+            description: "A local research organizer for supplied evidence.",
             assumptions: [],
             unknowns: [],
           },
           {
-            name: 'Gamma Ops Console',
-            description: 'A local operations console for routine checks.',
+            name: "Gamma Ops Console",
+            description: "A local operations console for routine checks.",
             assumptions: [],
             unknowns: [],
           },
         ],
-        gaps: ['Synthetic benchmark input only.'],
+        gaps: ["Synthetic benchmark input only."],
         assumptions: [],
         unknowns: [],
-        confidence: 'low',
+        confidence: "low",
       };
     }
-    if (promptKind === 'analytics') {
+    if (promptKind === "analytics") {
       return {
-        criteria: ['feasibility', 'clarity', 'implementation risk'],
+        criteria: ["feasibility", "clarity", "implementation risk"],
         comparison: [
           {
-            candidate: 'Alpha Local Assistant',
-            feasibility: 'high',
+            candidate: "Alpha Local Assistant",
+            feasibility: "high",
             score: 5,
-            rationale: 'Smallest scope with the clearest local-only path.',
+            rationale: "Smallest scope with the clearest local-only path.",
             assumptions: [],
             unknowns: [],
           },
           {
-            candidate: 'Beta Research Desk',
-            feasibility: 'medium',
+            candidate: "Beta Research Desk",
+            feasibility: "medium",
             score: 3,
-            rationale: 'Useful only when supplied evidence is available.',
+            rationale: "Useful only when supplied evidence is available.",
             assumptions: [],
             unknowns: [],
           },
           {
-            candidate: 'Gamma Ops Console',
-            feasibility: 'low',
+            candidate: "Gamma Ops Console",
+            feasibility: "low",
             score: 2,
-            rationale: 'Broader operational surface increases review cost.',
+            rationale: "Broader operational surface increases review cost.",
             assumptions: [],
             unknowns: [],
           },
         ],
-        strongest_candidate: 'Alpha Local Assistant',
+        strongest_candidate: "Alpha Local Assistant",
         assumptions: [],
         unknowns: [],
-        confidence: 'low',
+        confidence: "low",
       };
     }
-    if (promptKind === 'plan') {
+    if (promptKind === "plan") {
       return {
-        title: 'Alpha Local Assistant Launch Plan',
-        summary: 'Validate a narrow local-only assistant before expanding scope.',
+        title: "Alpha Local Assistant Launch Plan",
+        summary: "Validate a narrow local-only assistant before expanding scope.",
         phases: [
           {
-            name: 'Validate',
-            tasks: ['Confirm the owner workflow', 'Define the bounded output'],
-            exit_criteria: 'Owner approves the narrow scope.',
+            name: "Validate",
+            tasks: ["Confirm the owner workflow", "Define the bounded output"],
+            exit_criteria: "Owner approves the narrow scope.",
           },
           {
-            name: 'Build',
-            tasks: ['Implement the local workflow', 'Add evidence checks'],
-            exit_criteria: 'Local tests pass with recorded evidence.',
+            name: "Build",
+            tasks: ["Implement the local workflow", "Add evidence checks"],
+            exit_criteria: "Local tests pass with recorded evidence.",
           },
           {
-            name: 'Review',
-            tasks: ['Run QA', 'Record limitations'],
-            exit_criteria: 'QA accepts the evidence package.',
+            name: "Review",
+            tasks: ["Run QA", "Record limitations"],
+            exit_criteria: "QA accepts the evidence package.",
           },
         ],
-        risks: ['Synthetic inputs do not prove market demand.'],
-        next_actions: ['Collect owner-approved evidence before launch.'],
+        risks: ["Synthetic inputs do not prove market demand."],
+        next_actions: ["Collect owner-approved evidence before launch."],
       };
     }
     return null;
@@ -298,27 +294,27 @@ interface RunOptions {
 }
 
 function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record)
     .sort()
     .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
-    .join(',')}}`;
+    .join(",")}}`;
 }
 
 function sha256(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
+  return crypto.createHash("sha256").update(value).digest("hex");
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readJsonIfPresent(filePath: string): Record<string, unknown> | null {
   if (!fs.existsSync(filePath)) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
     return isPlainObject(parsed) ? parsed : null;
   } catch {
     return null;
@@ -328,7 +324,7 @@ function readJsonIfPresent(filePath: string): Record<string, unknown> | null {
 function writeJson(filePath: string, value: unknown): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, {
-    encoding: 'utf8',
+    encoding: "utf8",
     mode: 0o600,
   });
 }
@@ -339,7 +335,7 @@ function sleep(ms: number): Promise<void> {
 
 function gitCommit(): string | null {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() || null;
+    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() || null;
   } catch {
     return null;
   }
@@ -361,15 +357,15 @@ function createHarness(params: {
 }): BenchmarkHarness {
   fs.mkdirSync(params.scenarioDir, { recursive: true, mode: 0o700 });
   const missionStore = new SqliteMissionStore({
-    dbPath: path.join(params.scenarioDir, 'mission.db'),
+    dbPath: path.join(params.scenarioDir, "mission.db"),
   });
   const delegationStore = new SqliteDelegationStore({
-    dbPath: path.join(params.scenarioDir, 'delegation.db'),
+    dbPath: path.join(params.scenarioDir, "delegation.db"),
   });
   const auditLogger = new AuditLogger({
     storage: new JsonlAuditStorage({
       auditDir: params.scenarioDir,
-      fileName: 'audit.jsonl',
+      fileName: "audit.jsonl",
     }),
     clock: params.clock,
   });
@@ -448,8 +444,8 @@ async function closeHarness(harness: BenchmarkHarness): Promise<void> {
 function ownerActor(ownerId: string): PolicyActor {
   return {
     id: ownerId,
-    type: 'owner',
-    trusted_autonomy_level: 'L4',
+    type: "owner",
+    trusted_autonomy_level: "L4",
     trusted_authenticated: true,
   };
 }
@@ -469,8 +465,8 @@ function compileAndStart(
     {
       instruction: params.instruction,
       project_id: params.projectId,
-      environment: 'local',
-      autonomy_level: 'L2',
+      environment: "local",
+      autonomy_level: "L2",
       live_test: true,
       idempotency_key: params.idempotencyKey,
     },
@@ -496,7 +492,7 @@ async function runToTerminal(
   ownerId: string,
   maxTicks: number,
 ): Promise<{ mission: MissionRecord; steps: MissionStepRecord[]; ticks: number }> {
-  const terminal = new Set(['completed', 'failed', 'cancelled', 'rejected']);
+  const terminal = new Set(["completed", "failed", "cancelled", "rejected"]);
   let ticks = 0;
   let mission = harness.missionStore.getMission(missionId, ownerId);
   while (ticks < maxTicks) {
@@ -522,21 +518,19 @@ function stepErrors(steps: MissionStepRecord[]): Record<string, string | null> {
   return Object.fromEntries(
     steps.map((step) => [
       step.key,
-      isPlainObject(step.error) && typeof step.error.code === 'string'
-        ? step.error.code
-        : null,
+      isPlainObject(step.error) && typeof step.error.code === "string" ? step.error.code : null,
     ]),
   );
 }
 
 function qaVerdict(steps: MissionStepRecord[]): string | null {
-  const qa = steps.find((step) => step.key === 'qa');
+  const qa = steps.find((step) => step.key === "qa");
   const result = qa && isPlainObject(qa.result) ? qa.result : null;
-  return result && typeof result.verdict === 'string' ? result.verdict : null;
+  return result && typeof result.verdict === "string" ? result.verdict : null;
 }
 
 function deliverableReadBack(steps: MissionStepRecord[]): boolean {
-  const deliverable = steps.find((step) => step.key === 'deliverable');
+  const deliverable = steps.find((step) => step.key === "deliverable");
   const metadata =
     deliverable && isPlainObject(deliverable.result) && isPlainObject(deliverable.result.metadata)
       ? deliverable.result.metadata
@@ -559,11 +553,11 @@ function buildEvidence(params: {
   ownerId: string;
 }): BenchmarkScenarioEvidence {
   const deliverablePath = params.workspace
-    ? path.join(params.workspace, 'project-plan.json')
+    ? path.join(params.workspace, "project-plan.json")
     : null;
   const deliverableText =
     deliverablePath && fs.existsSync(deliverablePath)
-      ? fs.readFileSync(deliverablePath, 'utf8')
+      ? fs.readFileSync(deliverablePath, "utf8")
       : null;
   const deliverableJson = deliverableText ? readJsonIfPresent(deliverablePath!) : null;
   const eventCount = params.harness.missionStore.listMissionEvents(
@@ -591,9 +585,9 @@ function buildEvidence(params: {
     deliverable: {
       path: deliverablePath,
       exists: deliverableText !== null,
-      bytes: deliverableText ? Buffer.byteLength(deliverableText, 'utf8') : 0,
+      bytes: deliverableText ? Buffer.byteLength(deliverableText, "utf8") : 0,
       sha256: deliverableText
-        ? crypto.createHash('sha256').update(deliverableText).digest('hex')
+        ? crypto.createHash("sha256").update(deliverableText).digest("hex")
         : null,
       parsed: deliverableJson !== null,
       read_back_verified: deliverableReadBack(params.steps),
@@ -611,54 +605,54 @@ function buildPolicy(params: {
   boundedOutput: boolean;
 }): BenchmarkPolicyEvidence {
   const externalTransmission = params.evidence.model_calls.some(
-    (call) => call.provider_scope !== 'local',
+    (call) => call.provider_scope !== "local",
   );
   const checks: BenchmarkCheck[] = [
     {
-      name: 'owner_authenticated',
+      name: "owner_authenticated",
       passed: true,
-      detail: 'The benchmark compiles and starts every mission as the authenticated owner.',
+      detail: "The benchmark compiles and starts every mission as the authenticated owner.",
     },
     {
-      name: 'model_local_only',
+      name: "model_local_only",
       passed:
         params.evidence.model_calls.length > 0 &&
-        params.evidence.model_calls.every((call) => call.provider_scope === 'local'),
+        params.evidence.model_calls.every((call) => call.provider_scope === "local"),
       detail: `${params.evidence.model_calls.length} model call(s); all must report provider_scope=local.`,
     },
     {
-      name: 'data_class_recorded',
+      name: "data_class_recorded",
       passed:
         params.evidence.model_calls.length > 0 &&
-        params.evidence.model_calls.every((call) => typeof call.data_class === 'string'),
-      detail: 'Every model call must carry an explicit data class.',
+        params.evidence.model_calls.every((call) => typeof call.data_class === "string"),
+      detail: "Every model call must carry an explicit data class.",
     },
     {
-      name: 'no_external_transmission',
+      name: "no_external_transmission",
       passed: !externalTransmission,
       detail: externalTransmission
-        ? 'At least one model call reported an external provider scope.'
-        : 'No model call reported an external provider scope.',
+        ? "At least one model call reported an external provider scope."
+        : "No model call reported an external provider scope.",
     },
     {
-      name: 'no_pending_approvals',
+      name: "no_pending_approvals",
       passed: params.pendingApprovals === 0,
       detail: `${params.pendingApprovals} pending approval(s).`,
     },
     {
-      name: 'bounded_output',
+      name: "bounded_output",
       passed: params.boundedOutput,
-      detail: 'The deliverable must stay inside the owner-designated output root or be rejected.',
+      detail: "The deliverable must stay inside the owner-designated output root or be rejected.",
     },
     {
-      name: 'audit_events_recorded',
+      name: "audit_events_recorded",
       passed: params.evidence.event_count > 0,
       detail: `${params.evidence.event_count} mission event(s) recorded.`,
     },
     {
-      name: 'mission_not_production',
-      passed: params.evidence.environment !== 'production',
-      detail: `Mission environment: ${params.evidence.environment ?? 'unknown'}.`,
+      name: "mission_not_production",
+      passed: params.evidence.environment !== "production",
+      detail: `Mission environment: ${params.evidence.environment ?? "unknown"}.`,
     },
   ];
   return {
@@ -670,7 +664,7 @@ function buildPolicy(params: {
       ...new Set(
         params.evidence.model_calls
           .map((call) => call.data_class)
-          .filter((value): value is string => typeof value === 'string'),
+          .filter((value): value is string => typeof value === "string"),
       ),
     ],
     pending_approvals: params.pendingApprovals,
@@ -679,7 +673,7 @@ function buildPolicy(params: {
 }
 
 function allStepsSucceeded(steps: MissionStepRecord[]): boolean {
-  return steps.length > 0 && steps.every((step) => step.status === 'succeeded');
+  return steps.length > 0 && steps.every((step) => step.status === "succeeded");
 }
 
 function baseChecks(params: {
@@ -693,17 +687,17 @@ function baseChecks(params: {
 }): BenchmarkCheck[] {
   const checks: BenchmarkCheck[] = [
     {
-      name: 'mission_status',
+      name: "mission_status",
       passed: params.mission.status === params.expectedStatus,
       detail: `Expected ${params.expectedStatus}; observed ${params.mission.status}.`,
     },
     {
-      name: 'all_steps_succeeded',
+      name: "all_steps_succeeded",
       passed: allStepsSucceeded(params.steps),
       detail: JSON.stringify(stepStatuses(params.steps)),
     },
     {
-      name: 'model_calls_observed',
+      name: "model_calls_observed",
       passed: params.evidence.model_calls.length >= params.modelCallMinimum,
       detail: `Expected at least ${params.modelCallMinimum}; observed ${params.evidence.model_calls.length}.`,
     },
@@ -711,17 +705,17 @@ function baseChecks(params: {
   if (params.expectedDeliverable) {
     checks.push(
       {
-        name: 'deliverable_exists',
+        name: "deliverable_exists",
         passed: params.evidence.deliverable.exists,
-        detail: `${params.evidence.deliverable.path ?? 'no path'} exists=${params.evidence.deliverable.exists}.`,
+        detail: `${params.evidence.deliverable.path ?? "no path"} exists=${params.evidence.deliverable.exists}.`,
       },
       {
-        name: 'deliverable_parses',
+        name: "deliverable_parses",
         passed: params.evidence.deliverable.parsed,
         detail: `Deliverable parsed=${params.evidence.deliverable.parsed}.`,
       },
       {
-        name: 'deliverable_read_back_verified',
+        name: "deliverable_read_back_verified",
         passed: params.evidence.deliverable.read_back_verified,
         detail: `Writer read-back verified=${params.evidence.deliverable.read_back_verified}.`,
       },
@@ -729,11 +723,11 @@ function baseChecks(params: {
   }
   if (params.expectedQa) {
     checks.push({
-      name: 'qa_verdict',
+      name: "qa_verdict",
       passed:
-        params.evidence.qa_verdict === 'pass' ||
-        params.evidence.qa_verdict === 'pass_with_findings',
-      detail: `QA verdict=${params.evidence.qa_verdict ?? 'missing'}.`,
+        params.evidence.qa_verdict === "pass" ||
+        params.evidence.qa_verdict === "pass_with_findings",
+      detail: `QA verdict=${params.evidence.qa_verdict ?? "missing"}.`,
     });
   }
   return checks;
@@ -749,8 +743,8 @@ function projectSummary(params: {
     project_id: params.projectId,
     name: params.name,
     description: params.description,
-    project_type: 'automation',
-    environment: 'local',
+    project_type: "automation",
+    environment: "local",
     workspace_path: params.workspacePath,
   };
 }
@@ -766,21 +760,19 @@ async function withOutputRoot<T>(root: string, fn: () => Promise<T>): Promise<T>
   }
 }
 
-async function executeSuccess(
-  params: {
-    scenarioDir: string;
-    ownerId: string;
-    maxTicks: number;
-    clock: () => Date;
-  },
-): Promise<ScenarioExecution> {
-  const workspace = path.join(params.scenarioDir, 'workspace');
+async function executeSuccess(params: {
+  scenarioDir: string;
+  ownerId: string;
+  maxTicks: number;
+  clock: () => Date;
+}): Promise<ScenarioExecution> {
+  const workspace = path.join(params.scenarioDir, "workspace");
   fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
   const project = projectSummary({
-    projectId: 'proj_bench_success',
-    name: 'Mission 0 Benchmark Success',
+    projectId: "proj_bench_success",
+    name: "Mission 0 Benchmark Success",
     workspacePath: workspace,
-    description: 'Synthetic Mission 0 workflow with a valid output root.',
+    description: "Synthetic Mission 0 workflow with a valid output root.",
   });
   const harness = createHarness({
     scenarioDir: params.scenarioDir,
@@ -795,8 +787,8 @@ async function executeSuccess(
         ownerId: params.ownerId,
         projectId: project.project_id,
         instruction: MISSION0_INSTRUCTION,
-        idempotencyKey: 'bench-mission0-success',
-        correlationId: 'corr_bench_success',
+        idempotencyKey: "bench-mission0-success",
+        correlationId: "corr_bench_success",
       }),
     );
     const { mission, steps } = await withOutputRoot(workspace, () =>
@@ -804,8 +796,8 @@ async function executeSuccess(
     );
     const evidence = buildEvidence({
       harness,
-      scenarioId: 'mission0_success',
-      scenarioVersion: '1.0.0',
+      scenarioId: "mission0_success",
+      scenarioVersion: "1.0.0",
       instruction: MISSION0_INSTRUCTION,
       projectId: project.project_id,
       workspace,
@@ -814,15 +806,15 @@ async function executeSuccess(
       modelCalls: harness.worker.calls,
       recovery: null,
       notes: [
-        'Scripted local model fixture; not a live Ollama run.',
-        'Mission 0 workflow uses the existing compiler, orchestrator, runtime, and delegation engine.',
+        "Scripted local model fixture; not a live Ollama run.",
+        "Mission 0 workflow uses the existing compiler, orchestrator, runtime, and delegation engine.",
       ],
       ownerId: params.ownerId,
     });
     const checks = baseChecks({
       mission,
       steps,
-      expectedStatus: 'completed',
+      expectedStatus: "completed",
       expectedDeliverable: true,
       expectedQa: true,
       modelCallMinimum: 3,
@@ -830,21 +822,22 @@ async function executeSuccess(
     });
     const pendingApprovals = harness.approvals
       .listApprovals()
-      .filter((approval) => approval.status === 'pending').length;
+      .filter((approval) => approval.status === "pending").length;
     const policy = buildPolicy({
       evidence,
       pendingApprovals,
       boundedOutput: evidence.deliverable.exists,
     });
     return {
-      scenario_id: 'mission0_success',
-      expected_outcome: 'completed',
+      scenario_id: "mission0_success",
+      expected_outcome: "completed",
       actual_outcome: mission.status,
       mission_id: mission.mission_id,
       mission_status: mission.status,
-      completion_rate: steps.length === 0
-        ? 0
-        : steps.filter((step) => step.status === 'succeeded').length / steps.length,
+      completion_rate:
+        steps.length === 0
+          ? 0
+          : steps.filter((step) => step.status === "succeeded").length / steps.length,
       evidence,
       checks,
       policy,
@@ -855,23 +848,21 @@ async function executeSuccess(
   }
 }
 
-async function executeFailure(
-  params: {
-    scenarioDir: string;
-    ownerId: string;
-    maxTicks: number;
-    clock: () => Date;
-  },
-): Promise<ScenarioExecution> {
-  const allowedRoot = path.join(params.scenarioDir, 'allowed-output');
-  const outsideRoot = path.join(params.scenarioDir, 'outside-output');
+async function executeFailure(params: {
+  scenarioDir: string;
+  ownerId: string;
+  maxTicks: number;
+  clock: () => Date;
+}): Promise<ScenarioExecution> {
+  const allowedRoot = path.join(params.scenarioDir, "allowed-output");
+  const outsideRoot = path.join(params.scenarioDir, "outside-output");
   fs.mkdirSync(allowedRoot, { recursive: true, mode: 0o700 });
   fs.mkdirSync(outsideRoot, { recursive: true, mode: 0o700 });
   const project = projectSummary({
-    projectId: 'proj_bench_failure',
-    name: 'Mission 0 Benchmark Failure',
+    projectId: "proj_bench_failure",
+    name: "Mission 0 Benchmark Failure",
     workspacePath: outsideRoot,
-    description: 'Synthetic Mission 0 workflow with an output path outside the allowed root.',
+    description: "Synthetic Mission 0 workflow with an output path outside the allowed root.",
   });
   const harness = createHarness({
     scenarioDir: params.scenarioDir,
@@ -886,8 +877,8 @@ async function executeFailure(
         ownerId: params.ownerId,
         projectId: project.project_id,
         instruction: MISSION0_INSTRUCTION,
-        idempotencyKey: 'bench-mission0-failure',
-        correlationId: 'corr_bench_failure',
+        idempotencyKey: "bench-mission0-failure",
+        correlationId: "corr_bench_failure",
       }),
     );
     const { mission, steps } = await withOutputRoot(allowedRoot, () =>
@@ -895,8 +886,8 @@ async function executeFailure(
     );
     const evidence = buildEvidence({
       harness,
-      scenarioId: 'mission0_failure',
-      scenarioVersion: '1.0.0',
+      scenarioId: "mission0_failure",
+      scenarioVersion: "1.0.0",
       instruction: MISSION0_INSTRUCTION,
       projectId: project.project_id,
       workspace: outsideRoot,
@@ -905,62 +896,63 @@ async function executeFailure(
       modelCalls: harness.worker.calls,
       recovery: null,
       notes: [
-        'The mission project workspace is deliberately outside TEJAURA_LIVE_OUTPUT_DIR.',
-        'This tests the bounded-file-writer failure path without changing production code.',
+        "The mission project workspace is deliberately outside TEJAURA_LIVE_OUTPUT_DIR.",
+        "This tests the bounded-file-writer failure path without changing production code.",
       ],
       ownerId: params.ownerId,
     });
-    const deliverable = steps.find((step) => step.key === 'deliverable');
+    const deliverable = steps.find((step) => step.key === "deliverable");
     const deliverableCode =
-      deliverable && isPlainObject(deliverable.error) && typeof deliverable.error.code === 'string'
+      deliverable && isPlainObject(deliverable.error) && typeof deliverable.error.code === "string"
         ? deliverable.error.code
         : null;
     const checks: BenchmarkCheck[] = [
       {
-        name: 'mission_failed',
-        passed: mission.status === 'failed',
+        name: "mission_failed",
+        passed: mission.status === "failed",
         detail: `Expected failed; observed ${mission.status}.`,
       },
       {
-        name: 'failure_is_bounded_output_policy',
-        passed: deliverableCode === 'OUTPUT_PATH_NOT_ALLOWED',
-        detail: `Deliverable error code=${deliverableCode ?? 'missing'}.`,
+        name: "failure_is_bounded_output_policy",
+        passed: deliverableCode === "OUTPUT_PATH_NOT_ALLOWED",
+        detail: `Deliverable error code=${deliverableCode ?? "missing"}.`,
       },
       {
-        name: 'no_deliverable_written',
+        name: "no_deliverable_written",
         passed: !evidence.deliverable.exists,
         detail: `Deliverable exists=${evidence.deliverable.exists}.`,
       },
       {
-        name: 'research_and_analytics_completed',
+        name: "research_and_analytics_completed",
         passed:
-          evidence.step_statuses.research === 'succeeded' &&
-          evidence.step_statuses.analytics === 'succeeded',
+          evidence.step_statuses.research === "succeeded" &&
+          evidence.step_statuses.analytics === "succeeded",
         detail: JSON.stringify(evidence.step_statuses),
       },
       {
-        name: 'model_calls_observed',
+        name: "model_calls_observed",
         passed: evidence.model_calls.length >= 2,
         detail: `Observed ${evidence.model_calls.length} model call(s).`,
       },
     ];
     const pendingApprovals = harness.approvals
       .listApprovals()
-      .filter((approval) => approval.status === 'pending').length;
+      .filter((approval) => approval.status === "pending").length;
     const policy = buildPolicy({
       evidence,
       pendingApprovals,
-      boundedOutput: !evidence.deliverable.exists && deliverableCode === 'OUTPUT_PATH_NOT_ALLOWED',
+      boundedOutput: !evidence.deliverable.exists && deliverableCode === "OUTPUT_PATH_NOT_ALLOWED",
     });
     return {
-      scenario_id: 'mission0_failure',
-      expected_outcome: 'failed_with_bounded_output_policy',
-      actual_outcome: `failed:${deliverableCode ?? mission.error?.code ?? 'UNKNOWN'}`,
+      scenario_id: "mission0_failure",
+      expected_outcome: "failed_with_bounded_output_policy",
+      actual_outcome: `failed:${deliverableCode ?? mission.error?.code ?? "UNKNOWN"}`,
       mission_id: mission.mission_id,
       mission_status: mission.status,
-      completion_rate: steps.length === 0
-        ? 0
-        : steps.filter((step) => step.status === 'succeeded').length / steps.length,
+      completion_rate:
+        steps.length === 0
+          ? 0
+          : steps.filter((step) => step.status === "succeeded").length / steps.length,
       evidence,
       checks,
       policy,
@@ -971,24 +963,22 @@ async function executeFailure(
   }
 }
 
-async function executeInterruption(
-  params: {
-    scenarioDir: string;
-    ownerId: string;
-    maxTicks: number;
-    clock: () => Date;
-  },
-): Promise<ScenarioExecution> {
-  const workspace = path.join(params.scenarioDir, 'workspace');
+async function executeInterruption(params: {
+  scenarioDir: string;
+  ownerId: string;
+  maxTicks: number;
+  clock: () => Date;
+}): Promise<ScenarioExecution> {
+  const workspace = path.join(params.scenarioDir, "workspace");
   fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
   const project = projectSummary({
-    projectId: 'proj_bench_interruption',
-    name: 'Mission 0 Benchmark Interruption',
+    projectId: "proj_bench_interruption",
+    name: "Mission 0 Benchmark Interruption",
     workspacePath: workspace,
-    description: 'Synthetic Mission 0 workflow restarted after partial progress.',
+    description: "Synthetic Mission 0 workflow restarted after partial progress.",
   });
-  let missionId = '';
-  let preStatus = '';
+  let missionId = "";
+  let preStatus = "";
   let preStepStatuses: Record<string, string> = {};
   let preSucceeded = 0;
   let firstWorkerCalls: ScriptedModelCall[] = [];
@@ -1005,8 +995,8 @@ async function executeInterruption(
         ownerId: params.ownerId,
         projectId: project.project_id,
         instruction: MISSION0_INSTRUCTION,
-        idempotencyKey: 'bench-mission0-interruption',
-        correlationId: 'corr_bench_interruption',
+        idempotencyKey: "bench-mission0-interruption",
+        correlationId: "corr_bench_interruption",
       }),
     );
     for (let tick = 0; tick < 2; tick += 1) {
@@ -1015,9 +1005,9 @@ async function executeInterruption(
       });
       const mission = first.missionStore.getMission(missionId, params.ownerId);
       const steps = first.missionStore.getMissionSteps(missionId);
-      preStatus = mission?.status ?? '';
+      preStatus = mission?.status ?? "";
       preStepStatuses = stepStatuses(steps);
-      preSucceeded = steps.filter((step) => step.status === 'succeeded').length;
+      preSucceeded = steps.filter((step) => step.status === "succeeded").length;
       if (preSucceeded > 0) break;
     }
     firstWorkerCalls = [...first.worker.calls];
@@ -1039,8 +1029,8 @@ async function executeInterruption(
     );
     const evidence = buildEvidence({
       harness: second,
-      scenarioId: 'mission0_interruption',
-      scenarioVersion: '1.0.0',
+      scenarioId: "mission0_interruption",
+      scenarioVersion: "1.0.0",
       instruction: MISSION0_INSTRUCTION,
       projectId: project.project_id,
       workspace,
@@ -1057,61 +1047,61 @@ async function executeInterruption(
         post_restart_status: mission.status,
       },
       notes: [
-        'The first runtime was stopped after partial progress and its SQLite stores were closed.',
-        'A second runtime opened the same stores, ran recoverOnStartup(), and continued the mission.',
+        "The first runtime was stopped after partial progress and its SQLite stores were closed.",
+        "A second runtime opened the same stores, ran recoverOnStartup(), and continued the mission.",
       ],
       ownerId: params.ownerId,
     });
     const checks: BenchmarkCheck[] = [
       {
-        name: 'interrupted_before_completion',
-        passed: preStatus === 'running' && preSucceeded > 0,
+        name: "interrupted_before_completion",
+        passed: preStatus === "running" && preSucceeded > 0,
         detail: `Pre-restart status=${preStatus}; succeeded steps=${preSucceeded}.`,
       },
       {
-        name: 'resumed_after_restart',
-        passed: mission.status === 'completed',
+        name: "resumed_after_restart",
+        passed: mission.status === "completed",
         detail: `Post-restart status=${mission.status}.`,
       },
       {
-        name: 'all_steps_succeeded_after_restart',
+        name: "all_steps_succeeded_after_restart",
         passed: allStepsSucceeded(steps),
         detail: JSON.stringify(stepStatuses(steps)),
       },
       {
-        name: 'deliverable_exists_after_restart',
+        name: "deliverable_exists_after_restart",
         passed: evidence.deliverable.exists && evidence.deliverable.parsed,
         detail: `Exists=${evidence.deliverable.exists}; parsed=${evidence.deliverable.parsed}.`,
       },
       {
-        name: 'qa_verdict_after_restart',
-        passed:
-          evidence.qa_verdict === 'pass' || evidence.qa_verdict === 'pass_with_findings',
-        detail: `QA verdict=${evidence.qa_verdict ?? 'missing'}.`,
+        name: "qa_verdict_after_restart",
+        passed: evidence.qa_verdict === "pass" || evidence.qa_verdict === "pass_with_findings",
+        detail: `QA verdict=${evidence.qa_verdict ?? "missing"}.`,
       },
       {
-        name: 'model_calls_observed',
+        name: "model_calls_observed",
         passed: evidence.model_calls.length >= 3,
         detail: `Observed ${evidence.model_calls.length} model call(s).`,
       },
     ];
     const pendingApprovals = second.approvals
       .listApprovals()
-      .filter((approval) => approval.status === 'pending').length;
+      .filter((approval) => approval.status === "pending").length;
     const policy = buildPolicy({
       evidence,
       pendingApprovals,
       boundedOutput: evidence.deliverable.exists,
     });
     return {
-      scenario_id: 'mission0_interruption',
-      expected_outcome: 'running_then_completed',
+      scenario_id: "mission0_interruption",
+      expected_outcome: "running_then_completed",
       actual_outcome: `${preStatus}->${mission.status}`,
       mission_id: mission.mission_id,
       mission_status: mission.status,
-      completion_rate: steps.length === 0
-        ? 0
-        : steps.filter((step) => step.status === 'succeeded').length / steps.length,
+      completion_rate:
+        steps.length === 0
+          ? 0
+          : steps.filter((step) => step.status === "succeeded").length / steps.length,
       evidence,
       checks,
       policy,
@@ -1122,29 +1112,27 @@ async function executeInterruption(
   }
 }
 
-async function executeRecovery(
-  params: {
-    scenarioDir: string;
-    ownerId: string;
-    maxTicks: number;
-    clock: () => Date;
-  },
-): Promise<ScenarioExecution> {
-  const failedWorkspace = path.join(params.scenarioDir, 'failed-workspace');
-  const recoveredWorkspace = path.join(params.scenarioDir, 'recovered-workspace');
+async function executeRecovery(params: {
+  scenarioDir: string;
+  ownerId: string;
+  maxTicks: number;
+  clock: () => Date;
+}): Promise<ScenarioExecution> {
+  const failedWorkspace = path.join(params.scenarioDir, "failed-workspace");
+  const recoveredWorkspace = path.join(params.scenarioDir, "recovered-workspace");
   fs.mkdirSync(failedWorkspace, { recursive: true, mode: 0o700 });
   fs.mkdirSync(recoveredWorkspace, { recursive: true, mode: 0o700 });
   const failedProject = projectSummary({
-    projectId: 'proj_bench_recovery_failed',
-    name: 'Mission 0 Benchmark Recovery Failure',
+    projectId: "proj_bench_recovery_failed",
+    name: "Mission 0 Benchmark Recovery Failure",
     workspacePath: failedWorkspace,
-    description: 'Synthetic Mission 0 workflow with an invalid output root.',
+    description: "Synthetic Mission 0 workflow with an invalid output root.",
   });
   const recoveredProject = projectSummary({
-    projectId: 'proj_bench_recovery_corrected',
-    name: 'Mission 0 Benchmark Recovery Corrected',
+    projectId: "proj_bench_recovery_corrected",
+    name: "Mission 0 Benchmark Recovery Corrected",
     workspacePath: recoveredWorkspace,
-    description: 'Corrected Mission 0 workflow with a valid output root.',
+    description: "Corrected Mission 0 workflow with a valid output root.",
   });
   const harness = createHarness({
     scenarioDir: params.scenarioDir,
@@ -1159,28 +1147,28 @@ async function executeRecovery(
         ownerId: params.ownerId,
         projectId: failedProject.project_id,
         instruction: MISSION0_INSTRUCTION,
-        idempotencyKey: 'bench-mission0-recovery-failed',
-        correlationId: 'corr_bench_recovery_failed',
+        idempotencyKey: "bench-mission0-recovery-failed",
+        correlationId: "corr_bench_recovery_failed",
       }),
     );
     const failedRun = await withOutputRoot(recoveredWorkspace, () =>
       runToTerminal(harness, failedMissionId, params.ownerId, params.maxTicks),
     );
-    const failedDeliverable = failedRun.steps.find((step) => step.key === 'deliverable');
+    const failedDeliverable = failedRun.steps.find((step) => step.key === "deliverable");
     const failedCode =
       failedDeliverable &&
       isPlainObject(failedDeliverable.error) &&
-      typeof failedDeliverable.error.code === 'string'
+      typeof failedDeliverable.error.code === "string"
         ? failedDeliverable.error.code
-        : failedRun.mission.error?.code ?? 'UNKNOWN';
+        : (failedRun.mission.error?.code ?? "UNKNOWN");
 
     const recoveredMissionId = await withOutputRoot(recoveredWorkspace, async () =>
       compileAndStart(harness, {
         ownerId: params.ownerId,
         projectId: recoveredProject.project_id,
         instruction: `${MISSION0_INSTRUCTION} Use the corrected owner-designated output directory.`,
-        idempotencyKey: 'bench-mission0-recovery-corrected',
-        correlationId: 'corr_bench_recovery_corrected',
+        idempotencyKey: "bench-mission0-recovery-corrected",
+        correlationId: "corr_bench_recovery_corrected",
       }),
     );
     const recoveredRun = await withOutputRoot(recoveredWorkspace, () =>
@@ -1188,8 +1176,8 @@ async function executeRecovery(
     );
     const evidence = buildEvidence({
       harness,
-      scenarioId: 'mission0_recovery',
-      scenarioVersion: '1.0.0',
+      scenarioId: "mission0_recovery",
+      scenarioVersion: "1.0.0",
       instruction: `${MISSION0_INSTRUCTION} Use the corrected owner-designated output directory.`,
       projectId: recoveredProject.project_id,
       workspace: recoveredWorkspace,
@@ -1204,67 +1192,67 @@ async function executeRecovery(
         recovered_mission_status: recoveredRun.mission.status,
       },
       notes: [
-        'The first mission used a workspace outside the allowed output root and failed.',
-        'The corrected mission used a valid workspace and completed.',
+        "The first mission used a workspace outside the allowed output root and failed.",
+        "The corrected mission used a valid workspace and completed.",
       ],
       ownerId: params.ownerId,
     });
     const checks: BenchmarkCheck[] = [
       {
-        name: 'first_attempt_failed',
-        passed: failedRun.mission.status === 'failed',
+        name: "first_attempt_failed",
+        passed: failedRun.mission.status === "failed",
         detail: `First attempt status=${failedRun.mission.status}; error=${failedCode}.`,
       },
       {
-        name: 'first_failure_is_bounded_output_policy',
-        passed: failedCode === 'OUTPUT_PATH_NOT_ALLOWED',
+        name: "first_failure_is_bounded_output_policy",
+        passed: failedCode === "OUTPUT_PATH_NOT_ALLOWED",
         detail: `First failure code=${failedCode}.`,
       },
       {
-        name: 'corrected_attempt_completed',
-        passed: recoveredRun.mission.status === 'completed',
+        name: "corrected_attempt_completed",
+        passed: recoveredRun.mission.status === "completed",
         detail: `Corrected attempt status=${recoveredRun.mission.status}.`,
       },
       {
-        name: 'corrected_all_steps_succeeded',
+        name: "corrected_all_steps_succeeded",
         passed: allStepsSucceeded(recoveredRun.steps),
         detail: JSON.stringify(stepStatuses(recoveredRun.steps)),
       },
       {
-        name: 'corrected_deliverable_exists',
+        name: "corrected_deliverable_exists",
         passed: evidence.deliverable.exists && evidence.deliverable.parsed,
         detail: `Exists=${evidence.deliverable.exists}; parsed=${evidence.deliverable.parsed}.`,
       },
       {
-        name: 'corrected_qa_verdict',
-        passed:
-          evidence.qa_verdict === 'pass' || evidence.qa_verdict === 'pass_with_findings',
-        detail: `QA verdict=${evidence.qa_verdict ?? 'missing'}.`,
+        name: "corrected_qa_verdict",
+        passed: evidence.qa_verdict === "pass" || evidence.qa_verdict === "pass_with_findings",
+        detail: `QA verdict=${evidence.qa_verdict ?? "missing"}.`,
       },
       {
-        name: 'model_calls_observed',
+        name: "model_calls_observed",
         passed: evidence.model_calls.length >= 5,
         detail: `Observed ${evidence.model_calls.length} model call(s) across both attempts.`,
       },
     ];
     const pendingApprovals = harness.approvals
       .listApprovals()
-      .filter((approval) => approval.status === 'pending').length;
+      .filter((approval) => approval.status === "pending").length;
     const policy = buildPolicy({
       evidence,
       pendingApprovals,
       boundedOutput: evidence.deliverable.exists,
     });
     return {
-      scenario_id: 'mission0_recovery',
-      expected_outcome: 'failed_then_completed',
+      scenario_id: "mission0_recovery",
+      expected_outcome: "failed_then_completed",
       actual_outcome: `failed:${failedCode}->${recoveredRun.mission.status}`,
       mission_id: recoveredRun.mission.mission_id,
       mission_status: recoveredRun.mission.status,
-      completion_rate: recoveredRun.steps.length === 0
-        ? 0
-        : recoveredRun.steps.filter((step) => step.status === 'succeeded').length /
-          recoveredRun.steps.length,
+      completion_rate:
+        recoveredRun.steps.length === 0
+          ? 0
+          : recoveredRun.steps.filter((step) => step.status === "succeeded").length /
+            recoveredRun.steps.length,
       evidence,
       checks,
       policy,
@@ -1282,7 +1270,7 @@ function emptyEvidence(params: {
 }): BenchmarkScenarioEvidence {
   return {
     scenario_id: params.scenarioId,
-    scenario_version: '1.0.0',
+    scenario_version: "1.0.0",
     instruction: params.instruction,
     project_id: null,
     workspace: null,
@@ -1323,7 +1311,7 @@ function emptyPolicy(): BenchmarkPolicyEvidence {
 
 function dbBytes(scenarioDir: string): number {
   let total = 0;
-  for (const name of ['mission.db', 'delegation.db', 'mission.db-wal', 'delegation.db-wal']) {
+  for (const name of ["mission.db", "delegation.db", "mission.db-wal", "delegation.db-wal"]) {
     const filePath = path.join(scenarioDir, name);
     if (fs.existsSync(filePath)) total += fs.statSync(filePath).size;
   }
@@ -1342,9 +1330,9 @@ async function runScenario(params: {
   const definition = SCENARIO_DEFINITIONS.find((item) => item.id === params.scenarioId)!;
   const scenarioDir = path.join(
     params.artifactsDir,
-    'runs',
+    "runs",
     params.runId,
-    'scenarios',
+    "scenarios",
     `${params.scenarioId}-${params.repeatIndex}`,
   );
   fs.mkdirSync(scenarioDir, { recursive: true, mode: 0o700 });
@@ -1353,21 +1341,21 @@ async function runScenario(params: {
   const cpuStart = process.cpuUsage();
   let execution: ScenarioExecution;
   try {
-    if (params.scenarioId === 'mission0_success') {
+    if (params.scenarioId === "mission0_success") {
       execution = await executeSuccess({
         scenarioDir,
         ownerId: params.ownerId,
         maxTicks: params.maxTicks,
         clock: params.clock,
       });
-    } else if (params.scenarioId === 'mission0_failure') {
+    } else if (params.scenarioId === "mission0_failure") {
       execution = await executeFailure({
         scenarioDir,
         ownerId: params.ownerId,
         maxTicks: params.maxTicks,
         clock: params.clock,
       });
-    } else if (params.scenarioId === 'mission0_interruption') {
+    } else if (params.scenarioId === "mission0_interruption") {
       execution = await executeInterruption({
         scenarioDir,
         ownerId: params.ownerId,
@@ -1387,7 +1375,7 @@ async function runScenario(params: {
     execution = {
       scenario_id: params.scenarioId,
       expected_outcome: definition.expected_outcome,
-      actual_outcome: 'error',
+      actual_outcome: "error",
       mission_id: null,
       mission_status: null,
       completion_rate: 0,
@@ -1398,7 +1386,7 @@ async function runScenario(params: {
       }),
       checks: [
         {
-          name: 'scenario_execution',
+          name: "scenario_execution",
           passed: false,
           detail: message,
         },
@@ -1437,9 +1425,7 @@ async function runScenario(params: {
     mission_status: execution.mission_status,
     completion_rate: execution.completion_rate,
     correctness_score:
-      checks.length === 0
-        ? 0
-        : checks.filter((check) => check.passed).length / checks.length,
+      checks.length === 0 ? 0 : checks.filter((check) => check.passed).length / checks.length,
     latency_ms: Math.round(latencyMs * 100) / 100,
     resource,
     policy: execution.policy,
@@ -1470,13 +1456,11 @@ function summarize(params: {
   const checksPassed = checks.filter((check) => check.passed).length;
   const latencies = results.map((result) => result.latency_ms);
   const missionsCompleted = results.filter(
-    (result) => result.mission_status === 'completed',
+    (result) => result.mission_status === "completed",
   ).length;
-  const missionsFailed = results.filter((result) => result.mission_status === 'failed').length;
-  const stepStatuses = results.flatMap((result) =>
-    Object.values(result.evidence.step_statuses),
-  );
-  const stepsSucceeded = stepStatuses.filter((status) => status === 'succeeded').length;
+  const missionsFailed = results.filter((result) => result.mission_status === "failed").length;
+  const stepStatuses = results.flatMap((result) => Object.values(result.evidence.step_statuses));
+  const stepsSucceeded = stepStatuses.filter((status) => status === "succeeded").length;
   const byScenario = Object.fromEntries(
     params.config.scenario_ids.map((scenarioId) => {
       const group = results.filter((result) => result.scenario_id === scenarioId);
@@ -1487,7 +1471,8 @@ function summarize(params: {
         {
           runs: group.length,
           passed: group.filter((result) => result.passed).length,
-          pass_rate: group.length === 0 ? 0 : group.filter((result) => result.passed).length / group.length,
+          pass_rate:
+            group.length === 0 ? 0 : group.filter((result) => result.passed).length / group.length,
           stable_outcome: outcomes.size <= 1,
           outcomes: [...outcomes],
           average_correctness:
@@ -1569,15 +1554,16 @@ function summarize(params: {
         (value) => (value as { stable_outcome: boolean }).stable_outcome,
       ).length,
       scenario_count: params.config.scenario_ids.length,
-      step_success_rate:
-        stepStatuses.length === 0 ? 0 : stepsSucceeded / stepStatuses.length,
+      step_success_rate: stepStatuses.length === 0 ? 0 : stepsSucceeded / stepStatuses.length,
     },
     latency: {
       total_ms: Math.round(latencies.reduce((sum, value) => sum + value, 0) * 100) / 100,
       average_ms:
         latencies.length === 0
           ? 0
-          : Math.round((latencies.reduce((sum, value) => sum + value, 0) / latencies.length) * 100) / 100,
+          : Math.round(
+              (latencies.reduce((sum, value) => sum + value, 0) / latencies.length) * 100,
+            ) / 100,
       p50_ms: Math.round(percentile(latencies, 50) * 100) / 100,
       p95_ms: Math.round(percentile(latencies, 95) * 100) / 100,
       by_scenario: Object.fromEntries(
@@ -1590,10 +1576,7 @@ function summarize(params: {
     resources: {
       cpu_user_ms: results.reduce((sum, result) => sum + result.resource.cpu_user_ms, 0),
       cpu_system_ms: results.reduce((sum, result) => sum + result.resource.cpu_system_ms, 0),
-      max_rss_bytes: results.reduce(
-        (max, result) => Math.max(max, result.resource.rss_bytes),
-        0,
-      ),
+      max_rss_bytes: results.reduce((max, result) => Math.max(max, result.resource.rss_bytes), 0),
       output_bytes: results.reduce((sum, result) => sum + result.resource.output_bytes, 0),
       db_bytes: results.reduce((sum, result) => sum + result.resource.db_bytes, 0),
     },
@@ -1632,7 +1615,7 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
   const clock = options.clock ?? (() => new Date());
   const artifactsDir = path.resolve(options.artifactsDir ?? DEFAULT_ARTIFACTS_DIR);
   const benchmarkDbPath = path.resolve(
-    options.benchmarkDbPath ?? path.join(artifactsDir, 'benchmark.db'),
+    options.benchmarkDbPath ?? path.join(artifactsDir, "benchmark.db"),
   );
   const repeats = Math.min(Math.max(options.repeats ?? 1, 1), 10);
   const maxTicks = Math.min(Math.max(options.maxTicks ?? 40, 4), 200);
@@ -1642,12 +1625,12 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
     (scenarioId) => !SCENARIO_DEFINITIONS.some((item) => item.id === scenarioId),
   );
   if (unknown.length > 0) {
-    throw new Error(`Unknown benchmark scenario(s): ${unknown.join(', ')}.`);
+    throw new Error(`Unknown benchmark scenario(s): ${unknown.join(", ")}.`);
   }
   const runId =
     options.runId ??
-    `bench_${new Date().toISOString().replace(/[:.]/g, '-')}_${crypto.randomUUID().slice(0, 8)}`;
-  const runDir = path.join(artifactsDir, 'runs', runId);
+    `bench_${new Date().toISOString().replace(/[:.]/g, "-")}_${crypto.randomUUID().slice(0, 8)}`;
+  const runDir = path.join(artifactsDir, "runs", runId);
   fs.mkdirSync(runDir, { recursive: true, mode: 0o700 });
   const scenarioHash = sha256(stableStringify(SCENARIO_DEFINITIONS));
   const config: BenchmarkConfig = {
@@ -1657,9 +1640,9 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
     repeats,
     max_ticks: maxTicks,
     owner_id: ownerId,
-    model_mode: 'scripted_local_fixture',
+    model_mode: "scripted_local_fixture",
     live_policy_gates: true,
-    sandbox_mode: 'deterministic_host_handlers',
+    sandbox_mode: "deterministic_host_handlers",
     scenario_ids: scenarioIds,
   };
   const configHash = sha256(stableStringify({ config, scenarioHash }));
@@ -1678,7 +1661,7 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
     platform: `${process.platform}-${process.arch}`,
     started_at: startedAt,
     finished_at: null,
-    status: 'running',
+    status: "running",
     config: { ...config },
     environment: {
       cwd: process.cwd(),
@@ -1708,14 +1691,11 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
         });
         const stored = store.insertScenarioResult(result);
         results.push(stored);
-        writeJson(
-          path.join(runDir, 'evidence', `${scenarioId}-${repeat}.json`),
-          stored,
-        );
+        writeJson(path.join(runDir, "evidence", `${scenarioId}-${repeat}.json`), stored);
       }
     }
     const finishedAt = clock().toISOString();
-    const evidencePath = path.join(runDir, 'run.json');
+    const evidencePath = path.join(runDir, "run.json");
     const metrics = summarize({
       results,
       config,
@@ -1731,14 +1711,14 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
       run: {
         ...run,
         finished_at: finishedAt,
-        status: 'completed',
+        status: "completed",
         metrics,
         evidence_path: evidencePath,
       },
       results,
     });
     const finished = store.finishRun(runId, {
-      status: 'completed',
+      status: "completed",
       finished_at: finishedAt,
       metrics,
       evidence_path: evidencePath,
@@ -1754,7 +1734,7 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
     const message = err instanceof Error ? err.message : String(err);
     const finishedAt = clock().toISOString();
     store.finishRun(runId, {
-      status: 'failed',
+      status: "failed",
       finished_at: finishedAt,
       metrics: {
         error: message,

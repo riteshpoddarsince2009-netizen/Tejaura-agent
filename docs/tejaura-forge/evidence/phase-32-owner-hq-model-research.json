@@ -72,9 +72,7 @@
         "model_name": "qwen2.5:7b",
         "latency_ms": 44903,
         "data_class": "B",
-        "data_class_reasons": [
-          "no private-data markers detected"
-        ],
+        "data_class_reasons": ["no private-data markers detected"],
         "provider_scope": "local",
         "external_transmission": false,
         "error_code": null

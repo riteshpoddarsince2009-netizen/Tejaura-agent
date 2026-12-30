@@ -1,4 +1,4 @@
-export { ModelLifecycleManager } from './model-lifecycle-manager.ts';
+export { ModelLifecycleManager } from "./model-lifecycle-manager.ts";
 export type {
   AvailabilityCheckResult,
   CircuitBreakerState,
@@ -12,4 +12,4 @@ export type {
   ModelFailureRecordOptions,
   SlotAcquisitionResult,
   TaskPriority,
-} from './lifecycle-types.ts';
+} from "./lifecycle-types.ts";

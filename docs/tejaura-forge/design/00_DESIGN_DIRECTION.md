@@ -50,14 +50,14 @@ The cut is always the lower-right corner. It is a structural detail, not an anim
 
 ### 2.2 Brand character
 
-| Dimension | TEJAURA |
-|---|---|
-| Tone | Composed, direct, owner-first |
-| Temperature | Warm neutral, not cold blue |
-| Density | Generous at the page level, precise inside data |
-| Geometry | Squared instruments, occasional soft controls |
-| Motion | Short, purposeful, never theatrical |
-| Voice | “Here is what happened. Here is what needs you.” |
+| Dimension   | TEJAURA                                          |
+| ----------- | ------------------------------------------------ |
+| Tone        | Composed, direct, owner-first                    |
+| Temperature | Warm neutral, not cold blue                      |
+| Density     | Generous at the page level, precise inside data  |
+| Geometry    | Squared instruments, occasional soft controls    |
+| Motion      | Short, purposeful, never theatrical              |
+| Voice       | “Here is what happened. Here is what needs you.” |
 
 ### 2.3 What TEJAURA is not
 
@@ -156,21 +156,21 @@ endless stream of bubbles.
 
 Each workspace keeps the same shell and tokens but changes its canvas and readouts.
 
-| Workspace | Canvas | Signature readout |
-|---|---|---|
-| Business & Strategy | Thesis, market evidence, decisions, performance | Decision ledger + unit economics strip |
-| Research | Source board, claim graph, confidence | Evidence coverage and contradiction count |
-| UI/UX Design Studio | Artboards, flow map, type/color specimen | Artboard index + accessibility checks |
-| Graphic & Branding Studio | Brand system, assets, usage rules | Asset shelf + contrast/legibility checks |
-| Advertising Studio | Campaign concepts, audience, claims | Claim substantiation + channel fit |
-| Video Production Studio | Storyboard, shot list, timeline | Runtime, rights, and review gates |
-| Engineering | Code, diff, tests, build evidence | Test evidence + changed files |
-| QA & Security | Findings, severity, reproduction, verification | Gate status + residual risk |
-| Marketing & SEO | Channel plan, content calendar, search evidence | Claim review + search visibility |
-| Finance & Analytics | Ledger, scenarios, cohort, margin | Source-linked metrics + variance |
-| AI & Agent Control | Agent passports, assignments, health | Authority matrix + evaluation |
-| AI Provider Connections | Providers, models, roles, capability matrix | Connection health + capability gaps |
-| Project & Business Management | Portfolio timeline, dependencies, gates | Portfolio risk + next owner decision |
+| Workspace                     | Canvas                                          | Signature readout                         |
+| ----------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| Business & Strategy           | Thesis, market evidence, decisions, performance | Decision ledger + unit economics strip    |
+| Research                      | Source board, claim graph, confidence           | Evidence coverage and contradiction count |
+| UI/UX Design Studio           | Artboards, flow map, type/color specimen        | Artboard index + accessibility checks     |
+| Graphic & Branding Studio     | Brand system, assets, usage rules               | Asset shelf + contrast/legibility checks  |
+| Advertising Studio            | Campaign concepts, audience, claims             | Claim substantiation + channel fit        |
+| Video Production Studio       | Storyboard, shot list, timeline                 | Runtime, rights, and review gates         |
+| Engineering                   | Code, diff, tests, build evidence               | Test evidence + changed files             |
+| QA & Security                 | Findings, severity, reproduction, verification  | Gate status + residual risk               |
+| Marketing & SEO               | Channel plan, content calendar, search evidence | Claim review + search visibility          |
+| Finance & Analytics           | Ledger, scenarios, cohort, margin               | Source-linked metrics + variance          |
+| AI & Agent Control            | Agent passports, assignments, health            | Authority matrix + evaluation             |
+| AI Provider Connections       | Providers, models, roles, capability matrix     | Connection health + capability gaps       |
+| Project & Business Management | Portfolio timeline, dependencies, gates         | Portfolio risk + next owner decision      |
 
 A design studio must look and behave like a studio. An engineering workspace must expose
 code, tests, and evidence. A business workspace must show the thesis and the decision, not
@@ -182,12 +182,12 @@ a generic card grid.
 
 ### 6.1 Command modes
 
-| Mode | Intent | Output | Default authority |
-|---|---|---|---|
-| Ask | Understand | Answer with sources | Read-only |
-| Plan | Shape work | Mission/plan draft | `L1` |
-| Build | Execute bounded work | Sandbox artifact/test evidence | `L2` |
-| Review | Verify | Findings and gate recommendation | `L1` |
+| Mode   | Intent               | Output                           | Default authority |
+| ------ | -------------------- | -------------------------------- | ----------------- |
+| Ask    | Understand           | Answer with sources              | Read-only         |
+| Plan   | Shape work           | Mission/plan draft               | `L1`              |
+| Build  | Execute bounded work | Sandbox artifact/test evidence   | `L2`              |
+| Review | Verify               | Findings and gate recommendation | `L1`              |
 
 The composer shows the active mode as a quiet instrument switch, not a colorful pill. The
 owner can change mode with a keyboard shortcut or the mode control.
@@ -223,13 +223,13 @@ owner can change mode with a keyboard shortcut or the mode control.
 
 ## 7. Motion language
 
-| Token | Duration | Use |
-|---|---|---|
-| `motion-instant` | 90ms | Press, hover, focus |
-| `motion-fast` | 140ms | Menu, tooltip, chip |
-| `motion-panel` | 200ms | Drawer, sheet, contextual panel |
-| `motion-page` | 240ms | Workspace transition |
-| `motion-emphasis` | 320ms | Approval arrival, gate change |
+| Token             | Duration | Use                             |
+| ----------------- | -------- | ------------------------------- |
+| `motion-instant`  | 90ms     | Press, hover, focus             |
+| `motion-fast`     | 140ms    | Menu, tooltip, chip             |
+| `motion-panel`    | 200ms    | Drawer, sheet, contextual panel |
+| `motion-page`     | 240ms    | Workspace transition            |
+| `motion-emphasis` | 320ms    | Approval arrival, gate change   |
 
 Easing: `cubic-bezier(0.2, 0, 0, 1)` for entering; `cubic-bezier(0.4, 0, 1, 1)` for
 exiting. No bounce, no spring, no infinite decorative motion. Reduced motion disables all

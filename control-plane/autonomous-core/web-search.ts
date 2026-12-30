@@ -1,23 +1,23 @@
-import type { EgressFetcher } from '../research/research-types.ts';
+import type { EgressFetcher } from "../research/research-types.ts";
 import type {
   AutonomousOutcome,
   AutonomousSearchProvider,
   AutonomousSearchResult,
-} from './autonomous-core-types.ts';
+} from "./autonomous-core-types.ts";
 
 function stripHtml(value: string): string {
   return value
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<[^>]+>/g, " ")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
 function isHttpsUrl(value: string): boolean {
   try {
-    return new URL(value).protocol === 'https:';
+    return new URL(value).protocol === "https:";
   } catch {
     return false;
   }
@@ -38,17 +38,22 @@ export class WikipediaSearchProvider implements AutonomousSearchProvider {
   ): Promise<AutonomousOutcome<AutonomousSearchResult[]>> {
     const trimmed = query.trim().slice(0, 300);
     if (trimmed.length < 2) {
-      return { ok: false, code: 'SEARCH_QUERY_INVALID', error: 'Search query is too short.', http_status: 400 };
+      return {
+        ok: false,
+        code: "SEARCH_QUERY_INVALID",
+        error: "Search query is too short.",
+        http_status: 400,
+      };
     }
     const limit = Math.max(1, Math.min(options.limit, 8));
-    const url = new URL('https://en.wikipedia.org/w/api.php');
-    url.searchParams.set('action', 'query');
-    url.searchParams.set('list', 'search');
-    url.searchParams.set('srsearch', trimmed);
-    url.searchParams.set('format', 'json');
-    url.searchParams.set('utf8', '1');
-    url.searchParams.set('srlimit', String(limit));
-    url.searchParams.set('origin', '*');
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+    url.searchParams.set("action", "query");
+    url.searchParams.set("list", "search");
+    url.searchParams.set("srsearch", trimmed);
+    url.searchParams.set("format", "json");
+    url.searchParams.set("utf8", "1");
+    url.searchParams.set("srlimit", String(limit));
+    url.searchParams.set("origin", "*");
 
     try {
       const response = await this.fetcher.fetch(url.toString(), {
@@ -58,7 +63,7 @@ export class WikipediaSearchProvider implements AutonomousSearchProvider {
       if (response.status < 200 || response.status >= 300) {
         return {
           ok: false,
-          code: 'SEARCH_HTTP_ERROR',
+          code: "SEARCH_HTTP_ERROR",
           error: `Search provider returned HTTP ${response.status}.`,
           http_status: 502,
         };
@@ -69,17 +74,17 @@ export class WikipediaSearchProvider implements AutonomousSearchProvider {
       const entries = Array.isArray(parsed.query?.search) ? parsed.query!.search! : [];
       const results: AutonomousSearchResult[] = [];
       for (const entry of entries) {
-        const title = typeof entry.title === 'string' ? entry.title.trim() : '';
+        const title = typeof entry.title === "string" ? entry.title.trim() : "";
         if (!title) continue;
         const resultUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(
-          title.replace(/\s+/g, '_'),
+          title.replace(/\s+/g, "_"),
         )}`;
         if (!isHttpsUrl(resultUrl)) continue;
         results.push({
           title: title.slice(0, 200),
           url: resultUrl,
-          snippet: stripHtml(typeof entry.snippet === 'string' ? entry.snippet : '').slice(0, 500),
-          provider: 'wikipedia',
+          snippet: stripHtml(typeof entry.snippet === "string" ? entry.snippet : "").slice(0, 500),
+          provider: "wikipedia",
           rank: results.length + 1,
         });
         if (results.length >= limit) break;
@@ -88,8 +93,8 @@ export class WikipediaSearchProvider implements AutonomousSearchProvider {
     } catch (err) {
       return {
         ok: false,
-        code: 'SEARCH_FAILED',
-        error: err instanceof Error ? err.message : 'Search failed.',
+        code: "SEARCH_FAILED",
+        error: err instanceof Error ? err.message : "Search failed.",
         http_status: 502,
       };
     }
@@ -118,8 +123,8 @@ export class SearxngSearchProvider implements AutonomousSearchProvider {
 
   constructor(options: { fetcher: EgressFetcher; endpoint: string; timeoutMs?: number }) {
     const parsed = new URL(options.endpoint);
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
-      throw new Error('SearXNG endpoint must be a credential-free HTTPS URL.');
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+      throw new Error("SearXNG endpoint must be a credential-free HTTPS URL.");
     }
     this.fetcher = options.fetcher;
     this.endpoint = parsed.toString();
@@ -134,16 +139,16 @@ export class SearxngSearchProvider implements AutonomousSearchProvider {
     if (trimmed.length < 2) {
       return {
         ok: false,
-        code: 'SEARCH_QUERY_INVALID',
-        error: 'Search query is too short.',
+        code: "SEARCH_QUERY_INVALID",
+        error: "Search query is too short.",
         http_status: 400,
       };
     }
     const limit = Math.max(1, Math.min(options.limit, 8));
     const url = new URL(this.endpoint);
-    url.searchParams.set('q', trimmed);
-    url.searchParams.set('format', 'json');
-    url.searchParams.set('language', 'en');
+    url.searchParams.set("q", trimmed);
+    url.searchParams.set("format", "json");
+    url.searchParams.set("language", "en");
     try {
       const response = await this.fetcher.fetch(url.toString(), {
         timeout_ms: this.timeoutMs,
@@ -152,7 +157,7 @@ export class SearxngSearchProvider implements AutonomousSearchProvider {
       if (response.status < 200 || response.status >= 300) {
         return {
           ok: false,
-          code: 'SEARCH_HTTP_ERROR',
+          code: "SEARCH_HTTP_ERROR",
           error: `Search provider returned HTTP ${response.status}.`,
           http_status: 502,
         };
@@ -162,16 +167,15 @@ export class SearxngSearchProvider implements AutonomousSearchProvider {
       };
       const results: AutonomousSearchResult[] = [];
       for (const entry of Array.isArray(parsed.results) ? parsed.results : []) {
-        const resultUrl = typeof entry.url === 'string' ? entry.url.trim() : '';
+        const resultUrl = typeof entry.url === "string" ? entry.url.trim() : "";
         if (!isHttpsUrl(resultUrl)) continue;
-        const title = typeof entry.title === 'string' ? entry.title.trim() : '';
+        const title = typeof entry.title === "string" ? entry.title.trim() : "";
         if (!title) continue;
         results.push({
           title: title.slice(0, 200),
           url: resultUrl,
-          snippet:
-            typeof entry.content === 'string' ? stripHtml(entry.content).slice(0, 500) : '',
-          provider: typeof entry.engine === 'string' && entry.engine ? entry.engine : 'searxng',
+          snippet: typeof entry.content === "string" ? stripHtml(entry.content).slice(0, 500) : "",
+          provider: typeof entry.engine === "string" && entry.engine ? entry.engine : "searxng",
           rank: results.length + 1,
         });
         if (results.length >= limit) break;
@@ -180,8 +184,8 @@ export class SearxngSearchProvider implements AutonomousSearchProvider {
     } catch (err) {
       return {
         ok: false,
-        code: 'SEARCH_FAILED',
-        error: err instanceof Error ? err.message : 'Search failed.',
+        code: "SEARCH_FAILED",
+        error: err instanceof Error ? err.message : "Search failed.",
         http_status: 502,
       };
     }

@@ -11,17 +11,17 @@
 
 ## 1. What Stage 4.6 Adds
 
-| Capability | Implementation |
-| --- | --- |
-| Real OS isolation | `execution/container-sandbox-adapter.ts` + `execution/container-runner.mjs` |
-| Department agents | `agents/agent-definitions.ts`, `agents/department-tools.ts` |
-| Multi-agent delegation | `agents/delegation-engine.ts`, `agents/delegation-store.ts` |
-| Durable delegation state | SQLite tables in `control-plane/db/migrations.ts` |
-| Model worker integration | `agents/model-worker/*` using the existing `RuntimeManager` AirLLM contract |
-| Policy, approval, audit | Existing `core/policy`, `core/approvals`, `core/audit` extended with `agent:plan` and sandbox/model actions |
-| Owner API | `/api/stage46/*` in `control-plane/server/create-control-plane-app.ts` |
-| Owner UI | `src/components/AIWorkforceView.tsx` (“AI Workforce” tab) |
-| Tests | `agents/tests/stage46-*.test.ts`, `execution/tests/stage46-sandbox.test.ts`, `control-plane/tests/stage46-api.test.ts` |
+| Capability               | Implementation                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Real OS isolation        | `execution/container-sandbox-adapter.ts` + `execution/container-runner.mjs`                                            |
+| Department agents        | `agents/agent-definitions.ts`, `agents/department-tools.ts`                                                            |
+| Multi-agent delegation   | `agents/delegation-engine.ts`, `agents/delegation-store.ts`                                                            |
+| Durable delegation state | SQLite tables in `control-plane/db/migrations.ts`                                                                      |
+| Model worker integration | `agents/model-worker/*` using the existing `RuntimeManager` AirLLM contract                                            |
+| Policy, approval, audit  | Existing `core/policy`, `core/approvals`, `core/audit` extended with `agent:plan` and sandbox/model actions            |
+| Owner API                | `/api/stage46/*` in `control-plane/server/create-control-plane-app.ts`                                                 |
+| Owner UI                 | `src/components/AIWorkforceView.tsx` (“AI Workforce” tab)                                                              |
+| Tests                    | `agents/tests/stage46-*.test.ts`, `execution/tests/stage46-sandbox.test.ts`, `control-plane/tests/stage46-api.test.ts` |
 
 Stage 4.6 does **not** introduce autonomous external actions. A content approval
 authorizes a package for manual release; it does not auto-publish. There is no paid
@@ -77,18 +77,18 @@ capability set, a closed action list, a scoped tool list, JSON input/output sche
 (shared task/result schemas plus specialized review and research schemas), autonomy
 ceiling, retry and depth limits, and an explicit delegate allowlist.
 
-| Agent | Department | Autonomy | Primary actions |
-| --- | --- | --- | --- |
-| CEO Strategy | executive | L2 | plan, delegate, consolidate |
-| Engineering | engineering | L2 | sandboxed write/test, implement |
-| Design | design | L1 | UI/UX specification |
-| SEO | seo | L1 | keyword and metadata strategy |
-| Content & Social | content | L1 | draft package, approval-gated publishing |
-| Analytics | analytics | L1 | baseline report |
-| Security | security | L1 | independent security review |
-| QA Reviewer | quality_assurance | L1 | independent acceptance review |
-| Customer Support | customer_support | L1 | support triage draft |
-| Research | research | L1 | supplied-source research synthesis, gap analysis |
+| Agent            | Department        | Autonomy | Primary actions                                  |
+| ---------------- | ----------------- | -------- | ------------------------------------------------ |
+| CEO Strategy     | executive         | L2       | plan, delegate, consolidate                      |
+| Engineering      | engineering       | L2       | sandboxed write/test, implement                  |
+| Design           | design            | L1       | UI/UX specification                              |
+| SEO              | seo               | L1       | keyword and metadata strategy                    |
+| Content & Social | content           | L1       | draft package, approval-gated publishing         |
+| Analytics        | analytics         | L1       | baseline report                                  |
+| Security         | security          | L1       | independent security review                      |
+| QA Reviewer      | quality_assurance | L1       | independent acceptance review                    |
+| Customer Support | customer_support  | L1       | support triage draft                             |
+| Research         | research          | L1       | supplied-source research synthesis, gap analysis |
 
 Security invariants enforced by validation:
 
@@ -112,24 +112,24 @@ code that touches the mounted workspace. It has no shell execution path.
 
 ### Container controls
 
-| Control | Value |
-| --- | --- |
-| Runtime | Docker, image `node:22-alpine` by default |
-| User | host service UID when non-root, otherwise `10001:10001` |
-| Root filesystem | read-only |
-| Capabilities | all dropped (`--cap-drop=ALL`) |
-| Privilege escalation | `--security-opt=no-new-privileges` |
-| Network | `--network=none` by default |
-| Egress | fail closed; every container runs with `--network=none` |
-| Memory | `256m` default |
-| CPU | `0.5` default |
-| PIDs | `64` default |
-| Workspace | per-task host directory, absolute path, `0700`, removed after execution |
-| File writes | confined to workspace; path traversal and absolute paths rejected |
-| Shell | arbitrary commands rejected (`SHELL_EXECUTION_FORBIDDEN`) |
-| Test command | exact allowlist (`node --test`, `python -m unittest`, `pytest`) |
-| Output | bounded stdout/stderr and structured test evidence |
-| Secrets | known secret values redacted from output and errors |
+| Control              | Value                                                                   |
+| -------------------- | ----------------------------------------------------------------------- |
+| Runtime              | Docker, image `node:22-alpine` by default                               |
+| User                 | host service UID when non-root, otherwise `10001:10001`                 |
+| Root filesystem      | read-only                                                               |
+| Capabilities         | all dropped (`--cap-drop=ALL`)                                          |
+| Privilege escalation | `--security-opt=no-new-privileges`                                      |
+| Network              | `--network=none` by default                                             |
+| Egress               | fail closed; every container runs with `--network=none`                 |
+| Memory               | `256m` default                                                          |
+| CPU                  | `0.5` default                                                           |
+| PIDs                 | `64` default                                                            |
+| Workspace            | per-task host directory, absolute path, `0700`, removed after execution |
+| File writes          | confined to workspace; path traversal and absolute paths rejected       |
+| Shell                | arbitrary commands rejected (`SHELL_EXECUTION_FORBIDDEN`)               |
+| Test command         | exact allowlist (`node --test`, `python -m unittest`, `pytest`)         |
+| Output               | bounded stdout/stderr and structured test evidence                      |
+| Secrets              | known secret values redacted from output and errors                     |
 
 The adapter reports capabilities honestly. If Docker is unavailable it returns
 `CONTAINER_RUNTIME_UNAVAILABLE`; it does not silently fall back to simulation.
@@ -227,21 +227,21 @@ multi-worker routing and is covered by tests.
 
 All routes require an authenticated owner session and CSRF protection.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/stage46/overview` | Agents, projects, metrics, tasks, events, alerts, workers, sandbox |
-| `GET` | `/api/stage46/agents` | Ten definitions and persisted agent state |
-| `GET` | `/api/stage46/metrics` | Queue metrics, alerts, worker heartbeats |
-| `GET` | `/api/stage46/projects` | Recent objectives |
-| `POST` | `/api/stage46/projects` | Create an owner objective |
-| `GET` | `/api/stage46/projects/:id` | Project and its tasks |
-| `GET` | `/api/stage46/tasks` | Filter tasks by project, agent, status |
-| `GET` | `/api/stage46/tasks/:id` | Task, project, events, children |
-| `POST` | `/api/stage46/tasks/:id/cancel` | Owner cancellation with reason, cascades |
-| `POST` | `/api/stage46/queue/process` | Process ready tasks, refresh workers, run watchdog |
-| `POST` | `/api/stage46/alerts/:id/ack` | Acknowledge an execution alert |
-| `GET` | `/api/stage46/sandbox` | Selected provider and isolation capabilities |
-| `POST` | `/api/approvals/:id/decide` | Existing owner approval endpoint; routes `dtask_` approvals |
+| Method | Path                            | Purpose                                                            |
+| ------ | ------------------------------- | ------------------------------------------------------------------ |
+| `GET`  | `/api/stage46/overview`         | Agents, projects, metrics, tasks, events, alerts, workers, sandbox |
+| `GET`  | `/api/stage46/agents`           | Ten definitions and persisted agent state                          |
+| `GET`  | `/api/stage46/metrics`          | Queue metrics, alerts, worker heartbeats                           |
+| `GET`  | `/api/stage46/projects`         | Recent objectives                                                  |
+| `POST` | `/api/stage46/projects`         | Create an owner objective                                          |
+| `GET`  | `/api/stage46/projects/:id`     | Project and its tasks                                              |
+| `GET`  | `/api/stage46/tasks`            | Filter tasks by project, agent, status                             |
+| `GET`  | `/api/stage46/tasks/:id`        | Task, project, events, children                                    |
+| `POST` | `/api/stage46/tasks/:id/cancel` | Owner cancellation with reason, cascades                           |
+| `POST` | `/api/stage46/queue/process`    | Process ready tasks, refresh workers, run watchdog                 |
+| `POST` | `/api/stage46/alerts/:id/ack`   | Acknowledge an execution alert                                     |
+| `GET`  | `/api/stage46/sandbox`          | Selected provider and isolation capabilities                       |
+| `POST` | `/api/approvals/:id/decide`     | Existing owner approval endpoint; routes `dtask_` approvals        |
 
 `POST /api/stage46/projects` accepts `name`, `objective`, optional `context`,
 `environment` (`sandbox`, `local`, `staging`), and optional `idempotency_key`.

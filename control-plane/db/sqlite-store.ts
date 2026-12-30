@@ -1,12 +1,12 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import type { Approval, Task, TaskError, TaskStatus } from '../../contracts/types/index.ts';
-import { validateApproval, validateTask } from '../../contracts/validation/index.ts';
-import { toContractApproval, type ApprovalRecord } from '../../core/approvals/index.ts';
-import { applyStage3Migrations, type AppliedMigrationRecord } from './migrations.ts';
+import type { Approval, Task, TaskError, TaskStatus } from "../../contracts/types/index.ts";
+import { validateApproval, validateTask } from "../../contracts/validation/index.ts";
+import { toContractApproval, type ApprovalRecord } from "../../core/approvals/index.ts";
+import { applyStage3Migrations, type AppliedMigrationRecord } from "./migrations.ts";
 import type {
   AgentExecutionError,
   AgentExecutionJobRecord,
@@ -54,16 +54,9 @@ import type {
   SystemBackupRecord,
   SystemConfigEntry,
   TaskEventRecord,
-} from './store-types.ts';
+} from "./store-types.ts";
 
-const FORBIDDEN_PUBLIC_DIR_NAMES = new Set([
-  'public',
-  'dist',
-  'build',
-  'src',
-  'static',
-  'www',
-]);
+const FORBIDDEN_PUBLIC_DIR_NAMES = new Set(["public", "dist", "build", "src", "static", "www"]);
 
 export function toContractTask(record: OrchestratedTaskRecord): Task {
   return {
@@ -91,8 +84,8 @@ interface RawTaskRow {
   title: string;
   description: string;
   status: TaskStatus;
-  autonomy_level: Task['autonomy_level'];
-  environment: OrchestratedTaskRecord['environment'];
+  autonomy_level: Task["autonomy_level"];
+  environment: OrchestratedTaskRecord["environment"];
   action: string;
   resource_id: string;
   declared_scopes_json: string;
@@ -180,7 +173,7 @@ interface RawConversationMessageRow {
   message_id: string;
   conversation_id: string;
   owner_id: string;
-  role: ConversationMessageRecord['role'];
+  role: ConversationMessageRecord["role"];
   content: string;
   status: ConversationMessageStatus;
   model_id: string | null;
@@ -200,7 +193,7 @@ interface RawConversationGenerationJobRow {
   message_id: string;
   conversation_id: string;
   owner_id: string;
-  status: ConversationGenerationJobRecord['status'];
+  status: ConversationGenerationJobRecord["status"];
   model_id: string | null;
   runtime_type: string | null;
   error_code: string | null;
@@ -238,16 +231,16 @@ interface RawApprovalRow {
   action: string;
   requested_by: string;
   requested_at: string;
-  status: Approval['status'];
+  status: Approval["status"];
   reviewed_by: string | null;
   reviewed_at: string | null;
   reason: string;
   decision_reason: string | null;
-  subject_type: ApprovalRecord['subject_type'];
+  subject_type: ApprovalRecord["subject_type"];
   subject_id: string;
   version: number;
   scope_json: string;
-  environment: ApprovalRecord['environment'];
+  environment: ApprovalRecord["environment"];
   consumed_at: string | null;
   consumed_for_task_id: string | null;
   schema_version: string;
@@ -257,7 +250,7 @@ interface RawAgentJobRow {
   job_id: string;
   task_id: string;
   attempt_id: string | null;
-  origin: 'direct' | 'delegation';
+  origin: "direct" | "delegation";
   agent_id: string;
   agent_department: string;
   agent_role: string;
@@ -266,7 +259,7 @@ interface RawAgentJobRow {
   status: AgentExecutionJobStatus;
   requested_action: string;
   resource_id: string;
-  environment: OrchestratedTaskRecord['environment'];
+  environment: OrchestratedTaskRecord["environment"];
   permission_decision: AgentPermissionDecision;
   policy_reason_code: string;
   approval_id: string | null;
@@ -315,7 +308,7 @@ interface RawManagedAgentRow {
   description: string;
   status: ManagedAgentStatus;
   enabled: number;
-  permitted_autonomy_level: ManagedAgentRecord['permitted_autonomy_level'];
+  permitted_autonomy_level: ManagedAgentRecord["permitted_autonomy_level"];
   allowed_tool_ids_json: string;
   preferred_model_ids_json: string;
   backup_model_ids_json: string;
@@ -342,8 +335,8 @@ interface RawManagedModelRow {
   local_model_path: string | null;
   controlled_runtime_endpoint: string | null;
   runtime_type: string;
-  compatibility_status: ManagedModelRecord['compatibility_status'];
-  modality: ManagedModelRecord['modality'];
+  compatibility_status: ManagedModelRecord["compatibility_status"];
+  modality: ManagedModelRecord["modality"];
   capabilities_json: string;
   hardware_requirements_json: string;
   quantization: string;
@@ -395,7 +388,7 @@ interface RawManagedProjectRow {
   description: string;
   domain_url: string | null;
   workspace_path: string;
-  environment: OrchestratedTaskRecord['environment'];
+  environment: OrchestratedTaskRecord["environment"];
   deployment_status: ManagedProjectDeploymentStatus;
   health_status: ManagedProjectHealthStatus;
   assigned_agent_ids_json: string;
@@ -428,10 +421,10 @@ interface RawSystemBackupRow {
 }
 
 function assertSafeDbFilePath(dbPath: string): string {
-  if (dbPath === ':memory:') {
+  if (dbPath === ":memory:") {
     return dbPath;
   }
-  if (typeof dbPath !== 'string' || dbPath.trim().length === 0) {
+  if (typeof dbPath !== "string" || dbPath.trim().length === 0) {
     throw new Error('Database path must be a non-empty file path or ":memory:".');
   }
   const resolved = path.resolve(dbPath);
@@ -442,11 +435,9 @@ function assertSafeDbFilePath(dbPath: string): string {
     .filter(Boolean);
   if (
     segments.some((s) => FORBIDDEN_PUBLIC_DIR_NAMES.has(s)) ||
-    fs.existsSync(path.join(dir, 'index.html'))
+    fs.existsSync(path.join(dir, "index.html"))
   ) {
-    throw new Error(
-      'Refusing to place SQLite database inside a public or web-served directory.',
-    );
+    throw new Error("Refusing to place SQLite database inside a public or web-served directory.");
   }
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   return resolved;
@@ -476,9 +467,7 @@ function hydrateTaskRow(row: RawTaskRow): OrchestratedTaskRecord {
     requested_by: row.requested_by,
     assigned_agent_id: row.assigned_agent_id,
     input: JSON.parse(row.input_json) as Record<string, unknown>,
-    result: row.result_json
-      ? (JSON.parse(row.result_json) as Record<string, unknown>)
-      : null,
+    result: row.result_json ? (JSON.parse(row.result_json) as Record<string, unknown>) : null,
     error: row.error_json ? (JSON.parse(row.error_json) as TaskError) : null,
     approval_ids: JSON.parse(row.approval_ids_json) as string[],
     created_at: row.created_at,
@@ -489,7 +478,7 @@ function hydrateTaskRow(row: RawTaskRow): OrchestratedTaskRecord {
   const check = validateTask(toContractTask(record));
   if (!check.valid) {
     throw new Error(
-      `Persisted task "${record.id}" failed contract validation: ${check.errors.map((e) => e.message).join('; ')}`,
+      `Persisted task "${record.id}" failed contract validation: ${check.errors.map((e) => e.message).join("; ")}`,
     );
   }
   return record;
@@ -563,9 +552,7 @@ function hydrateConversationRow(row: RawConversationRow): ConversationRecord {
   };
 }
 
-function hydrateConversationMessageRow(
-  row: RawConversationMessageRow,
-): ConversationMessageRecord {
+function hydrateConversationMessageRow(row: RawConversationMessageRow): ConversationMessageRecord {
   return {
     message_id: row.message_id,
     conversation_id: row.conversation_id,
@@ -578,8 +565,7 @@ function hydrateConversationMessageRow(
     fallback_used: row.fallback_used === 1,
     error_code: row.error_code,
     error_message: row.error_message,
-    error_retryable:
-      row.error_retryable === null ? null : row.error_retryable === 1,
+    error_retryable: row.error_retryable === null ? null : row.error_retryable === 1,
     client_message_id: row.client_message_id,
     version: row.version,
     created_at: row.created_at,
@@ -600,8 +586,7 @@ function hydrateConversationGenerationJobRow(
     runtime_type: row.runtime_type,
     error_code: row.error_code,
     error_message: row.error_message,
-    error_retryable:
-      row.error_retryable === null ? null : row.error_retryable === 1,
+    error_retryable: row.error_retryable === null ? null : row.error_retryable === 1,
     cancel_requested: row.cancel_requested === 1,
     started_at: row.started_at,
     finished_at: row.finished_at,
@@ -610,9 +595,7 @@ function hydrateConversationGenerationJobRow(
   };
 }
 
-function hydrateMessageStreamEventRow(
-  row: RawMessageStreamEventRow,
-): MessageStreamEventRecord {
+function hydrateMessageStreamEventRow(row: RawMessageStreamEventRow): MessageStreamEventRecord {
   return {
     event_id: row.event_id,
     message_id: row.message_id,
@@ -627,8 +610,8 @@ function hydrateApiIdempotencyRow(row: RawApiIdempotencyRow): ApiIdempotencyReco
 }
 
 function encodeConversationCursor(updatedAt: string, conversationId: string): string {
-  return Buffer.from(JSON.stringify({ u: updatedAt, id: conversationId }), 'utf8').toString(
-    'base64url',
+  return Buffer.from(JSON.stringify({ u: updatedAt, id: conversationId }), "utf8").toString(
+    "base64url",
   );
 }
 
@@ -636,11 +619,11 @@ function decodeConversationCursor(
   cursor: string,
 ): { updatedAt: string; conversationId: string } | null {
   try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+    const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as {
       u?: unknown;
       id?: unknown;
     };
-    if (typeof parsed.u !== 'string' || typeof parsed.id !== 'string') return null;
+    if (typeof parsed.u !== "string" || typeof parsed.id !== "string") return null;
     return { updatedAt: parsed.u, conversationId: parsed.id };
   } catch {
     return null;
@@ -662,7 +645,7 @@ function hydrateApprovalRow(row: RawApprovalRow): ApprovalRecord {
     subject_type: row.subject_type,
     subject_id: row.subject_id,
     version: row.version,
-    scope: JSON.parse(row.scope_json) as Approval['scope'],
+    scope: JSON.parse(row.scope_json) as Approval["scope"],
     environment: row.environment,
     consumed_at: row.consumed_at,
     consumed_for_task_id: row.consumed_for_task_id,
@@ -671,7 +654,7 @@ function hydrateApprovalRow(row: RawApprovalRow): ApprovalRecord {
   const check = validateApproval(toContractApproval(record));
   if (!check.valid) {
     throw new Error(
-      `Persisted approval "${record.id}" failed contract validation: ${check.errors.map((e) => e.message).join('; ')}`,
+      `Persisted approval "${record.id}" failed contract validation: ${check.errors.map((e) => e.message).join("; ")}`,
     );
   }
   return record;
@@ -682,7 +665,7 @@ function hydrateAgentJobRow(row: RawAgentJobRow): AgentExecutionJobRecord {
     job_id: row.job_id,
     task_id: row.task_id,
     attempt_id: row.attempt_id,
-    origin: row.origin ?? 'direct',
+    origin: row.origin ?? "direct",
     agent_id: row.agent_id,
     agent_department: row.agent_department,
     agent_role: row.agent_role,
@@ -708,12 +691,8 @@ function hydrateAgentJobRow(row: RawAgentJobRow): AgentExecutionJobRecord {
     max_retries: row.max_retries,
     timeout_ms: row.timeout_ms,
     next_run_at: row.next_run_at,
-    result: row.result_json
-      ? (JSON.parse(row.result_json) as Record<string, unknown>)
-      : null,
-    error: row.error_json
-      ? (JSON.parse(row.error_json) as AgentExecutionError)
-      : null,
+    result: row.result_json ? (JSON.parse(row.result_json) as Record<string, unknown>) : null,
+    error: row.error_json ? (JSON.parse(row.error_json) as AgentExecutionError) : null,
     created_at: row.created_at,
     started_at: row.started_at,
     finished_at: row.finished_at,
@@ -721,9 +700,7 @@ function hydrateAgentJobRow(row: RawAgentJobRow): AgentExecutionJobRecord {
   };
 }
 
-function hydrateAgentExecutionLogRow(
-  row: RawAgentExecutionLogRow,
-): AgentExecutionLogRecord {
+function hydrateAgentExecutionLogRow(row: RawAgentExecutionLogRow): AgentExecutionLogRecord {
   return {
     log_id: row.log_id,
     job_id: row.job_id,
@@ -784,7 +761,7 @@ function hydrateManagedModelRow(row: RawManagedModelRow): ManagedModelRecord {
     capabilities: JSON.parse(row.capabilities_json) as string[],
     hardware_requirements: JSON.parse(
       row.hardware_requirements_json,
-    ) as ManagedModelRecord['hardware_requirements'],
+    ) as ManagedModelRecord["hardware_requirements"],
     quantization: row.quantization,
     context_length: row.context_length,
     size_mb: row.size_mb,
@@ -795,7 +772,7 @@ function hydrateManagedModelRow(row: RawManagedModelRow): ManagedModelRecord {
     is_backup: row.is_backup === 1,
     enabled: row.enabled === 1,
     availability: row.availability,
-    license: JSON.parse(row.license_json) as ManagedModelRecord['license'],
+    license: JSON.parse(row.license_json) as ManagedModelRecord["license"],
     node_id: row.node_id,
     last_verified_at: row.last_verified_at,
     last_error: row.last_error,
@@ -889,13 +866,13 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const safePath = assertSafeDbFilePath(options.dbPath);
     this.dbPath = safePath;
     this.db = new DatabaseSync(safePath);
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA foreign_keys = ON;');
-    this.db.exec('PRAGMA busy_timeout = 5000;');
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.db.exec("PRAGMA busy_timeout = 5000;");
     this.migrations = applyStage3Migrations(this.db);
 
-    if (safePath !== ':memory:' && fs.existsSync(safePath)) {
+    if (safePath !== ":memory:" && fs.existsSync(safePath)) {
       fs.chmodSync(safePath, 0o600);
     }
   }
@@ -909,52 +886,47 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   }
 
   getDatabaseStats(): DatabaseHealthStats {
-    const integrityRow = this.db
-      .prepare('PRAGMA integrity_check;')
-      .get() as { integrity_check?: string } | undefined;
-    const integrityMessage = integrityRow?.integrity_check ?? 'unknown';
-    const pageCountRow = this.db
-      .prepare('PRAGMA page_count;')
-      .get() as { page_count?: number } | undefined;
-    const pageSizeRow = this.db
-      .prepare('PRAGMA page_size;')
-      .get() as { page_size?: number } | undefined;
+    const integrityRow = this.db.prepare("PRAGMA integrity_check;").get() as
+      { integrity_check?: string } | undefined;
+    const integrityMessage = integrityRow?.integrity_check ?? "unknown";
+    const pageCountRow = this.db.prepare("PRAGMA page_count;").get() as
+      { page_count?: number } | undefined;
+    const pageSizeRow = this.db.prepare("PRAGMA page_size;").get() as
+      { page_size?: number } | undefined;
     const pageCount = pageCountRow?.page_count ?? 0;
     const pageSize = pageSizeRow?.page_size ?? 4096;
 
     const countTable = (table: string): number => {
-      const row = this.db
-        .prepare(`SELECT COUNT(*) AS cnt FROM ${table}`)
-        .get() as { cnt: number };
+      const row = this.db.prepare(`SELECT COUNT(*) AS cnt FROM ${table}`).get() as { cnt: number };
       return row.cnt;
     };
 
     let estimatedBytes = pageCount * pageSize;
-    if (this.dbPath !== ':memory:' && fs.existsSync(this.dbPath)) {
+    if (this.dbPath !== ":memory:" && fs.existsSync(this.dbPath)) {
       estimatedBytes = fs.statSync(this.dbPath).size;
     }
 
     return {
-      db_path: this.dbPath === ':memory:' ? ':memory:' : path.basename(this.dbPath),
-      integrity_ok: integrityMessage.toLowerCase() === 'ok',
+      db_path: this.dbPath === ":memory:" ? ":memory:" : path.basename(this.dbPath),
+      integrity_ok: integrityMessage.toLowerCase() === "ok",
       integrity_message: integrityMessage,
       page_count: pageCount,
       page_size: pageSize,
       estimated_bytes: estimatedBytes,
       table_counts: {
-        tasks: countTable('tasks'),
-        schedules: countTable('schedules'),
-        approvals: countTable('approvals'),
-        execution_attempts: countTable('execution_attempts'),
-        agent_execution_jobs: countTable('agent_execution_jobs'),
-        agent_execution_logs: countTable('agent_execution_logs'),
-        managed_agents: countTable('managed_agents'),
-        managed_models: countTable('managed_models'),
-        managed_workers: countTable('managed_workers'),
-        managed_projects: countTable('managed_projects'),
-        system_backups: countTable('system_backups'),
-        conversations: countTable('conversations'),
-        messages: countTable('messages'),
+        tasks: countTable("tasks"),
+        schedules: countTable("schedules"),
+        approvals: countTable("approvals"),
+        execution_attempts: countTable("execution_attempts"),
+        agent_execution_jobs: countTable("agent_execution_jobs"),
+        agent_execution_logs: countTable("agent_execution_logs"),
+        managed_agents: countTable("managed_agents"),
+        managed_models: countTable("managed_models"),
+        managed_workers: countTable("managed_workers"),
+        managed_projects: countTable("managed_projects"),
+        system_backups: countTable("system_backups"),
+        conversations: countTable("conversations"),
+        messages: countTable("messages"),
       },
     };
   }
@@ -970,18 +942,18 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const check = validateTask(toContractTask(input.task));
     if (!check.valid) {
       throw new Error(
-        `Refusing to persist invalid task: ${check.errors.map((e) => e.message).join('; ')}`,
+        `Refusing to persist invalid task: ${check.errors.map((e) => e.message).join("; ")}`,
       );
     }
 
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       if (input.task.idempotency_key) {
         const existingRow = this.db
-          .prepare('SELECT * FROM tasks WHERE idempotency_key = ?')
+          .prepare("SELECT * FROM tasks WHERE idempotency_key = ?")
           .get(input.task.idempotency_key) as unknown as RawTaskRow | undefined;
         if (existingRow) {
-          this.db.exec('COMMIT');
+          this.db.exec("COMMIT");
           return { created: false, task: hydrateTaskRow(existingRow) };
         }
       }
@@ -1025,7 +997,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           JSON.stringify(input.task.approval_ids),
           input.task.created_at,
           input.task.updated_at,
-          input.task.schema_version ?? '1.0.0',
+          input.task.schema_version ?? "1.0.0",
         );
 
       if (input.task.idempotency_key) {
@@ -1044,14 +1016,14 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       }
 
       this.insertEventRow(input.initialEvent);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
 
       const createdRow = this.db
-        .prepare('SELECT * FROM tasks WHERE id = ?')
+        .prepare("SELECT * FROM tasks WHERE id = ?")
         .get(input.task.id) as unknown as RawTaskRow;
       return { created: true, task: hydrateTaskRow(createdRow) };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1078,32 +1050,26 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   }
 
   getTask(taskId: string): OrchestratedTaskRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM tasks WHERE id = ?')
-      .get(taskId) as unknown as RawTaskRow | undefined;
+    const row = this.db.prepare("SELECT * FROM tasks WHERE id = ?").get(taskId) as unknown as
+      RawTaskRow | undefined;
     return row ? hydrateTaskRow(row) : null;
   }
 
   getTaskByIdempotencyKey(key: string): OrchestratedTaskRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM tasks WHERE idempotency_key = ?')
+      .prepare("SELECT * FROM tasks WHERE idempotency_key = ?")
       .get(key) as unknown as RawTaskRow | undefined;
     return row ? hydrateTaskRow(row) : null;
   }
 
-  listTasks(filter?: {
-    status?: TaskStatus;
-    limit?: number;
-  }): OrchestratedTaskRecord[] {
+  listTasks(filter?: { status?: TaskStatus; limit?: number }): OrchestratedTaskRecord[] {
     const limit = Math.min(Math.max(filter?.limit ?? 100, 1), 500);
     const rows = filter?.status
       ? (this.db
-          .prepare(
-            'SELECT * FROM tasks WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-          )
+          .prepare("SELECT * FROM tasks WHERE status = ? ORDER BY created_at DESC LIMIT ?")
           .all(filter.status, limit) as unknown as RawTaskRow[])
       : (this.db
-          .prepare('SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?')
+          .prepare("SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?")
           .all(limit) as unknown as RawTaskRow[]);
 
     return rows.map(hydrateTaskRow);
@@ -1120,11 +1086,11 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     nextRunAt?: string;
     event: TaskEventRecord;
   }): OrchestratedTaskRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.getTask(params.taskId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
 
@@ -1142,7 +1108,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       const check = validateTask(toContractTask(nextRecord));
       if (!check.valid) {
         throw new Error(
-          `Refusing invalid task transition: ${check.errors.map((e) => e.message).join('; ')}`,
+          `Refusing invalid task transition: ${check.errors.map((e) => e.message).join("; ")}`,
         );
       }
 
@@ -1164,7 +1130,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           nextRecord.id,
         );
 
-      if (nextRecord.status === 'cancelled') {
+      if (nextRecord.status === "cancelled") {
         this.db
           .prepare(
             `UPDATE execution_attempts
@@ -1175,10 +1141,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       }
 
       this.insertEventRow(params.event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return nextRecord;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1189,9 +1155,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   listTaskEvents(taskId: string): TaskEventRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM task_events WHERE task_id = ? ORDER BY created_at ASC',
-      )
+      .prepare("SELECT * FROM task_events WHERE task_id = ? ORDER BY created_at ASC")
       .all(taskId) as unknown as RawEventRow[];
     return rows.map(hydrateEventRow);
   }
@@ -1199,9 +1163,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   listRecentTaskEvents(limit = 100): TaskEventRecord[] {
     const clamped = Math.min(Math.max(Math.round(limit), 1), 500);
     const rows = this.db
-      .prepare(
-        'SELECT * FROM task_events ORDER BY created_at DESC LIMIT ?',
-      )
+      .prepare("SELECT * FROM task_events ORDER BY created_at DESC LIMIT ?")
       .all(clamped) as unknown as RawEventRow[];
     return rows.map(hydrateEventRow);
   }
@@ -1223,11 +1185,11 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     maxConcurrentRunning: number;
     nowIso: string;
   }): LeasedTaskAttempt | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const activeCount = this.countActiveLeases(params.nowIso);
       if (activeCount >= params.maxConcurrentRunning) {
-        this.db.exec('COMMIT');
+        this.db.exec("COMMIT");
         return null;
       }
 
@@ -1241,7 +1203,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
       for (const row of expiredQueued) {
         const deadlineErr: TaskError = {
-          code: 'TASK_DEADLINE_EXCEEDED',
+          code: "TASK_DEADLINE_EXCEEDED",
           message: `Task deadline (${row.deadline_at}) passed before execution began.`,
           retryable: false,
         };
@@ -1254,9 +1216,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         this.insertEventRow({
           event_id: `evt_${crypto.randomUUID()}`,
           task_id: row.id,
-          event_type: 'task.deadline_exceeded',
-          from_status: 'queued',
-          to_status: 'failed',
+          event_type: "task.deadline_exceeded",
+          from_status: "queued",
+          to_status: "failed",
           actor_id: params.workerId,
           message: deadlineErr.message,
           metadata: { deadline_at: row.deadline_at },
@@ -1276,13 +1238,13 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         .get(params.nowIso, params.nowIso) as unknown as RawTaskRow | undefined;
 
       if (!candidate) {
-        this.db.exec('COMMIT');
+        this.db.exec("COMMIT");
         return null;
       }
 
       const attemptCountRow = this.db
         .prepare(
-          'SELECT COALESCE(MAX(attempt_number), 0) AS max_num FROM execution_attempts WHERE task_id = ?',
+          "SELECT COALESCE(MAX(attempt_number), 0) AS max_num FROM execution_attempts WHERE task_id = ?",
         )
         .get(candidate.id) as { max_num: number };
       const attemptNumber = attemptCountRow.max_num + 1;
@@ -1320,9 +1282,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       this.insertEventRow({
         event_id: `evt_${crypto.randomUUID()}`,
         task_id: candidate.id,
-        event_type: 'task.leased',
-        from_status: 'queued',
-        to_status: 'running',
+        event_type: "task.leased",
+        from_status: "queued",
+        to_status: "running",
         actor_id: params.workerId,
         message: `Execution attempt #${attemptNumber} leased to worker "${params.workerId}".`,
         metadata: {
@@ -1333,11 +1295,11 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         created_at: params.nowIso,
       });
 
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
 
       const updatedTask = this.getTask(candidate.id)!;
       const attemptRow = this.db
-        .prepare('SELECT * FROM execution_attempts WHERE attempt_id = ?')
+        .prepare("SELECT * FROM execution_attempts WHERE attempt_id = ?")
         .get(attemptId) as unknown as RawAttemptRow;
 
       return {
@@ -1345,7 +1307,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         attempt: hydrateAttemptRow(attemptRow),
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1362,17 +1324,12 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
          SET heartbeat_at = ?, lease_expires_at = ?
          WHERE attempt_id = ? AND lease_token = ? AND status IN ('leased', 'running')`,
       )
-      .run(
-        params.nowIso,
-        params.leaseExpiresAt,
-        params.attemptId,
-        params.leaseToken,
-      );
+      .run(params.nowIso, params.leaseExpiresAt, params.attemptId, params.leaseToken);
     return info.changes > 0;
   }
 
   markExternalEffectDispatched(attemptId: string, leaseToken: string): boolean {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const attempt = this.db
         .prepare(
@@ -1380,7 +1337,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         )
         .get(attemptId, leaseToken) as unknown as RawAttemptRow | undefined;
       if (!attempt) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return false;
       }
       this.db
@@ -1393,10 +1350,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           `UPDATE idempotency_records SET effect_state = 'dispatched', updated_at = ? WHERE task_id = ?`,
         )
         .run(new Date().toISOString(), attempt.task_id);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return true;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1415,28 +1372,26 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     nextRunAt?: string;
     event: TaskEventRecord;
   }): boolean {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const attemptRow = this.db
-        .prepare(
-          `SELECT * FROM execution_attempts WHERE attempt_id = ? AND lease_token = ?`,
-        )
+        .prepare(`SELECT * FROM execution_attempts WHERE attempt_id = ? AND lease_token = ?`)
         .get(params.attemptId, params.leaseToken) as unknown as RawAttemptRow | undefined;
 
-      if (!attemptRow || !['leased', 'running'].includes(attemptRow.status)) {
-        this.db.exec('ROLLBACK');
+      if (!attemptRow || !["leased", "running"].includes(attemptRow.status)) {
+        this.db.exec("ROLLBACK");
         return false;
       }
 
       const task = this.getTask(attemptRow.task_id);
       if (!task) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return false;
       }
 
       // If task was already cancelled externally while running, do not overwrite cancelled state with succeeded/failed.
       const effectiveTaskStatus: TaskStatus =
-        task.status === 'cancelled' ? 'cancelled' : params.taskStatus;
+        task.status === "cancelled" ? "cancelled" : params.taskStatus;
 
       const candidateTask: OrchestratedTaskRecord = {
         ...task,
@@ -1450,7 +1405,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       const check = validateTask(toContractTask(candidateTask));
       if (!check.valid) {
         throw new Error(
-          `Refusing invalid task completion: ${check.errors.map((e) => e.message).join('; ')}`,
+          `Refusing invalid task completion: ${check.errors.map((e) => e.message).join("; ")}`,
         );
       }
 
@@ -1462,7 +1417,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
            WHERE attempt_id = ?`,
         )
         .run(
-          task.status === 'cancelled' ? 'cancelled' : params.attemptStatus,
+          task.status === "cancelled" ? "cancelled" : params.attemptStatus,
           params.nowIso,
           params.error?.code ?? null,
           params.error?.message ?? null,
@@ -1471,7 +1426,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           params.attemptId,
         );
 
-      if (task.status !== 'cancelled') {
+      if (task.status !== "cancelled") {
         this.db
           .prepare(
             `UPDATE tasks
@@ -1490,32 +1445,30 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           );
       }
 
-      if (effectiveTaskStatus === 'succeeded' || effectiveTaskStatus === 'cancelled') {
+      if (effectiveTaskStatus === "succeeded" || effectiveTaskStatus === "cancelled") {
         this.db
           .prepare(
             `UPDATE idempotency_records SET effect_state = ?, updated_at = ? WHERE task_id = ?`,
           )
           .run(
-            effectiveTaskStatus === 'succeeded' ? 'completed' : 'cancelled',
+            effectiveTaskStatus === "succeeded" ? "completed" : "cancelled",
             params.nowIso,
             task.id,
           );
       }
 
       this.insertEventRow(params.event);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return true;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
   listExecutionAttempts(taskId: string): ExecutionAttemptRecord[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM execution_attempts WHERE task_id = ? ORDER BY attempt_number DESC',
-      )
+      .prepare("SELECT * FROM execution_attempts WHERE task_id = ? ORDER BY attempt_number DESC")
       .all(taskId) as unknown as RawAttemptRow[];
     return rows.map(hydrateAttemptRow);
   }
@@ -1526,7 +1479,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
    * automatically without explicit owner inspection.
    */
   recoverAbandonedLeases(nowIso: string): LeaseRecoveryReport {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const staleRows = this.db
         .prepare(
@@ -1550,22 +1503,21 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           )
           .run(nowIso, stale.attempt_id);
 
-        if (!task || task.status === 'cancelled') {
+        if (!task || task.status === "cancelled") {
           continue;
         }
 
         const nowMs = new Date(nowIso).getTime();
         const pastDeadline =
-          task.deadline_at !== null &&
-          new Date(task.deadline_at).getTime() <= nowMs;
+          task.deadline_at !== null && new Date(task.deadline_at).getTime() <= nowMs;
         const nonIdempotentDispatched =
           !task.idempotent_action && stale.external_effect_dispatched === 1;
 
         if (nonIdempotentDispatched) {
           const errObj: TaskError = {
-            code: 'NON_IDEMPOTENT_STATE_UNCERTAIN',
+            code: "NON_IDEMPOTENT_STATE_UNCERTAIN",
             message:
-              'Worker died after dispatching a non-idempotent external action; automatic retry is blocked to prevent duplicate side effects.',
+              "Worker died after dispatching a non-idempotent external action; automatic retry is blocked to prevent duplicate side effects.",
             retryable: false,
           };
           this.db
@@ -1577,10 +1529,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           this.insertEventRow({
             event_id: `evt_${crypto.randomUUID()}`,
             task_id: task.id,
-            event_type: 'task.recovery_blocked_non_idempotent',
+            event_type: "task.recovery_blocked_non_idempotent",
             from_status: task.status,
-            to_status: 'failed',
-            actor_id: 'orchestrator_recovery',
+            to_status: "failed",
+            actor_id: "orchestrator_recovery",
             message: errObj.message,
             metadata: { attempt_id: stale.attempt_id },
             created_at: nowIso,
@@ -1600,10 +1552,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           this.insertEventRow({
             event_id: `evt_${crypto.randomUUID()}`,
             task_id: task.id,
-            event_type: 'task.lease_recovered_requeued',
+            event_type: "task.lease_recovered_requeued",
             from_status: task.status,
-            to_status: 'queued',
-            actor_id: 'orchestrator_recovery',
+            to_status: "queued",
+            actor_id: "orchestrator_recovery",
             message: `Recovered abandoned lease from attempt #${stale.attempt_number}; re-queued as retry ${nextRetry}/${task.max_retries}.`,
             metadata: {
               abandoned_attempt_id: stale.attempt_id,
@@ -1614,11 +1566,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           requeued.push(task.id);
         } else {
           const errObj: TaskError = {
-            code: pastDeadline
-              ? 'TASK_DEADLINE_EXCEEDED'
-              : 'WORKER_LEASE_ABANDONED',
+            code: pastDeadline ? "TASK_DEADLINE_EXCEEDED" : "WORKER_LEASE_ABANDONED",
             message: pastDeadline
-              ? 'Worker lease expired after task deadline.'
+              ? "Worker lease expired after task deadline."
               : `Worker lease expired and retry budget (${task.max_retries}) is exhausted.`,
             retryable: false,
           };
@@ -1631,10 +1581,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           this.insertEventRow({
             event_id: `evt_${crypto.randomUUID()}`,
             task_id: task.id,
-            event_type: 'task.lease_abandoned_failed',
+            event_type: "task.lease_abandoned_failed",
             from_status: task.status,
-            to_status: 'failed',
-            actor_id: 'orchestrator_recovery',
+            to_status: "failed",
+            actor_id: "orchestrator_recovery",
             message: errObj.message,
             metadata: { abandoned_attempt_id: stale.attempt_id },
             created_at: nowIso,
@@ -1643,14 +1593,14 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         }
       }
 
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return {
         recovered_count: staleRows.length,
         requeued_task_ids: requeued,
         failed_task_ids: failed,
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -1683,14 +1633,14 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getSchedule(scheduleId: string): ScheduleRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM schedules WHERE id = ?')
+      .prepare("SELECT * FROM schedules WHERE id = ?")
       .get(scheduleId) as unknown as RawScheduleRow | undefined;
     return row ? hydrateScheduleRow(row) : null;
   }
 
   listSchedules(): ScheduleRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM schedules ORDER BY created_at DESC')
+      .prepare("SELECT * FROM schedules ORDER BY created_at DESC")
       .all() as unknown as RawScheduleRow[];
     return rows.map(hydrateScheduleRow);
   }
@@ -1698,7 +1648,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   listDueSchedules(nowIso: string): ScheduleRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM schedules WHERE enabled = 1 AND next_run_at <= ? ORDER BY next_run_at ASC',
+        "SELECT * FROM schedules WHERE enabled = 1 AND next_run_at <= ? ORDER BY next_run_at ASC",
       )
       .all(nowIso) as unknown as RawScheduleRow[];
     return rows.map(hydrateScheduleRow);
@@ -1717,10 +1667,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
     const enabled = params.enabled ?? existing.enabled;
     const nextRunAt = params.nextRunAt ?? existing.next_run_at;
-    const lastTaskId =
-      params.lastTaskId !== undefined ? params.lastTaskId : existing.last_task_id;
-    const lastRunAt =
-      params.lastRunAt !== undefined ? params.lastRunAt : existing.last_run_at;
+    const lastTaskId = params.lastTaskId !== undefined ? params.lastTaskId : existing.last_task_id;
+    const lastRunAt = params.lastRunAt !== undefined ? params.lastRunAt : existing.last_run_at;
 
     this.db
       .prepare(
@@ -1728,14 +1676,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
          SET enabled = ?, next_run_at = ?, last_task_id = ?, last_run_at = ?, updated_at = ?
          WHERE id = ?`,
       )
-      .run(
-        enabled ? 1 : 0,
-        nextRunAt,
-        lastTaskId,
-        lastRunAt,
-        params.updatedAt,
-        params.scheduleId,
-      );
+      .run(enabled ? 1 : 0, nextRunAt, lastTaskId, lastRunAt, params.updatedAt, params.scheduleId);
 
     return this.getSchedule(params.scheduleId);
   }
@@ -1743,7 +1684,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   // ApprovalStore persistence
   get(approvalId: string): ApprovalRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM approvals WHERE id = ?')
+      .prepare("SELECT * FROM approvals WHERE id = ?")
       .get(approvalId) as unknown as RawApprovalRow | undefined;
     return row ? hydrateApprovalRow(row) : null;
   }
@@ -1752,7 +1693,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const check = validateApproval(toContractApproval(record));
     if (!check.valid) {
       throw new Error(
-        `Refusing to persist invalid approval: ${check.errors.map((e) => e.message).join('; ')}`,
+        `Refusing to persist invalid approval: ${check.errors.map((e) => e.message).join("; ")}`,
       );
     }
 
@@ -1795,13 +1736,13 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.environment,
         record.consumed_at,
         record.consumed_for_task_id,
-        record.schema_version ?? '1.0.0',
+        record.schema_version ?? "1.0.0",
       );
   }
 
   listAll(): ApprovalRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM approvals ORDER BY requested_at DESC')
+      .prepare("SELECT * FROM approvals ORDER BY requested_at DESC")
       .all() as unknown as RawApprovalRow[];
     return rows.map(hydrateApprovalRow);
   }
@@ -1840,14 +1781,14 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     created: boolean;
     job: AgentExecutionJobRecord;
   } {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       if (params.job.idempotency_key) {
         const existingRow = this.db
-          .prepare('SELECT * FROM agent_execution_jobs WHERE idempotency_key = ?')
+          .prepare("SELECT * FROM agent_execution_jobs WHERE idempotency_key = ?")
           .get(params.job.idempotency_key) as unknown as RawAgentJobRow | undefined;
         if (existingRow) {
-          this.db.exec('COMMIT');
+          this.db.exec("COMMIT");
           return { created: false, job: hydrateAgentJobRow(existingRow) };
         }
       }
@@ -1903,30 +1844,28 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         );
 
       this.insertAgentExecutionLogRow(params.initialLog);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
 
       const createdRow = this.db
-        .prepare('SELECT * FROM agent_execution_jobs WHERE job_id = ?')
+        .prepare("SELECT * FROM agent_execution_jobs WHERE job_id = ?")
         .get(params.job.job_id) as unknown as RawAgentJobRow;
       return { created: true, job: hydrateAgentJobRow(createdRow) };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
   getAgentExecutionJob(jobId: string): AgentExecutionJobRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM agent_execution_jobs WHERE job_id = ?')
+      .prepare("SELECT * FROM agent_execution_jobs WHERE job_id = ?")
       .get(jobId) as unknown as RawAgentJobRow | undefined;
     return row ? hydrateAgentJobRow(row) : null;
   }
 
-  getAgentExecutionJobByIdempotencyKey(
-    key: string,
-  ): AgentExecutionJobRecord | null {
+  getAgentExecutionJobByIdempotencyKey(key: string): AgentExecutionJobRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM agent_execution_jobs WHERE idempotency_key = ?')
+      .prepare("SELECT * FROM agent_execution_jobs WHERE idempotency_key = ?")
       .get(key) as unknown as RawAgentJobRow | undefined;
     return row ? hydrateAgentJobRow(row) : null;
   }
@@ -1942,25 +1881,23 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const params: (string | number)[] = [];
 
     if (filter?.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       params.push(filter.status);
     }
     if (filter?.taskId) {
-      clauses.push('task_id = ?');
+      clauses.push("task_id = ?");
       params.push(filter.taskId);
     }
     if (filter?.agentId) {
-      clauses.push('agent_id = ?');
+      clauses.push("agent_id = ?");
       params.push(filter.agentId);
     }
 
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     params.push(limit);
 
     const rows = this.db
-      .prepare(
-        `SELECT * FROM agent_execution_jobs ${where} ORDER BY created_at DESC LIMIT ?`,
-      )
+      .prepare(`SELECT * FROM agent_execution_jobs ${where} ORDER BY created_at DESC LIMIT ?`)
       .all(...params) as unknown as RawAgentJobRow[];
     return rows.map(hydrateAgentJobRow);
   }
@@ -1969,7 +1906,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     jobId?: string;
     nowIso: string;
   }): AgentExecutionJobRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const candidate = params.jobId
         ? (this.db
@@ -1988,7 +1925,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
             .get(params.nowIso) as unknown as RawAgentJobRow | undefined);
 
       if (!candidate) {
-        this.db.exec('COMMIT');
+        this.db.exec("COMMIT");
         return null;
       }
 
@@ -2003,24 +1940,24 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         .run(params.nowIso, params.nowIso, candidate.job_id);
 
       if (info.changes === 0) {
-        this.db.exec('COMMIT');
+        this.db.exec("COMMIT");
         return null;
       }
 
       const updated = this.db
-        .prepare('SELECT * FROM agent_execution_jobs WHERE job_id = ?')
+        .prepare("SELECT * FROM agent_execution_jobs WHERE job_id = ?")
         .get(candidate.job_id) as unknown as RawAgentJobRow;
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return hydrateAgentJobRow(updated);
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
   completeAgentExecutionJob(params: {
     jobId: string;
-    status: 'completed' | 'failed' | 'queued' | 'cancelled';
+    status: "completed" | "failed" | "queued" | "cancelled";
     nowIso: string;
     result?: Record<string, unknown> | null;
     error?: AgentExecutionError | null;
@@ -2028,23 +1965,22 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     nextRunAt?: string;
     log: AgentExecutionLogRecord;
   }): AgentExecutionJobRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.getAgentExecutionJob(params.jobId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
 
       // Preserve external cancellation if job was cancelled while running.
-      const effectiveStatus =
-        existing.status === 'cancelled' ? 'cancelled' : params.status;
+      const effectiveStatus = existing.status === "cancelled" ? "cancelled" : params.status;
       const isTerminal =
-        effectiveStatus === 'completed' ||
-        effectiveStatus === 'failed' ||
-        effectiveStatus === 'cancelled';
+        effectiveStatus === "completed" ||
+        effectiveStatus === "failed" ||
+        effectiveStatus === "cancelled";
 
-      if (existing.status !== 'cancelled') {
+      if (existing.status !== "cancelled") {
         this.db
           .prepare(
             `UPDATE agent_execution_jobs
@@ -2082,10 +2018,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       }
 
       this.insertAgentExecutionLogRow(params.log);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return this.getAgentExecutionJob(params.jobId);
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -2096,15 +2032,15 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     error: AgentExecutionError;
     log: AgentExecutionLogRecord;
   }): AgentExecutionJobRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.getAgentExecutionJob(params.jobId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
-      if (['completed', 'failed', 'cancelled'].includes(existing.status)) {
-        this.db.exec('ROLLBACK');
+      if (["completed", "failed", "cancelled"].includes(existing.status)) {
+        this.db.exec("ROLLBACK");
         return existing;
       }
 
@@ -2117,26 +2053,19 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
                updated_at = ?
            WHERE job_id = ?`,
         )
-        .run(
-          JSON.stringify(params.error),
-          params.nowIso,
-          params.nowIso,
-          params.jobId,
-        );
+        .run(JSON.stringify(params.error), params.nowIso, params.nowIso, params.jobId);
 
       this.insertAgentExecutionLogRow(params.log);
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return this.getAgentExecutionJob(params.jobId);
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
-  recoverInterruptedAgentExecutionJobs(
-    nowIso: string,
-  ): AgentExecutionRecoveryReport {
-    this.db.exec('BEGIN IMMEDIATE');
+  recoverInterruptedAgentExecutionJobs(nowIso: string): AgentExecutionRecoveryReport {
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const interrupted = this.db
         .prepare(
@@ -2150,27 +2079,27 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
       for (const row of interrupted) {
         const job = hydrateAgentJobRow(row);
-        const wasRunning = job.status === 'running';
-        const isDelegation = job.origin === 'delegation';
+        const wasRunning = job.status === "running";
+        const isDelegation = job.origin === "delegation";
         const errObj: AgentExecutionError = wasRunning
           ? isDelegation
             ? {
-                code: 'INTERRUPTED_DELEGATION_UNKNOWN_OUTCOME',
+                code: "INTERRUPTED_DELEGATION_UNKNOWN_OUTCOME",
                 message:
-                  'Delegation execution was interrupted while running. Its external outcome is unknown; the task is quarantined for owner review and will not be re-executed automatically.',
+                  "Delegation execution was interrupted while running. Its external outcome is unknown; the task is quarantined for owner review and will not be re-executed automatically.",
                 retryable: false,
               }
             : {
-                code: 'INTERRUPTED_UNKNOWN_OUTCOME',
+                code: "INTERRUPTED_UNKNOWN_OUTCOME",
                 message:
-                  'Execution was interrupted while running. Its external outcome is unknown; automatic retry is blocked until explicitly resubmitted.',
+                  "Execution was interrupted while running. Its external outcome is unknown; automatic retry is blocked until explicitly resubmitted.",
                 retryable: false,
               }
           : {
-              code: 'INTERRUPTED_BEFORE_EXECUTION',
+              code: "INTERRUPTED_BEFORE_EXECUTION",
               message: isDelegation
-                ? 'Delegation execution was interrupted before it started. The delegation task owns recovery; this job will not be re-executed.'
-                : 'Execution was interrupted before it started. Resubmit explicitly to run it.',
+                ? "Delegation execution was interrupted before it started. The delegation task owns recovery; this job will not be re-executed."
+                : "Execution was interrupted before it started. Resubmit explicitly to run it.",
               retryable: isDelegation,
             };
 
@@ -2194,7 +2123,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           permission_decision: job.permission_decision,
           policy_reason_code: job.policy_reason_code,
           approval_id: job.approval_id,
-          outcome: 'failed',
+          outcome: "failed",
           summary: errObj.message,
           details: {
             recovery: true,
@@ -2209,14 +2138,14 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         failed.push(job.job_id);
       }
 
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return {
         recovered_count: interrupted.length,
         requeued_job_ids: [],
         failed_job_ids: failed,
       };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
@@ -2236,25 +2165,23 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const params: (string | number)[] = [];
 
     if (filter?.jobId) {
-      clauses.push('job_id = ?');
+      clauses.push("job_id = ?");
       params.push(filter.jobId);
     }
     if (filter?.taskId) {
-      clauses.push('task_id = ?');
+      clauses.push("task_id = ?");
       params.push(filter.taskId);
     }
     if (filter?.agentId) {
-      clauses.push('agent_id = ?');
+      clauses.push("agent_id = ?");
       params.push(filter.agentId);
     }
 
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     params.push(limit);
 
     const rows = this.db
-      .prepare(
-        `SELECT * FROM agent_execution_logs ${where} ORDER BY created_at DESC LIMIT ?`,
-      )
+      .prepare(`SELECT * FROM agent_execution_logs ${where} ORDER BY created_at DESC LIMIT ?`)
       .all(...params) as unknown as RawAgentExecutionLogRow[];
     return rows.map(hydrateAgentExecutionLogRow);
   }
@@ -2318,7 +2245,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getManagedAgent(agentId: string): ManagedAgentRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM managed_agents WHERE id = ?')
+      .prepare("SELECT * FROM managed_agents WHERE id = ?")
       .get(agentId) as unknown as RawManagedAgentRow | undefined;
     return row ? hydrateManagedAgentRow(row) : null;
   }
@@ -2335,23 +2262,21 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const params: (string | number)[] = [];
 
     if (filter?.department) {
-      clauses.push('department = ?');
+      clauses.push("department = ?");
       params.push(filter.department);
     }
     if (filter?.status) {
-      clauses.push('status = ?');
+      clauses.push("status = ?");
       params.push(filter.status);
     }
 
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const countRow = this.db
       .prepare(`SELECT COUNT(*) AS cnt FROM managed_agents ${where}`)
       .get(...params) as { cnt: number };
 
     const rows = this.db
-      .prepare(
-        `SELECT * FROM managed_agents ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
-      )
+      .prepare(`SELECT * FROM managed_agents ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
       .all(...params, limit, offset) as unknown as RawManagedAgentRow[];
     return {
       items: rows.map(hydrateManagedAgentRow),
@@ -2360,9 +2285,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   }
 
   deleteManagedAgent(agentId: string): boolean {
-    const info = this.db
-      .prepare('DELETE FROM managed_agents WHERE id = ?')
-      .run(agentId);
+    const info = this.db.prepare("DELETE FROM managed_agents WHERE id = ?").run(agentId);
     return info.changes > 0;
   }
 
@@ -2448,7 +2371,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getManagedModel(modelId: string): ManagedModelRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM managed_models WHERE model_id = ?')
+      .prepare("SELECT * FROM managed_models WHERE model_id = ?")
       .get(modelId) as unknown as RawManagedModelRow | undefined;
     return row ? hydrateManagedModelRow(row) : null;
   }
@@ -2465,15 +2388,15 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const params: (string | number)[] = [];
 
     if (filter?.runtimeType) {
-      clauses.push('runtime_type = ?');
+      clauses.push("runtime_type = ?");
       params.push(filter.runtimeType);
     }
     if (filter?.source) {
-      clauses.push('source = ?');
+      clauses.push("source = ?");
       params.push(filter.source);
     }
 
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const countRow = this.db
       .prepare(`SELECT COUNT(*) AS cnt FROM managed_models ${where}`)
       .get(...params) as { cnt: number };
@@ -2492,51 +2415,49 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   setManagedModelRole(
     modelId: string,
-    role: 'default' | 'backup',
+    role: "default" | "backup",
     updatedAt: string,
   ): ManagedModelRecord | null {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.getManagedModel(modelId);
       if (!existing) {
-        this.db.exec('ROLLBACK');
+        this.db.exec("ROLLBACK");
         return null;
       }
-      if (role === 'default') {
+      if (role === "default") {
         this.db
           .prepare(
-            'UPDATE managed_models SET is_default = 0, version = version + 1, updated_at = ? WHERE is_default = 1',
+            "UPDATE managed_models SET is_default = 0, version = version + 1, updated_at = ? WHERE is_default = 1",
           )
           .run(updatedAt);
         this.db
           .prepare(
-            'UPDATE managed_models SET is_default = 1, is_backup = 0, version = version + 1, updated_at = ? WHERE model_id = ?',
+            "UPDATE managed_models SET is_default = 1, is_backup = 0, version = version + 1, updated_at = ? WHERE model_id = ?",
           )
           .run(updatedAt, modelId);
       } else {
         this.db
           .prepare(
-            'UPDATE managed_models SET is_backup = 0, version = version + 1, updated_at = ? WHERE is_backup = 1',
+            "UPDATE managed_models SET is_backup = 0, version = version + 1, updated_at = ? WHERE is_backup = 1",
           )
           .run(updatedAt);
         this.db
           .prepare(
-            'UPDATE managed_models SET is_backup = 1, is_default = 0, version = version + 1, updated_at = ? WHERE model_id = ?',
+            "UPDATE managed_models SET is_backup = 1, is_default = 0, version = version + 1, updated_at = ? WHERE model_id = ?",
           )
           .run(updatedAt, modelId);
       }
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
       return this.getManagedModel(modelId);
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }
 
   deleteManagedModel(modelId: string): boolean {
-    const info = this.db
-      .prepare('DELETE FROM managed_models WHERE model_id = ?')
-      .run(modelId);
+    const info = this.db.prepare("DELETE FROM managed_models WHERE model_id = ?").run(modelId);
     return info.changes > 0;
   }
 
@@ -2596,24 +2517,22 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getManagedWorker(workerId: string): ManagedWorkerRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM managed_workers WHERE worker_id = ?')
+      .prepare("SELECT * FROM managed_workers WHERE worker_id = ?")
       .get(workerId) as unknown as RawManagedWorkerRow | undefined;
     return row ? hydrateManagedWorkerRow(row) : null;
   }
 
-  listManagedWorkers(filter?: {
-    limit?: number;
-    offset?: number;
-  }): { items: ManagedWorkerRecord[]; total: number } {
+  listManagedWorkers(filter?: { limit?: number; offset?: number }): {
+    items: ManagedWorkerRecord[];
+    total: number;
+  } {
     const limit = Math.min(Math.max(filter?.limit ?? 50, 1), 250);
     const offset = Math.max(filter?.offset ?? 0, 0);
-    const countRow = this.db
-      .prepare('SELECT COUNT(*) AS cnt FROM managed_workers')
-      .get() as { cnt: number };
+    const countRow = this.db.prepare("SELECT COUNT(*) AS cnt FROM managed_workers").get() as {
+      cnt: number;
+    };
     const rows = this.db
-      .prepare(
-        'SELECT * FROM managed_workers ORDER BY created_at DESC LIMIT ? OFFSET ?',
-      )
+      .prepare("SELECT * FROM managed_workers ORDER BY created_at DESC LIMIT ? OFFSET ?")
       .all(limit, offset) as unknown as RawManagedWorkerRow[];
     return {
       items: rows.map(hydrateManagedWorkerRow),
@@ -2622,9 +2541,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   }
 
   deleteManagedWorker(workerId: string): boolean {
-    const info = this.db
-      .prepare('DELETE FROM managed_workers WHERE worker_id = ?')
-      .run(workerId);
+    const info = this.db.prepare("DELETE FROM managed_workers WHERE worker_id = ?").run(workerId);
     return info.changes > 0;
   }
 
@@ -2684,20 +2601,20 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getManagedProject(projectId: string): ManagedProjectRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM managed_projects WHERE project_id = ?')
+      .prepare("SELECT * FROM managed_projects WHERE project_id = ?")
       .get(projectId) as unknown as RawManagedProjectRow | undefined;
     return row ? hydrateManagedProjectRow(row) : null;
   }
 
   getManagedProjectBySlug(slug: string): ManagedProjectRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM managed_projects WHERE slug = ?')
+      .prepare("SELECT * FROM managed_projects WHERE slug = ?")
       .get(slug) as unknown as RawManagedProjectRow | undefined;
     return row ? hydrateManagedProjectRow(row) : null;
   }
 
   listManagedProjects(filter?: {
-    environment?: OrchestratedTaskRecord['environment'];
+    environment?: OrchestratedTaskRecord["environment"];
     limit?: number;
     offset?: number;
   }): { items: ManagedProjectRecord[]; total: number } {
@@ -2706,17 +2623,15 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
     const clauses: string[] = [];
     const params: (string | number)[] = [];
     if (filter?.environment) {
-      clauses.push('environment = ?');
+      clauses.push("environment = ?");
       params.push(filter.environment);
     }
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const countRow = this.db
       .prepare(`SELECT COUNT(*) AS cnt FROM managed_projects ${where}`)
       .get(...params) as { cnt: number };
     const rows = this.db
-      .prepare(
-        `SELECT * FROM managed_projects ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
-      )
+      .prepare(`SELECT * FROM managed_projects ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
       .all(...params, limit, offset) as unknown as RawManagedProjectRow[];
     return {
       items: rows.map(hydrateManagedProjectRow),
@@ -2726,7 +2641,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   deleteManagedProject(projectId: string): boolean {
     const info = this.db
-      .prepare('DELETE FROM managed_projects WHERE project_id = ?')
+      .prepare("DELETE FROM managed_projects WHERE project_id = ?")
       .run(projectId);
     return info.changes > 0;
   }
@@ -2735,7 +2650,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getSystemConfigEntry(configKey: string): SystemConfigEntry | null {
     const row = this.db
-      .prepare('SELECT * FROM system_config_kv WHERE config_key = ?')
+      .prepare("SELECT * FROM system_config_kv WHERE config_key = ?")
       .get(configKey) as unknown as RawSystemConfigRow | undefined;
     return row ? hydrateSystemConfigRow(row) : null;
   }
@@ -2761,7 +2676,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   listSystemConfigEntries(): SystemConfigEntry[] {
     const rows = this.db
-      .prepare('SELECT * FROM system_config_kv ORDER BY config_key ASC')
+      .prepare("SELECT * FROM system_config_kv ORDER BY config_key ASC")
       .all() as unknown as RawSystemConfigRow[];
     return rows.map(hydrateSystemConfigRow);
   }
@@ -2789,7 +2704,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
 
   getSystemBackup(backupId: string): SystemBackupRecord | null {
     const row = this.db
-      .prepare('SELECT * FROM system_backups WHERE backup_id = ?')
+      .prepare("SELECT * FROM system_backups WHERE backup_id = ?")
       .get(backupId) as unknown as RawSystemBackupRow | undefined;
     return row ? hydrateSystemBackupRow(row) : null;
   }
@@ -2797,20 +2712,20 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   listSystemBackups(limit = 50): SystemBackupRecord[] {
     const clamped = Math.min(Math.max(Math.round(limit), 1), 200);
     const rows = this.db
-      .prepare('SELECT * FROM system_backups ORDER BY created_at DESC LIMIT ?')
+      .prepare("SELECT * FROM system_backups ORDER BY created_at DESC LIMIT ?")
       .all(clamped) as unknown as RawSystemBackupRow[];
     return rows.map(hydrateSystemBackupRow);
   }
 
   markSystemBackupRestored(backupId: string, restoredAt: string): void {
     this.db
-      .prepare('UPDATE system_backups SET restored_at = ? WHERE backup_id = ?')
+      .prepare("UPDATE system_backups SET restored_at = ? WHERE backup_id = ?")
       .run(restoredAt, backupId);
   }
 
   exportManagementSnapshot(): Record<string, unknown> {
     return {
-      schema_version: '1.0.0',
+      schema_version: "1.0.0",
       agents: this.listManagedAgents({ limit: 250 }).items,
       models: this.listManagedModels({ limit: 250 }).items,
       workers: this.listManagedWorkers({ limit: 250 }).items,
@@ -2821,7 +2736,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
   }
 
   restoreManagementSnapshot(snapshot: Record<string, unknown>): void {
-    this.db.exec('BEGIN IMMEDIATE');
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const agents = Array.isArray(snapshot.agents)
         ? (snapshot.agents as ManagedAgentRecord[])
@@ -2839,34 +2754,34 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         ? (snapshot.config as SystemConfigEntry[])
         : [];
 
-      this.db.exec('DELETE FROM managed_agents');
+      this.db.exec("DELETE FROM managed_agents");
       for (const a of agents) {
         this.saveManagedAgent(a);
       }
 
-      this.db.exec('DELETE FROM managed_models');
+      this.db.exec("DELETE FROM managed_models");
       for (const m of models) {
         this.saveManagedModel(m);
       }
 
-      this.db.exec('DELETE FROM managed_workers');
+      this.db.exec("DELETE FROM managed_workers");
       for (const w of workers) {
         this.saveManagedWorker(w);
       }
 
-      this.db.exec('DELETE FROM managed_projects');
+      this.db.exec("DELETE FROM managed_projects");
       for (const p of projects) {
         this.saveManagedProject(p);
       }
 
-      this.db.exec('DELETE FROM system_config_kv');
+      this.db.exec("DELETE FROM system_config_kv");
       for (const c of configs) {
         this.setSystemConfigEntry(c);
       }
 
-      this.db.exec('COMMIT');
+      this.db.exec("COMMIT");
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec("ROLLBACK");
       throw err;
     }
   }

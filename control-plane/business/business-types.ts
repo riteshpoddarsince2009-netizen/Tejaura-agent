@@ -1,9 +1,9 @@
-import type { PolicyActor } from '../../core/policy/index.ts';
+import type { PolicyActor } from "../../core/policy/index.ts";
 
-export const BUSINESS_BRIEF_STATUSES = ['draft', 'approved', 'archived'] as const;
+export const BUSINESS_BRIEF_STATUSES = ["draft", "approved", "archived"] as const;
 export type BusinessBriefStatus = (typeof BUSINESS_BRIEF_STATUSES)[number];
 
-export const BUSINESS_PRODUCT_STATUSES = ['draft', 'active', 'paused', 'retired'] as const;
+export const BUSINESS_PRODUCT_STATUSES = ["draft", "active", "paused", "retired"] as const;
 export type BusinessProductStatus = (typeof BUSINESS_PRODUCT_STATUSES)[number];
 
 export interface BusinessBriefContent {

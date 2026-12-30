@@ -2,11 +2,11 @@ import {
   inspectSensitiveData,
   redactSensitiveData,
   sensitiveDataError,
-} from '../../../core/privacy/index.ts';
-import { validateControlledEndpointUrl } from '../endpoint-guard.ts';
+} from "../../../core/privacy/index.ts";
+import { validateControlledEndpointUrl } from "../endpoint-guard.ts";
 
 export interface SafeHttpCallOptions {
-  method: 'GET' | 'POST';
+  method: "GET" | "POST";
   url: string;
   body?: unknown;
   headers?: Record<string, string>;
@@ -31,9 +31,9 @@ export interface SafeHttpCallResult {
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 function redactJsonStrings(value: unknown): unknown {
-  if (typeof value === 'string') return redactSensitiveData(value);
+  if (typeof value === "string") return redactSensitiveData(value);
   if (Array.isArray(value)) return value.map(redactJsonStrings);
-  if (typeof value === 'object' && value !== null) {
+  if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value).map(([key, entry]) => [key, redactJsonStrings(entry)]),
     );
@@ -46,19 +46,19 @@ async function consumeSseStream(
   onToken: (token: string) => void,
 ): Promise<{ text: string; raw: string }> {
   const reader = response.body?.getReader();
-  if (!reader) return { text: '', raw: '' };
+  if (!reader) return { text: "", raw: "" };
   const decoder = new TextDecoder();
-  let buffer = '';
-  let text = '';
-  let raw = '';
+  let buffer = "";
+  let text = "";
+  let raw = "";
   let done = false;
 
   const handleLine = (line: string): void => {
     const trimmed = line.trim();
-    if (!trimmed.startsWith('data:')) return;
+    if (!trimmed.startsWith("data:")) return;
     const data = trimmed.slice(5).trim();
-    if (!data || data === '[DONE]') {
-      if (data === '[DONE]') done = true;
+    if (!data || data === "[DONE]") {
+      if (data === "[DONE]") done = true;
       return;
     }
     raw += `${data}\n`;
@@ -79,7 +79,7 @@ async function consumeSseStream(
         choice?.message?.content ??
         parsed.token ??
         parsed.response;
-      if (typeof candidate === 'string' && candidate.length > 0) {
+      if (typeof candidate === "string" && candidate.length > 0) {
         text += candidate;
         onToken(candidate);
       }
@@ -93,7 +93,7 @@ async function consumeSseStream(
     if (readerDone) break;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() ?? '';
+    buffer = lines.pop() ?? "";
     for (const line of lines) handleLine(line);
   }
   if (buffer.trim().length > 0) handleLine(buffer);
@@ -113,8 +113,8 @@ export async function performSafeRuntimeHttpCall(
       json: null,
       cancelled: false,
       timed_out: false,
-      error_code: urlCheck.code ?? 'INVALID_ENDPOINT_URL',
-      error: urlCheck.error ?? 'Blocked untrusted or invalid runtime URL.',
+      error_code: urlCheck.code ?? "INVALID_ENDPOINT_URL",
+      error: urlCheck.error ?? "Blocked untrusted or invalid runtime URL.",
     };
   }
 
@@ -126,8 +126,8 @@ export async function performSafeRuntimeHttpCall(
       json: null,
       cancelled: true,
       timed_out: false,
-      error_code: 'REQUEST_CANCELLED',
-      error: 'Request aborted before dispatch.',
+      error_code: "REQUEST_CANCELLED",
+      error: "Request aborted before dispatch.",
     };
   }
 
@@ -141,14 +141,14 @@ export async function performSafeRuntimeHttpCall(
         json: null,
         cancelled: false,
         timed_out: false,
-        error_code: 'SENSITIVE_DATA_BLOCKED',
+        error_code: "SENSITIVE_DATA_BLOCKED",
         error: sensitiveDataError(bodyPrivacy.categories),
       };
     }
   }
 
   const timeoutMs =
-    typeof options.timeoutMs === 'number' &&
+    typeof options.timeoutMs === "number" &&
     Number.isFinite(options.timeoutMs) &&
     options.timeoutMs > 0
       ? options.timeoutMs
@@ -160,11 +160,11 @@ export async function performSafeRuntimeHttpCall(
 
   const onCallerAbort = () => {
     cancelledByCaller = true;
-    controller.abort(options.signal?.reason ?? new Error('Caller aborted'));
+    controller.abort(options.signal?.reason ?? new Error("Caller aborted"));
   };
 
   if (options.signal) {
-    options.signal.addEventListener('abort', onCallerAbort, { once: true });
+    options.signal.addEventListener("abort", onCallerAbort, { once: true });
   }
 
   const timer = setTimeout(() => {
@@ -173,32 +173,31 @@ export async function performSafeRuntimeHttpCall(
   }, timeoutMs);
 
   try {
-    const streaming =
-      options.stream === true && typeof options.onToken === 'function';
+    const streaming = options.stream === true && typeof options.onToken === "function";
     const headers: Record<string, string> = {
-      Accept: streaming ? 'text/event-stream' : 'application/json',
+      Accept: streaming ? "text/event-stream" : "application/json",
       ...(options.headers ?? {}),
     };
     const init: RequestInit = {
       method: options.method,
       headers,
-      redirect: 'error',
+      redirect: "error",
       signal: controller.signal,
     };
 
     if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
+      headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(options.body);
     }
 
     const response = await fetch(options.url, init);
-    const contentType = response.headers.get('content-type') ?? '';
-    if (streaming && response.ok && contentType.includes('text/event-stream')) {
+    const contentType = response.headers.get("content-type") ?? "";
+    if (streaming && response.ok && contentType.includes("text/event-stream")) {
       const streamed = await consumeSseStream(response, options.onToken!);
       let parsedStream: unknown = null;
       if (streamed.raw.trim().length > 0) {
         try {
-          parsedStream = JSON.parse(`[${streamed.raw.trim().split(/\n+/).join(',')}]`);
+          parsedStream = JSON.parse(`[${streamed.raw.trim().split(/\n+/).join(",")}]`);
         } catch {
           parsedStream = null;
         }
@@ -236,7 +235,7 @@ export async function performSafeRuntimeHttpCall(
       error: response.ok
         ? undefined
         : redactSensitiveData(
-            `Runtime HTTP ${response.status}${rawText ? `: ${rawText.slice(0, 200)}` : ''}`,
+            `Runtime HTTP ${response.status}${rawText ? `: ${rawText.slice(0, 200)}` : ""}`,
           ),
     };
   } catch (err) {
@@ -249,7 +248,7 @@ export async function performSafeRuntimeHttpCall(
         json: null,
         cancelled: false,
         timed_out: true,
-        error_code: 'REQUEST_TIMEOUT',
+        error_code: "REQUEST_TIMEOUT",
         error: `Runtime request timed out after ${timeoutMs}ms.`,
       };
     }
@@ -261,8 +260,8 @@ export async function performSafeRuntimeHttpCall(
         json: null,
         cancelled: true,
         timed_out: false,
-        error_code: 'REQUEST_CANCELLED',
-        error: 'Runtime request cancelled by caller.',
+        error_code: "REQUEST_CANCELLED",
+        error: "Runtime request cancelled by caller.",
       };
     }
     return {
@@ -272,21 +271,19 @@ export async function performSafeRuntimeHttpCall(
       json: null,
       cancelled: false,
       timed_out: false,
-      error_code: 'RUNTIME_CONNECTION_ERROR',
+      error_code: "RUNTIME_CONNECTION_ERROR",
       error: redactSensitiveData(
-        err instanceof Error
-          ? err.message
-          : 'Failed to communicate with local runtime endpoint.',
+        err instanceof Error ? err.message : "Failed to communicate with local runtime endpoint.",
       ),
     };
   } finally {
     clearTimeout(timer);
     if (options.signal) {
-      options.signal.removeEventListener('abort', onCallerAbort);
+      options.signal.removeEventListener("abort", onCallerAbort);
     }
   }
 }
 
 export function normalizeBaseUrl(endpoint: string): string {
-  return endpoint.replace(/\/+$/, '');
+  return endpoint.replace(/\/+$/, "");
 }

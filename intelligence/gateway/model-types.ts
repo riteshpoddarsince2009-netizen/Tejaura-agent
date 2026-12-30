@@ -2,14 +2,14 @@ import type {
   AgentPermittedAutonomyLevel,
   Approval,
   ExecutionEnvironment,
-} from '../../contracts/types/index.ts';
-import type { AuditLogger } from '../../core/audit/index.ts';
-import type { PolicyActor } from '../../core/policy/index.ts';
+} from "../../contracts/types/index.ts";
+import type { AuditLogger } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
 import type {
   ModelCostTier,
   ModelEntry,
   ModelProviderType,
-} from '../model-registry/validate-model-registry.ts';
+} from "../model-registry/validate-model-registry.ts";
 
 export interface ModelCapabilities {
   text_generation: boolean;
@@ -32,7 +32,7 @@ export interface ModelMetadata {
 }
 
 export interface ModelMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: "system" | "user" | "assistant";
   content: string;
 }
 
@@ -56,21 +56,21 @@ export interface ModelUsage {
 }
 
 export type ModelErrorCode =
-  | 'INVALID_REQUEST'
-  | 'CAPABILITY_NOT_SUPPORTED'
-  | 'STREAMING_NOT_IMPLEMENTED'
-  | 'BROWSER_EXECUTION_FORBIDDEN'
-  | 'ENDPOINT_NOT_ALLOWLISTED'
-  | 'CREDENTIAL_UNAVAILABLE'
-  | 'POLICY_CONTEXT_MISSING'
-  | 'POLICY_DENIED'
-  | 'APPROVAL_REQUIRED'
-  | 'TIMEOUT'
-  | 'CANCELLED'
-  | 'PROVIDER_UNAVAILABLE'
-  | 'PROVIDER_HTTP_ERROR'
-  | 'MALFORMED_PROVIDER_RESPONSE'
-  | 'INTERNAL_ERROR';
+  | "INVALID_REQUEST"
+  | "CAPABILITY_NOT_SUPPORTED"
+  | "STREAMING_NOT_IMPLEMENTED"
+  | "BROWSER_EXECUTION_FORBIDDEN"
+  | "ENDPOINT_NOT_ALLOWLISTED"
+  | "CREDENTIAL_UNAVAILABLE"
+  | "POLICY_CONTEXT_MISSING"
+  | "POLICY_DENIED"
+  | "APPROVAL_REQUIRED"
+  | "TIMEOUT"
+  | "CANCELLED"
+  | "PROVIDER_UNAVAILABLE"
+  | "PROVIDER_HTTP_ERROR"
+  | "MALFORMED_PROVIDER_RESPONSE"
+  | "INTERNAL_ERROR";
 
 export interface ModelError {
   code: ModelErrorCode;
@@ -87,7 +87,7 @@ export type ModelResponse =
       model_id: string;
       adapter: string;
       output_text: string;
-      finish_reason: 'stop' | 'length';
+      finish_reason: "stop" | "length";
       usage: ModelUsage;
       latency_ms: number;
     }
@@ -123,7 +123,7 @@ export interface GatewayPolicyContext {
 export interface GatewayInvokeInput {
   request: ModelRequest;
   model: ModelEntry;
-  adapter: import('./model-adapter.ts').ModelAdapter;
+  adapter: import("./model-adapter.ts").ModelAdapter;
   policy_context: GatewayPolicyContext | null | undefined;
   secret_resolver?: SecretResolver;
   audit_logger?: AuditLogger;

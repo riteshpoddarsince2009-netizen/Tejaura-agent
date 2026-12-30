@@ -61,23 +61,27 @@ TEJAURA is structured as a layered, modular operating system where **governance 
 
 ## 3. Module Responsibilities & Verification Status
 
-### 3.1 `core/` & `contracts/` *(Implemented & Automated-Test Verified)*
+### 3.1 `core/` & `contracts/` _(Implemented & Automated-Test Verified)_
+
 - **`contracts/`:** JSON Schema Draft 2020-12 contracts (`task`, `agent`, `tool`, `approval`, `audit-event`), TypeScript types, and fail-closed Ajv validator.
 - **`core/constitution/`, `core/identity/`, `core/permissions/`, `core/configuration/`:** Constitutional rules, `L0`–`L4` autonomy levels, non-self-approval policy, and `system.json` validation.
 - **`core/security/`, `core/auth/`, `core/rbac/`, `core/secrets/`:** Argon2id identity & sessions, `HttpOnly`/`Secure`/`SameSite` cookies, TOTP MFA & WebAuthn passkeys, single-use recovery, default-deny RBAC, and AES-256-GCM encrypted `SecretsManager`.
 - **`core/policy/`, `core/approvals/`, `core/audit/`:** Fail-closed Policy Evaluator, single-use owner Approval Gatekeeper, and append-only JSONL Audit Logger.
 
-### 3.2 `intelligence/` & `workers/airllm/` *(Implemented & Mock-Verified)*
+### 3.2 `intelligence/` & `workers/airllm/` _(Implemented & Mock-Verified)_
+
 - **`intelligence/`:** Draft 2020-12 Local Model Registry, `HardwareManager`, `RuntimeManager` with `AirLlmRuntimeAdapter` primary + secondary local runtimes, `ModelLifecycleManager`, and `ModelRouter`.
 - **`workers/airllm/`:** Authenticated Python HTTP worker (`MockAirLlmEngine` automated-test verified; `RealAirLlmEngine` physical GPU inference pending hardware verification).
 
-### 3.3 `control-plane/`, `server.ts` & `src/` *(Implemented & Automated-Test Verified — Stage 3)*
+### 3.3 `control-plane/`, `server.ts` & `src/` _(Implemented & Automated-Test Verified — Stage 3)_
+
 - **`control-plane/db/`:** Schema-migrated SQLite store (`node:sqlite`, WAL mode) persisting tasks, task events, execution attempts, leases, schedules, and approvals outside public web roots.
 - **`control-plane/orchestrator/`:** Priority task queue, idempotency deduplication, bounded concurrency/leases, crash lease recovery, `AbortSignal` timeouts/cancellation, recurring schedule triggers, and non-idempotent retry blocks (`NON_IDEMPOTENT_CONFIRMATION_REQUIRED`).
 - **`control-plane/server/` & `server.ts`:** Express control-plane HTTP API integrated with Stage 2B auth/RBAC/secrets/audit, CSRF protection, sliding-window rate limiting, and Vite dev / static production hosting on port `3000`.
 - **`src/`:** Mobile-first React + Tailwind control plane UI covering all owner authentication, task, approval, scheduling, model probing, policy inspection, audit trail, and security management views.
 
-### 3.4 `execution/` — Stage 4 Sandboxed Agent Execution Foundation *(Implemented — Mock-Verified)*
+### 3.4 `execution/` — Stage 4 Sandboxed Agent Execution Foundation _(Implemented — Mock-Verified)_
+
 - **`execution/agent-execution-engine.ts`:** Persists execution jobs (`queued -> running -> completed | failed | cancelled`) and structured redacted logs into SQLite (`agent_execution_jobs`, `agent_execution_logs` via migration `002_stage4_agent_execution`), enforces `ApprovalService` single-use approvals, `AbortSignal` timeouts/cancellation, bounded retries, idempotency deduplication, and startup crash recovery.
 - **`execution/sandbox-policy.ts` & `execution/secret-redactor.ts`:** Default-deny validation for `Agent`/`Tool` contracts, workspace path allowlists/containment, shell blocking, unrestricted network/browser blocking, anti-privilege-escalation/self-approval checks, and secret scrubbing.
 - **`execution/mock-sandbox-adapter.ts`:** Development/test `MockSandboxAdapter` (`supportsOsIsolation: false`, explicit non-isolation disclaimer) behind the swappable `SandboxAdapter` interface.
@@ -91,7 +95,6 @@ TEJAURA is structured as a layered, modular operating system where **governance 
 - **Untrusted Model Output:** Completions carry `untrusted_model_output: true` and cannot alter permissions, endpoints, registry entries, or `system.json`.
 - **No Agent Self-Approval or L4 Autonomy:** `ApprovalService` enforces designated-owner identity (`bindDesignatedOwnerId`) and rejects `requested_by === reviewer.actor_id`.
 - **Zero Paid Third-Party AI APIs:** Commercial API hosts are blocked at endpoint validation and omitted from all fallback paths.
-
 
 ---
 

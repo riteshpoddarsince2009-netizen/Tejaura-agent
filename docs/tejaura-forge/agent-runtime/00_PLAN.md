@@ -25,20 +25,20 @@ Operationally:
 
 ## 2.1 What exists in code today (code is truth; `AGENTS.md` is stale)
 
-| Area | Evidence |
-|---|---|
-| Persistence | `control-plane/db/migrations.ts` — migrations **1–15**; `m1-migrations.test.ts` asserts `[1..15]` |
-| Conversations | `control-plane/conversations/` — `conversation-service.ts`, `sqlite-conversation-store.ts`; tables `conversations`, `messages`, `conversation_generation_jobs`, `message_stream_events` |
-| Missions / planning | `control-plane/missions/` — `mission-compiler.ts`, `mission-runtime.ts`, `ceo-orchestrator.ts`, `sqlite-mission-store.ts`; tables `missions`, `mission_steps`, `mission_events`, `mission_checkpoints`, `mission_schedules` |
-| Products / projects | `control-plane/projects/`; tables `projects`, `project_evidence`, `project_decisions`, `project_activity` |
-| Business grounding | `control-plane/business/` — `business-service.ts`, `sqlite-business-store.ts`, `business-types.ts`; `server/business-routes.ts`; `src/components/BusinessBriefView.tsx`; versioned brief with offer, pricing, ICP, tone, banned claims, channels, cadence, KPIs, escalation, refund/shipping/legal policy, plus a `BusinessBriefContext` text slice |
-| Memory | `control-plane/context/context-service.ts`; `context_entries`; scopes already include `research`, `decision`, **`lesson`** |
-| Models | `intelligence/router/model-router.ts`, model registry, adapters `ollama`, `vllm`, `llama.cpp`, `sglang`, `openai-compatible`, `airllm`; tables `model_providers`, `model_provider_usage` |
-| Execution | `execution/agent-execution-engine.ts`, `container-sandbox-adapter.ts`, `container-runner.mjs` (non-root, read-only rootfs, `--network=none`) |
-| Agents | `agents/agent-definitions.ts` — 10 department agents; `delegation-engine.ts` — persistent DAG, depth 2, max 8 children |
-| Tools | `agents/department-tools.ts` — **descriptions only**, with `permission_scope` and `risk_level` |
-| Governance | `core/policy/`, `core/approvals/`, `core/audit/`, `core/rbac/`, `core/secrets/` |
-| UI | `src/api/client.ts` wired to `/api/...`; conversations, approvals, projects, schedules, models, agents views |
+| Area                | Evidence                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Persistence         | `control-plane/db/migrations.ts` — migrations **1–15**; `m1-migrations.test.ts` asserts `[1..15]`                                                                                                                                                                                                                                                   |
+| Conversations       | `control-plane/conversations/` — `conversation-service.ts`, `sqlite-conversation-store.ts`; tables `conversations`, `messages`, `conversation_generation_jobs`, `message_stream_events`                                                                                                                                                             |
+| Missions / planning | `control-plane/missions/` — `mission-compiler.ts`, `mission-runtime.ts`, `ceo-orchestrator.ts`, `sqlite-mission-store.ts`; tables `missions`, `mission_steps`, `mission_events`, `mission_checkpoints`, `mission_schedules`                                                                                                                         |
+| Products / projects | `control-plane/projects/`; tables `projects`, `project_evidence`, `project_decisions`, `project_activity`                                                                                                                                                                                                                                           |
+| Business grounding  | `control-plane/business/` — `business-service.ts`, `sqlite-business-store.ts`, `business-types.ts`; `server/business-routes.ts`; `src/components/BusinessBriefView.tsx`; versioned brief with offer, pricing, ICP, tone, banned claims, channels, cadence, KPIs, escalation, refund/shipping/legal policy, plus a `BusinessBriefContext` text slice |
+| Memory              | `control-plane/context/context-service.ts`; `context_entries`; scopes already include `research`, `decision`, **`lesson`**                                                                                                                                                                                                                          |
+| Models              | `intelligence/router/model-router.ts`, model registry, adapters `ollama`, `vllm`, `llama.cpp`, `sglang`, `openai-compatible`, `airllm`; tables `model_providers`, `model_provider_usage`                                                                                                                                                            |
+| Execution           | `execution/agent-execution-engine.ts`, `container-sandbox-adapter.ts`, `container-runner.mjs` (non-root, read-only rootfs, `--network=none`)                                                                                                                                                                                                        |
+| Agents              | `agents/agent-definitions.ts` — 10 department agents; `delegation-engine.ts` — persistent DAG, depth 2, max 8 children                                                                                                                                                                                                                              |
+| Tools               | `agents/department-tools.ts` — **descriptions only**, with `permission_scope` and `risk_level`                                                                                                                                                                                                                                                      |
+| Governance          | `core/policy/`, `core/approvals/`, `core/audit/`, `core/rbac/`, `core/secrets/`                                                                                                                                                                                                                                                                     |
+| UI                  | `src/api/client.ts` wired to `/api/...`; conversations, approvals, projects, schedules, models, agents views                                                                                                                                                                                                                                        |
 
 ## 2.2 Design already written for this exact goal (reuse, do not reinvent)
 
@@ -59,7 +59,7 @@ All of the above are **design only**. They define the schema and guardrails this
 2. **No tool gateway** — tools are declared, never executed; no MCP support.
 3. **Business grounding exists but is unproven in use** — `control-plane/business/` already stores
    a versioned brief with the right fields, but no planner or writer reads it yet, and no real
-   owner brief is seeded. This phase is therefore *wire and seed*, not *build*.
+   owner brief is seeded. This phase is therefore _wire and seed_, not _build_.
 4. **No internet research** — the sandbox is `--network=none`; no fetch service, no citations.
 5. **No publishing connectors** — nothing for X, YouTube, Instagram.
 6. **No support inbox** — no thread model, no draft-reply flow, no escalation.
@@ -91,8 +91,8 @@ All of the above are **design only**. They define the schema and guardrails this
   APIs only; blocked flows hand off to the owner.
 - **Product Operations non-goals stay non-goals for v1**: no autonomous deployment, no autonomous
   spend, no autonomous public publishing (see the approval ladder in §3).
-- **Boundaries that an owner approval cannot cross.** Owner approval grants authority over *the
-  owner's own systems*. It cannot grant authority over a third party's system, a victim, or a
+- **Boundaries that an owner approval cannot cross.** Owner approval grants authority over _the
+  owner's own systems_. It cannot grant authority over a third party's system, a victim, or a
   regulator. These stay out of the product permanently:
   unauthorised access to systems the owner does not control; credential theft; malware or
   persistence; fraud and payment fraud; fake reviews and impersonation; bulk unsolicited
@@ -106,7 +106,7 @@ All of the above are **design only**. They define the schema and guardrails this
 
 ## 2.5 The correction that matters most
 
-"Wo AI hai, usko pata hai kya karna hai" — **nahi**. A model knows general patterns, not *your*
+"Wo AI hai, usko pata hai kya karna hai" — **nahi**. A model knows general patterns, not _your_
 business. Without grounding it produces generic slop: wrong pricing, wrong tone, wrong claims.
 So Phase 3 builds the **Business Brief** that every action reads: offer, pricing, ICP, tone,
 banned claims, refund and shipping policy, channels, posting cadence, KPIs, escalation rules.
@@ -127,14 +127,14 @@ That is what makes it behave like it knows the business. Everything else is mach
 
 ### Approval ladder (this is how "AI manages the business" stays safe)
 
-| Action class | Default | After owner grants a standing approval |
-|---|---|---|
-| Read, research, analyse, draft | auto | auto |
-| Content drafts, support drafts, reports | auto | auto |
-| Publish to a channel | **owner approval** | auto within quota: channel, content class, daily cap, quiet hours |
-| Reply to a customer | **draft + owner approval** | auto for allowlisted intents only (order status, FAQ, hours) |
-| Discount, refund, price change, legal claim | owner approval, never auto | never auto |
-| Deploy, spend, credential change, governance | owner approval, never auto | never auto |
+| Action class                                 | Default                    | After owner grants a standing approval                            |
+| -------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
+| Read, research, analyse, draft               | auto                       | auto                                                              |
+| Content drafts, support drafts, reports      | auto                       | auto                                                              |
+| Publish to a channel                         | **owner approval**         | auto within quota: channel, content class, daily cap, quiet hours |
+| Reply to a customer                          | **draft + owner approval** | auto for allowlisted intents only (order status, FAQ, hours)      |
+| Discount, refund, price change, legal claim  | owner approval, never auto | never auto                                                        |
+| Deploy, spend, credential change, governance | owner approval, never auto | never auto                                                        |
 
 ### No-refusal contract (how the system feels powerful without breaking the law)
 
@@ -144,7 +144,7 @@ it is achievable for legal work. Refusing a legal task is a **bug**, not caution
 - Every task gets an attempt. No lecture, no moralising, no invented policy.
 - When the agent truly cannot proceed, it must return a structured block, never a refusal:
   `blocked_reason ∈ {missing_credential, missing_api_access, no_authorisation, cost, capability,
-  legal_boundary}`, the exact input needed to unblock, and **two alternative routes** that do not
+legal_boundary}`, the exact input needed to unblock, and **two alternative routes** that do not
   need it.
 - `legal_boundary` is the only reason that is permanent, and it must cite which boundary from
   §2.4 and which alternative is offered instead (for example: "I cannot test a domain you do not
@@ -180,20 +180,20 @@ connection
 
 **Auth matrix — what each service needs:**
 
-| Service | Auth | Purpose | External wait |
-|---|---|---|---|
-| GitHub | **GitHub App** install token (preferred), PAT fallback, device flow for headless | repos, issues, PRs, workflows | owner installs the App |
-| Google — Gmail | OAuth2 + PKCE | `gmail.send`, `gmail.readonly` | Google verification for sensitive scopes |
-| Google — Calendar / Drive | OAuth2 | calendar, `drive.file` | same project |
-| YouTube | OAuth2 | `youtube.upload`, `youtube.readonly` | app review |
-| Search Console / Analytics | OAuth2 | read-only | same project |
-| X | OAuth2 PKCE | post, read, DMs (if allowed) | dev app + tier limits |
-| Instagram | Meta OAuth (Graph API) | `instagram_content_publish`, `instagram_basic` | Meta app review + Business account |
-| Telegram | bot token | send/receive | none |
-| Discord | bot token or webhook | send/receive | none |
-| Ollama (local) | none, localhost only | inference | none |
-| AirLLM worker | shared token header | inference | none |
-| Email (IMAP/SMTP) | app password | support inbox | none |
+| Service                    | Auth                                                                             | Purpose                                        | External wait                            |
+| -------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------- |
+| GitHub                     | **GitHub App** install token (preferred), PAT fallback, device flow for headless | repos, issues, PRs, workflows                  | owner installs the App                   |
+| Google — Gmail             | OAuth2 + PKCE                                                                    | `gmail.send`, `gmail.readonly`                 | Google verification for sensitive scopes |
+| Google — Calendar / Drive  | OAuth2                                                                           | calendar, `drive.file`                         | same project                             |
+| YouTube                    | OAuth2                                                                           | `youtube.upload`, `youtube.readonly`           | app review                               |
+| Search Console / Analytics | OAuth2                                                                           | read-only                                      | same project                             |
+| X                          | OAuth2 PKCE                                                                      | post, read, DMs (if allowed)                   | dev app + tier limits                    |
+| Instagram                  | Meta OAuth (Graph API)                                                           | `instagram_content_publish`, `instagram_basic` | Meta app review + Business account       |
+| Telegram                   | bot token                                                                        | send/receive                                   | none                                     |
+| Discord                    | bot token or webhook                                                             | send/receive                                   | none                                     |
+| Ollama (local)             | none, localhost only                                                             | inference                                      | none                                     |
+| AirLLM worker              | shared token header                                                              | inference                                      | none                                     |
+| Email (IMAP/SMTP)          | app password                                                                     | support inbox                                  | none                                     |
 
 **Device identification.** A `devices` record per control device: `device_id`, owner, name,
 platform, app version, public-key fingerprint, first seen, last seen, trusted flag, revoked at.
@@ -221,12 +221,12 @@ What they buy: speed and quality that a CPU-only local model cannot match, which
 multi-step agent loop. What they cost: data leaves the machine, free tiers are rate-limited, and an
 outage becomes the agent's outage. So they run under four rules:
 
-| Data class | Examples | External provider allowed? |
-|---|---|---|
-| **A — public** | marketing drafts, public research, open-source code | yes |
-| **B — internal** | business brief, pricing, roadmaps, internal docs | yes, with a per-provider opt-in |
-| **C — personal** | customer messages, emails, names, order data | **local only by default** |
-| **D — secrets** | credentials, tokens, keys, PII documents | **never** |
+| Data class       | Examples                                            | External provider allowed?      |
+| ---------------- | --------------------------------------------------- | ------------------------------- |
+| **A — public**   | marketing drafts, public research, open-source code | yes                             |
+| **B — internal** | business brief, pricing, roadmaps, internal docs    | yes, with a per-provider opt-in |
+| **C — personal** | customer messages, emails, names, order data        | **local only by default**       |
+| **D — secrets**  | credentials, tokens, keys, PII documents            | **never**                       |
 
 - **Local-first routing:** Ollama handles the default path; Gemini and Groq are used for task
   classes the owner marks as eligible, and as failover when local is too slow.
@@ -278,18 +278,18 @@ which is why the ecosystem can grow for years without another rewrite.
 
 **Domain map — the full company, not one channel:**
 
-| Domain | What the operator does | Needs |
-|---|---|---|
-| Strategy and decisions | Options, evidence, expected impact, recommendation, owner decision record | brief, research, metric store |
-| Marketing and content | Calendar, drafts, publishing, campaign reporting | X, Meta, YouTube, email |
-| Sales and CRM | Pipeline, follow-ups, quotes, win/loss analysis | CRM connection |
-| Customer support | Inbox, draft-first replies, escalation, SLA | email, platform DMs |
-| Product and engineering | Issues, PRs, releases, test evidence, incident follow-up | GitHub |
-| Finance-adjacent operations | Invoices out, expense capture, P&L reporting, cash view | billing, bank read-only, sheets |
-| Legal and compliance | Contract drafts, policy checks, deadline tracking, filing reminders | document store, calendar |
-| People and hiring | Job posts, screening summaries, onboarding checklists | docs, calendar |
-| Supply and vendors | Quotes, comparisons, renewal tracking | email, sheets |
-| Analytics and reporting | KPI definitions, honest dashboards, weekly and daily briefs | metric store |
+| Domain                      | What the operator does                                                    | Needs                           |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------------- |
+| Strategy and decisions      | Options, evidence, expected impact, recommendation, owner decision record | brief, research, metric store   |
+| Marketing and content       | Calendar, drafts, publishing, campaign reporting                          | X, Meta, YouTube, email         |
+| Sales and CRM               | Pipeline, follow-ups, quotes, win/loss analysis                           | CRM connection                  |
+| Customer support            | Inbox, draft-first replies, escalation, SLA                               | email, platform DMs             |
+| Product and engineering     | Issues, PRs, releases, test evidence, incident follow-up                  | GitHub                          |
+| Finance-adjacent operations | Invoices out, expense capture, P&L reporting, cash view                   | billing, bank read-only, sheets |
+| Legal and compliance        | Contract drafts, policy checks, deadline tracking, filing reminders       | document store, calendar        |
+| People and hiring           | Job posts, screening summaries, onboarding checklists                     | docs, calendar                  |
+| Supply and vendors          | Quotes, comparisons, renewal tracking                                     | email, sheets                   |
+| Analytics and reporting     | KPI definitions, honest dashboards, weekly and daily briefs               | metric store                    |
 
 **Decision engine (how "decision lega" actually works).** A decision is a record, not a chat
 message: question, options with evidence references, expected impact, cost, reversibility,
@@ -311,11 +311,11 @@ extends them, it does not replace them.
 
 **Three layers, and the distinction that keeps this affordable:**
 
-| Layer | What it is | Lifetime |
-|---|---|---|
-| **Role** | A catalogue entry: title, job description, capabilities, limits, default tools, permission ceiling, default model policy | static data |
-| **Employee** | An instantiated role with an `employee_id`, a reporting manager, a model assignment, a tool allowlist, a permission scope, workload and performance history | long-lived, activated on demand |
-| **Task worker** | Ephemeral worker spawned for one mission step, reusing an employee's profile | one task |
+| Layer           | What it is                                                                                                                                                  | Lifetime                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **Role**        | A catalogue entry: title, job description, capabilities, limits, default tools, permission ceiling, default model policy                                    | static data                     |
+| **Employee**    | An instantiated role with an `employee_id`, a reporting manager, a model assignment, a tool allowlist, a permission scope, workload and performance history | long-lived, activated on demand |
+| **Task worker** | Ephemeral worker spawned for one mission step, reusing an employee's profile                                                                                | one task                        |
 
 **61 roles is a catalogue, not 61 running agents.** Only the CEO and the nine Directors stay warm.
 Specialists activate when a mission needs them and go idle after. Concurrency is capped (default 8
@@ -354,17 +354,17 @@ policy, disable governance, or approve a restricted action.
 
 **Management model — who proposes, who reviews, who approves:**
 
-| Decision | Proposes | Reviews | Approves |
-|---|---|---|---|
-| Strategy, annual budget | CEO | CFO, Chief Strategy Officer | **Owner** |
-| Product roadmap | Business Director | Engineering, Quality | CEO |
-| Code change | Engineer | Independent Reviewer | Engineering Director |
-| Security fix | Blue Team | Security Auditor | Security Director |
-| Production security test | Ethical Hacker | Security Director | **Owner** |
-| Content publish | Marketing | Brand Communications | Marketing Director, within quota |
-| Spend above cap | CFO | — | **Owner** |
-| Permission or model-policy change | any employee | Security Director | **Owner** |
-| New employee creation | Director | COO | **Owner** |
+| Decision                          | Proposes          | Reviews                     | Approves                         |
+| --------------------------------- | ----------------- | --------------------------- | -------------------------------- |
+| Strategy, annual budget           | CEO               | CFO, Chief Strategy Officer | **Owner**                        |
+| Product roadmap                   | Business Director | Engineering, Quality        | CEO                              |
+| Code change                       | Engineer          | Independent Reviewer        | Engineering Director             |
+| Security fix                      | Blue Team         | Security Auditor            | Security Director                |
+| Production security test          | Ethical Hacker    | Security Director           | **Owner**                        |
+| Content publish                   | Marketing         | Brand Communications        | Marketing Director, within quota |
+| Spend above cap                   | CFO               | —                           | **Owner**                        |
+| Permission or model-policy change | any employee      | Security Director           | **Owner**                        |
+| New employee creation             | Director          | COO                         | **Owner**                        |
 
 **Separation of duties, enforced in code, not by convention:** implementer ≠ reviewer ≠ approver.
 A Director cannot approve a security fix its own department produced. Nobody approves their own
@@ -379,17 +379,17 @@ TEJAURA takes the ideas and keeps its own governance.
 
 **Adopt (real value, fits the architecture):**
 
-| Ultron idea | TEJAURA version | Where |
-|---|---|---|
-| Voice-first control, persona voice | Wake word + push-to-talk, local STT/TTS with a persona voice profile | Phase 12 |
-| Live HUD showing current task | Task ring + step timeline + mode indicator in the app shell | Phase 1, 17 |
-| Memory graph with semantic recall | Local embeddings + graph edges on `context_entries`; no cloud call | Phase 8 |
-| Proactive watchdog, status briefings | Context watchdog feeding the daily brief and triggers | Phase 7, 10 |
-| Workspace modes / presets | Mode presets on top of domain packs (coding, research, business ops, study) | Phase 18 |
-| 51-tool catalogue | A ~50-entry capability catalogue registered in the Tool Gateway, each with risk class | Phase 2 |
-| Parallel sub-agents ("drone swarm") | The existing delegation DAG, depth 2, max 8 children | already exists |
-| Phone bridge | The Phase 19 Android app and the Phase 12 Telegram channel | Phase 19, 12 |
-| Self-evolution ("Prometheus") | The governed improvement loop: propose → sandbox test → independent review → owner apply | Phase 11 |
+| Ultron idea                          | TEJAURA version                                                                          | Where          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- | -------------- |
+| Voice-first control, persona voice   | Wake word + push-to-talk, local STT/TTS with a persona voice profile                     | Phase 12       |
+| Live HUD showing current task        | Task ring + step timeline + mode indicator in the app shell                              | Phase 1, 17    |
+| Memory graph with semantic recall    | Local embeddings + graph edges on `context_entries`; no cloud call                       | Phase 8        |
+| Proactive watchdog, status briefings | Context watchdog feeding the daily brief and triggers                                    | Phase 7, 10    |
+| Workspace modes / presets            | Mode presets on top of domain packs (coding, research, business ops, study)              | Phase 18       |
+| 51-tool catalogue                    | A ~50-entry capability catalogue registered in the Tool Gateway, each with risk class    | Phase 2        |
+| Parallel sub-agents ("drone swarm")  | The existing delegation DAG, depth 2, max 8 children                                     | already exists |
+| Phone bridge                         | The Phase 19 Android app and the Phase 12 Telegram channel                               | Phase 19, 12   |
+| Self-evolution ("Prometheus")        | The governed improvement loop: propose → sandbox test → independent review → owner apply | Phase 11       |
 
 **Adapt (keep the idea, change the mechanism):**
 
@@ -397,7 +397,7 @@ TEJAURA takes the ideas and keeps its own governance.
 - IoT room lighting → optional and low priority; never a dependency of business work.
 - Desktop "ghost pilot" mouse/keyboard → Phase 22, approval-gated per session, with a visible
   recording and an emergency stop.
-- Biometric face check → adapted to *confirm the owner's own device*, never to watch other people.
+- Biometric face check → adapted to _confirm the owner's own device_, never to watch other people.
 
 **Reject (these are the parts that would break the company):**
 
@@ -416,11 +416,11 @@ client changes.
 
 **Rejected alternatives**
 
-- *Full-auto publishing from day one* — contradicts the repo's Product Operations non-goals and
+- _Full-auto publishing from day one_ — contradicts the repo's Product Operations non-goals and
   risks brand damage before any evidence base exists. The ladder reaches unattended operation
   **with** a quota and a kill switch.
-- *A standalone framework beside TEJAURA* — loses approvals, audit, sandbox, and the owner model.
-- *Cloud AI APIs* — forbidden by the constitution; that is an L4 amendment, not a silent addition.
+- _A standalone framework beside TEJAURA_ — loses approvals, audit, sandbox, and the owner model.
+- _Cloud AI APIs_ — forbidden by the constitution; that is an L4 amendment, not a silent addition.
 
 **Working defaults (chosen so implementation starts without waiting; the owner can override any of
 them with a one-constant change)**
@@ -442,15 +442,15 @@ them with a one-constant change)**
 
 The owner works from a phone. That is the control surface, not the machine that does the work.
 
-| Role | Where it runs | Why |
-|---|---|---|
-| Kernel: API, missions, tools, approvals, audit | **Always-on host** (this workspace for development; a VPS or the owner's PC later) | must survive the phone sleeping |
-| Model inference | **Host with Ollama**, or a GPU box reached over a private tunnel | a phone cannot serve a 7B model at usable speed |
-| Owner control | **Phone PWA + Telegram** | approvals, briefs, notifications, kill switch |
-| Phone automation | **Signed Android app**, side-loaded (Phase 19) | only place that can drive phone UI |
-| Build and tests | Host, in the sandbox | the phone only displays results |
+| Role                                           | Where it runs                                                                      | Why                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Kernel: API, missions, tools, approvals, audit | **Always-on host** (this workspace for development; a VPS or the owner's PC later) | must survive the phone sleeping                 |
+| Model inference                                | **Host with Ollama**, or a GPU box reached over a private tunnel                   | a phone cannot serve a 7B model at usable speed |
+| Owner control                                  | **Phone PWA + Telegram**                                                           | approvals, briefs, notifications, kill switch   |
+| Phone automation                               | **Signed Android app**, side-loaded (Phase 19)                                     | only place that can drive phone UI              |
+| Build and tests                                | Host, in the sandbox                                                               | the phone only displays results                 |
 
-A phone can run the *client*. It cannot run the worker or the model. Any plan that says otherwise
+A phone can run the _client_. It cannot run the worker or the model. Any plan that says otherwise
 is wrong, and the implementation must not pretend the phone is the server.
 
 # 4. IMPLEMENTATION STEPS
@@ -493,56 +493,56 @@ security testing.
 
 **Working-day plan (13 days, with deliberate slip room):**
 
-| Day | Work | Gate |
-|---|---|---|
-| 1 | Run and record the real baseline; install Ollama; pull one model; register the provider; prove one real inference | real-inference test passes |
-| 2–3 | Agent loop: bounded steps, schema-validated actions, checkpoints, SSE, audit | `agent-loop.test.ts` green |
-| 4–6 | Tool gateway: four tools, policy, approval, self-heal retry (2 max), lesson on failure | `tool-gateway.test.ts` green |
-| 7 | Business brief: inject, provenance, banned-claim gate, seed the owner brief | `business-brief.test.ts` green |
-| 8–9 | Research: egress worker, domain allowlist, evidence store, citations | `research-egress.test.ts` green |
-| 10 | End-to-end workflow: research → drafts → approval queue | scenario runs unattended |
-| 11 | UI: run timeline, approval integration, brief editor, blocked-reason display | `tests/e2e/agent-run.spec.ts` green |
-| 12 | Hardening: kill switch, restart-resume, redaction, audit completeness | restart test green |
-| 13 | Full QA, docs, `AGENTS.md`, recorded demo | all four checks green |
+| Day | Work                                                                                                              | Gate                                |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1   | Run and record the real baseline; install Ollama; pull one model; register the provider; prove one real inference | real-inference test passes          |
+| 2–3 | Agent loop: bounded steps, schema-validated actions, checkpoints, SSE, audit                                      | `agent-loop.test.ts` green          |
+| 4–6 | Tool gateway: four tools, policy, approval, self-heal retry (2 max), lesson on failure                            | `tool-gateway.test.ts` green        |
+| 7   | Business brief: inject, provenance, banned-claim gate, seed the owner brief                                       | `business-brief.test.ts` green      |
+| 8–9 | Research: egress worker, domain allowlist, evidence store, citations                                              | `research-egress.test.ts` green     |
+| 10  | End-to-end workflow: research → drafts → approval queue                                                           | scenario runs unattended            |
+| 11  | UI: run timeline, approval integration, brief editor, blocked-reason display                                      | `tests/e2e/agent-run.spec.ts` green |
+| 12  | Hardening: kill switch, restart-resume, redaction, audit completeness                                             | restart test green                  |
+| 13  | Full QA, docs, `AGENTS.md`, recorded demo                                                                         | all four checks green               |
 
 **If day 8–9 slips**, ship without research and move it to January. Base-ready does not depend on
 it — items 1–6, 8–10 are the non-negotiables.
 
 ## Part B — After base (January onward)
 
-| Window | Work | Note |
-|---|---|---|
-| Dec, in parallel | Start X / YouTube / Instagram app registration and OAuth review | external wait, not dev time |
-| Jan week 1 | Private phone app: PWA, offline outbox, Study mode (Phase 17) | installable from a link, no app store |
-| Jan week 1 | Connection registry, devices, settings (Phase 16) | GitHub first, then Google — everything else plugs into this |
-| Jan week 1–2 | Publishing connectors + approval queue + quotas (Phase 5) | needs the external approvals |
-| Jan week 3–4 | Support inbox, draft-first, escalation, SLA (Phase 6) | |
-| Feb week 1 | Monitoring, metric store, daily brief (Phase 7) | |
-| Feb week 2 | Memory consolidation and lessons polish (Phase 8) | base already writes lessons |
-| Feb week 3 | Skill library (Phase 9) + domain pack framework and decision engine (Phase 18) | first packs: marketing, support, analytics, strategy |
-| Feb week 4 – Mar week 2 | Improvement loop with evaluation suite (Phase 11) | the "gets better" engine |
-| Mar week 3 | Triggers and the always-on daemon (Phase 10) | |
-| Mar week 4 | Telegram + voice (Phase 12) + workforce registry and org UI (Phase 20) | 61 roles as a catalogue, not 61 running agents |
-| Apr | Phone device agent (Phase 19) | Android sideload, non-financial actions only |
-| Apr | Authorized security testing tooling (Phase 14), then the Red / Blue / Auditor division (Phase 21) | Phase 21 builds on Phase 14; no duplicate tooling |
-| Apr | Self-build delegation (Phase 15) | blocked until the owner decides the builder-API question |
-| May | Desktop companion: voice, HUD, desktop tools (Phase 22) | only after the phone path is proven |
-| Apr+ | GUI computer-use (Phase 13) | optional, last |
+| Window                  | Work                                                                                              | Note                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Dec, in parallel        | Start X / YouTube / Instagram app registration and OAuth review                                   | external wait, not dev time                                 |
+| Jan week 1              | Private phone app: PWA, offline outbox, Study mode (Phase 17)                                     | installable from a link, no app store                       |
+| Jan week 1              | Connection registry, devices, settings (Phase 16)                                                 | GitHub first, then Google — everything else plugs into this |
+| Jan week 1–2            | Publishing connectors + approval queue + quotas (Phase 5)                                         | needs the external approvals                                |
+| Jan week 3–4            | Support inbox, draft-first, escalation, SLA (Phase 6)                                             |                                                             |
+| Feb week 1              | Monitoring, metric store, daily brief (Phase 7)                                                   |                                                             |
+| Feb week 2              | Memory consolidation and lessons polish (Phase 8)                                                 | base already writes lessons                                 |
+| Feb week 3              | Skill library (Phase 9) + domain pack framework and decision engine (Phase 18)                    | first packs: marketing, support, analytics, strategy        |
+| Feb week 4 – Mar week 2 | Improvement loop with evaluation suite (Phase 11)                                                 | the "gets better" engine                                    |
+| Mar week 3              | Triggers and the always-on daemon (Phase 10)                                                      |                                                             |
+| Mar week 4              | Telegram + voice (Phase 12) + workforce registry and org UI (Phase 20)                            | 61 roles as a catalogue, not 61 running agents              |
+| Apr                     | Phone device agent (Phase 19)                                                                     | Android sideload, non-financial actions only                |
+| Apr                     | Authorized security testing tooling (Phase 14), then the Red / Blue / Auditor division (Phase 21) | Phase 21 builds on Phase 14; no duplicate tooling           |
+| Apr                     | Self-build delegation (Phase 15)                                                                  | blocked until the owner decides the builder-API question    |
+| May                     | Desktop companion: voice, HUD, desktop tools (Phase 22)                                           | only after the phone path is proven                         |
+| Apr+                    | GUI computer-use (Phase 13)                                                                       | optional, last                                              |
 
 **Owner-side credential checklist (only the owner can do these; the code agent cannot)**
 
-| When | Credential | Where | Cost | Wait |
-|---|---|---|---|---|
-| Now | **Ollama** (no key) | install on the host, pull one model | free | minutes |
-| Now | **Groq API key** | console.groq.com | free tier | minutes |
-| Now | **Gemini API key** | aistudio.google.com | free tier | minutes |
-| Now | **GitHub PAT** (dev) or **GitHub App** (prod) | GitHub → Developer settings | free | minutes |
-| Now | **Telegram bot token** | @BotFather | free | minutes |
-| January | **X developer app** (OAuth2 PKCE) | developer.x.com | free tier, tight limits | hours to days |
-| January | **Meta app + Instagram Business** | developers.facebook.com | free | days to weeks (app review) |
-| January | **Google Cloud project**: Gmail, YouTube Data, Drive, Calendar, Search Console APIs + OAuth consent screen | console.cloud.google.com | free quotas | weeks for sensitive-scope verification |
-| Later | **Discord bot token** | discord.com/developers | free | minutes |
-| Later | **CRM / billing / sheets** (only if used) | vendor | varies | days |
+| When    | Credential                                                                                                 | Where                               | Cost                    | Wait                                   |
+| ------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------- | -------------------------------------- |
+| Now     | **Ollama** (no key)                                                                                        | install on the host, pull one model | free                    | minutes                                |
+| Now     | **Groq API key**                                                                                           | console.groq.com                    | free tier               | minutes                                |
+| Now     | **Gemini API key**                                                                                         | aistudio.google.com                 | free tier               | minutes                                |
+| Now     | **GitHub PAT** (dev) or **GitHub App** (prod)                                                              | GitHub → Developer settings         | free                    | minutes                                |
+| Now     | **Telegram bot token**                                                                                     | @BotFather                          | free                    | minutes                                |
+| January | **X developer app** (OAuth2 PKCE)                                                                          | developer.x.com                     | free tier, tight limits | hours to days                          |
+| January | **Meta app + Instagram Business**                                                                          | developers.facebook.com             | free                    | days to weeks (app review)             |
+| January | **Google Cloud project**: Gmail, YouTube Data, Drive, Calendar, Search Console APIs + OAuth consent screen | console.cloud.google.com            | free quotas             | weeks for sensitive-scope verification |
+| Later   | **Discord bot token**                                                                                      | discord.com/developers              | free                    | minutes                                |
+| Later   | **CRM / billing / sheets** (only if used)                                                                  | vendor                              | varies                  | days                                   |
 
 Phase 18 needs **none of these** — domain packs, modes and decisions are local data. Do not block
 Phase 18 on credentials.
@@ -566,6 +566,7 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
 
 **Goal:** docs match code so every later claim is checkable, and the plan itself survives restarts.
 **Method:**
+
 - Run `npx tsc --noEmit`, `npm test`, `npm run build`; record real pass and skip counts.
 - **Make the plan durable first:** copy `.agents_tmp/PLAN.md` to
   `docs/tejaura-forge/agent-runtime/00_PLAN.md` and commit it. The temp folder is not safe.
@@ -574,12 +575,13 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   restart-proof memory for both the owner and any agent.
 - Update `AGENTS.md` (migrations 1–15; conversations, missions, projects shipped) and add
   `docs/tejaura-forge/agent-runtime/00_CURRENT_STATE.md`.
-**Reference:** `AGENTS.md`, `control-plane/tests/m1-migrations.test.ts`.
+  **Reference:** `AGENTS.md`, `control-plane/tests/m1-migrations.test.ts`.
 
 ## Phase 1 — Agent Loop
 
 **Goal:** one instruction runs many steps without re-prompting.
 **Method:**
+
 - `control-plane/agent-loop/react-loop.ts`: hard step budget (12), wall-clock deadline, stop
   states `done | needs_owner_input | approval_required | budget_exhausted | blocked`.
 - Each iteration: assemble context (`ContextService` scopes `conversation`, `project`, `lesson`,
@@ -588,13 +590,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
 - Persist each step to `mission_steps` + `mission_events`; stream the timeline over SSE; audit
   every decision and tool call with a correlation id.
 - Resume from `mission_checkpoints` after restart; never re-execute a completed step.
-**Reference:** `control-plane/missions/mission-runtime.ts`, `mission-compiler.ts`,
-`intelligence/router/model-router.ts`, `control-plane/server/m2-routes.ts`.
+  **Reference:** `control-plane/missions/mission-runtime.ts`, `mission-compiler.ts`,
+  `intelligence/router/model-router.ts`, `control-plane/server/m2-routes.ts`.
 
 ## Phase 2 — Tool Gateway and self-healing execution
 
 **Goal:** the agent can actually act, safely.
 **Method:**
+
 - Migration **16**: `tool_registry`, `tool_invocations` (args hash, result, error, duration,
   approval id, sandbox id).
 - `control-plane/tools/tool-gateway.ts`: resolve → JSON-Schema validate → agent allowlist check →
@@ -607,13 +610,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   times with a changed approach; then fail the step and write a `lesson`. Destructive actions are
   never auto-retried.
 - MCP client so owner-enabled MCP servers register as tools through the same gate.
-**Reference:** `agents/department-tools.ts`, `execution/agent-execution-engine.ts`,
-`core/approvals/approval-service.ts`, `core/policy/`.
+  **Reference:** `agents/department-tools.ts`, `execution/agent-execution-engine.ts`,
+  `core/approvals/approval-service.ts`, `core/policy/`.
 
 ## Phase 3 — Wire and seed the Business Brief (the layer mostly already exists)
 
 **Goal:** every plan and every draft is business-specific, not generic.
 **Method:**
+
 - **First, verify, do not rebuild.** `control-plane/business/business-service.ts`,
   `sqlite-business-store.ts`, `business-types.ts`, `server/business-routes.ts` and
   `src/components/BusinessBriefView.tsx` already exist, with a versioned brief
@@ -628,13 +632,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   migrations 1–15 before adding anything.
 - Seed the owner's real business brief and mark it `approved` — that is a conversation with the
   owner, not code. A missing approved brief blocks publishing but not drafting.
-**Reference:** `control-plane/business/`, `control-plane/tests/business-service.test.ts`,
-`docs/tejaura-forge/product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md`.
+  **Reference:** `control-plane/business/`, `control-plane/tests/business-service.test.ts`,
+  `docs/tejaura-forge/product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md`.
 
 ## Phase 4 — Research (market, competitor, content inputs)
 
 **Goal:** "competitor check karo" and "is topic pe content banao" both have real inputs.
 **Method:**
+
 - Migration **18**: `research_sources`, `research_evidence` (url, title, fetched_at, content hash,
   excerpt, truth class, confidence).
 - `workers/egress/`: a separate container **with** network access, domain allowlist, per-host rate
@@ -645,12 +650,13 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
 - Outputs: competitor brief, price comparison, content gap list, trend digest — each with
   citations, written to `project_evidence`.
 - **Excluded:** CAPTCHA solving, third-party account login automation, anti-bot evasion.
-**Reference:** `control-plane/projects/` evidence tables, `core/policy/` egress rules.
+  **Reference:** `control-plane/projects/` evidence tables, `core/policy/` egress rules.
 
 ## Phase 5 — Content and publishing (X / YouTube / Instagram)
 
 **Goal:** content is produced and published on a schedule, with the owner in control.
 **Method:**
+
 - Migration **19**: `content_channels`, `content_items`, `content_assets`, `publish_attempts`,
   `publish_quotas`.
 - `control-plane/publishing/`: per-platform adapters using **official APIs only** — X API,
@@ -662,13 +668,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   posted twice; failure handling for rate limits and token expiry.
 - Video is owner-supplied media in v1 (YouTube upload of an existing file); generated video is out
   of scope.
-**Reference:** `docs/tejaura-forge/product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md`,
-`core/secrets/` (OAuth tokens in the vault, never returned to an agent).
+  **Reference:** `docs/tejaura-forge/product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md`,
+  `core/secrets/` (OAuth tokens in the vault, never returned to an agent).
 
 ## Phase 6 — Customer support
 
 **Goal:** every customer message gets a correct, on-brand answer, fast.
 **Method:**
+
 - Migration **20**: `support_threads`, `support_messages`, `support_drafts`, `support_intents`,
   `support_sla`.
 - Connectors: email (IMAP/SMTP or Gmail API), X DMs where the API allows, Instagram DMs where the
@@ -679,13 +686,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   timers with breach alerts.
 - No promise, discount, or timeline is invented. If policy does not answer it, the draft says so
   and asks the owner.
-**Reference:** `core/approvals/`,
-`docs/tejaura-forge/product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md`.
+  **Reference:** `core/approvals/`,
+  `docs/tejaura-forge/product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md`.
 
 ## Phase 7 — Operations monitoring and the daily brief
 
 **Goal:** the owner wakes up to a report, not to a surprise.
 **Method:**
+
 - Migration **21**: `metric_samples`, `health_checks`, `incidents` (schema per
   `continuous-operations/05` §3 and `product-operations/03`).
 - Checks: site availability and latency, error rate, deploy and backup status, queue depth, failed
@@ -693,35 +701,38 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
 - Daily brief at an owner-set time to Telegram and the UI: what happened, what needs a decision,
   what data is missing.
 - Health states keep `unknown` and `not-connected` — never collapsed into `healthy`.
-**Reference:** `control-plane/orchestrator/task-orchestrator.ts`, `server.ts`.
+  **Reference:** `control-plane/orchestrator/task-orchestrator.ts`, `server.ts`.
 
 ## Phase 8 — Memory and lessons
 
 **Goal:** it stops repeating its own mistakes.
 **Method:**
+
 - Write a `lesson` entry whenever a step fails, an approval is rejected, or a retry sequence
   succeeds after correction: `{trigger, wrong_approach, correct_approach, evidence}`.
 - Retrieve lessons before planning; rank by scope, recency, tag match within a char budget.
 - Project `MEMORY.md` and `USER.md` into the owner workspace (one-way from the database).
 - TTL plus a consolidation job that merges duplicates and expires stale facts.
-**Reference:** `control-plane/context/context-service.ts`, `context-types.ts`.
+  **Reference:** `control-plane/context/context-service.ts`, `context-types.ts`.
 
 ## Phase 9 — Skill library
 
 **Goal:** a task learned once becomes one word next time.
 **Method:**
+
 - Migration **22**: `skills`, `skill_versions`, `skill_runs`.
 - After a successful mission, generalise the trace into a parameterised skill (input schema,
   ordered tool calls, assertions, expected output) as a **new version**; never overwrite.
 - Every version ships a sandbox replay test; a failing replay marks the skill `unhealthy` and the
   planner stops offering it.
 - Skills execute through the Tool Gateway, so permissions and approvals still apply.
-**Reference:** `agents/delegation-engine.ts`, `execution/sandbox-policy.ts`.
+  **Reference:** `agents/delegation-engine.ts`, `execution/sandbox-policy.ts`.
 
 ## Phase 10 — Triggers and the always-on daemon
 
 **Goal:** work happens without being asked — "roz subah 8 baje", "naya message aaye to".
 **Method:**
+
 - Migration **23**: `trigger_definitions`, `trigger_fires` (cron, event type, filter, last fire,
   dedupe key).
 - Scheduler loop started by `server.ts` beside the orchestrator worker; watchdog for missed runs.
@@ -729,12 +740,13 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   approval decided, publish failure.
 - State plainly that background work stops when the host stops; persistent volume plus a process
   supervisor are deployment requirements.
-**Reference:** `control-plane/orchestrator/task-orchestrator.ts`, `server.ts`.
+  **Reference:** `control-plane/orchestrator/task-orchestrator.ts`, `server.ts`.
 
 ## Phase 11 — Improvement loop (measured, governed)
 
 **Goal:** the operation genuinely gets better each week.
 **Method:**
+
 - Migration **24**: `improvement_proposals`, `experiments`, `change_applications`, `rollbacks`.
 - Failure detector scans failed missions, repeated retries, rejected approvals, SLA breaches, and
   underperforming content; it creates a **proposal**, never a change.
@@ -747,13 +759,14 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
   cadence, config) inside a fixed budget so the loop runs unattended for those classes only.
 - Apply records a rollback artifact; a post-apply window rolls back on pre-approved thresholds,
   otherwise notifies the owner.
-**Reference:** `docs/tejaura-forge/continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md`,
-`core/approvals/`, `core/audit/`.
+  **Reference:** `docs/tejaura-forge/continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md`,
+  `core/approvals/`, `core/audit/`.
 
 ## Phase 12 — Owner control from anywhere (Telegram, Discord, voice)
 
 **Goal:** run the business from the phone.
 **Method:**
+
 - Migration **25**: `connector_bindings`.
 - `control-plane/connectors/`: Telegram and Discord adapters; owner authenticates via chat id plus
   a single-use binding code; unbound chats are denied by default; rate limits; every message
@@ -761,7 +774,7 @@ never reuse a number. These specs are the backlog; Part A ships only the marked 
 - `workers/voice/`: local STT (whisper.cpp) and TTS (piper); `src/components/VoiceBar.tsx` for
   push-to-talk with a live step timeline.
 - Connector and OAuth secrets live in the vault and are never returned to an agent.
-**Reference:** `core/secrets/`, `control-plane/conversations/`.
+  **Reference:** `core/secrets/`, `control-plane/conversations/`.
 
 ## Phase 13 — GUI computer-use (optional, last)
 
@@ -775,6 +788,7 @@ Started only after Phases 1–12 are stable.
 
 **Goal:** real offensive-security power that cannot be pointed at someone else's system.
 **Method:**
+
 - A **scope manifest** is mandatory before any scan: target list, ownership proof (DNS TXT record,
   file on host, or registrar record), signed owner authorisation, time window, rate limit, and
   excluded paths. No manifest, no scan — fail closed.
@@ -789,13 +803,14 @@ Started only after Phases 1–12 are stable.
   approval before deployment.
 - Out of scope permanently: any target without an ownership proof, credential theft, persistence,
   malware, and evasion of a target's controls.
-**Reference:** `execution/container-sandbox-adapter.ts`, `core/policy/`, `core/approvals/`.
+  **Reference:** `execution/container-sandbox-adapter.ts`, `core/policy/`, `core/approvals/`.
 
 ## Phase 15 — Self-build delegation (the "it asks a builder to complete it" loop)
 
 **Goal:** the operator can turn its own capability gaps into a reviewed change, using an external
 builder, without ever merging its own work.
 **Method:**
+
 - A `capability` gap (from the no-refusal contract) becomes a **build brief**: problem, evidence
   references, acceptance tests, files likely touched, and the rollback plan.
 - `control-plane/self-build/build-brief.ts` composes the brief; `builder-client.ts` opens a GitHub
@@ -823,6 +838,7 @@ Default until the owner decides: option 3. The code must fail closed if the exce
 **Goal:** every service the owner names — GitHub, Google, X, Meta, Telegram, browser, local models
 — plugs in the same way, and the owner can see and revoke each one.
 **Method:**
+
 - Migrations: the next three free numbers for `connections`, `devices`, `settings`. Extend the
   `provider_connections` pattern from `ai-connections/03`; do not create a second provider table.
 - `control-plane/connections/`: `connection-service.ts` (CRUD, owner approval, scope diffing),
@@ -840,8 +856,8 @@ Default until the owner decides: option 3. The code must fail closed if the exce
   sample data today.
 - Fail closed: unknown `service_id`, missing scope, or expired credential denies the call and
   returns `blocked_reason = missing_credential | missing_api_access`.
-**Reference:** `docs/tejaura-forge/ai-connections/`, `core/secrets/`, `core/auth/`,
-`src/forge/screens/ConnectionsScreen.tsx`.
+  **Reference:** `docs/tejaura-forge/ai-connections/`, `core/secrets/`, `core/auth/`,
+  `src/forge/screens/ConnectionsScreen.tsx`.
 
 ## Phase 17 — Private phone app (PWA), offline outbox and Study mode
 
@@ -849,6 +865,7 @@ Default until the owner decides: option 3. The code must fail closed if the exce
 nothing when the app closes. It stays useful while the owner is studying for exams.
 
 **Method:**
+
 - **PWA shell:** `public/manifest.webmanifest` (name "TEJ", `display: standalone`,
   `start_url: /`, 192 and 512 icons, theme colour), a service worker registered by the Vite build
   that precaches the app shell, and an install prompt. Installable from a link — no app store, no
@@ -903,13 +920,13 @@ Nothing existing is rewritten. No destructive migration.
   "version": "1.0.0",
   "departments": ["marketing"],
   "required_connections": ["x", "meta", "email"],
-  "tools":    [{ "tool_id": "...", "risk_level": "low|medium|high", "permission_scope": "..." }],
+  "tools": [{ "tool_id": "...", "risk_level": "low|medium|high", "permission_scope": "..." }],
   "policies": [{ "policy_id": "...", "action": "...", "requires_approval": true }],
   "playbooks": ["content-calendar", "campaign-report"],
   "brief_extension": { "keys": ["tone_rules", "channels", "posting_cadence"] },
   "kpis": [{ "metric_id": "...", "unit": "...", "source_required": true }],
   "views": [{ "view_id": "marketing-overview", "title": "Marketing" }],
-  "migrations": ["001_marketing.sql"]
+  "migrations": ["001_marketing.sql"],
 }
 ```
 
@@ -925,14 +942,14 @@ the work happens on the host, not on the owner's screen.
 `control-plane/modes/operating-mode-service.ts` — a mode is a named bundle of: active packs, allowed
 action classes, approval policy, UI accent, and the KPI view shown first.
 
-| Mode | Active packs | Allowed | Blocked |
-|---|---|---|---|
-| `business_ops` | strategy, support, analytics | drafts, research, reports | publishing without approval |
-| `content` | marketing | drafts, scheduling | spending |
-| `research` | strategy | fetch, evidence, briefs | publishing, spending |
-| `study` | none | read-only plus daily brief | every write, every external send |
-| `security_audit` | security | scoped scans only | everything outside the engagement |
-| `chill` | none | read-only | everything else |
+| Mode             | Active packs                 | Allowed                    | Blocked                           |
+| ---------------- | ---------------------------- | -------------------------- | --------------------------------- |
+| `business_ops`   | strategy, support, analytics | drafts, research, reports  | publishing without approval       |
+| `content`        | marketing                    | drafts, scheduling         | spending                          |
+| `research`       | strategy                     | fetch, evidence, briefs    | publishing, spending              |
+| `study`          | none                         | read-only plus daily brief | every write, every external send  |
+| `security_audit` | security                     | scoped scans only          | everything outside the engagement |
+| `chill`          | none                         | read-only                  | everything else                   |
 
 Mode changes are owner-only, audited, and visible in the shell. A mode can never grant a permission
 the owner does not have.
@@ -991,6 +1008,7 @@ All must be true:
 **Goal:** the operator can act on the owner's phone for routine work, and can never touch money,
 OTPs, or credentials.
 **Method:**
+
 - A separate signed Android app, side-loaded (never the Play Store, whose policy forbids
   accessibility-based automation anyway). It pairs through the Phase 17 device flow and is a
   **device**, not the worker.
@@ -1002,13 +1020,14 @@ OTPs, or credentials.
   allowlist; every action writes an audit entry with screenshot evidence.
 - Accessibility automation breaks when apps change: treat it as best-effort, health-checked, and
   never the only path for a critical task.
-**Reference:** `core/policy/`, `core/approvals/`, Phase 17 device pairing.
+  **Reference:** `core/policy/`, `core/approvals/`, Phase 17 device pairing.
 
 ## Phase 20 — Workforce registry, employee lifecycle and organisation UI
 
 **Goal:** a real internal company — 9 departments, 61 roles, employees with IDs, managers, tools,
 permissions and performance history — without running 61 agents at once.
 **Method:**
+
 - Migrations: `workforce_departments`, `workforce_roles`, `workforce_employees`,
   `workforce_assignments`, `workforce_reviews`.
 - `agents/role-catalogue.json` holds the 61 roles across 9 departments (title, description,
@@ -1031,14 +1050,15 @@ permissions and performance history — without running 61 agents at once.
 - **Org UI:** extend `src/components/AIWorkforceView.tsx` — org chart, department pages, employee
   profiles, live status and workload, capabilities and model, permissions, performance history,
   delegation records.
-**Reference:** `agents/agent-definitions.ts`, `agents/delegation-engine.ts`,
-`src/components/AIWorkforceView.tsx`, `core/rbac/`, `core/approvals/`.
+  **Reference:** `agents/agent-definitions.ts`, `agents/delegation-engine.ts`,
+  `src/components/AIWorkforceView.tsx`, `core/rbac/`, `core/approvals/`.
 
 ## Phase 21 — Security division: Red Team, Blue Team and Auditor
 
 **Goal:** a genuine ethical-hacking capability with real tooling, and three separate identities so
 nobody marks their own homework. **This extends Phase 14 — it must not duplicate it.**
 **Method:**
+
 - Migrations: `security_assets`, `security_engagements`, `security_findings`, `security_retests`.
 - Five distinct employees from the catalogue: **Ethical Hacker**, Vulnerability Researcher, Exploit
   Validation Specialist, **Blue-Team Defender**, **Security Auditor**. Each has its own
@@ -1058,14 +1078,15 @@ nobody marks their own homework. **This extends Phase 14 — it must not duplica
 - **Hard exclusions:** third-party or unrelated assets, real users, destructive testing, denial of
   service, persistence, credential theft, and data extraction beyond the minimum proof.
 - Emergency stop per engagement; all activity logged with timestamps.
-**Reference:** Phase 14, `execution/container-sandbox-adapter.ts`, `core/policy/`,
-`core/approvals/`, `core/audit/`.
+  **Reference:** Phase 14, `execution/container-sandbox-adapter.ts`, `core/policy/`,
+  `core/approvals/`, `core/audit/`.
 
 ## Phase 22 — Desktop companion (Ultron-inspired, governed)
 
 **Goal:** the same operator, on the owner's computer, with voice and a live task display — after the
 phone path works.
 **Method:**
+
 - A thin desktop shell (Tauri preferred for size, Electron acceptable) that talks to the kernel over
   localhost and pairs through the Phase 16 device flow. It is a **client**, never a second brain.
 - **Voice:** local wake word, `whisper.cpp` for speech-to-text, `piper` for text-to-speech with a
@@ -1081,7 +1102,7 @@ phone path works.
   people, BLE or RF scanning of other devices, and unattended mouse/keyboard takeover without an
   active, visible session and an emergency-stop hotkey.
 - Gesture input is optional and off by default.
-**Reference:** Phase 2 (Tool Gateway), Phase 16 (devices), `core/approvals/`, `core/audit/`.
+  **Reference:** Phase 2 (Tool Gateway), Phase 16 (devices), `core/approvals/`, `core/audit/`.
 
 ## Gap closure after phases 0–22 (do this before calling it production-ready)
 
@@ -1160,13 +1181,13 @@ orchestrator, task DAG, delegation, and the execution engine. No hand-assembled 
 
 ### 0.5 Predicted failure points (check these against reality, do not paper over them)
 
-| Step | Prediction | Reason |
-|---|---|---|
-| Research | **REAL PARTIAL** at best | The research agent is bounded by design and performs no external collection, so it can only reason over supplied sources. External research needs the egress worker and a real source API. |
-| Analysis | REAL PASS if a model loads | Pure reasoning over supplied text, which is the one thing a local model can do |
-| Deliverable file | REAL PASS, sandbox is mock | Development defaults to `mock_sandbox_v1`, which production rejects. The file write can be real while the sandbox is not — label both honestly. |
-| External provider path | **BLOCKED** | No data-class gate exists, so by 0.3 external calls must be refused |
-| Container isolation | BLOCKED BY ENVIRONMENT | No Docker daemon |
+| Step                   | Prediction                 | Reason                                                                                                                                                                                     |
+| ---------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Research               | **REAL PARTIAL** at best   | The research agent is bounded by design and performs no external collection, so it can only reason over supplied sources. External research needs the egress worker and a real source API. |
+| Analysis               | REAL PASS if a model loads | Pure reasoning over supplied text, which is the one thing a local model can do                                                                                                             |
+| Deliverable file       | REAL PASS, sandbox is mock | Development defaults to `mock_sandbox_v1`, which production rejects. The file write can be real while the sandbox is not — label both honestly.                                            |
+| External provider path | **BLOCKED**                | No data-class gate exists, so by 0.3 external calls must be refused                                                                                                                        |
+| Container isolation    | BLOCKED BY ENVIRONMENT     | No Docker daemon                                                                                                                                                                           |
 
 ### 0.6 Evidence to capture
 
@@ -1206,33 +1227,33 @@ data-class gate status · next fixes ordered by priority.
 
 ## 5.1 Per-phase tests
 
-| Phase | Test file | Must prove |
-|---|---|---|
-| 1 | `control-plane/tests/agent-loop.test.ts` | budget and deadline stop the loop; restart resumes from checkpoint; no step runs twice; `approval_required` pauses rather than fails |
-| 2 | `control-plane/tests/tool-gateway.test.ts` | unknown tool denied; schema-invalid args denied; agent outside allowlist denied; medium/high risk creates approval; secret redacted; 2 retries then `lesson`; destructive never auto-retried |
-| 3 | `control-plane/tests/business-brief.test.ts` | existing brief tests still pass; planner receives the correct brief version; banned claim rejected in a draft; missing approved brief blocks publishing, not drafting |
-| 4 | `control-plane/tests/research-egress.test.ts` | non-allowlisted domain denied; oversized response truncated; duplicate URL deduped by hash; evidence has source, timestamp, truth class; code sandbox still has no network |
-| 5 | `control-plane/tests/publishing.test.ts` | publish without approval denied; quota exceeded denied; duplicate idea blocked; token read from vault and never logged; adapter failure recorded without losing the draft |
-| 6 | `control-plane/tests/support.test.ts` | non-allowlisted intent never auto-sends; refund and legal always escalate; SLA breach alerts; reply cites policy; no invented promise |
-| 7 | `control-plane/tests/operations-metrics.test.ts` | sample without source or window rejected; `unknown`/`not-connected` never reported as healthy; daily brief labels missing data |
-| 8 | `control-plane/tests/context-lessons.test.ts` | lesson written on failure; retrieved before planning; TTL expires; consolidation merges duplicates |
-| 9 | `control-plane/tests/skills.test.ts` | version immutable; replay test required; failing replay marks `unhealthy`; skill run still passes the policy gate |
-| 10 | `control-plane/tests/triggers.test.ts` | cron fires once per slot; dedupe prevents double fire; missed run raises a watchdog alert |
-| 11 | `control-plane/tests/improvement-loop.test.ts` | detector proposes, never changes; missing evidence blocks apply; implementer cannot review; self-approval denied; rollback restores prior behaviour; guardrail regression rejects |
-| 12 | `control-plane/tests/connectors.test.ts` | unbound chat denied; binding code single-use; rate limit enforced; vault secret never returned |
-| 13 | `control-plane/tests/computer-use.test.ts` | no display means no session; destructive click requires approval; session recording exists (optional phase) |
-| 14 | `control-plane/tests/security-scope.test.ts` | scan without a scope manifest denied; target without ownership proof denied; rate limit enforced; out-of-scope host never contacted; lab mode has no public route |
-| 15 | `control-plane/tests/self-build.test.ts` | no builder call without the explicit exception flag; token never leaves the vault; agent cannot merge or approve its own PR; build brief without acceptance tests rejected; daily cap enforced |
-| 16 | `control-plane/tests/connections.test.ts` | unknown service denied; secret value never returned; missing scope denies the call; expired token sets `health=invalid` and returns `missing_credential`; device signature required; revoked device loses its sessions; settings change is audited; **external provider blocked for data class C and D**; provider quota hard stop enforced; provider outage fails over to local; provider key never logged |
-| 17 | `tests/e2e/pwa-offline.spec.ts` | manifest and service worker are served; app shell loads offline; a queued intent replays once with the same idempotency key; approval is refused offline; Study mode blocks publishing and spending; 390px no overflow |
-| 18 | `control-plane/tests/domain-packs.test.ts` | pack without a valid manifest rejected; pack cannot bypass the Tool Gateway or widen scopes; install is audited; uninstall keeps data; decision record without evidence or reversibility rejected; irreversible decision requires owner |
-| 19 | `control-plane/tests/phone-agent.test.ts` | unpaired device denied; banking and OTP packages blocked by name and by category; unapproved action not executed; every executed action has an audit entry |
-| 20 | `control-plane/tests/workforce.test.ts` | 61 roles load and validate; employee cannot edit its own scope or model policy; self-review rejected; Director cannot approve its own department's security fix; activation cap enforced; Stage 4.6 delegation tests still pass |
-| 21 | `control-plane/tests/security-division.test.ts` | engagement without an authorised asset denied; production test without owner approval denied; finding without reproduction evidence rejected; implementer cannot verify its own fix; retest recorded; emergency stop halts the engagement |
-| 22 | `control-plane/tests/desktop-companion.test.ts` | unpaired client denied; write tool needs approval; destructive tool needs approval and confirm; credential and banking windows blocked; desktop session has an emergency stop; action recording present |
-| behaviour | `control-plane/tests/no-refusal-contract.test.ts` | every block returns a reason code plus two alternatives; a legal task is never refused; `legal_boundary` cites the §2.4 boundary; "done" without an artifact is rejected |
-| contracts | `contracts/tests/agent-loop-contract.test.ts` | action and tool-call envelopes validate; unknown fields rejected |
-| UI | `tests/e2e/agent-run.spec.ts` | one instruction streams a step timeline; approval pause is visible and actionable; axe WCAG 2.2 AA; 390px no overflow |
+| Phase     | Test file                                         | Must prove                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | `control-plane/tests/agent-loop.test.ts`          | budget and deadline stop the loop; restart resumes from checkpoint; no step runs twice; `approval_required` pauses rather than fails                                                                                                                                                                                                                                                                        |
+| 2         | `control-plane/tests/tool-gateway.test.ts`        | unknown tool denied; schema-invalid args denied; agent outside allowlist denied; medium/high risk creates approval; secret redacted; 2 retries then `lesson`; destructive never auto-retried                                                                                                                                                                                                                |
+| 3         | `control-plane/tests/business-brief.test.ts`      | existing brief tests still pass; planner receives the correct brief version; banned claim rejected in a draft; missing approved brief blocks publishing, not drafting                                                                                                                                                                                                                                       |
+| 4         | `control-plane/tests/research-egress.test.ts`     | non-allowlisted domain denied; oversized response truncated; duplicate URL deduped by hash; evidence has source, timestamp, truth class; code sandbox still has no network                                                                                                                                                                                                                                  |
+| 5         | `control-plane/tests/publishing.test.ts`          | publish without approval denied; quota exceeded denied; duplicate idea blocked; token read from vault and never logged; adapter failure recorded without losing the draft                                                                                                                                                                                                                                   |
+| 6         | `control-plane/tests/support.test.ts`             | non-allowlisted intent never auto-sends; refund and legal always escalate; SLA breach alerts; reply cites policy; no invented promise                                                                                                                                                                                                                                                                       |
+| 7         | `control-plane/tests/operations-metrics.test.ts`  | sample without source or window rejected; `unknown`/`not-connected` never reported as healthy; daily brief labels missing data                                                                                                                                                                                                                                                                              |
+| 8         | `control-plane/tests/context-lessons.test.ts`     | lesson written on failure; retrieved before planning; TTL expires; consolidation merges duplicates                                                                                                                                                                                                                                                                                                          |
+| 9         | `control-plane/tests/skills.test.ts`              | version immutable; replay test required; failing replay marks `unhealthy`; skill run still passes the policy gate                                                                                                                                                                                                                                                                                           |
+| 10        | `control-plane/tests/triggers.test.ts`            | cron fires once per slot; dedupe prevents double fire; missed run raises a watchdog alert                                                                                                                                                                                                                                                                                                                   |
+| 11        | `control-plane/tests/improvement-loop.test.ts`    | detector proposes, never changes; missing evidence blocks apply; implementer cannot review; self-approval denied; rollback restores prior behaviour; guardrail regression rejects                                                                                                                                                                                                                           |
+| 12        | `control-plane/tests/connectors.test.ts`          | unbound chat denied; binding code single-use; rate limit enforced; vault secret never returned                                                                                                                                                                                                                                                                                                              |
+| 13        | `control-plane/tests/computer-use.test.ts`        | no display means no session; destructive click requires approval; session recording exists (optional phase)                                                                                                                                                                                                                                                                                                 |
+| 14        | `control-plane/tests/security-scope.test.ts`      | scan without a scope manifest denied; target without ownership proof denied; rate limit enforced; out-of-scope host never contacted; lab mode has no public route                                                                                                                                                                                                                                           |
+| 15        | `control-plane/tests/self-build.test.ts`          | no builder call without the explicit exception flag; token never leaves the vault; agent cannot merge or approve its own PR; build brief without acceptance tests rejected; daily cap enforced                                                                                                                                                                                                              |
+| 16        | `control-plane/tests/connections.test.ts`         | unknown service denied; secret value never returned; missing scope denies the call; expired token sets `health=invalid` and returns `missing_credential`; device signature required; revoked device loses its sessions; settings change is audited; **external provider blocked for data class C and D**; provider quota hard stop enforced; provider outage fails over to local; provider key never logged |
+| 17        | `tests/e2e/pwa-offline.spec.ts`                   | manifest and service worker are served; app shell loads offline; a queued intent replays once with the same idempotency key; approval is refused offline; Study mode blocks publishing and spending; 390px no overflow                                                                                                                                                                                      |
+| 18        | `control-plane/tests/domain-packs.test.ts`        | pack without a valid manifest rejected; pack cannot bypass the Tool Gateway or widen scopes; install is audited; uninstall keeps data; decision record without evidence or reversibility rejected; irreversible decision requires owner                                                                                                                                                                     |
+| 19        | `control-plane/tests/phone-agent.test.ts`         | unpaired device denied; banking and OTP packages blocked by name and by category; unapproved action not executed; every executed action has an audit entry                                                                                                                                                                                                                                                  |
+| 20        | `control-plane/tests/workforce.test.ts`           | 61 roles load and validate; employee cannot edit its own scope or model policy; self-review rejected; Director cannot approve its own department's security fix; activation cap enforced; Stage 4.6 delegation tests still pass                                                                                                                                                                             |
+| 21        | `control-plane/tests/security-division.test.ts`   | engagement without an authorised asset denied; production test without owner approval denied; finding without reproduction evidence rejected; implementer cannot verify its own fix; retest recorded; emergency stop halts the engagement                                                                                                                                                                   |
+| 22        | `control-plane/tests/desktop-companion.test.ts`   | unpaired client denied; write tool needs approval; destructive tool needs approval and confirm; credential and banking windows blocked; desktop session has an emergency stop; action recording present                                                                                                                                                                                                     |
+| behaviour | `control-plane/tests/no-refusal-contract.test.ts` | every block returns a reason code plus two alternatives; a legal task is never refused; `legal_boundary` cites the §2.4 boundary; "done" without an artifact is rejected                                                                                                                                                                                                                                    |
+| contracts | `contracts/tests/agent-loop-contract.test.ts`     | action and tool-call envelopes validate; unknown fields rejected                                                                                                                                                                                                                                                                                                                                            |
+| UI        | `tests/e2e/agent-run.spec.ts`                     | one instruction streams a step timeline; approval pause is visible and actionable; axe WCAG 2.2 AA; 390px no overflow                                                                                                                                                                                                                                                                                       |
 
 Mocks are allowed only for the model worker and external platform or network calls, matching the
 existing convention. Everything else uses real code paths.
@@ -1250,7 +1271,7 @@ Plus `python3 workers/airllm/test_worker.py` when the worker changes.
 
 ## 5.3 End-to-end acceptance — what "working" looks like
 
-Owner message: *"Is hafte ke liye 3 posts banao — X aur Instagram — research ke saath, aur approve karne ke liye bhejo."*
+Owner message: _"Is hafte ke liye 3 posts banao — X aur Instagram — research ke saath, aur approve karne ke liye bhejo."_
 
 1. The agent plans bounded steps and starts without further prompting.
 2. Research fetches only allowlisted domains; every factual claim carries a source and timestamp.
@@ -1302,12 +1323,12 @@ always escalates with a draft and a policy citation; an SLA breach raises an ale
 
 Every release is labelled with one of four honest states, and the label needs evidence:
 
-| Level | Requires |
-|---|---|
-| Prototype | runs locally, no guarantees |
-| Functional MVP | core flow works, tests exist, no security review |
-| Production candidate | security review done, backups tested, rollback tested, monitoring live |
-| Production ready | all of the above plus load evidence, documented runbook, and an independent verification pass |
+| Level                | Requires                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| Prototype            | runs locally, no guarantees                                                                   |
+| Functional MVP       | core flow works, tests exist, no security review                                              |
+| Production candidate | security review done, backups tested, rollback tested, monitoring live                        |
+| Production ready     | all of the above plus load evidence, documented runbook, and an independent verification pass |
 
 The gate is a checklist with evidence attached, not an opinion. A failed critical check blocks the
 release unless the owner records an explicit, time-boxed exception in the audit log.

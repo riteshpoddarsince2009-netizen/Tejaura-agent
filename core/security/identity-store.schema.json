@@ -5,12 +5,7 @@
   "description": "Schema for persisted owner identity, hashed credentials, hashed single-use recovery codes, encrypted MFA factors, passkeys, and hashed session metadata. Plaintext secrets or passwords are never allowed.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "owner",
-    "sessions",
-    "roleAssignments"
-  ],
+  "required": ["schemaVersion", "owner", "sessions", "roleAssignments"],
   "properties": {
     "schemaVersion": {
       "type": "string",
@@ -134,11 +129,7 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "code_id",
-                  "code_hash",
-                  "used_at"
-                ],
+                "required": ["code_id", "code_hash", "used_at"],
                 "properties": {
                   "code_id": { "type": "string", "minLength": 4 },
                   "code_hash": {
@@ -175,7 +166,10 @@
           "session_id": { "type": "string", "minLength": 8 },
           "token_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
           "actor_id": { "type": "string", "minLength": 2 },
-          "role": { "type": "string", "enum": ["owner", "operator_readonly", "agent_restricted", "worker_service"] },
+          "role": {
+            "type": "string",
+            "enum": ["owner", "operator_readonly", "agent_restricted", "worker_service"]
+          },
           "created_at": { "type": "string", "format": "date-time" },
           "last_seen_at": { "type": "string", "format": "date-time" },
           "idle_expires_at": { "type": "string", "format": "date-time" },
@@ -183,10 +177,7 @@
           "revoked_at": { "type": ["string", "null"], "format": "date-time" },
           "revocation_reason": { "type": ["string", "null"] },
           "encrypted_metadata": {
-            "oneOf": [
-              { "type": "null" },
-              { "$ref": "#/$defs/encryptedEnvelope" }
-            ]
+            "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/encryptedEnvelope" }]
           }
         }
       }
@@ -203,12 +194,7 @@
     "encryptedEnvelope": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "alg",
-        "iv_b64",
-        "tag_b64",
-        "ciphertext_b64"
-      ],
+      "required": ["alg", "iv_b64", "tag_b64", "ciphertext_b64"],
       "properties": {
         "alg": { "const": "aes-256-gcm" },
         "iv_b64": { "type": "string", "minLength": 16 },

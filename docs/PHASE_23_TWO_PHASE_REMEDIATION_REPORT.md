@@ -24,15 +24,15 @@ The uploaded snapshot already contained the P0.1 organisation-dispatch QA gate a
 
 A code-level readiness evaluation using the current catalogue, agent definitions, and organisation execution evaluator produced:
 
-| Result | Count |
-|---|---:|
-| Total catalogue entries (CEO + departmental agents) | 62 |
-| Runtime-ready through existing bounded adapters | 22 |
-| Blocked | 40 |
-| Blocked by missing verified model IDs | 37 |
-| Dedicated security-runtime agents outside generic organisation dispatch | 3 |
-| Remaining ordinary adapter gaps | 0 |
-| Remaining canonical action/permission mismatches in the evaluated set | 0 |
+| Result                                                                  | Count |
+| ----------------------------------------------------------------------- | ----: |
+| Total catalogue entries (CEO + departmental agents)                     |    62 |
+| Runtime-ready through existing bounded adapters                         |    22 |
+| Blocked                                                                 |    40 |
+| Blocked by missing verified model IDs                                   |    37 |
+| Dedicated security-runtime agents outside generic organisation dispatch |     3 |
+| Remaining ordinary adapter gaps                                         |     0 |
+| Remaining canonical action/permission mismatches in the evaluated set   |     0 |
 
 The 22 ready result means the evaluator can resolve these roles to existing bounded execution handlers. It does **not** mean 22 independently specialised, live-model autonomous agents have been proven in production. Three specialist security roles intentionally remain on their separate security runtime and are not silently routed through ordinary department handlers.
 

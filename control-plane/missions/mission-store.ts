@@ -3,11 +3,11 @@ import type {
   ContextEntryRecord,
   ContextEntryVersionRecord,
   ContextScope,
-} from '../context/context-types.ts';
+} from "../context/context-types.ts";
 import type {
   ModelProviderRecord,
   ProviderUsageRecord,
-} from '../../intelligence/providers/m2/provider-types.ts';
+} from "../../intelligence/providers/m2/provider-types.ts";
 import type {
   MissionCheckpointRecord,
   MissionEventRecord,
@@ -16,7 +16,7 @@ import type {
   MissionStatus,
   MissionStepRecord,
   MissionStepStatus,
-} from './mission-types.ts';
+} from "./mission-types.ts";
 
 export interface MissionStore {
   close(): void;
@@ -24,13 +24,10 @@ export interface MissionStore {
   createMission(params: {
     mission: MissionRecord;
     steps: MissionStepRecord[];
-    event: Omit<MissionEventRecord, 'event_id'>;
+    event: Omit<MissionEventRecord, "event_id">;
   }): { created: boolean; mission: MissionRecord; steps: MissionStepRecord[] };
   getMission(missionId: string, ownerId: string): MissionRecord | null;
-  getMissionByIdempotencyKey(
-    ownerId: string,
-    idempotencyKey: string,
-  ): MissionRecord | null;
+  getMissionByIdempotencyKey(ownerId: string, idempotencyKey: string): MissionRecord | null;
   listMissions(params: {
     ownerId: string;
     status?: MissionStatus;
@@ -44,7 +41,7 @@ export interface MissionStore {
     status?: MissionStatus;
     parentMissionId?: string | null;
     delegationProjectId?: string | null;
-    plan?: MissionRecord['plan'];
+    plan?: MissionRecord["plan"];
     clarificationQuestions?: string[];
     assumptions?: string[];
     requiredCapabilities?: string[];
@@ -52,9 +49,9 @@ export interface MissionStore {
     approvalCheckpoints?: string[];
     acceptanceCriteria?: string[];
     expectedOutputs?: string[];
-    contextSnapshot?: MissionRecord['context_snapshot'];
+    contextSnapshot?: MissionRecord["context_snapshot"];
     result?: Record<string, unknown> | null;
-    error?: MissionRecord['error'];
+    error?: MissionRecord["error"];
     checkpoint?: Record<string, unknown> | null;
     compiledAt?: string | null;
     startedAt?: string | null;
@@ -71,7 +68,7 @@ export interface MissionStore {
     startedAt: string;
     updatedAt: string;
     queuedStepIds: string[];
-    event: Omit<MissionEventRecord, 'event_id'>;
+    event: Omit<MissionEventRecord, "event_id">;
     checkpointRecord: MissionCheckpointRecord;
   }): MissionRecord | null;
 
@@ -85,18 +82,14 @@ export interface MissionStore {
     delegationTaskId?: string | null;
     orchestrationTaskId?: string | null;
     result?: Record<string, unknown> | null;
-    error?: MissionStepRecord['error'];
+    error?: MissionStepRecord["error"];
     startedAt?: string | null;
     finishedAt?: string | null;
     updatedAt: string;
   }): MissionStepRecord | null;
 
-  appendMissionEvent(event: Omit<MissionEventRecord, 'event_id'>): MissionEventRecord;
-  listMissionEvents(
-    missionId: string,
-    afterEventId?: number,
-    limit?: number,
-  ): MissionEventRecord[];
+  appendMissionEvent(event: Omit<MissionEventRecord, "event_id">): MissionEventRecord;
+  listMissionEvents(missionId: string, afterEventId?: number, limit?: number): MissionEventRecord[];
 
   runInTransaction<T>(fn: () => T): T;
   addMissionCheckpoint(checkpoint: MissionCheckpointRecord): MissionCheckpointRecord;
@@ -114,9 +107,9 @@ export interface MissionStore {
   listContextEntries(params: {
     ownerId: string;
     scopes?: ContextScope[];
-    categories?: ContextEntryRecord['memory_category'][];
-    verificationStatuses?: ContextEntryRecord['verification_status'][];
-    authorities?: ContextEntryRecord['authority'][];
+    categories?: ContextEntryRecord["memory_category"][];
+    verificationStatuses?: ContextEntryRecord["verification_status"][];
+    authorities?: ContextEntryRecord["authority"][];
     query?: string;
     projectId?: string | null;
     missionId?: string | null;
@@ -129,8 +122,8 @@ export interface MissionStore {
     ownerId: string;
     query: string;
     scopes?: ContextScope[];
-    categories?: ContextEntryRecord['memory_category'][];
-    authorities?: ContextEntryRecord['authority'][];
+    categories?: ContextEntryRecord["memory_category"][];
+    authorities?: ContextEntryRecord["authority"][];
     projectId?: string | null;
     missionId?: string | null;
     conversationId?: string | null;
@@ -151,12 +144,12 @@ export interface MissionStore {
     title?: string;
     content?: string;
     tags?: string[];
-    sensitivity?: ContextEntryRecord['sensitivity'];
+    sensitivity?: ContextEntryRecord["sensitivity"];
     sourceReference?: string | null;
-    authority?: ContextEntryRecord['authority'];
+    authority?: ContextEntryRecord["authority"];
     confidence?: number;
-    memoryCategory?: ContextEntryRecord['memory_category'];
-    verificationStatus?: ContextEntryRecord['verification_status'];
+    memoryCategory?: ContextEntryRecord["memory_category"];
+    verificationStatus?: ContextEntryRecord["verification_status"];
     supersededBy?: string | null;
     expiresAt?: string | null;
     updatedAt: string;
@@ -177,15 +170,15 @@ export interface MissionStore {
     providerId: string;
     expectedVersion?: number;
     enabled?: boolean;
-    healthStatus?: ModelProviderRecord['health_status'];
-    declaredCapabilities?: ModelProviderRecord['declared_capabilities'];
-    verifiedCapabilities?: ModelProviderRecord['verified_capabilities'];
+    healthStatus?: ModelProviderRecord["health_status"];
+    declaredCapabilities?: ModelProviderRecord["declared_capabilities"];
+    verifiedCapabilities?: ModelProviderRecord["verified_capabilities"];
     modelIds?: string[];
-    modelMetadata?: ModelProviderRecord['model_metadata'];
+    modelMetadata?: ModelProviderRecord["model_metadata"];
     latencyMs?: number | null;
     lastCheckedAt?: string | null;
     lastError?: string | null;
-    failureCategory?: ModelProviderRecord['failure_category'];
+    failureCategory?: ModelProviderRecord["failure_category"];
     consecutiveFailures?: number;
     lastFailureAt?: string | null;
     cooldownUntil?: string | null;
@@ -211,10 +204,10 @@ export interface MissionStore {
     success: boolean;
     createdAt: string;
   }): void;
-  getProviderBudgetUsage(params: {
-    sinceIso: string;
-    missionId?: string | null;
-  }): { requests: number; tokens: number };
+  getProviderBudgetUsage(params: { sinceIso: string; missionId?: string | null }): {
+    requests: number;
+    tokens: number;
+  };
 
   createMissionSchedule(schedule: MissionScheduleRecord): MissionScheduleRecord;
   getMissionSchedule(scheduleId: string): MissionScheduleRecord | null;

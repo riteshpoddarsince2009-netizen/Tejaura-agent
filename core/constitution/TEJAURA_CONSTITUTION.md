@@ -53,15 +53,16 @@ Regardless of autonomy configuration, the following classes of actions **always*
 
 TEJAURA defines five discrete autonomy levels (`L0`–`L4`). In initial configuration (`core/configuration/system.json`), the system defaults to `L1` and caps unattended execution at `L2`.
 
-| Level | Identifier | Name | Permitted Behavior | Approval Requirement |
-| :--- | :--- | :--- | :--- | :--- |
-| **L0** | `observe_only` | Observe Only | Read-only inspection, summarization, and reasoning. Zero state mutations or external side effects. | None (within read scope) |
-| **L1** | `propose_only` | Propose Only *(Default)* | Drafts plans, code diffs, configurations, and action proposals without applying changes. | Explicit owner approval required to apply any proposal |
-| **L2** | `bounded_local` | Bounded Local *(Max Autonomous)* | Executes reversible, sandboxed local operations strictly inside pre-approved directories and resource quotas. | Pre-authorized by policy; logged for owner review |
-| **L3** | `supervised_action` | Supervised External | Invokes approved external APIs, non-destructive integrations, or staged workflows with real side effects. | Explicit per-action (or strictly time-bounded) owner approval |
-| **L4** | `owner_exclusive` | Owner Exclusive | Production deployments, payments, public publishing, credential access, destructive actions, privilege grants, and governance/policy edits. | **Strictly locked to human owner**; autonomous execution prohibited |
+| Level  | Identifier          | Name                             | Permitted Behavior                                                                                                                          | Approval Requirement                                                |
+| :----- | :------------------ | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
+| **L0** | `observe_only`      | Observe Only                     | Read-only inspection, summarization, and reasoning. Zero state mutations or external side effects.                                          | None (within read scope)                                            |
+| **L1** | `propose_only`      | Propose Only _(Default)_         | Drafts plans, code diffs, configurations, and action proposals without applying changes.                                                    | Explicit owner approval required to apply any proposal              |
+| **L2** | `bounded_local`     | Bounded Local _(Max Autonomous)_ | Executes reversible, sandboxed local operations strictly inside pre-approved directories and resource quotas.                               | Pre-authorized by policy; logged for owner review                   |
+| **L3** | `supervised_action` | Supervised External              | Invokes approved external APIs, non-destructive integrations, or staged workflows with real side effects.                                   | Explicit per-action (or strictly time-bounded) owner approval       |
+| **L4** | `owner_exclusive`   | Owner Exclusive                  | Production deployments, payments, public publishing, credential access, destructive actions, privilege grants, and governance/policy edits. | **Strictly locked to human owner**; autonomous execution prohibited |
 
 ### Level Enforcement Rules
+
 - **Default Posture:** All newly registered modules and agents start at `L0` or `L1`.
 - **No Unilateral Promotion:** Moving an agent or task from `L1` to `L2` or `L3` requires an explicit policy rule authored or approved by the human owner.
 - **L4 Hard Lock:** `L4` is never assignable to an autonomous loop; it represents an explicit human-in-the-loop gate.

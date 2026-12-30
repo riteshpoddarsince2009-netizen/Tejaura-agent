@@ -2,8 +2,8 @@ import {
   evaluatePolicy,
   evaluatePolicyWithAudit,
   type PolicyEvaluationResult,
-} from '../../core/policy/index.ts';
-import type { ModelEntry } from '../model-registry/validate-model-registry.ts';
+} from "../../core/policy/index.ts";
+import type { ModelEntry } from "../model-registry/validate-model-registry.ts";
 import type {
   AdapterExecutionContext,
   GatewayInvokeInput,
@@ -13,7 +13,7 @@ import type {
   ModelMetadata,
   ModelRequest,
   ModelResponse,
-} from './model-types.ts';
+} from "./model-types.ts";
 
 export interface ModelAdapter {
   readonly adapterId: string;
@@ -23,10 +23,7 @@ export interface ModelAdapter {
   };
   supportsModel: (model: ModelEntry) => boolean;
   getModelMetadata: (model: ModelEntry) => ModelMetadata;
-  generateText: (
-    request: ModelRequest,
-    context: AdapterExecutionContext,
-  ) => Promise<ModelResponse>;
+  generateText: (request: ModelRequest, context: AdapterExecutionContext) => Promise<ModelResponse>;
 }
 
 const SECRET_SNIPPET_PATTERNS: RegExp[] = [
@@ -39,7 +36,7 @@ const SECRET_SNIPPET_PATTERNS: RegExp[] = [
 export function redactPotentialSecrets(text: string): string {
   let sanitized = text;
   for (const pattern of SECRET_SNIPPET_PATTERNS) {
-    sanitized = sanitized.replace(pattern, '[REDACTED_SECRET]');
+    sanitized = sanitized.replace(pattern, "[REDACTED_SECRET]");
   }
   return sanitized;
 }
@@ -48,12 +45,7 @@ export function isLoopbackEndpoint(endpoint: string): boolean {
   try {
     const parsed = new URL(endpoint);
     const host = parsed.hostname.toLowerCase();
-    return (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '[::1]'
-    );
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
   } catch {
     return false;
   }
@@ -61,15 +53,14 @@ export function isLoopbackEndpoint(endpoint: string): boolean {
 
 export function resolvePolicyActionForModel(
   model: ModelEntry,
-): 'model:invoke_local' | 'model:invoke_remote' {
+): "model:invoke_local" | "model:invoke_remote" {
   if (
-    (model.providerType === 'local-open-source' ||
-      model.providerType === 'self-hosted') &&
+    (model.providerType === "local-open-source" || model.providerType === "self-hosted") &&
     isLoopbackEndpoint(model.endpoint)
   ) {
-    return 'model:invoke_local';
+    return "model:invoke_local";
   }
-  return 'model:invoke_remote';
+  return "model:invoke_remote";
 }
 
 export function normalizeModelError(
@@ -88,54 +79,39 @@ export function normalizeModelError(
   };
 }
 
-export function validateModelRequestShape(
-  request: ModelRequest,
-): ModelError | null {
-  if (!request || typeof request !== 'object') {
+export function validateModelRequestShape(request: ModelRequest): ModelError | null {
+  if (!request || typeof request !== "object") {
+    return normalizeModelError("INVALID_REQUEST", "Model request must be an object.", false);
+  }
+
+  if (typeof request.request_id !== "string" || request.request_id.trim().length < 2) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'Model request must be an object.',
+      "INVALID_REQUEST",
+      "Model request requires a valid request_id.",
       false,
     );
   }
 
-  if (
-    typeof request.request_id !== 'string' ||
-    request.request_id.trim().length < 2
-  ) {
+  if (typeof request.correlation_id !== "string" || request.correlation_id.trim().length < 2) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'Model request requires a valid request_id.',
+      "INVALID_REQUEST",
+      "Model request requires a valid correlation_id.",
       false,
     );
   }
 
-  if (
-    typeof request.correlation_id !== 'string' ||
-    request.correlation_id.trim().length < 2
-  ) {
+  if (typeof request.model_id !== "string" || request.model_id.trim().length < 2) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'Model request requires a valid correlation_id.',
-      false,
-    );
-  }
-
-  if (
-    typeof request.model_id !== 'string' ||
-    request.model_id.trim().length < 2
-  ) {
-    return normalizeModelError(
-      'INVALID_REQUEST',
-      'Model request requires a valid model_id.',
+      "INVALID_REQUEST",
+      "Model request requires a valid model_id.",
       false,
     );
   }
 
   if (!Array.isArray(request.messages) || request.messages.length === 0) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'Model request requires at least one message.',
+      "INVALID_REQUEST",
+      "Model request requires at least one message.",
       false,
     );
   }
@@ -143,13 +119,13 @@ export function validateModelRequestShape(
   for (const msg of request.messages) {
     if (
       !msg ||
-      !['system', 'user', 'assistant'].includes(msg.role) ||
-      typeof msg.content !== 'string' ||
+      !["system", "user", "assistant"].includes(msg.role) ||
+      typeof msg.content !== "string" ||
       msg.content.trim().length === 0
     ) {
       return normalizeModelError(
-        'INVALID_REQUEST',
-        'Each message must have a valid role and non-empty string content.',
+        "INVALID_REQUEST",
+        "Each message must have a valid role and non-empty string content.",
         false,
       );
     }
@@ -160,20 +136,19 @@ export function validateModelRequestShape(
     (!Number.isFinite(request.timeout_ms) || request.timeout_ms <= 0)
   ) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'timeout_ms must be a positive finite number.',
+      "INVALID_REQUEST",
+      "timeout_ms must be a positive finite number.",
       false,
     );
   }
 
   if (
     request.max_output_tokens !== undefined &&
-    (!Number.isInteger(request.max_output_tokens) ||
-      request.max_output_tokens <= 0)
+    (!Number.isInteger(request.max_output_tokens) || request.max_output_tokens <= 0)
   ) {
     return normalizeModelError(
-      'INVALID_REQUEST',
-      'max_output_tokens must be a positive integer.',
+      "INVALID_REQUEST",
+      "max_output_tokens must be a positive integer.",
       false,
     );
   }
@@ -184,16 +159,16 @@ export function validateModelRequestShape(
 export function checkModelPolicy(
   model: ModelEntry,
   policyContext: GatewayPolicyContext | null | undefined,
-  auditLogger?: GatewayInvokeInput['audit_logger'],
-  correlationId = 'corr_gateway',
+  auditLogger?: GatewayInvokeInput["audit_logger"],
+  correlationId = "corr_gateway",
 ): { allowed: boolean; policyResult: PolicyEvaluationResult | null; error?: ModelError } {
-  if (!policyContext || typeof policyContext !== 'object') {
+  if (!policyContext || typeof policyContext !== "object") {
     return {
       allowed: false,
       policyResult: null,
       error: normalizeModelError(
-        'POLICY_CONTEXT_MISSING',
-        'Missing policy context: model invocation denied fail-closed.',
+        "POLICY_CONTEXT_MISSING",
+        "Missing policy context: model invocation denied fail-closed.",
         false,
         model.adapter,
       ),
@@ -206,7 +181,7 @@ export function checkModelPolicy(
     action,
     resource: {
       id: `model:${model.id}`,
-      type: 'model',
+      type: "model",
     },
     environment: policyContext.environment,
     declared_scopes: policyContext.declared_scopes,
@@ -226,9 +201,7 @@ export function checkModelPolicy(
 
   if (!policyResult.allowed) {
     const code: ModelErrorCode =
-      policyResult.decision === 'require_approval'
-        ? 'APPROVAL_REQUIRED'
-        : 'POLICY_DENIED';
+      policyResult.decision === "require_approval" ? "APPROVAL_REQUIRED" : "POLICY_DENIED";
     return {
       allowed: false,
       policyResult,
@@ -249,14 +222,12 @@ export function checkModelPolicy(
  * Enforces enabled-only models, request validation, Core Policy Evaluator
  * checks, capability checks, and fail-closed error normalization.
  */
-export async function invokeModelThroughGateway(
-  input: GatewayInvokeInput,
-): Promise<ModelResponse> {
+export async function invokeModelThroughGateway(input: GatewayInvokeInput): Promise<ModelResponse> {
   const nowFn = input.now ?? (() => new Date());
   const startedMs = nowFn().getTime();
-  const requestId = input.request?.request_id || 'req_unknown';
-  const modelId = input.model?.id || input.request?.model_id || 'unknown_model';
-  const adapterId = input.adapter?.adapterId || 'unknown_adapter';
+  const requestId = input.request?.request_id || "req_unknown";
+  const modelId = input.model?.id || input.request?.model_id || "unknown_model";
+  const adapterId = input.adapter?.adapterId || "unknown_adapter";
 
   const elapsed = (): number => Math.max(0, nowFn().getTime() - startedMs);
 
@@ -279,7 +250,7 @@ export async function invokeModelThroughGateway(
       model_id: modelId,
       adapter: adapterId,
       error: normalizeModelError(
-        'POLICY_DENIED',
+        "POLICY_DENIED",
         `Model "${modelId}" is disabled or missing and cannot be invoked.`,
         false,
         adapterId,
@@ -295,8 +266,8 @@ export async function invokeModelThroughGateway(
       model_id: modelId,
       adapter: adapterId,
       error: normalizeModelError(
-        'STREAMING_NOT_IMPLEMENTED',
-        'Streaming capability is declared in the contract, but streaming transport is not yet implemented in Stage 2.',
+        "STREAMING_NOT_IMPLEMENTED",
+        "Streaming capability is declared in the contract, but streaming transport is not yet implemented in Stage 2.",
         false,
         adapterId,
       ),
@@ -304,10 +275,8 @@ export async function invokeModelThroughGateway(
     };
   }
 
-  const requiredCaps = input.request.required_capabilities ?? ['text-generation'];
-  const missingCaps = requiredCaps.filter(
-    (cap) => !input.model.capabilities.includes(cap),
-  );
+  const requiredCaps = input.request.required_capabilities ?? ["text-generation"];
+  const missingCaps = requiredCaps.filter((cap) => !input.model.capabilities.includes(cap));
   if (missingCaps.length > 0) {
     return {
       ok: false,
@@ -315,8 +284,8 @@ export async function invokeModelThroughGateway(
       model_id: modelId,
       adapter: adapterId,
       error: normalizeModelError(
-        'CAPABILITY_NOT_SUPPORTED',
-        `Model "${modelId}" lacks required capabilities: ${missingCaps.join(', ')}.`,
+        "CAPABILITY_NOT_SUPPORTED",
+        `Model "${modelId}" lacks required capabilities: ${missingCaps.join(", ")}.`,
         false,
         adapterId,
       ),
@@ -338,7 +307,7 @@ export async function invokeModelThroughGateway(
       adapter: adapterId,
       error:
         policyCheck.error ??
-        normalizeModelError('POLICY_DENIED', 'Model invocation denied.', false),
+        normalizeModelError("POLICY_DENIED", "Model invocation denied.", false),
       latency_ms: elapsed(),
     };
   }
@@ -350,7 +319,7 @@ export async function invokeModelThroughGateway(
       model_id: modelId,
       adapter: adapterId,
       error: normalizeModelError(
-        'CAPABILITY_NOT_SUPPORTED',
+        "CAPABILITY_NOT_SUPPORTED",
         `Adapter "${adapterId}" does not support model "${modelId}".`,
         false,
         adapterId,
@@ -372,10 +341,10 @@ export async function invokeModelThroughGateway(
       model_id: modelId,
       adapter: adapterId,
       error: normalizeModelError(
-        'INTERNAL_ERROR',
+        "INTERNAL_ERROR",
         err instanceof Error
           ? `Adapter threw an unexpected error: ${err.message}`
-          : 'Adapter threw an unexpected error.',
+          : "Adapter threw an unexpected error.",
         false,
         adapterId,
       ),

@@ -2,19 +2,16 @@ import {
   normalizeModelError,
   redactPotentialSecrets,
   type ModelAdapter,
-} from '../../gateway/model-adapter.ts';
+} from "../../gateway/model-adapter.ts";
 import type {
   AdapterExecutionContext,
   ModelMetadata,
   ModelRequest,
   ModelResponse,
-} from '../../gateway/model-types.ts';
-import type { ModelEntry } from '../../model-registry/validate-model-registry.ts';
+} from "../../gateway/model-types.ts";
+import type { ModelEntry } from "../../model-registry/validate-model-registry.ts";
 
-export type FetchLike = (
-  input: string,
-  init?: RequestInit,
-) => Promise<Response>;
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface OpenAICompatibleAdapterOptions {
   adapterId?: string;
@@ -26,7 +23,7 @@ export interface OpenAICompatibleAdapterOptions {
 function normalizeEndpointUrl(rawUrl: string): URL | null {
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return null;
     }
     if (parsed.username.length > 0 || parsed.password.length > 0) {
@@ -39,15 +36,10 @@ function normalizeEndpointUrl(rawUrl: string): URL | null {
 }
 
 function stripTrailingSlash(pathname: string): string {
-  return pathname.length > 1 && pathname.endsWith('/')
-    ? pathname.slice(0, -1)
-    : pathname;
+  return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 }
 
-function isAllowlistedEndpoint(
-  endpoint: string,
-  allowedEndpoints: readonly string[],
-): boolean {
+function isAllowlistedEndpoint(endpoint: string, allowedEndpoints: readonly string[]): boolean {
   const target = normalizeEndpointUrl(endpoint);
   if (!target) {
     return false;
@@ -59,15 +51,12 @@ function isAllowlistedEndpoint(
     if (!allowed) {
       return false;
     }
-    return (
-      allowed.origin === target.origin &&
-      stripTrailingSlash(allowed.pathname) === targetPath
-    );
+    return allowed.origin === target.origin && stripTrailingSlash(allowed.pathname) === targetPath;
   });
 }
 
 function isBrowserRuntime(): boolean {
-  return typeof window !== 'undefined' && typeof document !== 'undefined';
+  return typeof window !== "undefined" && typeof document !== "undefined";
 }
 
 /**
@@ -91,7 +80,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
   private readonly fetchImpl?: FetchLike;
 
   constructor(options: OpenAICompatibleAdapterOptions) {
-    this.adapterId = options.adapterId ?? 'openai-compatible';
+    this.adapterId = options.adapterId ?? "openai-compatible";
     this.allowedEndpoints = [...options.allowedEndpoints];
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 30_000;
     this.fetchImpl = options.fetchImpl;
@@ -109,9 +98,9 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
       adapter: this.adapterId,
       cost_tier: model.costTier,
       capabilities: {
-        text_generation: model.capabilities.includes('text-generation'),
-        streaming: model.capabilities.includes('streaming'),
-        reasoning: model.capabilities.includes('reasoning'),
+        text_generation: model.capabilities.includes("text-generation"),
+        streaming: model.capabilities.includes("streaming"),
+        reasoning: model.capabilities.includes("reasoning"),
         max_context_tokens: model.contextWindow,
       },
       max_autonomy_allowed: model.maxAutonomyAllowed,
@@ -133,8 +122,8 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'BROWSER_EXECUTION_FORBIDDEN',
-          'OpenAICompatibleLocalAdapter is server-side only and cannot execute in browser code.',
+          "BROWSER_EXECUTION_FORBIDDEN",
+          "OpenAICompatibleLocalAdapter is server-side only and cannot execute in browser code.",
           false,
           this.adapterId,
         ),
@@ -149,8 +138,8 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'CANCELLED',
-          'Model request was cancelled before execution.',
+          "CANCELLED",
+          "Model request was cancelled before execution.",
           false,
           this.adapterId,
         ),
@@ -165,7 +154,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'ENDPOINT_NOT_ALLOWLISTED',
+          "ENDPOINT_NOT_ALLOWLISTED",
           `Model endpoint "${context.model.endpoint}" is not in the adapter allowlist.`,
           false,
           this.adapterId,
@@ -183,7 +172,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'CREDENTIAL_UNAVAILABLE',
+            "CREDENTIAL_UNAVAILABLE",
             `Credential resolver is required for env var "${context.model.apiKeyEnvVar}".`,
             false,
             this.adapterId,
@@ -192,17 +181,15 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         };
       }
 
-      const resolved = await context.secretResolver.resolveSecret(
-        context.model.apiKeyEnvVar,
-      );
-      if (typeof resolved !== 'string' || resolved.trim().length === 0) {
+      const resolved = await context.secretResolver.resolveSecret(context.model.apiKeyEnvVar);
+      if (typeof resolved !== "string" || resolved.trim().length === 0) {
         return {
           ok: false,
           request_id: request.request_id,
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'CREDENTIAL_UNAVAILABLE',
+            "CREDENTIAL_UNAVAILABLE",
             `Credential "${context.model.apiKeyEnvVar}" is not configured.`,
             false,
             this.adapterId,
@@ -214,7 +201,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
     }
 
     const fetchFn: FetchLike | undefined =
-      this.fetchImpl ?? (typeof fetch === 'function' ? fetch : undefined);
+      this.fetchImpl ?? (typeof fetch === "function" ? fetch : undefined);
     if (!fetchFn) {
       return {
         ok: false,
@@ -222,8 +209,8 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'PROVIDER_UNAVAILABLE',
-          'No fetch implementation is available in this runtime.',
+          "PROVIDER_UNAVAILABLE",
+          "No fetch implementation is available in this runtime.",
           false,
           this.adapterId,
         ),
@@ -243,7 +230,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
       controller.abort();
     };
     if (request.signal) {
-      request.signal.addEventListener('abort', onExternalAbort, { once: true });
+      request.signal.addEventListener("abort", onExternalAbort, { once: true });
     }
 
     const timeoutHandle = setTimeout(() => {
@@ -253,7 +240,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
 
     try {
       const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       };
       if (apiKey !== null) {
         headers.Authorization = `Bearer ${apiKey}`;
@@ -275,21 +262,18 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
       }
 
       const response = await fetchFn(targetUrl, {
-        method: 'POST',
+        method: "POST",
         headers,
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
 
       if (!response.ok) {
-        let errorSnippet = '';
+        let errorSnippet = "";
         try {
-          errorSnippet = redactPotentialSecrets(await response.text()).slice(
-            0,
-            240,
-          );
+          errorSnippet = redactPotentialSecrets(await response.text()).slice(0, 240);
         } catch {
-          errorSnippet = '';
+          errorSnippet = "";
         }
 
         const retryable = response.status === 429 || response.status >= 500;
@@ -299,8 +283,8 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'PROVIDER_HTTP_ERROR',
-            `Provider returned HTTP ${response.status}${errorSnippet ? `: ${errorSnippet}` : ''}`,
+            "PROVIDER_HTTP_ERROR",
+            `Provider returned HTTP ${response.status}${errorSnippet ? `: ${errorSnippet}` : ""}`,
             retryable,
             this.adapterId,
             response.status,
@@ -319,8 +303,8 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'MALFORMED_PROVIDER_RESPONSE',
-            'Provider returned invalid JSON response.',
+            "MALFORMED_PROVIDER_RESPONSE",
+            "Provider returned invalid JSON response.",
             false,
             this.adapterId,
           ),
@@ -341,15 +325,15 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
       };
 
       const content = bodyObj?.choices?.[0]?.message?.content;
-      if (typeof content !== 'string') {
+      if (typeof content !== "string") {
         return {
           ok: false,
           request_id: request.request_id,
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'MALFORMED_PROVIDER_RESPONSE',
-            'Provider response is missing string choices[0].message.content.',
+            "MALFORMED_PROVIDER_RESPONSE",
+            "Provider response is missing string choices[0].message.content.",
             false,
             this.adapterId,
           ),
@@ -358,19 +342,14 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
       }
 
       const rawFinish = bodyObj?.choices?.[0]?.finish_reason;
-      const finishReason: 'stop' | 'length' =
-        rawFinish === 'length' ? 'length' : 'stop';
+      const finishReason: "stop" | "length" = rawFinish === "length" ? "length" : "stop";
 
       const inputTokens =
-        typeof bodyObj?.usage?.prompt_tokens === 'number'
-          ? bodyObj.usage.prompt_tokens
-          : 0;
+        typeof bodyObj?.usage?.prompt_tokens === "number" ? bodyObj.usage.prompt_tokens : 0;
       const outputTokens =
-        typeof bodyObj?.usage?.completion_tokens === 'number'
-          ? bodyObj.usage.completion_tokens
-          : 0;
+        typeof bodyObj?.usage?.completion_tokens === "number" ? bodyObj.usage.completion_tokens : 0;
       const totalTokens =
-        typeof bodyObj?.usage?.total_tokens === 'number'
+        typeof bodyObj?.usage?.total_tokens === "number"
           ? bodyObj.usage.total_tokens
           : inputTokens + outputTokens;
 
@@ -396,7 +375,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'TIMEOUT',
+            "TIMEOUT",
             `Model request timed out after ${timeoutMs}ms.`,
             true,
             this.adapterId,
@@ -405,18 +384,15 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         };
       }
 
-      if (
-        request.signal?.aborted ||
-        (err instanceof Error && err.name === 'AbortError')
-      ) {
+      if (request.signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
         return {
           ok: false,
           request_id: request.request_id,
           model_id: context.model.id,
           adapter: this.adapterId,
           error: normalizeModelError(
-            'CANCELLED',
-            'Model request was cancelled.',
+            "CANCELLED",
+            "Model request was cancelled.",
             false,
             this.adapterId,
           ),
@@ -430,10 +406,10 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
         model_id: context.model.id,
         adapter: this.adapterId,
         error: normalizeModelError(
-          'PROVIDER_UNAVAILABLE',
+          "PROVIDER_UNAVAILABLE",
           err instanceof Error
             ? `Provider request failed: ${err.message}`
-            : 'Provider request failed.',
+            : "Provider request failed.",
           true,
           this.adapterId,
         ),
@@ -442,7 +418,7 @@ export class OpenAICompatibleLocalAdapter implements ModelAdapter {
     } finally {
       clearTimeout(timeoutHandle);
       if (request.signal) {
-        request.signal.removeEventListener('abort', onExternalAbort);
+        request.signal.removeEventListener("abort", onExternalAbort);
       }
     }
   }

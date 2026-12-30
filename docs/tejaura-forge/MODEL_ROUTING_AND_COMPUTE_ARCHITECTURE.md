@@ -21,16 +21,16 @@ infrastructure. AirLLM contract tests exist; physical GPU inference is **UNVERIF
 
 ## 2. Model categories
 
-| Category | Typical work | Preferred characteristics | Fallback policy |
-|---|---|---|---|
-| **Reasoning** | mission decomposition, architecture trade-offs, complex planning | long context, strong instruction following, structured output | queue or use a smaller verified reasoning model; no paid API |
-| **Coding** | code generation, refactoring, tests, review support | code training, tool use, 16k+ context | queue; use a verified coding model only |
-| **Research** | source extraction, summarization, evidence mapping | long context, citation discipline | deterministic extraction; queue |
-| **Vision** | screenshots, UI review, diagrams | multimodal vision | **not enabled** until a verified vision runtime exists |
-| **Lightweight operations** | classification, routing, short summaries | low latency, low memory | deterministic rules first; small local model |
-| **Independent evaluation** | review, rubric scoring, contradiction checks | different model family from the developer; low temperature | deterministic checks first; queue |
-| **Embeddings/retrieval** | memory and evidence retrieval | embedding model, stable vectors | lexical/FTS fallback; no fabricated vectors |
-| **Speech/audio/image generation** | not in initial scope | — | **disabled** |
+| Category                          | Typical work                                                     | Preferred characteristics                                     | Fallback policy                                              |
+| --------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Reasoning**                     | mission decomposition, architecture trade-offs, complex planning | long context, strong instruction following, structured output | queue or use a smaller verified reasoning model; no paid API |
+| **Coding**                        | code generation, refactoring, tests, review support              | code training, tool use, 16k+ context                         | queue; use a verified coding model only                      |
+| **Research**                      | source extraction, summarization, evidence mapping               | long context, citation discipline                             | deterministic extraction; queue                              |
+| **Vision**                        | screenshots, UI review, diagrams                                 | multimodal vision                                             | **not enabled** until a verified vision runtime exists       |
+| **Lightweight operations**        | classification, routing, short summaries                         | low latency, low memory                                       | deterministic rules first; small local model                 |
+| **Independent evaluation**        | review, rubric scoring, contradiction checks                     | different model family from the developer; low temperature    | deterministic checks first; queue                            |
+| **Embeddings/retrieval**          | memory and evidence retrieval                                    | embedding model, stable vectors                               | lexical/FTS fallback; no fabricated vectors                  |
+| **Speech/audio/image generation** | not in initial scope                                             | —                                                             | **disabled**                                                 |
 
 Category routing prevents a general chat model from being treated as a coding, vision, or
 evaluation model without evidence.
@@ -205,16 +205,16 @@ flowchart LR
 
 ## 8. Queueing and degraded mode
 
-| Condition | Behaviour |
-|---|---|
-| No compatible model | `unavailable`; mission/task stays queued or is blocked; owner sees reason |
-| Model busy | `queued` with position/estimate if known; no fake ETA |
-| Worker offline | health alert; no routing; retry after recovery |
-| Budget exhausted | deny new inference; existing reservations finish or cancel |
-| Context too long | reject with `CONTEXT_TOO_LONG`; do not truncate silently |
-| Output schema invalid | one bounded repair attempt if configured; otherwise fail |
-| Thermal/memory pressure | route to another node or queue; do not ignore |
-| Independent reviewer unavailable | release is blocked; do not let developer self-review |
+| Condition                        | Behaviour                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| No compatible model              | `unavailable`; mission/task stays queued or is blocked; owner sees reason |
+| Model busy                       | `queued` with position/estimate if known; no fake ETA                     |
+| Worker offline                   | health alert; no routing; retry after recovery                            |
+| Budget exhausted                 | deny new inference; existing reservations finish or cancel                |
+| Context too long                 | reject with `CONTEXT_TOO_LONG`; do not truncate silently                  |
+| Output schema invalid            | one bounded repair attempt if configured; otherwise fail                  |
+| Thermal/memory pressure          | route to another node or queue; do not ignore                             |
+| Independent reviewer unavailable | release is blocked; do not let developer self-review                      |
 
 **No paid fallback:** there is no code path that turns a local failure into a paid API
 call. The only allowed external model action is `model:invoke_remote` at L3 to an

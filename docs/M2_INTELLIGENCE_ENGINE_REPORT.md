@@ -14,17 +14,17 @@ at an approval boundary. Paid third-party AI APIs remain disabled.
 
 Core components:
 
-| Component | File | Responsibility |
-|---|---|---|
-| Mission Compiler | `control-plane/missions/mission-compiler.ts` | Intent, project, capability, tool, dependency and approval planning |
-| CEO Orchestrator | `control-plane/missions/ceo-orchestrator.ts` | Starts, monitors, reconciles and reports missions |
-| Mission Runtime | `control-plane/missions/mission-runtime.ts` | Durable tick loop, queue processing, schedules, pause/resume |
-| Mission Store | `control-plane/missions/sqlite-mission-store.ts` | Missions, steps, events, checkpoints, context, providers, schedules |
-| Context Service | `control-plane/context/context-service.ts` | Scoped memory, secret rejection, relevance retrieval |
-| Provider Intelligence | `intelligence/providers/m2/provider-intelligence.ts` | Local-first routing, owner providers, verification, approval gate |
-| Tool Selector | `agents/tool-selector.ts` | Registered tool lookup and per-agent permission checks |
-| Delegation Engine | `agents/delegation-engine.ts` | Task graph, dependencies, retries, approvals, sandbox execution |
-| HTTP API | `control-plane/server/m2-routes.ts` | Owner APIs and server-sent mission events |
+| Component             | File                                                 | Responsibility                                                      |
+| --------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
+| Mission Compiler      | `control-plane/missions/mission-compiler.ts`         | Intent, project, capability, tool, dependency and approval planning |
+| CEO Orchestrator      | `control-plane/missions/ceo-orchestrator.ts`         | Starts, monitors, reconciles and reports missions                   |
+| Mission Runtime       | `control-plane/missions/mission-runtime.ts`          | Durable tick loop, queue processing, schedules, pause/resume        |
+| Mission Store         | `control-plane/missions/sqlite-mission-store.ts`     | Missions, steps, events, checkpoints, context, providers, schedules |
+| Context Service       | `control-plane/context/context-service.ts`           | Scoped memory, secret rejection, relevance retrieval                |
+| Provider Intelligence | `intelligence/providers/m2/provider-intelligence.ts` | Local-first routing, owner providers, verification, approval gate   |
+| Tool Selector         | `agents/tool-selector.ts`                            | Registered tool lookup and per-agent permission checks              |
+| Delegation Engine     | `agents/delegation-engine.ts`                        | Task graph, dependencies, retries, approvals, sandbox execution     |
+| HTTP API              | `control-plane/server/m2-routes.ts`                  | Owner APIs and server-sent mission events                           |
 
 ## 2. Architecture
 
@@ -213,33 +213,33 @@ Local inference supports fallback across local models and records per-model usag
 All routes require an authenticated owner session. Mutations also require
 `X-TEJAURA-CSRF: 1`.
 
-| Method | Route | Purpose |
-|---|---|---|
-| POST | `/api/missions/compile` | Compile an instruction into a mission |
-| POST | `/api/missions/trigger` | Compile from an event, optionally auto-start |
-| GET | `/api/missions` | List owner missions |
-| GET | `/api/missions/:id` | Mission detail, steps, events, checkpoints, tasks, report |
-| GET | `/api/missions/:id/events` | Poll events after an event ID |
-| GET | `/api/missions/:id/events/stream` | SSE snapshot, events and terminal event |
-| POST | `/api/missions/:id/start` | Start with optional expected version |
-| POST | `/api/missions/:id/correct` | Correct a pre-execution mission |
-| POST | `/api/missions/:id/cancel` | Cancel mission and delegation tree |
-| GET | `/api/missions/schedules` | List recurring schedules |
-| POST | `/api/missions/schedules/:id/toggle` | Enable or disable a schedule |
-| GET | `/api/missions/metrics` | Mission, queue and provider metrics |
-| GET/POST/PATCH | `/api/context` | List, write and update context |
-| GET | `/api/context/retrieve` | Retrieve relevant context |
-| GET | `/api/tools` | List tools and verification |
-| GET/POST | `/api/providers` | List or register providers |
-| POST | `/api/providers/route` | Preview a routing decision |
-| POST | `/api/providers/:id/health-check` | Check provider health |
-| POST | `/api/providers/:id/verify` | Verify a model capability |
-| POST | `/api/providers/:id/toggle` | Enable or disable a provider |
-| POST | `/api/providers/invoke` | Invoke with routing and optional approval |
-| GET | `/api/runtime/status` | Runtime status |
-| POST | `/api/runtime/pause` | Emergency pause |
-| POST | `/api/runtime/resume` | Resume |
-| POST | `/api/runtime/tick` | Run one deterministic tick |
+| Method         | Route                                | Purpose                                                   |
+| -------------- | ------------------------------------ | --------------------------------------------------------- |
+| POST           | `/api/missions/compile`              | Compile an instruction into a mission                     |
+| POST           | `/api/missions/trigger`              | Compile from an event, optionally auto-start              |
+| GET            | `/api/missions`                      | List owner missions                                       |
+| GET            | `/api/missions/:id`                  | Mission detail, steps, events, checkpoints, tasks, report |
+| GET            | `/api/missions/:id/events`           | Poll events after an event ID                             |
+| GET            | `/api/missions/:id/events/stream`    | SSE snapshot, events and terminal event                   |
+| POST           | `/api/missions/:id/start`            | Start with optional expected version                      |
+| POST           | `/api/missions/:id/correct`          | Correct a pre-execution mission                           |
+| POST           | `/api/missions/:id/cancel`           | Cancel mission and delegation tree                        |
+| GET            | `/api/missions/schedules`            | List recurring schedules                                  |
+| POST           | `/api/missions/schedules/:id/toggle` | Enable or disable a schedule                              |
+| GET            | `/api/missions/metrics`              | Mission, queue and provider metrics                       |
+| GET/POST/PATCH | `/api/context`                       | List, write and update context                            |
+| GET            | `/api/context/retrieve`              | Retrieve relevant context                                 |
+| GET            | `/api/tools`                         | List tools and verification                               |
+| GET/POST       | `/api/providers`                     | List or register providers                                |
+| POST           | `/api/providers/route`               | Preview a routing decision                                |
+| POST           | `/api/providers/:id/health-check`    | Check provider health                                     |
+| POST           | `/api/providers/:id/verify`          | Verify a model capability                                 |
+| POST           | `/api/providers/:id/toggle`          | Enable or disable a provider                              |
+| POST           | `/api/providers/invoke`              | Invoke with routing and optional approval                 |
+| GET            | `/api/runtime/status`                | Runtime status                                            |
+| POST           | `/api/runtime/pause`                 | Emergency pause                                           |
+| POST           | `/api/runtime/resume`                | Resume                                                    |
+| POST           | `/api/runtime/tick`                  | Run one deterministic tick                                |
 
 Detailed request and response fields are in `docs/M2_API_CONTRACTS.md`.
 
@@ -298,13 +298,13 @@ container startup.
 
 ## 10. Scenario coverage
 
-| Scenario | Coverage |
-|---|---|
-| A. Simple research mission | Engine test compiles and completes research → analytics → QA |
-| B. Website improvement | Engine test compiles design → engineering → QA and runs real Docker tests |
-| C. Recurring operations | Engine and API tests trigger a daily schedule and complete the mission |
-| D. Provider failure | Provider test falls back from a failed local model to a healthy local model |
-| E. Agent failure | Engine test exhausts engineering retries, reports failure, then completes a corrected recovery mission |
+| Scenario                   | Coverage                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A. Simple research mission | Engine test compiles and completes research → analytics → QA                                           |
+| B. Website improvement     | Engine test compiles design → engineering → QA and runs real Docker tests                              |
+| C. Recurring operations    | Engine and API tests trigger a daily schedule and complete the mission                                 |
+| D. Provider failure        | Provider test falls back from a failed local model to a healthy local model                            |
+| E. Agent failure           | Engine test exhausts engineering retries, reports failure, then completes a corrected recovery mission |
 
 ## 11. Honest limitations
 
@@ -328,7 +328,7 @@ container startup.
    There is no paid fallback path to budget.
 9. No UI was added in M2. The APIs and SSE contract are ready for a future UI.
 10. Container image tags are not digest-pinned and there is no workspace disk quota.
-   These are pre-existing platform limitations.
+    These are pre-existing platform limitations.
 11. No real GPU inference test was run in this environment.
 
 ## 12. Changed files

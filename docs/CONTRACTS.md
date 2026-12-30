@@ -21,6 +21,7 @@ TEJAURA Core Contracts define the strict data boundaries between governance poli
 ## 2. Contract Catalog & Required Fields
 
 ### 2.1 Task (`contracts/schemas/task.schema.json`, `contracts/types/task.ts`)
+
 - **Purpose:** Tracks a single requested unit of work across its lifecycle (`queued`, `running`, `waiting_for_approval`, `succeeded`, `failed`, `cancelled`).
 - **Required fields:**
   - `id`, `type`, `title`, `description`
@@ -31,6 +32,7 @@ TEJAURA Core Contracts define the strict data boundaries between governance poli
   - `approval_ids` (unique array of approval IDs)
 
 ### 2.2 Agent (`contracts/schemas/agent.schema.json`, `contracts/types/agent.ts`)
+
 - **Purpose:** Declares a modular agent identity, operational state, tool allowlist, and preferred registered models.
 - **Required fields:**
   - `id`, `name`, `department`, `role`, `description`
@@ -40,6 +42,7 @@ TEJAURA Core Contracts define the strict data boundaries between governance poli
   - `created_at` (RFC 3339 `date-time`)
 
 ### 2.3 Tool (`contracts/schemas/tool.schema.json`, `contracts/types/tool.ts`)
+
 - **Purpose:** Defines an inspectable tool capability, its input/output contract references, least-privilege scope, and risk level.
 - **Required fields:**
   - `id`, `name`, `description`, `category`
@@ -49,6 +52,7 @@ TEJAURA Core Contracts define the strict data boundaries between governance poli
   - `enabled` (boolean)
 
 ### 2.4 Approval (`contracts/schemas/approval.schema.json`, `contracts/types/approval.ts`)
+
 - **Purpose:** Represents an explicit human-owner authorization gate for `L3`/`L4` actions.
 - **Required fields:**
   - `id`, `task_id`, `action`
@@ -59,6 +63,7 @@ TEJAURA Core Contracts define the strict data boundaries between governance poli
   - `scope` (`{ resources, permissions, single_use, expires_at? }`)
 
 ### 2.5 Audit Event (`contracts/schemas/audit-event.schema.json`, `contracts/types/audit-event.ts`)
+
 - **Purpose:** Provides a structured, inspectable audit record of actor actions, policy decisions, approvals, and outcomes.
 - **Required fields:**
   - `id`, `timestamp`
@@ -83,7 +88,7 @@ import {
   validateAuditEvent,
   validateContract,
   parseAndValidateContract,
-} from '../contracts/validation/index.ts';
+} from "../contracts/validation/index.ts";
 
 // 1. Validate an in-memory object
 const taskCheck = validateTask(payload);
@@ -93,7 +98,7 @@ if (!taskCheck.valid) {
 }
 
 // 2. Parse + validate raw JSON safely (fails closed on syntax errors)
-const approvalCheck = parseAndValidateContract('approval', rawJsonText);
+const approvalCheck = parseAndValidateContract("approval", rawJsonText);
 ```
 
 Run the automated contract tests and checks:
@@ -126,5 +131,5 @@ npm run build     # Verifies Vite production build
 
 - **Schema `$id` Namespace:** All Milestone 1 schemas live under `https://tejaura.org/schemas/v1/<name>.schema.json`.
 - **Optional `schema_version` Field:** Contracts support an optional semantic version string (`MAJOR.MINOR.PATCH`, e.g., `"1.0.0"`).
-- **Non-Breaking (`MINOR` / `PATCH`) Changes:** Adding *optional* properties or tightening descriptions/documentation without breaking existing valid `v1` payloads.
+- **Non-Breaking (`MINOR` / `PATCH`) Changes:** Adding _optional_ properties or tightening descriptions/documentation without breaking existing valid `v1` payloads.
 - **Breaking (`MAJOR`) Changes:** Adding new `required` properties, removing/renaming fields, or narrowing existing enums requires a major version bump (e.g., `/schemas/v2/`) and explicit migration tooling before modifying runtime consumers.

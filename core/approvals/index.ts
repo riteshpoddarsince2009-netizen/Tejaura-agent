@@ -1,8 +1,4 @@
-export {
-  ApprovalService,
-  InMemoryApprovalStore,
-  toContractApproval,
-} from './approval-service.ts';
+export { ApprovalService, InMemoryApprovalStore, toContractApproval } from "./approval-service.ts";
 
 export type {
   ApprovalDecisionHook,
@@ -14,4 +10,4 @@ export type {
   DecideApprovalInput,
   TrustedReviewerContext,
   VerifyAndConsumeApprovalInput,
-} from './approval-types.ts';
+} from "./approval-types.ts";

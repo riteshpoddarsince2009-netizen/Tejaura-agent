@@ -496,7 +496,6 @@ visible.
 
 ---
 
-
 ## ADR-025 — Align authority semantics with FORGE levels
 
 **Context:** The owner-requested authority model groups drafting/planning with sandbox
@@ -524,27 +523,27 @@ until migration; migration must prove no agent gains authority.
 
 Scores are qualitative and context-specific, not benchmark results.
 
-| Candidate | Functional fit | Security | Reliability | Performance | Resources | Cost | Maintenance | Mobile fit | Lock-in | Integration | Decision |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| **TypeScript/Node 22 + Express + React** | Strong: existing governance/UI | Strong with current auth/CSRF | Strong for single node | Good | Low | Free | Moderate | Excellent (PWA) | Low | Excellent with existing code | **Keep** control plane |
-| **Python + FastAPI** | Strong for model/tool services | Good, but another trust boundary | Good | Good | Moderate | Free | Moderate | N/A | Low | Good | Use only for inference/embedding services, not governance |
-| **LangGraph** | Strong agent graphs | Weak as authority; needs wrappers | Moderate | Good | Moderate | Free | Moderate | N/A | Moderate | Good with Python | **Reject as core**; optional lab prototype |
-| **SQLite/WAL** | Strong single-node | Good file permissions; no RLS | Strong with backups | Good for small data | Very low | Free | Low | N/A | Low | Excellent | **Keep** until trigger |
-| **PostgreSQL 16** | Strong multi-writer/relational | Strong RLS/roles | Strong | Strong | Moderate | Free/self-host | Moderate | N/A | Low | Good | Adopt at multi-writer/vector trigger |
-| **pgvector** | Strong vector search | Inherits Postgres | Strong | Good | Moderate | Free | Moderate | N/A | Low | Good | Adopt with Postgres, not before |
-| **Cloudflare Tunnel** | Strong HTTPS ingress | Strong edge, but external | Strong | Good | Low | Free tier | Low | Excellent | Moderate | Easy | Optional edge; local fallback |
-| **Cloudflare R2** | Strong object storage | Good, scoped tokens | Strong | Good | Low | Free tier/egress | Low | N/A | Moderate | S3-compatible | Optional artifact/backup mirror |
-| **GitHub + App** | Strong code/PR integration | Strong if least privilege | Strong | Good | Low | Free tier | Low | Good | Moderate | Strong | Adopt for engineering; no personal PAT |
-| **Docker** | Strong isolation now | Medium: daemon privileged | Strong | Good | Moderate | Free | Moderate | N/A | Low | Strong | **Keep**; harden/rootless later |
-| **Playwright** | Strong browser automation | High risk; isolate | Good | Good | High (Chromium) | Free | Moderate | N/A | Low | Strong | Isolated browser worker only |
-| **n8n** | Strong generic automation | Weak as security boundary | Moderate | Moderate | Moderate | Free/self-host | Moderate | N/A | Low | Good | **Reject as control plane**; optional connector |
-| **AirLLM** | Strong for compatible text models | Good with worker auth | Moderate | Slow layer streaming | High disk/VRAM | Free | Moderate | N/A | Low | Strong with existing worker | **Primary** for compatible text |
-| **ModelScope** | Strong open-weight catalog | Supply-chain checks needed | Good | N/A | N/A | Free | Low | N/A | Moderate | Good | **Primary discovery** |
-| **Hugging Face** | Broad catalog | Same | Good | N/A | N/A | Free | Low | N/A | Low | Good | Secondary discovery |
-| **OpenHands** | Strong coding harness | Must be sandboxed | Moderate | Good | Moderate | Free/self-host | Moderate | N/A | Low | Good | Optional coding worker, never governor |
-| **Temporal** | Strong durable workflows | Strong but operational | Strong | Strong | High | Self-host/cloud | High | N/A | Moderate | Moderate | Reject until multi-service workflow need |
-| **Kafka/RabbitMQ** | Strong event streaming | Good but complex | Strong | Strong | High | Self-host | High | N/A | Moderate | Moderate | Reject; DB outbox first |
-| **Kubernetes** | Strong orchestration | Complex | Strong | Strong | High | High ops | High | N/A | Low | Moderate | Reject until multi-node scale |
+| Candidate                                | Functional fit                    | Security                          | Reliability            | Performance          | Resources       | Cost             | Maintenance | Mobile fit      | Lock-in  | Integration                  | Decision                                                  |
+| ---------------------------------------- | --------------------------------- | --------------------------------- | ---------------------- | -------------------- | --------------- | ---------------- | ----------- | --------------- | -------- | ---------------------------- | --------------------------------------------------------- |
+| **TypeScript/Node 22 + Express + React** | Strong: existing governance/UI    | Strong with current auth/CSRF     | Strong for single node | Good                 | Low             | Free             | Moderate    | Excellent (PWA) | Low      | Excellent with existing code | **Keep** control plane                                    |
+| **Python + FastAPI**                     | Strong for model/tool services    | Good, but another trust boundary  | Good                   | Good                 | Moderate        | Free             | Moderate    | N/A             | Low      | Good                         | Use only for inference/embedding services, not governance |
+| **LangGraph**                            | Strong agent graphs               | Weak as authority; needs wrappers | Moderate               | Good                 | Moderate        | Free             | Moderate    | N/A             | Moderate | Good with Python             | **Reject as core**; optional lab prototype                |
+| **SQLite/WAL**                           | Strong single-node                | Good file permissions; no RLS     | Strong with backups    | Good for small data  | Very low        | Free             | Low         | N/A             | Low      | Excellent                    | **Keep** until trigger                                    |
+| **PostgreSQL 16**                        | Strong multi-writer/relational    | Strong RLS/roles                  | Strong                 | Strong               | Moderate        | Free/self-host   | Moderate    | N/A             | Low      | Good                         | Adopt at multi-writer/vector trigger                      |
+| **pgvector**                             | Strong vector search              | Inherits Postgres                 | Strong                 | Good                 | Moderate        | Free             | Moderate    | N/A             | Low      | Good                         | Adopt with Postgres, not before                           |
+| **Cloudflare Tunnel**                    | Strong HTTPS ingress              | Strong edge, but external         | Strong                 | Good                 | Low             | Free tier        | Low         | Excellent       | Moderate | Easy                         | Optional edge; local fallback                             |
+| **Cloudflare R2**                        | Strong object storage             | Good, scoped tokens               | Strong                 | Good                 | Low             | Free tier/egress | Low         | N/A             | Moderate | S3-compatible                | Optional artifact/backup mirror                           |
+| **GitHub + App**                         | Strong code/PR integration        | Strong if least privilege         | Strong                 | Good                 | Low             | Free tier        | Low         | Good            | Moderate | Strong                       | Adopt for engineering; no personal PAT                    |
+| **Docker**                               | Strong isolation now              | Medium: daemon privileged         | Strong                 | Good                 | Moderate        | Free             | Moderate    | N/A             | Low      | Strong                       | **Keep**; harden/rootless later                           |
+| **Playwright**                           | Strong browser automation         | High risk; isolate                | Good                   | Good                 | High (Chromium) | Free             | Moderate    | N/A             | Low      | Strong                       | Isolated browser worker only                              |
+| **n8n**                                  | Strong generic automation         | Weak as security boundary         | Moderate               | Moderate             | Moderate        | Free/self-host   | Moderate    | N/A             | Low      | Good                         | **Reject as control plane**; optional connector           |
+| **AirLLM**                               | Strong for compatible text models | Good with worker auth             | Moderate               | Slow layer streaming | High disk/VRAM  | Free             | Moderate    | N/A             | Low      | Strong with existing worker  | **Primary** for compatible text                           |
+| **ModelScope**                           | Strong open-weight catalog        | Supply-chain checks needed        | Good                   | N/A                  | N/A             | Free             | Low         | N/A             | Moderate | Good                         | **Primary discovery**                                     |
+| **Hugging Face**                         | Broad catalog                     | Same                              | Good                   | N/A                  | N/A             | Free             | Low         | N/A             | Low      | Good                         | Secondary discovery                                       |
+| **OpenHands**                            | Strong coding harness             | Must be sandboxed                 | Moderate               | Good                 | Moderate        | Free/self-host   | Moderate    | N/A             | Low      | Good                         | Optional coding worker, never governor                    |
+| **Temporal**                             | Strong durable workflows          | Strong but operational            | Strong                 | Strong               | High            | Self-host/cloud  | High        | N/A             | Moderate | Moderate                     | Reject until multi-service workflow need                  |
+| **Kafka/RabbitMQ**                       | Strong event streaming            | Good but complex                  | Strong                 | Strong               | High            | Self-host        | High        | N/A             | Moderate | Moderate                     | Reject; DB outbox first                                   |
+| **Kubernetes**                           | Strong orchestration              | Complex                           | Strong                 | Strong               | High            | High ops         | High        | N/A             | Low      | Moderate                     | Reject until multi-node scale                             |
 
 ### Rejected alternatives and reasons
 
