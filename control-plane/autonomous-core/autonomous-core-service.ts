@@ -762,9 +762,17 @@ export class AutonomousCoreService {
     const report = isPlainObject(mission.result?.final_report)
       ? (mission.result.final_report as Record<string, unknown>)
       : {};
-    const testResults = Array.isArray(report.test_results)
+    const reportTests = Array.isArray(report.test_results)
       ? report.test_results.filter(isPlainObject)
       : [];
+    const stepTests = detail.steps
+      .map((step) => step.result)
+      .filter(isPlainObject)
+      .map((result) =>
+        isPlainObject(result.test_evidence) ? result.test_evidence : null,
+      )
+      .filter((result): result is Record<string, unknown> => result !== null);
+    const testResults = reportTests.length > 0 ? reportTests : stepTests;
     const engineeringSteps = detail.steps
       .filter((step) => step.agent_id === 'engineering' || step.action.includes('code'))
       .map((step) => step.key);
@@ -774,7 +782,8 @@ export class AutonomousCoreService {
     const failedTests = testResults.filter(
       (result) =>
         (typeof result.exit_code === 'number' && result.exit_code !== 0) ||
-        (typeof result.failed === 'number' && result.failed > 0),
+        (typeof result.failed === 'number' && result.failed > 0) ||
+        result.test_failed === true,
     ).length;
     const findings: string[] = [];
     if (!qaVerdict) findings.push('QA verdict is missing.');
@@ -783,6 +792,20 @@ export class AutonomousCoreService {
       findings.push('Engineering work has no executed test evidence.');
     }
     if (failedTests > 0) findings.push(`${failedTests} test result(s) failed.`);
+    if (
+      engineeringSteps.length > 0 &&
+      testResults.length > 0 &&
+      testResults.some((result) => result.executed !== true)
+    ) {
+      findings.push('One or more test results were not executed.');
+    }
+    if (
+      engineeringSteps.length > 0 &&
+      testResults.length > 0 &&
+      testResults.some((result) => result.simulated === true)
+    ) {
+      findings.push('Simulated test evidence is not accepted.');
+    }
     if (
       engineeringSteps.length > 0 &&
       testResults.length > 0 &&

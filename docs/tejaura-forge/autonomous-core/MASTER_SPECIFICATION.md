@@ -353,7 +353,10 @@ Verified in this branch:
   completed with QA `pass`.
 - `npm run verify:autonomous-core` real internet research check.
 - Real Docker sandbox execution (`node:22-alpine`, non-root UID 10001, network none,
-  read-only rootfs) and full `npm test` 827/827 with zero skips.
+  read-only rootfs) and full `npm test` 828/828 with zero skips.
+- Real Autonomous Core engineering mission through Docker:
+  `npm run verify:autonomous-core:engineering` completed with QA `pass`,
+  `tests_executed: 1`, exit code 0, and `isolated_container_v1` evidence.
 - `npm run verify:role-readiness` route audit: 62 records (CEO + 61 roles), 59
   mission-handler routes, 3 dedicated Security Division routes, 0 blocked.
 - Full suite, typecheck, lint, and production build.

@@ -198,6 +198,7 @@ function makeHarness(
 function engineeringSandbox(options: {
   failFirst?: boolean;
   testEvidence?: boolean;
+  simulated?: boolean;
 } = {}): DelegationSandboxExecutor & { calls: number } {
   const executor = {
     calls: 0,
@@ -213,6 +214,7 @@ function engineeringSandbox(options: {
           },
         };
       }
+      const simulated = options.simulated !== false;
       const result: Record<string, unknown> = {
         operation: 'run_tests',
         cwd: '/workspace',
@@ -221,7 +223,7 @@ function engineeringSandbox(options: {
         sandbox_provider: 'test_deterministic',
         isolation_level: 'test_only',
         os_isolated: true,
-        simulated: true,
+        simulated,
         duration_ms: 12,
       };
       if (options.testEvidence !== false) {
@@ -233,7 +235,7 @@ function engineeringSandbox(options: {
           duration_ms: 12,
           output: 'TAP version 13\n# tests 1\n# pass 1\n# fail 0',
           test_failed: false,
-          simulated: true,
+          simulated,
         };
       }
       return { ok: true, result };
@@ -423,6 +425,44 @@ describe('Autonomous Core — durable reasoning, research, execution and recover
       ),
       `unexpected error ${JSON.stringify(detail.data.task.error)}`,
     );
+  });
+
+  it('accepts executed test evidence from the engineering step result', async () => {
+    const h = makeHarness({
+      sandboxExecutor: engineeringSandbox({ testEvidence: true, simulated: false }),
+    });
+    const created = h.core.ingest(
+      {
+        objective:
+          'Build a tested website landing page with a working app source and a clear call-to-action.',
+        project_id: 'proj_acore_test',
+        workspace_files: [
+          {
+            path: 'src/app.js',
+            content: "export const value = 'ok';\n",
+          },
+        ],
+        test_command: 'node --test',
+        max_attempts: 1,
+      },
+      ctx,
+    );
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+    const started = await h.core.start(created.data.task_id, {}, ctx);
+    assert.equal(started.ok, true, JSON.stringify(started));
+    await settle(h, created.data.task_id);
+    const detail = h.core.getTask(OWNER_ID, created.data.task_id);
+    assert.equal(detail.ok, true);
+    if (!detail.ok) return;
+    assert.ok(
+      ['completed', 'completed_with_findings'].includes(detail.data.task.status),
+      JSON.stringify(detail.data.task.error),
+    );
+    const verification = detail.data.task.result.verification as Record<string, unknown>;
+    assert.equal(verification.tests_executed, 1);
+    assert.deepEqual(verification.test_exit_codes, [0]);
+    assert.equal(verification.verified, true);
   });
 
   it('runs a bounded repair mission and still refuses simulated evidence', async () => {

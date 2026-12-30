@@ -1595,15 +1595,19 @@ introduced the canonical project links below. It adds `project_id` to organisati
   `POST /:id/start`, `POST /:id/approve`, `POST /:id/cancel`, and `POST /api/v1/autonomous/recover`.
 - `MissionRuntime` calls `reconcileAutonomousTasks(ownerId)` each tick. The runtime is still an
   in-process loop; durable cross-process workers remain future work.
-- Tests: `control-plane/tests/autonomous-core.test.ts` (9), route assertions in
+- Tests: `control-plane/tests/autonomous-core.test.ts` (10), route assertions in
   `control-plane/tests/control-plane-api.test.ts`, migration assertions in
   `control-plane/tests/m1-migrations.test.ts`, a UI render assertion, and a control-plane
   Playwright test of real research evidence. Latest full `npm test` with Docker 29.10.2
-  and `node:22-alpine`: 827 tests, 827 pass, 0 fail, 0 skipped; control-plane E2E 38/38;
+  and `node:22-alpine`: 828 tests, 828 pass, 0 fail, 0 skipped; control-plane E2E 38/38;
   prototype E2E 110/110.
 - Live check: `npm run verify:autonomous-core` performs real labelled internet research and mission
   execution. Set `TEJAURA_AUTONOMOUS_USE_MODEL=1` when a verified local model is available.
   Latest evidence: `docs/tejaura-forge/evidence/autonomous-core-live.json`.
+- Real engineering check: `npm run verify:autonomous-core:engineering` creates an owner
+  project, runs design plus engineering in `isolated_container_v1` (`node:22-alpine`,
+  non-root, network none), accepts step-level test evidence, and completes with QA `pass`.
+  Evidence: `docs/tejaura-forge/evidence/autonomous-core-engineering.json`.
 - Master specification: `docs/tejaura-forge/autonomous-core/MASTER_SPECIFICATION.md`.
   Implementation record: `docs/tejaura-forge/autonomous-core/IMPLEMENTATION.md`.
 - Competitive benchmark: `docs/tejaura-forge/autonomous-core/COMPETITIVE_BENCHMARK.md` is
@@ -1612,7 +1616,8 @@ introduced the canonical project links below. It adds `project_id` to organisati
 - UI: `src/components/AutonomousCorePanel.tsx` in Missions → AI Workforce provides intake,
   clarification answers, plan approval, cancel, recovery, research evidence, and the event ledger.
 - Honest limits: Ollama is unavailable in this container, so live model-assisted acceptance is
-  untested. Docker is available and the real isolated-container suites pass. All 62 organisation
+  untested. Docker is available; the real isolated-container suites and the full core engineering
+  mission pass. All 62 organisation
   records resolve to a route (59 mission-handler, 3 dedicated Security Division), but that is route
   readiness, not per-role live-model quality. The canonical organisation catalogue and the legacy
   Phase 20 workforce catalogue still use different department taxonomies.

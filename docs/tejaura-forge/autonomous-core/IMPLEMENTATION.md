@@ -2,10 +2,10 @@
 
 Date: 2026-12-30  
 Branch: `integration/tejaura-ecosystem`  
-Status: REAL PASS for guarded internet research, lifecycle verification, and the
-real isolated-container suite. REAL BLOCKED only for live local-model quality,
-because no Ollama endpoint is available here. The Autonomous Core has not yet
-been driven through a full Docker engineering mission end to end.
+Status: REAL PASS for guarded internet research, lifecycle verification, the real
+isolated-container suite, and a full Autonomous Core engineering mission inside
+Docker. REAL BLOCKED only for live local-model quality, because no Ollama endpoint
+is available here.
 
 ## What was built
 
@@ -154,7 +154,7 @@ new tables.
 |---|---|---|
 | TypeScript | `npx tsc --noEmit` | pass, exit 0 |
 | Lint | `npm run lint` | pass, exit 0 |
-| Full tests | `npm test` | 827 tests, 827 pass, 0 fail, 0 skipped with Docker 29.10.2 and `node:22-alpine` (816 pass, 11 Docker skips without Docker) |
+| Full tests | `npm test` | 828 tests, 828 pass, 0 fail, 0 skipped with Docker 29.10.2 and `node:22-alpine` (817 pass, 11 Docker skips without Docker) |
 | Build | `npm run build` | pass, exit 0 |
 | Core tests | `npx tsx --test control-plane/tests/autonomous-core.test.ts` | 9/9 pass |
 | Live research | `npm run verify:autonomous-core` | completed, QA `pass` |
@@ -182,11 +182,12 @@ a live local-model test because no Ollama endpoint is available here.
 - **No Ollama in this environment.** Model-assisted planning was code-reviewed
   and unit-tested for the approval gate, but not executed against a live model
   in this pass. The prior sprint's launch-readiness evidence used `qwen2.5:7b`.
-- **Docker is verified, but not through the full core.** Docker 29.10.2 with
-  `node:22-alpine` passes the real isolated-container suites (8/8) and the full
-  `npm test` suite (827/827, zero skips). A complete Autonomous Core engineering
-  mission that creates files, runs tests, repairs a failure, and verifies inside
-  that container is still not executed end to end.
+- **Docker engineering is verified through the full core.** `npm run verify:autonomous-core:engineering`
+  creates an owner project, runs design and engineering steps, executes
+  `node --test` inside `node:22-alpine` as non-root with no network, accepts the
+  step-level test evidence, and completes with QA `pass` and exit code 0. The
+  failure/repair path is covered by deterministic tests, not yet by a live model
+  repair inside Docker.
 - **Search breadth is limited.** Automatic search uses Wikipedia by default. An owner can set
   `TEJAURA_SEARXNG_URL` to a SearXNG endpoint for broader search. Owner-supplied
   HTTPS URLs cover any other source. No paid search provider is configured.
@@ -205,9 +206,7 @@ a live local-model test because no Ollama endpoint is available here.
 ## Exact next steps
 
 1. Start Ollama with a verified local model and run
-   `TEJAURA_AUTONOMOUS_USE_MODEL=1 npm run verify:autonomous-core` after adding
-   that environment switch to the script.
-2. Run one real engineering acceptance task through the core with Docker,
-   including a deliberate failure and a verified repair.
+   `TEJAURA_AUTONOMOUS_USE_MODEL=1 npm run verify:autonomous-core`.
+2. Run one live model-assisted failure and repair inside Docker.
 3. Unify `agents/role-catalogue.json` and `agents/organisation-catalogue.ts`.
 4. Add a durable worker process with cross-process leases.
