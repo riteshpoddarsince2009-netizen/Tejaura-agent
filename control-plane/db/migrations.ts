@@ -3948,6 +3948,70 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON model_providers (enabled, cooldown_until);
     `,
   },
+  {
+    version: 64,
+    name: '064_autonomous_core',
+    sql: `
+      CREATE TABLE IF NOT EXISTS autonomous_tasks (
+        task_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        objective TEXT NOT NULL,
+        project_id TEXT,
+        workspace_path TEXT,
+        constraints_json TEXT NOT NULL DEFAULT '[]',
+        research_urls_json TEXT NOT NULL DEFAULT '[]',
+        research_query TEXT,
+        options_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        attempt INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL DEFAULT 2,
+        current_mission_id TEXT,
+        mission_ids_json TEXT NOT NULL DEFAULT '[]',
+        clarifications_json TEXT NOT NULL DEFAULT '[]',
+        research_json TEXT NOT NULL DEFAULT '{}',
+        plan_json TEXT NOT NULL DEFAULT '{}',
+        result_json TEXT NOT NULL DEFAULT '{}',
+        error_json TEXT,
+        checkpoint_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_tasks_owner_created
+        ON autonomous_tasks (owner_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_autonomous_tasks_owner_status
+        ON autonomous_tasks (owner_id, status, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS autonomous_task_events (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_events_task
+        ON autonomous_task_events (task_id, event_id ASC);
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_events_owner
+        ON autonomous_task_events (owner_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS autonomous_task_checkpoints (
+        checkpoint_id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        state_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_autonomous_task_checkpoints_task
+        ON autonomous_task_checkpoints (task_id, created_at ASC);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

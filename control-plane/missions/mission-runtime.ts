@@ -38,6 +38,14 @@ export interface MissionRuntimeOptions {
         completed: number;
         failed: number;
       }>;
+  reconcileAutonomousTasks?: (ownerId: string) => Promise<{
+    scanned: number;
+    updated: number;
+    completed: number;
+    failed: number;
+    awaiting_approval: number;
+    skipped: number;
+  }>;
   traceRecorder?: {
     startTrace(input: {
       owner_id: string;
@@ -78,6 +86,10 @@ export interface MissionRuntimeTickReport {
   interop_messages_completed: number;
   interop_messages_delivered: number;
   interop_messages_failed: number;
+  autonomous_tasks_scanned: number;
+  autonomous_tasks_updated: number;
+  autonomous_tasks_completed: number;
+  autonomous_tasks_failed: number;
   duration_ms: number;
   errors: string[];
 }
@@ -93,6 +105,7 @@ export class MissionRuntime {
   private readonly pauseTaskWorker: (() => void) | null;
   private readonly resumeTaskWorker: (() => void) | null;
   private readonly reconcileOrganisationDispatches: MissionRuntimeOptions['reconcileOrganisationDispatches'];
+  private readonly reconcileAutonomousTasks: MissionRuntimeOptions['reconcileAutonomousTasks'];
   private readonly deliverInteropMessages: MissionRuntimeOptions['deliverInteropMessages'];
   private readonly traceRecorder: MissionRuntimeOptions['traceRecorder'];
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -118,6 +131,7 @@ export class MissionRuntime {
     this.resumeTaskWorker = options.resumeTaskWorker ?? null;
     this.reconcileOrganisationDispatches =
       options.reconcileOrganisationDispatches;
+    this.reconcileAutonomousTasks = options.reconcileAutonomousTasks;
     this.deliverInteropMessages = options.deliverInteropMessages;
     this.traceRecorder = options.traceRecorder;
   }
@@ -274,6 +288,10 @@ export class MissionRuntime {
       interop_messages_completed: 0,
       interop_messages_delivered: 0,
       interop_messages_failed: 0,
+      autonomous_tasks_scanned: 0,
+      autonomous_tasks_updated: 0,
+      autonomous_tasks_completed: 0,
+      autonomous_tasks_failed: 0,
       duration_ms: 0,
       errors,
     };
@@ -337,6 +355,23 @@ export class MissionRuntime {
             : 'organisation dispatch reconciliation: unknown error',
         );
       }
+    }
+
+    try {
+      const ownerId = this.ownerId();
+      if (ownerId && this.reconcileAutonomousTasks) {
+        const autonomous = await this.reconcileAutonomousTasks(ownerId);
+        report.autonomous_tasks_scanned = autonomous.scanned;
+        report.autonomous_tasks_updated = autonomous.updated;
+        report.autonomous_tasks_completed = autonomous.completed;
+        report.autonomous_tasks_failed = autonomous.failed;
+      }
+    } catch (err) {
+      errors.push(
+        err instanceof Error
+          ? `autonomous task reconciliation: ${err.message}`
+          : 'autonomous task reconciliation: unknown error',
+      );
     }
 
     try {

@@ -1124,6 +1124,7 @@ export class MissionCompiler {
           priority,
           deadline_at: deadlineAt,
           workspace_files: workspace.files,
+          research_sources: (input.research_sources ?? []).slice(0, 20),
           test_command: testCommand,
           live_test: input.live_test === true,
           use_local_model: input.use_local_model === true,
@@ -1312,6 +1313,7 @@ export class MissionCompiler {
       priority: input.priority ?? null,
       create_schedule: input.create_schedule ?? false,
       workspace_files: input.workspace_files ?? [],
+      research_sources: input.research_sources ?? [],
       test_command: input.test_command ?? null,
       live_test: input.live_test === true,
       use_local_model: input.use_local_model === true,
@@ -1571,6 +1573,13 @@ export class MissionCompiler {
       priority: number;
       deadline_at: string | null;
       workspace_files: MissionWorkspaceFile[];
+      research_sources: Array<{
+        source_id: string;
+        title: string;
+        notes: string;
+        url?: string | null;
+        truth_class?: string | null;
+      }>;
       test_command: string | null;
       live_test: boolean;
       use_local_model: boolean;
@@ -1635,11 +1644,20 @@ export class MissionCompiler {
     }
     if (step.key === 'research') {
       input.research_question = objective;
-      input.sources = stepContext.map((entry) => ({
-        id: entry.entry_id,
-        title: entry.title,
-        notes: entry.content,
-      }));
+      input.sources = [
+        ...stepContext.map((entry) => ({
+          id: entry.entry_id,
+          title: entry.title,
+          notes: entry.content,
+        })),
+        ...execution.research_sources.map((source) => ({
+          id: source.source_id,
+          title: source.title,
+          notes: source.notes,
+          url: source.url ?? null,
+          truth_class: source.truth_class ?? null,
+        })),
+      ];
     }
     if (step.key === 'content') {
       input.requested_publish = publishRequested;

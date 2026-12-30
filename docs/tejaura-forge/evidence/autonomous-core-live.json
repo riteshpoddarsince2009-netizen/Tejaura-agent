@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-30T06:26:22.417Z",
+  "status": "completed",
+  "task_id": "acore_ee7be37a-bf69-44f7-b44e-97c8682e71b4",
+  "mission_ids": [
+    "mission_b6733e00-244b-4de7-be65-18e0fffd5969"
+  ],
+  "research": {
+    "performed": true,
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/Local-first_software",
+        "domain": "en.wikipedia.org",
+        "title": "Local-first software - Wikipedia",
+        "truth_class": "secondary",
+        "injection_flags": []
+      },
+      {
+        "url": "https://en.wikipedia.org/wiki/Software_architecture",
+        "domain": "en.wikipedia.org",
+        "title": "Software architecture - Wikipedia",
+        "truth_class": "secondary",
+        "injection_flags": []
+      }
+    ],
+    "gaps": [
+      "https://en.wikipedia.org/wiki/Software_as_a_service: SENSITIVE_CONTENT_BLOCKED — Source text contains blocked sensitive data: card_number."
+    ]
+  },
+  "verification": {
+    "mission_status": "completed",
+    "qa_verdict": "pass",
+    "engineering_steps": [],
+    "tests_executed": 0,
+    "test_exit_codes": [],
+    "failed_tests": 0,
+    "external_research": true,
+    "evidence_refs": [
+      "evd_18c3a90b-8ba8-4665-82b9-5af47553a95d",
+      "evd_b36a7fed-7f0b-47ee-93c2-26422abe54cc"
+    ],
+    "findings": [],
+    "verified": true
+  },
+  "error": null,
+  "memory_entries": 3,
+  "events": 7,
+  "checkpoints": 5
+}

@@ -16,6 +16,8 @@
     "verify:media": "tsx scripts/phase27-live-media.ts",
     "verify:grounded-files": "tsx scripts/phase27-grounded-docs.ts",
     "verify:autonomous-workforce": "tsx scripts/phase28-autonomous-workforce.ts",
+    "verify:autonomous-core": "tsx scripts/autonomous-core-live-check.ts",
+    "verify:role-readiness": "tsx scripts/role-readiness-audit.ts",
     "test:e2e:control-plane": "playwright test -c playwright.control-plane.config.ts",
     "dev:prototype": "vite --host 0.0.0.0 --port 12000",
     "preview:prototype": "vite preview --host 0.0.0.0 --port 12000",

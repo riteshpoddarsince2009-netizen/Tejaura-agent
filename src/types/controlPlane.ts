@@ -3449,3 +3449,93 @@ export interface FileCapabilitiesItem {
   limitations: string[];
   families: FileCapabilityFamilyItem[];
 }
+
+// -------------------- Autonomous Core --------------------
+
+export type AutonomousTaskStatusItem =
+  | 'draft'
+  | 'researching'
+  | 'planning'
+  | 'awaiting_owner_input'
+  | 'awaiting_approval'
+  | 'queued'
+  | 'running'
+  | 'verifying'
+  | 'completed'
+  | 'completed_with_findings'
+  | 'failed'
+  | 'cancelled'
+  | 'recovering';
+
+export interface AutonomousTaskEvidenceItem {
+  evidence_id: string;
+  source_id: string;
+  url: string;
+  domain: string;
+  title: string;
+  excerpt: string;
+  truth_class: string;
+  confidence: number;
+  injection_flags: string[];
+}
+
+export interface AutonomousTaskItem {
+  task_id: string;
+  owner_id: string;
+  objective: string;
+  project_id: string | null;
+  constraints: string[];
+  research_urls: string[];
+  research_query: string | null;
+  status: AutonomousTaskStatusItem;
+  phase: string;
+  attempt: number;
+  max_attempts: number;
+  current_mission_id: string | null;
+  mission_ids: string[];
+  clarifications: string[];
+  research: {
+    performed: boolean;
+    query: string | null;
+    requested_urls: string[];
+    searched_urls: string[];
+    evidence: AutonomousTaskEvidenceItem[];
+    gaps: string[];
+  };
+  plan: Record<string, unknown>;
+  result: Record<string, unknown>;
+  error: { code: string; message: string; retryable: boolean } | null;
+  checkpoint: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface AutonomousTaskEventItem {
+  event_id: number;
+  task_id: string;
+  owner_id: string;
+  event_type: string;
+  phase: string;
+  actor_id: string;
+  outcome: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AutonomousTaskCheckpointItem {
+  checkpoint_id: string;
+  task_id: string;
+  owner_id: string;
+  phase: string;
+  state: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AutonomousTaskDetailItem {
+  task: AutonomousTaskItem;
+  events: AutonomousTaskEventItem[];
+  checkpoints: AutonomousTaskCheckpointItem[];
+  mission: Record<string, unknown> | null;
+}

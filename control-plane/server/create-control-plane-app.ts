@@ -167,6 +167,7 @@ import {
 } from '../self-knowledge/index.ts';
 import { registerSelfKnowledgeRoutes } from './self-knowledge-routes.ts';
 import { registerWorkbenchRoutes } from './workbench-routes.ts';
+import { registerAutonomousCoreRoutes } from './autonomous-core-routes.ts';
 import { WorkbenchService } from '../workbench/index.ts';
 import { registerWebhookRoutes } from './webhook-routes.ts';
 import {
@@ -187,6 +188,13 @@ import {
   SqliteOperationalFindingStore,
   SqliteRecoveryStore,
 } from '../operations/index.ts';
+import {
+  AutonomousCoreService,
+  SearxngSearchProvider,
+  SqliteAutonomousCoreStore,
+  WikipediaSearchProvider,
+  type AutonomousSearchProvider,
+} from '../autonomous-core/index.ts';
 import { HttpEgressFetcher, ResearchService, SqliteResearchStore } from '../research/index.ts';
 import {
   InstagramPublisher,
@@ -436,6 +444,8 @@ export interface ControlPlaneAppBundle {
   missionCompiler: MissionCompiler;
   ceoOrchestrator: CeoOrchestrator;
   missionRuntime: MissionRuntime;
+  autonomousCore: AutonomousCoreService;
+  autonomousCoreStore: SqliteAutonomousCoreStore;
   providerIntelligence: ProviderIntelligence;
   close: () => void;
   shutdown: (options?: {
@@ -630,6 +640,30 @@ function sanitizeString(value: unknown, minLen: number, maxLen: number): string 
 
 function normalizeHostPort(hostHeader: string | undefined): string {
   return (hostHeader ?? '').trim().toLowerCase();
+}
+
+function buildAutonomousSearch(): AutonomousSearchProvider | null {
+  if (process.env.TEJAURA_RESEARCH_SEARCH_DISABLED === '1') return null;
+  const endpoint = process.env.TEJAURA_SEARXNG_URL?.trim() ?? '';
+  if (endpoint) {
+    try {
+      const host = new URL(endpoint).hostname;
+      if (host) {
+        return new SearxngSearchProvider({
+          endpoint,
+          fetcher: new HttpEgressFetcher({ allowedDomains: [host], timeoutMs: 12_000 }),
+        });
+      }
+    } catch {
+      // A malformed endpoint falls back to the bounded Wikipedia provider.
+    }
+  }
+  return new WikipediaSearchProvider({
+    fetcher: new HttpEgressFetcher({
+      allowedDomains: ['en.wikipedia.org'],
+      timeoutMs: 12_000,
+    }),
+  });
 }
 
 export function createControlPlaneApp(
@@ -2213,6 +2247,9 @@ export function createControlPlaneApp(
     },
   });
   const ownerId = () => identityStore.load().owner?.owner_id ?? 'owner_primary';
+  const autonomousCoreRef: { current: AutonomousCoreService | null } = {
+    current: null,
+  };
   const missionRuntime = new MissionRuntime({
     delegationEngine,
     ceoOrchestrator,
@@ -2226,8 +2263,48 @@ export function createControlPlaneApp(
     deliverInteropMessages: (limit) => agentInterop.deliverDue(limit, ownerId()),
     reconcileOrganisationDispatches: () =>
       organisationExecution.reconcilePendingDispatches(ownerId()),
+    reconcileAutonomousTasks: async (reconcileOwnerId) =>
+      autonomousCoreRef.current?.reconcile(reconcileOwnerId) ?? {
+        scanned: 0,
+        updated: 0,
+        completed: 0,
+        failed: 0,
+        awaiting_approval: 0,
+        skipped: 0,
+      },
     traceRecorder: traces,
   });
+  const autonomousCoreStore = new SqliteAutonomousCoreStore({
+    dbPath: resolvedDbPath,
+  });
+  const autonomousSearch = buildAutonomousSearch();
+  const autonomousCore = new AutonomousCoreService({
+    store: autonomousCoreStore,
+    compiler: missionCompiler,
+    ceo: ceoOrchestrator,
+    runtime: missionRuntime,
+    auditLogger,
+    research,
+    context: contextService,
+    search: autonomousSearch,
+    clock,
+    isPaused: () => killSwitch.isPaused(),
+    resolveOwnerActor: (reconcileOwnerId) => ({
+      id: reconcileOwnerId,
+      type: 'owner',
+      trusted_authenticated: true,
+      trusted_autonomy_level: 'L4',
+    }),
+    defaults: {
+      use_local_model: modelWorker !== null,
+      engineering_model: modelWorker !== null,
+      live_test: liveTest,
+      auto_approve_plan: false,
+      research_limit: envPositiveInt('TEJAURA_AUTONOMOUS_RESEARCH_LIMIT', 3),
+    },
+    maxAttempts: envPositiveInt('TEJAURA_AUTONOMOUS_MAX_ATTEMPTS', 2),
+  });
+  autonomousCoreRef.current = autonomousCore;
 
   const app = express();
   app.disable('x-powered-by');
@@ -5878,6 +5955,12 @@ export function createControlPlaneApp(
 
   registerWorkbenchRoutes({ app, requireOwnerAuth, workbench });
 
+  registerAutonomousCoreRoutes({
+    app,
+    requireOwnerAuth,
+    autonomousCore,
+  });
+
   registerSelfKnowledgeRoutes({ app, requireOwnerAuth, selfKnowledge });
 
   registerEccRoutes({
@@ -6248,10 +6331,13 @@ export function createControlPlaneApp(
     missionCompiler,
     ceoOrchestrator,
     missionRuntime,
+    autonomousCore,
+    autonomousCoreStore,
     providerIntelligence,
     close: () => {
       missionRuntime.stop();
       orchestrator.stopWorkerLoop();
+      autonomousCoreStore.close();
       workbench.close();
       fileIngestion?.close();
       closeStores();

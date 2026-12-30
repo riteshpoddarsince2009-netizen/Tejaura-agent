@@ -306,6 +306,8 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     );
     assert.match(workforceHtml, /Missions/);
     assert.match(workforceHtml, /Department agents/);
+    assert.match(workforceHtml, /Autonomous Core/);
+    assert.match(workforceHtml, /Independent research, planning, execution and repair/);
     assert.match(workforceHtml, /Sandbox capabilities are unavailable/);
     assert.match(workforceHtml, /Organisation/);
 

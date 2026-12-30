@@ -5,6 +5,62 @@ import { sampleOverview } from '../fixtures/overview.ts';
 
 const overview = sampleOverview();
 
+const autonomousTask = {
+  task_id: 'acore_e2e_0001',
+  owner_id: 'owner_primary',
+  objective: 'Research local-first software and produce an evidence brief.',
+  project_id: null,
+  constraints: ['Cite every claim'],
+  research_urls: [],
+  research_query: 'local-first software',
+  status: 'completed',
+  phase: 'done',
+  attempt: 1,
+  max_attempts: 2,
+  current_mission_id: 'mission_e2e_auto',
+  mission_ids: ['mission_e2e_auto'],
+  clarifications: [],
+  research: {
+    performed: true,
+    query: 'local-first software',
+    requested_urls: [],
+    searched_urls: ['https://en.wikipedia.org/wiki/Local-first_software'],
+    evidence: [
+      {
+        evidence_id: 'evd_e2e_1',
+        source_id: 'src_e2e_1',
+        url: 'https://en.wikipedia.org/wiki/Local-first_software',
+        domain: 'en.wikipedia.org',
+        title: 'Local-first software - Wikipedia',
+        excerpt: 'Local-first software stores data primarily on the user device.',
+        truth_class: 'secondary',
+        confidence: 0.8,
+        injection_flags: [],
+      },
+      {
+        evidence_id: 'evd_e2e_2',
+        source_id: 'src_e2e_2',
+        url: 'https://en.wikipedia.org/wiki/Software_architecture',
+        domain: 'en.wikipedia.org',
+        title: 'Software architecture - Wikipedia',
+        excerpt: 'Architecture describes the high-level structure of a system.',
+        truth_class: 'secondary',
+        confidence: 0.8,
+        injection_flags: [],
+      },
+    ],
+    gaps: [],
+  },
+  plan: { mission_type: 'research' },
+  result: { verification: { qa_verdict: 'pass', verified: true } },
+  error: null,
+  checkpoint: {},
+  created_at: '2026-12-25T08:00:00.000Z',
+  updated_at: '2026-12-25T08:02:00.000Z',
+  started_at: '2026-12-25T08:00:00.000Z',
+  finished_at: '2026-12-25T08:02:00.000Z',
+};
+
 function emptyOps(pathname: string): Record<string, unknown> | null {
   switch (pathname) {
     case '/api/operations/metrics':
@@ -331,6 +387,48 @@ test.beforeEach(async ({ page }) => {
           last_tick_at: null,
           tick_count: 0,
           last_tick: null,
+        },
+      });
+      return;
+    }
+    if (pathname === '/api/v1/autonomous/tasks' && request.method() === 'GET') {
+      await json({ ok: true, tasks: [autonomousTask] });
+      return;
+    }
+    if (
+      pathname === `/api/v1/autonomous/tasks/${autonomousTask.task_id}` &&
+      request.method() === 'GET'
+    ) {
+      await json({
+        ok: true,
+        data: {
+          task: autonomousTask,
+          events: [
+            {
+              event_id: 1,
+              task_id: autonomousTask.task_id,
+              owner_id: 'owner_primary',
+              event_type: 'task.created',
+              phase: 'intake',
+              actor_id: 'owner_primary',
+              outcome: 'success',
+              data: {},
+              created_at: '2026-12-25T08:00:00.000Z',
+            },
+            {
+              event_id: 2,
+              task_id: autonomousTask.task_id,
+              owner_id: 'owner_primary',
+              event_type: 'task.completed',
+              phase: 'done',
+              actor_id: 'owner_primary',
+              outcome: 'success',
+              data: {},
+              created_at: '2026-12-25T08:02:00.000Z',
+            },
+          ],
+          checkpoints: [],
+          mission: null,
         },
       });
       return;
@@ -1105,6 +1203,24 @@ test.describe('mobile navigation', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   });
+});
+
+test('Autonomous Core shows real research evidence, status, and events', async ({ page }) => {
+  await page.goto('/#/missions');
+  await expect(
+    page.getByRole('heading', { name: 'Independent research, planning, execution and repair' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Research local-first software/ }),
+  ).toBeVisible();
+  await expect(page.getByText('2 sources')).toBeVisible();
+  await expect(page.getByText('Research evidence')).toBeVisible();
+  await expect(page.getByText('Local-first software - Wikipedia')).toBeVisible();
+  await expect(page.getByText('task.completed')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Local-first software - Wikipedia/ })).toHaveAttribute(
+    'href',
+    'https://en.wikipedia.org/wiki/Local-first_software',
+  );
 });
 
 test('Forge workbench shows real files, preview, and command controls', async ({ page }) => {

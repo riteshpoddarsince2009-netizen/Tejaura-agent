@@ -1,14 +1,14 @@
 {
-  "started_at": "2026-12-20T16:24:29.712Z",
-  "output_dir": "/workspace/tejaura-live-sandbox-run5",
+  "started_at": "2026-12-30T06:37:27.530Z",
+  "output_dir": "/tmp/tejaura-live-sandbox",
   "provider_id": "isolated_container_v1",
   "isolation_level": "isolated_container",
   "status": "REAL SANDBOX PASS",
   "capabilities": {
     "available": true,
     "provider_id": "isolated_container_v1",
-    "runtime": "docker",
-    "runtime_version": "29.10.0",
+    "runtime": "sudo -n docker",
+    "runtime_version": "29.10.2",
     "image": "node:22-alpine",
     "image_present": true,
     "os_isolation": true,
@@ -16,7 +16,7 @@
     "network_allowlist_supported": false,
     "network_allowlist_enforcement": "none",
     "non_root_execution": true,
-    "checked_at": "2026-12-20T16:24:30.218Z",
+    "checked_at": "2026-12-30T06:37:28.432Z",
     "reasons": [
       "Allowlisted egress is not implemented. All sandbox containers run with --network=none."
     ]
@@ -28,8 +28,8 @@
       "operation": "run_tests",
       "cwd": "/workspace",
       "uid": 10001,
-      "gid": 995,
-      "hostname": "f7f54d31dad5",
+      "gid": 10001,
+      "hostname": "c784009b575a",
       "sandbox_marker": "1",
       "changed_files": [
         "test.mjs"
@@ -39,8 +39,8 @@
         "command": "node --test",
         "exit_code": 0,
         "timed_out": false,
-        "duration_ms": 291,
-        "output": "TAP version 13\n# Subtest: live sandbox arithmetic\nok 1 - live sandbox arithmetic\n  ---\n  duration_ms: 1.09679\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 192.799827",
+        "duration_ms": 232,
+        "output": "TAP version 13\n# Subtest: live sandbox arithmetic\nok 1 - live sandbox arithmetic\n  ---\n  duration_ms: 1.10623\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 190.453344",
         "test_failed": false,
         "simulated": false
       },
@@ -49,13 +49,13 @@
         "detail": "The operation was aborted due to timeout"
       },
       "resource_usage": {
-        "userCPUTime": 121333,
-        "systemCPUTime": 62249,
-        "maxRSS": 64224,
+        "userCPUTime": 117634,
+        "systemCPUTime": 63586,
+        "maxRSS": 64508,
         "sharedMemorySize": 0,
         "unsharedDataSize": 0,
         "unsharedStackSize": 0,
-        "minorPageFault": 9247,
+        "minorPageFault": 9004,
         "majorPageFault": 0,
         "swappedOut": 0,
         "fsRead": 0,
@@ -63,8 +63,8 @@
         "ipcSent": 0,
         "ipcReceived": 0,
         "signalsCount": 0,
-        "voluntaryContextSwitches": 1884,
-        "involuntaryContextSwitches": 30
+        "voluntaryContextSwitches": 1864,
+        "involuntaryContextSwitches": 33
       },
       "sandbox_provider": "isolated_container_v1",
       "isolation_level": "isolated_container",
@@ -81,10 +81,13 @@
         "memory_limit": "256m",
         "cpu_limit": "0.5"
       },
-      "duration_ms": 5888,
+      "duration_ms": 5928,
       "stderr": "",
-      "simulated": false
+      "simulated": false,
+      "repository_context_received": {
+        "received": false
+      }
     }
   },
-  "finished_at": "2026-12-20T16:24:36.144Z"
+  "finished_at": "2026-12-30T06:37:34.427Z"
 }

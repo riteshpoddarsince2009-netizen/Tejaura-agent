@@ -7,6 +7,8 @@ import {
 import type {
   ActiveSessionInfo,
   AgentDepartment,
+  AutonomousTaskDetailItem,
+  AutonomousTaskItem,
   AgentExecutionJobItem,
   AgentExecutionLogItem,
   AgentStatus,
@@ -1584,6 +1586,63 @@ export const controlPlaneApi = {
     });
     source.onerror = () => handlers.onError?.();
     return source;
+  },
+
+  // -------------------- Autonomous Core --------------------
+
+  listAutonomousTasks(): Promise<{ ok: true; tasks: AutonomousTaskItem[] }> {
+    return apiRequest('/api/v1/autonomous/tasks');
+  },
+
+  getAutonomousTask(taskId: string): Promise<{ ok: true; data: AutonomousTaskDetailItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}`);
+  },
+
+  createAutonomousTask(input: {
+    objective: string;
+    project_id?: string | null;
+    constraints?: string[];
+    research_query?: string | null;
+    research_urls?: string[];
+    use_local_model?: boolean;
+    engineering_model?: boolean;
+    live_test?: boolean;
+    auto_approve_plan?: boolean;
+    test_command?: string | null;
+    max_attempts?: number;
+  }): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest('/api/v1/autonomous/tasks', { method: 'POST', body: input });
+  },
+
+  startAutonomousTask(
+    taskId: string,
+    clarificationAnswers?: string[],
+  ): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/start`, {
+      method: 'POST',
+      body: { clarification_answers: clarificationAnswers ?? [] },
+    });
+  },
+
+  approveAutonomousPlan(taskId: string): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/approve`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  cancelAutonomousTask(
+    taskId: string,
+    reason: string,
+  ): Promise<{ ok: true; data: AutonomousTaskItem }> {
+    return apiRequest(`/api/v1/autonomous/tasks/${encodeURIComponent(taskId)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  recoverAutonomousTasks(): Promise<{ ok: true; data: Record<string, unknown> }> {
+    return apiRequest('/api/v1/autonomous/recover', { method: 'POST', body: {} });
   },
 
   // -------------------- Stage 4.6 Department Agents & Orchestration --------------------

@@ -132,6 +132,12 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     });
     assert.equal(opsUnauth.status, 401);
 
+    const autonomousUnauth = await fetch(
+      `${prodSrv.baseUrl}/api/v1/autonomous/tasks`,
+      { headers: { 'x-forwarded-proto': 'https' } },
+    );
+    assert.equal(autonomousUnauth.status, 401);
+
     // 2. Plain HTTP without forwarded HTTPS is rejected with 426 in production
     const plainHttpSetup = await fetch(`${prodSrv.baseUrl}/api/auth/setup`, {
       method: 'POST',
@@ -463,6 +469,40 @@ describe('Stage 3 — Control Plane HTTP API, Auth, CSRF, RBAC, Approvals & Secr
     assert.equal(toggleSched.status, 200);
     const toggleJson = (await toggleSched.json()) as { schedule: { enabled: boolean } };
     assert.equal(toggleJson.schedule.enabled, false);
+
+    // 7b. Autonomous core intake is owner-authenticated and persisted.
+    const autonomousCreate = await fetch(
+      `${srv.baseUrl}/api/v1/autonomous/tasks`,
+      {
+        method: 'POST',
+        headers: httpsHeaders(cookie, true),
+        body: JSON.stringify({
+          objective:
+            'Research local-first AI governance models and produce an evidence-backed brief.',
+        }),
+      },
+    );
+    assert.equal(autonomousCreate.status, 200);
+    const autonomousJson = (await autonomousCreate.json()) as {
+      ok: boolean;
+      data: { task_id: string; status: string };
+    };
+    assert.equal(autonomousJson.ok, true);
+    assert.equal(autonomousJson.data.status, 'draft');
+    const autonomousRead = await fetch(
+      `${srv.baseUrl}/api/v1/autonomous/tasks/${encodeURIComponent(autonomousJson.data.task_id)}`,
+      { headers: httpsHeaders(cookie) },
+    );
+    assert.equal(autonomousRead.status, 200);
+    const autonomousDetail = (await autonomousRead.json()) as {
+      data: { task: { task_id: string }; events: Array<{ event_type: string }> };
+    };
+    assert.equal(autonomousDetail.data.task.task_id, autonomousJson.data.task_id);
+    assert.ok(
+      autonomousDetail.data.events.some(
+        (event) => event.event_type === 'task.created',
+      ),
+    );
 
     // 8. Audit trail records actions cleanly without secrets
     const auditRes = await fetch(`${srv.baseUrl}/api/audit`, {

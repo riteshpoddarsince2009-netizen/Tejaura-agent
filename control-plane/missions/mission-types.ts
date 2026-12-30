@@ -221,6 +221,14 @@ export interface MissionDetail {
   final_report: Record<string, unknown> | null;
 }
 
+export interface MissionResearchSource {
+  source_id: string;
+  title: string;
+  notes: string;
+  url?: string | null;
+  truth_class?: string | null;
+}
+
 export interface MissionCompileInput {
   instruction: string;
   project_id?: string | null;
@@ -234,6 +242,7 @@ export interface MissionCompileInput {
   create_schedule?: boolean;
   correction_mode?: boolean;
   workspace_files?: MissionWorkspaceFile[];
+  research_sources?: MissionResearchSource[];
   test_command?: string | null;
   live_test?: boolean;
   use_local_model?: boolean;

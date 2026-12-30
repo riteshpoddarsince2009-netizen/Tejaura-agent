@@ -24,6 +24,7 @@ import type {
   Stage46Overview,
 } from '../types/controlPlane.ts';
 import { formatTimestamp } from './formatters.ts';
+import { AutonomousCorePanel } from './AutonomousCorePanel.tsx';
 import { WorkforceOrgPanel } from './WorkforceOrgPanel.tsx';
 
 interface AIWorkforceViewProps {
@@ -431,6 +432,8 @@ export function AIWorkforceView({ onOpenApprovals }: AIWorkforceViewProps) {
       ) : null}
 
       <SandboxBanner sandbox={overview?.sandbox ?? null} />
+
+      <AutonomousCorePanel />
 
       <WorkforceOrgPanel />
 

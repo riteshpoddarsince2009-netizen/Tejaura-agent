@@ -258,6 +258,12 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `/api/v1/modes`, and `/api/v1/decisions`. The Forge module screen reads local pack metadata but
   remains sample-only because the Phase 2.5A boundary test forbids network calls in `src/forge`.
   Migration head: `042_domain_packs_modes_decisions`.
+- Role readiness audit: `npm run verify:role-readiness` creates a temporary real
+  control plane and checks every registered organisation agent. Latest evidence
+  (`docs/tejaura-forge/evidence/role-readiness.json`): 62 records (CEO + 61 roles),
+  59 mission-handler routes ready, 3 dedicated Security Division routes, 0 blocked.
+  See `docs/tejaura-forge/agent-runtime/ROLE_READINESS_AUDIT.md`.
+
 - `control-plane/tests/support/local-process-experiment-adapter.ts` is test-only. It runs real test
   commands in a temporary directory but is not an isolation boundary; never wire it into production.
 
@@ -1567,3 +1573,46 @@ introduced the canonical project links below. It adds `project_id` to organisati
   policy lives in `agents/generated-file-policy.ts`. Code generation is capped
   at 1,200 output tokens to fit the observed CPU request window.
 - Report: `docs/tejaura-forge/PHASE_32_MODEL_ACCEPTANCE.md`.
+
+## Autonomous Core
+
+- Module: `control-plane/autonomous-core/`; migration **64** (`064_autonomous_core`) adds
+  `autonomous_tasks`, `autonomous_task_events`, and `autonomous_task_checkpoints`.
+- The core is a durable owner-authenticated layer over the existing `MissionCompiler`,
+  `CeoOrchestrator`, `MissionRuntime`, `DelegationEngine`, `ResearchService`, `ContextService`,
+  ECC, audit, and fail-closed sandbox. Do not add a parallel execution engine.
+- Lifecycle: intake -> guarded research -> planning -> owner plan approval (when required) ->
+  execution -> verification -> bounded repair -> memory -> reconciliation. Every transition writes
+  an event, checkpoint, and audit record.
+- Verification is evidence-based: QA `fail`, missing engineering test evidence, failed exit codes,
+  or simulated test evidence prevents `completed`. A failed mission triggers a bounded repair
+  attempt up to `max_attempts`; exhaustion ends `failed`.
+- Research uses `HttpEgressFetcher` + `ResearchService` (SSRF/private-IP/content-type/byte/time
+  guards) and `WikipediaSearchProvider` at `en.wikipedia.org`. Evidence is hashed, persisted, and
+  passed to the mission as fenced `research_sources`; external text never enters the mission
+  classification instruction.
+- Owner API: `GET/POST /api/v1/autonomous/tasks`, `GET /:id`, `GET /:id/events`,
+  `POST /:id/start`, `POST /:id/approve`, `POST /:id/cancel`, and `POST /api/v1/autonomous/recover`.
+- `MissionRuntime` calls `reconcileAutonomousTasks(ownerId)` each tick. The runtime is still an
+  in-process loop; durable cross-process workers remain future work.
+- Tests: `control-plane/tests/autonomous-core.test.ts` (9), route assertions in
+  `control-plane/tests/control-plane-api.test.ts`, migration assertions in
+  `control-plane/tests/m1-migrations.test.ts`, a UI render assertion, and a control-plane
+  Playwright test of real research evidence. Latest full `npm test` with Docker 29.10.2
+  and `node:22-alpine`: 827 tests, 827 pass, 0 fail, 0 skipped; control-plane E2E 38/38;
+  prototype E2E 110/110.
+- Live check: `npm run verify:autonomous-core` performs real labelled internet research and mission
+  execution. Set `TEJAURA_AUTONOMOUS_USE_MODEL=1` when a verified local model is available.
+  Latest evidence: `docs/tejaura-forge/evidence/autonomous-core-live.json`.
+- Master specification: `docs/tejaura-forge/autonomous-core/MASTER_SPECIFICATION.md`.
+  Implementation record: `docs/tejaura-forge/autonomous-core/IMPLEMENTATION.md`.
+- Competitive benchmark: `docs/tejaura-forge/autonomous-core/COMPETITIVE_BENCHMARK.md` is
+  a reproducible protocol; external head-to-head execution is NOT DONE and no superiority
+  claim is made.
+- UI: `src/components/AutonomousCorePanel.tsx` in Missions → AI Workforce provides intake,
+  clarification answers, plan approval, cancel, recovery, research evidence, and the event ledger.
+- Honest limits: Ollama is unavailable in this container, so live model-assisted acceptance is
+  untested. Docker is available and the real isolated-container suites pass. All 62 organisation
+  records resolve to a route (59 mission-handler, 3 dedicated Security Division), but that is route
+  readiness, not per-role live-model quality. The canonical organisation catalogue and the legacy
+  Phase 20 workforce catalogue still use different department taxonomies.
