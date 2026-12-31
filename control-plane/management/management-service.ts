@@ -138,6 +138,13 @@ export interface ManagementSystemConfig {
   backup_model_id: string | null;
 }
 
+export type ProductionAssuranceGate = (input: {
+  ownerId: string;
+  releaseId: string;
+  projectId: string;
+  artifactHash?: string | null;
+}) => { ok: true } | { ok: false; code: string; error: string; http_status?: number };
+
 export interface ManagementServiceOptions {
   store: OrchestrationStore;
   registry: LocalModelRegistry;
@@ -149,6 +156,7 @@ export interface ManagementServiceOptions {
   systemConfig: unknown;
   stateDir: string;
   clock?: () => Date;
+  productionAssuranceGate?: ProductionAssuranceGate;
 }
 
 function sanitizeErrorString(raw: string): string {
@@ -242,6 +250,7 @@ export class ManagementService {
   private readonly stateDir: string;
   private readonly backupsDir: string;
   private readonly clock: () => Date;
+  private productionAssuranceGate?: ProductionAssuranceGate;
 
   constructor(options: ManagementServiceOptions) {
     this.store = options.store;
@@ -255,6 +264,11 @@ export class ManagementService {
     this.stateDir = path.resolve(options.stateDir);
     this.backupsDir = path.join(this.stateDir, "backups");
     this.clock = options.clock ?? (() => new Date());
+    this.productionAssuranceGate = options.productionAssuranceGate;
+  }
+
+  setProductionAssuranceGate(gate: ProductionAssuranceGate): void {
+    this.productionAssuranceGate = gate;
   }
 
   private managementExecutor(): PolicyActor {
@@ -2076,6 +2090,8 @@ export class ManagementService {
       target_environment?: ExecutionEnvironment;
       notes?: string;
       approval_id?: string;
+      assurance_release_id?: string;
+      artifact_hash?: string | null;
     },
     ctx: ManagementActorContext,
   ): ManagementOutcome<{
@@ -2104,6 +2120,34 @@ export class ManagementService {
         error: "Target environment must be sandbox, local, staging, or production.",
         http_status: 400,
       };
+    }
+
+    if (targetEnv === "production" && this.productionAssuranceGate) {
+      const releaseId =
+        typeof params.assurance_release_id === "string" ? params.assurance_release_id.trim() : "";
+      if (!releaseId) {
+        return {
+          ok: false,
+          code: "ASSURANCE_GATE_REQUIRED",
+          error:
+            "Production deployment requires an approved production assurance release (assurance_release_id).",
+          http_status: 403,
+        };
+      }
+      const gate = this.productionAssuranceGate({
+        ownerId: ctx.actor.id,
+        releaseId,
+        projectId,
+        artifactHash: typeof params.artifact_hash === "string" ? params.artifact_hash : null,
+      });
+      if (!gate.ok) {
+        return {
+          ok: false,
+          code: gate.code,
+          error: gate.error,
+          http_status: gate.http_status ?? 403,
+        };
+      }
     }
 
     const nowIso = this.clock().toISOString();

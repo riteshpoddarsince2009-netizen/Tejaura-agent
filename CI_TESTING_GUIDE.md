@@ -1,33 +1,55 @@
-# CI & Local Testing Guide
+# TEJAURA — CI & Testing Guide
 
-## Required Scripts
-- **Typecheck:** `npx tsc --noEmit`
-- **Lint:** `npm run lint`
-- **Build:** `npm run build`
-- **Unit & Integration Tests:** `npm test` (runs `tsx --test` across `agents/tests/*.test.ts`, `control-plane/tests/*.test.ts`, `execution/tests/*.test.ts`)
-- **Targeted Security / Dept 01 Tests:**
-  - `npx tsx --test control-plane/tests/route-auth.test.ts`
-  - `npx tsx --test control-plane/tests/intelligence-department.test.ts`
-  - `npx tsx --test control-plane/tests/file-ingestion.test.ts`
-  - `npx tsx --test control-plane/tests/m1-conversation-api.test.ts`
-  - `npx tsx --test control-plane/tests/ui-render.test.ts`
-- **Playwright Browser Tests:**
-  - Prototype E2E: `npm run test:e2e` / `npm run test:e2e:preview`
-  - Control-plane E2E: `npx playwright test -c playwright.control-plane.config.ts`
-  - Both configs honor `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when a custom browser binary is provided.
+## Required Runtime
 
-## Container Browser Binary Note
-`/ms-playwright` currently contains:
-- `chrome-headless-shell-linux64`
-- `chromium_headless_shell-1247`
-- `ffmpeg-1011`
+- **Node.js:** `22` (`.nvmrc` = `22`, `package.json` `engines.node` = `>=22.13.0` to satisfy `pdfjs-dist@6.5.438` and `node:sqlite`).
+- **Install command:** `npm ci --legacy-peer-deps` (required because of the Vite/esbuild peer graph).
+- **Important:** Do **not** delete `package-lock.json` and do **not** bypass `npm ci`. Whenever adding or updating packages in `package.json`, sync `package-lock.json` with:
+  ```bash
+  npm install --package-lock-only --legacy-peer-deps
+  ```
 
-If `@playwright/test` expects revision `1260` / `ffmpeg-1013`, install matching binaries in CI with:
+## GitHub Actions Workflow (`.github/workflows/phase-2-3-qa.yml`)
+
+Triggers:
+- `pull_request` (all target branches)
+- `push` to `main` and `feature/**`
+- `workflow_dispatch`
+
+Jobs:
+1. **`typecheck-unit-build`**: `npm ci --legacy-peer-deps` -> `npm audit --omit=dev --audit-level=high` -> `npm run typecheck` -> `npm run lint` -> `TEJAURA_DISABLE_REMOTE_GEMINI=1 npm test` -> `npm run build` -> upload `dist`.
+2. **`browser-tests`**: `npm ci --legacy-peer-deps` -> `npx playwright install --with-deps chromium` -> `npm run build` -> `TEJAURA_DISABLE_REMOTE_GEMINI=1 npm run test:e2e:preview`.
+3. **`control-plane-browser-tests`**: `npm ci --legacy-peer-deps` -> `npx playwright install --with-deps chromium` -> `npm run build` -> `TEJAURA_DISABLE_REMOTE_GEMINI=1 npx playwright test -c playwright.control-plane.config.ts`.
+
+Permissions: `contents: read` (least privilege), `persist-credentials: false`.
+
+## Local Commands
+
 ```bash
-npx playwright install chromium
+npm ci --legacy-peer-deps
+npm audit --omit=dev --audit-level=high
+npm run typecheck
+npm run lint
+TEJAURA_DISABLE_REMOTE_GEMINI=1 npm test
+npm run build
+npx tsx scripts/role-readiness-audit.ts
 ```
-Do **not** report Playwright suites as passed unless they actually execute and pass.
 
-## Environment Isolation for Tests
-- `m1-conversation-api.test.ts` clears `process.env.GEMINI_API_KEY` inside its harness so it deterministically verifies offline SSE `event: message.error` handling.
-- Set `TEJAURA_DISABLE_REMOTE_GEMINI=1` in CI to guarantee zero external Gemini calls during automated tests.
+## Optional Backend Strict Typecheck Diagnostic
+
+`npm run typecheck` currently checks `src/`, `vite.config.ts`, and `eslint.config.js`. To inspect backend files directly:
+```bash
+npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --skipLibCheck --strict --types node server.ts
+```
+*(Currently reports 173 Express 5 `req.params` `TS2345` errors across 12 route files; the 2 non-param errors in `studio-routes.ts` have been fixed.)*
+
+## Git Branch / Push Commands (Run Locally Where `.git` Exists)
+
+This container workspace has no `.git` directory. On a cloned repository:
+```bash
+git status
+git checkout -b feature/tejaura-complete-remediation
+git add -A
+git commit -m "fix: sync lockfile, harden CI & studio security, enforce service deploy gate"
+git push -u origin feature/tejaura-complete-remediation
+```

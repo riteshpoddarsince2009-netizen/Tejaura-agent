@@ -134,7 +134,7 @@ function enforceIdentityCompliance(
     actor_type: 'system',
     actor_id: 'studio-routes',
     event_type: 'policy.decision',
-    resource_type: 'studio_output',
+    resource_type: 'conversation',
     resource_id: route,
     action: 'identity.compliance_check',
     outcome: 'denied',
@@ -1024,7 +1024,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
         if (activeTools.length > 0) createParams.tools = activeTools;
 
         const stream = await runStepCreate(createParams);
-        for await (const event of stream as AsyncIterable<Record<string, unknown>>) {
+        for await (const event of stream as unknown as AsyncIterable<Record<string, unknown>>) {
           if (abortController.signal.aborted) break;
           const eventType = event.event_type;
           if (eventType === 'step.delta') {

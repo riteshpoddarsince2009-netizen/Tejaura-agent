@@ -1,10 +1,9 @@
-# TEJAURA Known Limitations
+# TEJAURA — Known Limitations
 
-1. **No Git Metadata in Container:** `/app/applet` contains no `.git` directory (`fatal: not a git repository`). Target branch `feature/tejaura-final-remediation` and commit SHAs must be created from a git-backed checkout outside this container.
-2. **Docker Unavailable:** Container sandbox isolation tests cannot run in this environment; production mode correctly rejects `mock_sandbox_v1`.
-3. **Playwright Revision Mismatch:** Container caches `chromium_headless_shell-1247` / `ffmpeg-1011` rather than `1260` / `1013`. Both `playwright.config.ts` and `playwright.control-plane.config.ts` support `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
-4. **No Local GPU AirLLM/Ollama Worker:** Local GPU inference is not attached in this container. Department 01 falls back cleanly to deterministic analytical logic or the explicit `GeminiDepartmentModelWorker` external adapter (when `GEMINI_API_KEY` is configured and `TEJAURA_DISABLE_REMOTE_GEMINI !== "1"`).
-5. **Gemini Search Quota (`429`):** On the current ambient key, `tools: [{ type: "google_search" }]` hits HTTP `429` quota exhaustion after hanging ~32s; `studio-routes.ts` cleanly falls back to non-search responses with an explicit honesty notice.
-6. **External Rate Limiter Scope:** `/api/studio` rate limiting is in-memory per process; multi-replica production deployments should back it with a shared store (e.g., Redis).
-7. **Other 8 Departments:** Departments 02–09 are registered and routed via `OrganisationExecutionService` / `SecurityDivision`, but have not yet received the same dedicated end-to-end remediation pass completed for Department 01.
-8. **Deploy Service Gate:** Direct internal calls to `ManagementService.deployProject` outside HTTP routes should enforce the assurance release gate directly inside the service before claiming 100% deploy enforcement.
+1. **No `.git` Metadata in Container:** `/app/applet` has no `.git` directory, so branch creation (`feature/tejaura-complete-remediation`), commit SHAs, and GitHub push cannot execute inside this environment.
+2. **Docker Unavailable:** 13 container sandbox isolation tests are skipped in this container and must run on a Docker-enabled runner/host.
+3. **Playwright Revision Mismatch:** Container cache holds Chromium revision `1247` / `ffmpeg-1011`, while `@playwright/test@1.66.1` expects `1260` / `1013`. Both prototype and control-plane E2E suites are wired into `.github/workflows/phase-2-3-qa.yml`.
+4. **Backend Strict TypeScript Coverage:** `tsconfig.json` only covers `src/`, `vite.config.ts`, and `eslint.config.js`. Strict `tsc` on `server.ts` reports 173 Express 5 `req.params` (`string | string[]`) `TS2345` errors across 12 route files. The 2 non-param errors in `control-plane/studio/studio-routes.ts` have been fixed.
+5. **No Live Local GPU Inference Test:** AirLLM/Ollama/vLLM GPU execution cannot be benchmarked inside this container (no GPU hardware / local daemon).
+6. **External Security Review & Live Payments:** No independent human security audit and no live Stripe/Razorpay test-mode end-to-end checkout run have been performed.
+7. **Node Peer Graph:** `npm ci --legacy-peer-deps` remains required due to the Vite / esbuild peer dependency graph.

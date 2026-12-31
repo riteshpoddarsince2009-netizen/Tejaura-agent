@@ -1,20 +1,25 @@
-# TEJAURA Verification Results
+# TEJAURA — Verification Results
 
 **Date:** 2026-12-31  
-**Environment:** Linux container (`/app/applet`), Node.js with `tsx`, Docker unavailable, `.git` absent.
+**Runtime:** Node `v22.24.0`, npm `10.9.9`  
+**Remote Gemini Isolation:** `TEJAURA_DISABLE_REMOTE_GEMINI=1`
 
-## Executed Checks & Exact Outputs
+## Executed Command Evidence
 
-| Check | Command | Result | Verdict |
-|---|---|---|---|
-| TypeScript Typecheck | `npx tsc --noEmit` | Exit code `0`, 0 errors | **PASSED** |
-| Dependency Audit | `npm audit --json` | `info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0` | **PASSED** |
-| PDF File Ingestion | `npx tsx --test control-plane/tests/file-ingestion.test.ts` | `15/15` pass (`0` fail, `11.47s`) after installing `pdfjs-dist` | **PASSED** |
-| Route Auth & CSRF Probe | `npx tsx --test control-plane/tests/route-auth.test.ts` | `1/1` pass (all `/api/studio/*` private GET/POST return `401` unauth, `403` without CSRF, `/api/studio/status` exposes `TEJAURA` / `Ritesh Poddar`) | **PASSED** |
-| M1 Conversation SSE API | `npx tsx --test control-plane/tests/m1-conversation-api.test.ts` | `2/2` pass (`3.3s`; isolated from ambient `GEMINI_API_KEY`) | **PASSED** |
-| Department 01 Full Suite | `npx tsx --test control-plane/tests/intelligence-department.test.ts` | `13/13` pass (`7.6s`; covers identity, `INT-001`..`INT-007`, parallel waves, adaptive Wave 3, fallback discovery selection, `AbortSignal` cancellation) | **PASSED** |
-| Frontend UI & Secret Guard | `npx tsx --test control-plane/tests/ui-render.test.ts` | `10/10` pass (`216ms`; verifies zero secrets in `localStorage`) | **PASSED** |
-| Production Build & Lint | `compile_applet` + `lint_applet` | Executed at end of turn | See final summary |
-| Playwright E2E (revisions `1260`/`1013`) | Container has `1247`/`1011` only | Missing matching browser revision binaries | **BLOCKED** |
-| Docker Sandbox Isolation Tests | Docker unavailable in container | 11 container tests skipped in baseline | **BLOCKED** |
-| Git Branch / Commit SHA | `git status` | `fatal: not a git repository` | **BLOCKED** |
+| Check | Result | Exact Evidence |
+|---|---|---|
+| `npm install --package-lock-only --legacy-peer-deps` | **PASS** | Synced `pdfjs-dist@6.5.438` and `@napi-rs/canvas@1.2.1` into `package-lock.json` (`0 vulnerabilities`). |
+| `npm ci --legacy-peer-deps --dry-run` (isolated `/tmp/tejaura-ci-check`) | **PASS** | Exit code `0`, `added 594 packages in 1s`. |
+| `npm audit --omit=dev --audit-level=high --json` | **PASS** | `info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0`. |
+| `npm run typecheck` | **PASS** | Exit code `0`, 0 errors (`src/`, `vite.config.ts`, `eslint.config.js`). |
+| Backend strict diagnostic (`tsc ... server.ts`) | **PARTIAL** | 175 errors across 12 files -> fixed 2 real errors in `studio-routes.ts` (`TS2322`, `TS2352`); 173 Express 5 `req.params` `TS2345` errors remain documented. |
+| `intelligence/tests/*.test.ts core/tests/*.test.ts contracts/tests/*.test.ts execution/tests/*.test.ts` | **PASS** | **173 tests: 165 pass, 0 fail, 8 skipped** (Docker unavailable). |
+| `agents/tests/*.test.ts control-plane/tests/studio-security-negative.test.ts` | **PASS** | **61 tests: 61 pass, 0 fail, 0 skipped**. |
+| `control-plane/tests/[a-m]*.test.ts` | **PASS** | **291 tests: 288 pass, 0 fail, 3 skipped** (Docker unavailable). |
+| `control-plane/tests/[n-z]*.test.ts control-plane/tests/audit/*.test.ts` | **PASS** | **337 tests: 335 pass, 0 fail, 2 skipped** (Docker unavailable). |
+| **Unique Unit/Integration Total** | **PASS** | **861 unique tests: 848 pass, 0 fail, 13 skipped (Docker unavailable)**. |
+| `scripts/role-readiness-audit.ts` | **PASS** | `62` total records (`59` `mission_handler`, `3` `dedicated_security_division`, `0` blocked). |
+| `control-plane/tests/stage45-auth-and-management.test.ts` | **PASS** | `2/2` pass (verifies auth, CSRF, projects, and assurance-gated prod deploy). |
+| Docker container sandbox tests | **BLOCKED** | Docker daemon not installed in container (`13` skipped). |
+| Playwright browser E2E tests | **BLOCKED** | Container Playwright cache has `chromium_headless_shell-1247` / `ffmpeg-1011`, mismatching `@playwright/test@1.66.1` (`1260` / `1013`). Configured to run in GitHub Actions CI. |
+| GitHub Actions live CI run | **BLOCKED** | No `.git` metadata / GitHub remote push access inside this container. |

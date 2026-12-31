@@ -1111,6 +1111,7 @@ export function createControlPlaneApp(
     auditLogger,
     clock,
   });
+  management.setProductionAssuranceGate((input) => assurance.assertApprovedForDeploy(input));
   const embeddingBaseUrl = process.env.TEJAURA_EMBEDDING_BASE_URL?.trim();
   const embeddingModelId = process.env.TEJAURA_EMBEDDING_MODEL?.trim();
   const embeddingSecretResolver = (name: string): string | undefined => {
@@ -5368,6 +5369,12 @@ export function createControlPlaneApp(
           target_environment: targetEnvironment,
           notes: typeof bodyObj.notes === "string" ? bodyObj.notes : undefined,
           approval_id: typeof bodyObj.approval_id === "string" ? bodyObj.approval_id : undefined,
+          assurance_release_id:
+            typeof bodyObj.assurance_release_id === "string"
+              ? bodyObj.assurance_release_id
+              : undefined,
+          artifact_hash:
+            typeof bodyObj.artifact_hash === "string" ? bodyObj.artifact_hash : undefined,
         },
         {
           actor: req.tejauraSession!.toPolicyActor(),

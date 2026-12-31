@@ -2,9 +2,8 @@ name: Phase 2.3 QA
 
 on:
   pull_request:
-    branches: [main]
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
 
 permissions:
@@ -16,7 +15,7 @@ concurrency:
 
 jobs:
   typecheck-unit-build:
-    name: Typecheck, unit tests, production build
+    name: Typecheck, lint, audit, unit tests, production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,6 +33,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Security dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -41,6 +43,8 @@ jobs:
         run: npm run lint
 
       - name: Unit tests
+        env:
+          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
         run: npm test
 
       - name: Production build
@@ -80,6 +84,8 @@ jobs:
         run: npm run build
 
       - name: Browser tests against production build
+        env:
+          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
         run: npm run test:e2e:preview
 
       - name: Upload Playwright report
@@ -99,3 +105,43 @@ jobs:
           path: test-results
           retention-days: 7
           if-no-files-found: ignore
+
+  control-plane-browser-tests:
+    name: Control-plane browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Production build
+        run: npm run build
+
+      - name: Control-plane E2E tests
+        env:
+          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
+        run: npx playwright test -c playwright.control-plane.config.ts
+
+      - name: Upload control-plane Playwright results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-plane-playwright-results
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
