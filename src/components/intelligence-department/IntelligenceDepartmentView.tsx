@@ -274,21 +274,31 @@ export function IntelligenceDepartmentView({
         </div>
 
         {/* KPI Bar */}
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-5">
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-6">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
               Department Health
             </p>
             <p
               className={`mt-1 font-mono text-lg uppercase tabular-nums ${
-                overview?.health.status === 'healthy'
-                  ? 'text-jade'
-                  : overview?.health.status === 'halted'
-                    ? 'text-rust'
-                    : 'text-amber'
+                !overview
+                  ? loading
+                    ? 'text-quiet'
+                    : 'text-rust'
+                  : overview.health.status === 'healthy'
+                    ? 'text-jade'
+                    : overview.health.status === 'halted'
+                      ? 'text-rust'
+                      : 'text-amber'
               }`}
             >
-              {overview?.health.status ?? 'healthy'}
+              {!overview
+                ? loading
+                  ? 'loading'
+                  : errorMsg?.toLowerCase().includes('auth') || errorMsg?.toLowerCase().includes('session')
+                    ? 'auth required'
+                    : 'unavailable'
+                : overview.health.status}
             </p>
           </div>
           <div>
@@ -296,7 +306,38 @@ export function IntelligenceDepartmentView({
               Workforce Roster
             </p>
             <p className="mt-1 font-mono text-lg tabular-nums text-ivory">
-              {overview?.health.available_agents ?? 7} / {overview?.agents.length ?? 7} Available
+              {overview
+                ? `${overview.health.available_agents} / ${overview.agents.length} Available`
+                : loading
+                  ? 'Loading…'
+                  : '—'}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
+              Model Runtime
+            </p>
+            <p
+              className={`mt-1 font-mono text-xs uppercase tracking-[0.06em] ${
+                !overview
+                  ? 'text-quiet'
+                  : !overview.health.model_worker_attached
+                    ? 'text-amber'
+                    : overview.health.model_worker_scope === 'external'
+                      ? 'text-amber'
+                      : 'text-jade'
+              }`}
+              title={overview?.health.model_worker_id ?? 'No model worker attached (deterministic mode)'}
+            >
+              {!overview
+                ? loading
+                  ? 'Checking…'
+                  : 'Unknown'
+                : !overview.health.model_worker_attached
+                  ? 'Offline (Rules Only)'
+                  : overview.health.model_worker_scope === 'external'
+                    ? 'External Adapter'
+                    : 'Local Worker'}
             </p>
           </div>
           <div>
@@ -304,7 +345,7 @@ export function IntelligenceDepartmentView({
               CIO Missions Run
             </p>
             <p className="mt-1 font-mono text-lg tabular-nums text-ivory">
-              {overview?.recent_missions.length ?? 0}
+              {overview ? overview.recent_missions.length : '—'}
             </p>
           </div>
           <div>
@@ -317,7 +358,7 @@ export function IntelligenceDepartmentView({
                   overview.knowledge_counts.episodic +
                   overview.knowledge_counts.semantic +
                   overview.knowledge_counts.procedural
-                : 0}
+                : '—'}
             </p>
           </div>
           <div>
@@ -325,7 +366,7 @@ export function IntelligenceDepartmentView({
               Budget Cap
             </p>
             <p className="mt-1 font-mono text-lg tabular-nums text-jade">
-              ${overview?.department?.monthly_budget_usd ?? 0}.00 / mo
+              {overview?.department ? `$${overview.department.monthly_budget_usd}.00 / mo` : '—'}
             </p>
           </div>
         </div>

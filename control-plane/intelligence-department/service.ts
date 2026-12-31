@@ -11,6 +11,7 @@ import type { MetricService } from "../operations/metric-service.ts";
 import type { OrganisationService } from "../organisation/organisation-service.ts";
 import type { ResearchService } from "../research/research-service.ts";
 import type { RevenueService } from "../revenue/revenue-service.ts";
+import type { ToolStore } from "../tools/tool-types.ts";
 import { ChiefIntelligenceOfficerOrchestrator } from "./cio-orchestrator.ts";
 import {
   AGENT_CODE_MAP,
@@ -47,6 +48,7 @@ export interface IntelligenceDepartmentServiceOptions {
   revenueService?: RevenueService | null;
   metricService?: MetricService | null;
   modelWorker?: ModelWorkerClient | null;
+  toolStore?: ToolStore | null;
   clock?: () => Date;
 }
 
@@ -60,6 +62,16 @@ const VALID_AGENT_IDS = new Set<IntelligenceAgentId>([
   "continuous_learning",
 ]);
 
+const AGENT_PRIMARY_TOOL: Record<IntelligenceAgentId, string> = {
+  chief_intelligence_officer: "intel_mission_decompose",
+  strategic_planning: "plan_workspace",
+  business_intelligence: "intel_bi_metrics_query",
+  opportunity_research: "intel_opportunity_score",
+  market_research: "intel_market_research",
+  competitive_analysis: "intel_competitor_compare",
+  continuous_learning: "intel_knowledge_curate",
+};
+
 export class IntelligenceDepartmentService {
   private readonly store: SqliteIntelligenceDepartmentStore;
   private readonly organisation: OrganisationService;
@@ -72,7 +84,9 @@ export class IntelligenceDepartmentService {
   private readonly revenueService: RevenueService | null;
   private readonly metricService: MetricService | null;
   private readonly modelWorker: ModelWorkerClient | null;
+  private readonly toolStore: ToolStore | null;
   private readonly clock: () => Date;
+  private readonly activeMissionControllers = new Map<string, { ownerId: string; controller: AbortController }>();
   readonly cio = new ChiefIntelligenceOfficerOrchestrator();
 
   constructor(options: IntelligenceDepartmentServiceOptions) {
@@ -87,6 +101,7 @@ export class IntelligenceDepartmentService {
     this.revenueService = options.revenueService ?? null;
     this.metricService = options.metricService ?? null;
     this.modelWorker = options.modelWorker ?? null;
+    this.toolStore = options.toolStore ?? null;
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -194,6 +209,9 @@ export class IntelligenceDepartmentService {
       available_agents: number;
       disabled_agents: number;
       model_worker_attached: boolean;
+      model_worker_id: string | null;
+      model_worker_scope: "local" | "external" | "none";
+      active_missions: number;
     };
   }> {
     const auth = this.assertAuthorized(ctx, "governance:read");
@@ -267,6 +285,13 @@ export class IntelligenceDepartmentService {
           available_agents: agents.length - disabledCount,
           disabled_agents: disabledCount,
           model_worker_attached: this.modelWorker !== null,
+          model_worker_id: this.modelWorker?.worker_id ?? null,
+          model_worker_scope: !this.modelWorker
+            ? "none"
+            : this.modelWorker.runtime_type.includes("external")
+              ? "external"
+              : "local",
+          active_missions: this.activeMissionControllers.size,
         },
       },
     };
@@ -476,27 +501,76 @@ export class IntelligenceDepartmentService {
       };
     }
 
-    const report = await this.cio.executeMission({
-      missionId,
-      ownerId: ctx.owner_id,
-      correlationId: ctx.correlation_id,
-      request: {
-        ...request,
-        opportunity_weights: mergedWeightsResult.weights,
-      },
-      deps: this.buildSpecialistDeps(ctx.owner_id),
-      hooks: {
-        isAgentDisabled: (id) => Boolean(states[id]?.disabled),
-        onAgentLifecycle: (agentId, state) => {
-          this.store.setAgentState({
-            ownerId: ctx.owner_id,
-            agentId,
-            lifecycleState: state,
-            updatedAt: this.clock().toISOString(),
-          });
+    const missionController = new AbortController();
+    this.activeMissionControllers.set(missionId, { ownerId: ctx.owner_id, controller: missionController });
+
+    let report: CioConsolidatedReport;
+    try {
+      report = await this.cio.executeMission({
+        missionId,
+        ownerId: ctx.owner_id,
+        correlationId: ctx.correlation_id,
+        signal: missionController.signal,
+        request: {
+          ...request,
+          opportunity_weights: mergedWeightsResult.weights,
         },
-      },
-    });
+        deps: this.buildSpecialistDeps(ctx.owner_id),
+        hooks: {
+          isAgentDisabled: (id) => Boolean(states[id]?.disabled),
+          onAgentLifecycle: (agentId, state) => {
+            this.store.setAgentState({
+              ownerId: ctx.owner_id,
+              agentId,
+              lifecycleState: state,
+              updatedAt: this.clock().toISOString(),
+            });
+          },
+          onSpecialistCompleted: (res) => {
+            if (!this.toolStore) return;
+            try {
+              const argsPayload = {
+                mission_id: missionId,
+                task_id: res.task_id,
+                agent_id: res.agent_id,
+                round: res.round,
+              };
+              this.toolStore.recordInvocation({
+                invocation_id: `inv_${crypto.randomBytes(6).toString("hex")}`,
+                run_id: missionId,
+                tool_name: AGENT_PRIMARY_TOOL[res.agent_id],
+                args_hash: crypto.createHash("sha256").update(JSON.stringify(argsPayload)).digest("hex"),
+                args: argsPayload,
+                result: {
+                  status: res.status,
+                  confidence: res.confidence,
+                  evidence_count: res.evidence.length,
+                  model_assisted: res.model_assisted,
+                  model_id: res.model_id,
+                },
+                error:
+                  res.error_code
+                    ? { code: res.error_code, message: res.error_message ?? "Specialist error" }
+                    : null,
+                status:
+                  res.status === "completed"
+                    ? "success"
+                    : res.status === "blocked"
+                      ? "denied"
+                      : "error",
+                duration_ms: Math.max(0, Math.round(res.duration_ms)),
+                approval_id: null,
+                created_at: res.completed_at,
+              });
+            } catch {
+              // Non-fatal telemetry recording failure must not drop mission output
+            }
+          },
+        },
+      });
+    } finally {
+      this.activeMissionControllers.delete(missionId);
+    }
 
     this.store.saveMissionReport(report);
 
@@ -566,6 +640,36 @@ export class IntelligenceDepartmentService {
     });
 
     return { ok: true, data: { report } };
+  }
+
+  cancelMission(
+    ctx: IntelligenceContext,
+    missionId: string,
+  ): IntelligenceOutcome<{ mission_id: string; cancelled: boolean }> {
+    const auth = this.assertAuthorized(ctx, "governance:write");
+    if (!auth.ok) return auth;
+    const entry = this.activeMissionControllers.get(missionId);
+    if (!entry || entry.ownerId !== ctx.owner_id) {
+      return {
+        ok: false,
+        code: "INTELLIGENCE_MISSION_NOT_ACTIVE",
+        error: `Mission "${missionId}" is not currently running.`,
+        http_status: 404,
+      };
+    }
+    entry.controller.abort();
+    this.auditLogger.logEvent({
+      actor_type: ctx.actor.type,
+      actor_id: ctx.actor.id,
+      event_type: "intelligence_department.mission.cancelled",
+      resource_type: "mission",
+      resource_id: missionId,
+      action: "governance:write",
+      outcome: "success",
+      correlation_id: ctx.correlation_id,
+      metadata: { mission_id: missionId },
+    });
+    return { ok: true, data: { mission_id: missionId, cancelled: true } };
   }
 
   getMissionReport(

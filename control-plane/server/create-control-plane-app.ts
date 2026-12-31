@@ -124,8 +124,10 @@ import { registerDesktopRoutes } from "./desktop-routes.ts";
 import { registerWorkforceRoutes } from "./workforce-routes.ts";
 import { registerOrganisationRoutes } from "./organisation-routes.ts";
 import { registerIntelligenceDepartmentRoutes } from "./intelligence-department-routes.ts";
+import { registerStudioRoutes } from "../studio/studio-routes.ts";
 import {
   createIntelligenceDepartmentToolExecutors,
+  GeminiDepartmentModelWorker,
   IntelligenceDepartmentService,
   seedIntelligenceDepartmentTools,
   SqliteIntelligenceDepartmentStore,
@@ -1976,6 +1978,11 @@ export function createControlPlaneApp(
   const intelligenceDepartmentStore = new SqliteIntelligenceDepartmentStore({
     dbPath: resolvedDbPath,
   });
+  const dept01ModelWorker: ModelWorkerClient | null =
+    modelWorker ??
+    (process.env.TEJAURA_DISABLE_REMOTE_GEMINI !== "1" && isGeminiConfigured()
+      ? new GeminiDepartmentModelWorker()
+      : null);
   const intelligenceDepartment = new IntelligenceDepartmentService({
     store: intelligenceDepartmentStore,
     organisation,
@@ -1987,7 +1994,8 @@ export function createControlPlaneApp(
     businessService,
     revenueService: revenue,
     metricService: metrics,
-    modelWorker,
+    modelWorker: dept01ModelWorker,
+    toolStore,
     clock,
   });
   seedIntelligenceDepartmentTools(toolStore, clock().toISOString());
@@ -2018,6 +2026,23 @@ export function createControlPlaneApp(
   for (const [toolName, executor] of Object.entries(intelToolExecutors)) {
     toolGateway.registerExecutor(toolName, executor);
   }
+  organisationExecution.setIntelligenceMissionRunner(async ({ ctx, objective, project_id }) => {
+    const outcome = await intelligenceDepartment.executeCioMission(
+      {
+        actor: ctx.actor,
+        owner_id: ctx.owner_id,
+        correlation_id: ctx.correlation_id,
+      },
+      { objective, project_id },
+    );
+    if (!outcome.ok) return { ok: false, error: outcome.error };
+    return {
+      ok: true,
+      mission_id: outcome.data.report.mission_id,
+      status: outcome.data.report.status,
+      executive_summary: outcome.data.report.executive_summary,
+    };
+  });
   const organisationWorkforce = new OrganisationWorkforceService({
     organisation,
     execution: organisationExecution,
@@ -6186,6 +6211,13 @@ export function createControlPlaneApp(
     intelligenceDepartment,
   });
 
+  const studioStore = registerStudioRoutes({
+    app,
+    stateDir,
+    requireOwnerAuth,
+    auditLogger,
+  });
+
   registerSecurityDivisionRoutes({
     app,
     requireOwnerAuth,
@@ -6506,6 +6538,7 @@ export function createControlPlaneApp(
       orchestrator.stopWorkerLoop();
       autonomousCoreStore.close();
       workbench.close();
+      studioStore.close();
       fileIngestion?.close();
       closeStores();
     },
@@ -6547,6 +6580,7 @@ export function createControlPlaneApp(
         errors.push(err instanceof Error ? err.message : "execution shutdown failed");
       }
       workbench.close();
+      studioStore.close();
       fileIngestion?.close();
       closeStores();
       return {

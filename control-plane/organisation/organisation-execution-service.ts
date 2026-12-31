@@ -504,6 +504,11 @@ export class OrganisationExecutionService {
   private readonly linkDelegationProject?: OrganisationExecutionServiceOptions["linkDelegationProject"];
   private readonly contextProvider?: OrganisationExecutionServiceOptions["contextProvider"];
   private readonly modelExecution?: OrganisationExecutionServiceOptions["modelExecution"];
+  private intelligenceMissionRunner?: (params: {
+    ctx: OrganisationContext;
+    objective: string;
+    project_id: string | null;
+  }) => Promise<{ ok: boolean; mission_id?: string; status?: string; executive_summary?: string; error?: string }>;
 
   constructor(options: OrganisationExecutionServiceOptions) {
     this.organisation = options.organisation;
@@ -515,6 +520,12 @@ export class OrganisationExecutionService {
     this.linkDelegationProject = options.linkDelegationProject;
     this.contextProvider = options.contextProvider;
     this.modelExecution = options.modelExecution;
+  }
+
+  setIntelligenceMissionRunner(
+    runner: NonNullable<OrganisationExecutionService["intelligenceMissionRunner"]>,
+  ): void {
+    this.intelligenceMissionRunner = runner;
   }
 
   private buildContextSnapshot(params: {
@@ -924,6 +935,32 @@ export class OrganisationExecutionService {
         action,
         delegation_key: delegationKey,
       });
+      let cioExecutionRef: Record<string, unknown> | null = null;
+      if (assignment.department_id === "intelligence_strategy" && this.intelligenceMissionRunner) {
+        try {
+          const cioOut = await this.intelligenceMissionRunner({
+            ctx,
+            objective: assignment.objective,
+            project_id: plan.project_id,
+          });
+          cioExecutionRef = cioOut.ok
+            ? {
+                delegated_via: "department_01_cio_parallel",
+                cio_mission_id: cioOut.mission_id ?? null,
+                cio_status: cioOut.status ?? null,
+                cio_summary: cioOut.executive_summary ?? null,
+              }
+            : {
+                delegated_via: "department_01_cio_parallel",
+                cio_error: cioOut.error ?? "CIO mission failed",
+              };
+        } catch (err) {
+          cioExecutionRef = {
+            delegated_via: "department_01_cio_parallel",
+            cio_error: err instanceof Error ? err.message : "CIO mission threw",
+          };
+        }
+      }
       missionDelegations.push({
         key: delegationKey,
         target_agent_id: executionAgentId,
@@ -933,6 +970,7 @@ export class OrganisationExecutionService {
         input: {
           objective: assignment.objective,
           deliverable: "department_report",
+          ...(cioExecutionRef ? { intelligence_department_execution: cioExecutionRef } : {}),
           acceptance_criteria: assignment.acceptance_criteria,
           approval_checkpoints: assignment.approval_checkpoints,
           organisation_plan_id: plan.plan_id,

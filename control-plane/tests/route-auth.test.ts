@@ -54,6 +54,12 @@ describe("owner route authentication probe", () => {
       "/api/mcp/servers",
       "/api/billing/intents",
       "/api/v1/workbench/sessions/wbs_missing/preview/index.html",
+      "/api/studio/threads",
+      "/api/studio/threads/thr_missing",
+      "/api/studio/memories",
+      "/api/studio/notes",
+      "/api/studio/skills",
+      "/api/studio/traces",
     ];
     for (const route of ownerGets) {
       const response = await fetch(`${base}${route}`);
@@ -77,6 +83,15 @@ describe("owner route authentication probe", () => {
       "/api/v1/intelligence-department/missions",
       "/api/v1/intelligence-department/weights",
       "/api/v1/intelligence-department/agents/strategic_planning/disabled",
+      "/api/studio/threads",
+      "/api/studio/memories",
+      "/api/studio/notes",
+      "/api/studio/skills",
+      "/api/studio/traces/tr_missing/feedback",
+      "/api/studio/briefing",
+      "/api/studio/transcribe",
+      "/api/studio/tts",
+      "/api/studio/chat",
     ];
     for (const route of ownerPosts) {
       const response = await fetch(`${base}${route}`, {
@@ -89,6 +104,25 @@ describe("owner route authentication probe", () => {
       });
       assert.equal(response.status, 401, `${route} must require an owner session`);
     }
+
+    const studioNoCsrf = await fetch(`${base}/api/studio/memories`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ content: "unauthorized" }),
+    });
+    assert.equal(studioNoCsrf.status, 403, "/api/studio/memories POST must enforce CSRF header");
+
+    const studioStatus = await fetch(`${base}/api/studio/status`);
+    assert.equal(studioStatus.status, 200);
+    const studioStatusJson = (await studioStatus.json()) as {
+      ok: boolean;
+      auth_required?: boolean;
+      identity?: { product_name: string; creator: string };
+    };
+    assert.equal(studioStatusJson.ok, true);
+    assert.equal(studioStatusJson.auth_required, true);
+    assert.equal(studioStatusJson.identity?.product_name, "TEJAURA");
+    assert.equal(studioStatusJson.identity?.creator, "Ritesh Poddar");
 
     const health = await fetch(`${base}/api/health`);
     assert.equal(health.status, 200);

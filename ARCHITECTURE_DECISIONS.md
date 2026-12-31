@@ -1,0 +1,7 @@
+# Architecture Decisions (ADR Summary)
+
+1. **ADR-001 — Single Auth & CSRF Boundary for Studio API:** Mount `registerStudioRoutes` directly inside `createControlPlaneApp` rather than on an outer Express wrapper so every route inherits `requireOwnerAuth`, RBAC, CSRF (`X-TEJAURA-CSRF: 1`), and Origin checks.
+2. **ADR-002 — Explicit External Model Adapter (`provider_scope: "external"`):** Implement `GeminiDepartmentModelWorker` cleanly against `ModelWorkerClient`, keeping local AirLLM/Ollama workers primary when attached, marking output untrusted, and honoring `TEJAURA_DISABLE_REMOTE_GEMINI=1`. Zero hidden paid fallbacks.
+3. **ADR-003 — Bounded Adaptive Wave 3 Reconciliation:** Keep Waves 1–2 parallel-only under CIO `INT-001` (`department-plus`, `parallel-only`, `ceo`) and trigger at most one targeted Wave 3 reconciliation task when high/medium conflicts or zero primary market evidence occur.
+4. **ADR-004 — Non-Circular CEO -> CIO Delegation Hook:** Inject `intelligenceMissionRunner` via setter on `OrganisationExecutionService` to preserve clean startup ordering while routing `intelligence_strategy` assignments through `IntelligenceDepartmentService.executeCioMission()`.
+5. **ADR-005 — Truthful UI Health Semantics:** Never default failed/loading API states to `'healthy'` or `'7 / 7 Available'`; surface explicit `loading`, `auth required`, `unavailable`, and Model Runtime scope states.

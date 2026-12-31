@@ -3816,6 +3816,9 @@ export interface IntelligenceDepartmentOverviewItem {
     available_agents: number;
     disabled_agents: number;
     model_worker_attached: boolean;
+    model_worker_id?: string | null;
+    model_worker_scope?: 'local' | 'external' | 'none';
+    active_missions?: number;
   };
 }
 

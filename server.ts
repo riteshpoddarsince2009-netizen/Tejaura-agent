@@ -7,7 +7,6 @@ import express, { type Request, type Response } from 'express';
 import { ContextConsolidationScheduler } from './control-plane/context/index.ts';
 import { createControlPlaneApp } from './control-plane/server/index.ts';
 import { isShutdownCleanupConfirmed } from './control-plane/server/shutdown-policy.ts';
-import { registerStudioRoutes } from './control-plane/studio/studio-routes.ts';
 
 dotenv.config();
 
@@ -29,11 +28,6 @@ async function startServer(): Promise<void> {
     stateDir,
     environment: IS_PRODUCTION ? 'production' : 'development',
   });
-
-  // Mount direct Gemini Chat Studio routes ahead of control-plane auth handlers.
-  const rootApp = express();
-  const studioStore = registerStudioRoutes(rootApp, stateDir);
-  rootApp.use(bundle.app);
 
   // Recover abandoned worker leases from prior crash/restart and start worker loop.
   bundle.orchestrator.startWorkerLoop(1500);
@@ -102,7 +96,7 @@ async function startServer(): Promise<void> {
     });
   }
 
-  const server = http.createServer(rootApp);
+  const server = http.createServer(bundle.app);
   server.listen(PORT, '0.0.0.0', () => {
     console.log(
       `[TEJAURA Control Plane] Listening on http://0.0.0.0:${PORT} (mode=${IS_PRODUCTION ? 'production' : 'development'})`,
@@ -122,7 +116,6 @@ async function startServer(): Promise<void> {
         drainTimeoutMs: 5_000,
         abortAfterMs: 5_000,
       });
-      studioStore.close();
       server.closeAllConnections?.();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       clearTimeout(forceExit);

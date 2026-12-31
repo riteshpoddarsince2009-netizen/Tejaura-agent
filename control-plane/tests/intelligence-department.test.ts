@@ -578,9 +578,18 @@ describe("TEJAURA Department 01 — CIO Parallel Execution, Tools, & Part 15 Int
     assert.equal(report.identity_verification.creator, "Ritesh Poddar");
     assert.equal(report.identity_verification.compliant, true);
 
-    // 2. All 6 specialist agents dispatched under CIO INT-001 across 2 waves
-    assert.equal(report.specialist_results.length, 6);
-    assert.equal(report.waves.length, 2);
+    // 2. All 6 specialist agents dispatched under CIO INT-001 across Waves 1-2, plus bounded adaptive Wave 3 on conflicts
+    assert.equal(report.selected_agents.length, 6);
+    const wave1And2Results = report.specialist_results.filter((r) => r.round <= 2);
+    assert.equal(wave1And2Results.length, 6);
+    assert.ok(report.waves.length === 2 || report.waves.length === 3);
+    if (report.waves.length === 3) {
+      assert.ok(
+        report.conflicts.length > 0 || report.evidence_summary.total_items === 0,
+        "Adaptive Wave 3 runs only when conflicts or evidence gaps exist",
+      );
+      assert.equal(report.specialist_results.filter((r) => r.round === 3).length, 1);
+    }
     assert.equal(report.failed_or_incomplete_tasks.length, 0);
 
     // 3. No autonomous launch / $0 free-first upheld / escalations logged
@@ -604,11 +613,53 @@ describe("TEJAURA Department 01 — CIO Parallel Execution, Tools, & Part 15 Int
       assert.equal(overview.data.agents.length, 7);
       assert.equal(overview.data.recent_missions.length, 1);
       assert.equal(overview.data.health.status, "healthy");
+      assert.equal(overview.data.health.model_worker_scope, "none");
+      assert.equal(overview.data.health.active_missions, 0);
     }
 
     // 6. Audit events emitted
     const events = auditStorage.getEvents();
     assert.ok(events.some((e) => e.event_type === "intelligence_department.mission.started"));
     assert.ok(events.some((e) => e.event_type === "intelligence_department.mission.completed"));
+  });
+
+  it("selects discovery specialists when objective has no domain keyword instead of only continuous_learning", () => {
+    const { service } = makeHarness();
+    const intent = service.cio.analyzeIntent({ objective: "Explore something fresh for next quarter" });
+    assert.equal(intent.primary_intent, "general_discovery_intelligence");
+    const selected = service.cio.selectAgents(
+      { objective: "Explore something fresh for next quarter" },
+      intent,
+    );
+    assert.deepEqual(selected, ["market_research", "strategic_planning", "continuous_learning"]);
+  });
+
+  it("cancels an in-flight CIO orchestration cleanly via AbortSignal and fails closed for inactive IDs", async () => {
+    const { service } = makeHarness();
+    const missingCancel = service.cancelMission(ownerCtx, "imission_nonexistent");
+    assert.equal(missingCancel.ok, false);
+    if (!missingCancel.ok) assert.equal(missingCancel.code, "INTELLIGENCE_MISSION_NOT_ACTIVE");
+
+    const controller = new AbortController();
+    controller.abort();
+    const report = await service.cio.executeMission({
+      missionId: "imission_cancelled_test",
+      ownerId: OWNER,
+      correlationId: "corr_cancel_test",
+      signal: controller.signal,
+      request: {
+        objective: "Delayed market research check that should cancel before running",
+        requested_agents: ["market_research"],
+      },
+      deps: {
+        ownerId: OWNER,
+        clock: () => new Date("2026-12-31T12:00:00.000Z"),
+        listStoredKnowledge: () => [],
+        listPastMissions: () => [],
+      },
+    });
+    assert.equal(report.waves.length, 0);
+    assert.equal(report.specialist_results.length, 0);
+    assert.equal(report.status, "failed");
   });
 });

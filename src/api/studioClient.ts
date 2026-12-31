@@ -248,101 +248,149 @@ export async function prepareStudioAttachment(file: File): Promise<StudioAttachm
   }
 }
 
+export class StudioAuthError extends Error {
+  readonly status = 401;
+  constructor(message = 'Owner sign-in required to access TEJAURA Studio.') {
+    super(message);
+    this.name = 'StudioAuthError';
+  }
+}
+
+function studioFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  const headers = new Headers(init.headers);
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    headers.set('X-TEJAURA-CSRF', '1');
+  }
+  return fetch(input, {
+    ...init,
+    credentials: 'same-origin',
+    headers,
+  });
+}
+
+async function assertStudioResponse(res: Response, fallback: string): Promise<void> {
+  if (res.status === 401) {
+    throw new StudioAuthError();
+  }
+  if (!res.ok) {
+    let msg = fallback;
+    try {
+      const json = (await res.json()) as { error?: string };
+      if (json.error) msg = json.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+}
+
 export const studioApi = {
-  async getStatus(): Promise<StudioStatus> {
-    const res = await fetch('/api/studio/status');
-    const data = (await res.json()) as { ok: boolean; gemini?: StudioStatus };
-    if (!res.ok || !data.ok || !data.gemini) throw new Error('Unable to reach Gemini Studio.');
-    return data.gemini;
+  async getStatus(): Promise<StudioStatus & { auth_required?: boolean }> {
+    const res = await studioFetch('/api/studio/status');
+    const data = (await res.json()) as { ok: boolean; auth_required?: boolean; gemini?: StudioStatus };
+    if (!res.ok || !data.ok || !data.gemini) throw new Error('Unable to reach TEJAURA Studio.');
+    return { ...data.gemini, auth_required: data.auth_required };
   },
 
   async listThreads(query = ''): Promise<StudioThread[]> {
     const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    const res = await fetch(`/api/studio/threads${params}`);
+    const res = await studioFetch(`/api/studio/threads${params}`);
+    if (res.status === 401) throw new StudioAuthError();
     const data = (await res.json()) as { ok: boolean; threads?: StudioThread[] };
     return res.ok && data.ok ? (data.threads ?? []) : [];
   },
 
   async getThread(threadId: string): Promise<{ thread: StudioThread; messages: StudioMessage[] }> {
-    const res = await fetch(`/api/studio/threads/${encodeURIComponent(threadId)}`);
+    const res = await studioFetch(`/api/studio/threads/${encodeURIComponent(threadId)}`);
+    await assertStudioResponse(res, 'Thread not found.');
     const data = (await res.json()) as { ok: boolean; thread?: StudioThread; messages?: StudioMessage[]; error?: string };
-    if (!res.ok || !data.ok || !data.thread) throw new Error(data.error ?? 'Thread not found.');
+    if (!data.ok || !data.thread) throw new Error(data.error ?? 'Thread not found.');
     return { thread: data.thread, messages: data.messages ?? [] };
   },
 
   async renameThread(threadId: string, title: string): Promise<StudioThread> {
-    const res = await fetch(`/api/studio/threads/${encodeURIComponent(threadId)}`, {
+    const res = await studioFetch(`/api/studio/threads/${encodeURIComponent(threadId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title }),
     });
+    await assertStudioResponse(res, 'Unable to rename chat.');
     const data = (await res.json()) as { ok: boolean; thread?: StudioThread; error?: string };
-    if (!res.ok || !data.ok || !data.thread) throw new Error(data.error ?? 'Unable to rename chat.');
+    if (!data.ok || !data.thread) throw new Error(data.error ?? 'Unable to rename chat.');
     return data.thread;
   },
 
   async deleteThread(threadId: string): Promise<void> {
-    const res = await fetch(`/api/studio/threads/${encodeURIComponent(threadId)}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error('Unable to delete chat.');
+    const res = await studioFetch(`/api/studio/threads/${encodeURIComponent(threadId)}`, { method: 'DELETE' });
+    await assertStudioResponse(res, 'Unable to delete chat.');
   },
 
   // ---- Memories ----
   async listMemories(query = ''): Promise<StudioMemory[]> {
     const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    const res = await fetch(`/api/studio/memories${params}`);
+    const res = await studioFetch(`/api/studio/memories${params}`);
+    if (res.status === 401) throw new StudioAuthError();
     const data = (await res.json()) as { ok: boolean; memories?: StudioMemory[] };
     return res.ok && data.ok ? (data.memories ?? []) : [];
   },
 
   async addMemory(content: string, category: StudioMemory['category'] = 'fact'): Promise<StudioMemory> {
-    const res = await fetch('/api/studio/memories', {
+    const res = await studioFetch('/api/studio/memories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content, category }),
     });
+    await assertStudioResponse(res, 'Unable to save memory.');
     const data = (await res.json()) as { ok: boolean; memory?: StudioMemory; error?: string };
-    if (!res.ok || !data.ok || !data.memory) throw new Error(data.error ?? 'Unable to save memory.');
+    if (!data.ok || !data.memory) throw new Error(data.error ?? 'Unable to save memory.');
     return data.memory;
   },
 
   async toggleMemory(id: string, enabled: boolean): Promise<void> {
-    await fetch(`/api/studio/memories/${encodeURIComponent(id)}`, {
+    const res = await studioFetch(`/api/studio/memories/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled }),
     });
+    await assertStudioResponse(res, 'Unable to update memory.');
   },
 
   async deleteMemory(id: string): Promise<void> {
-    await fetch(`/api/studio/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await studioFetch(`/api/studio/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await assertStudioResponse(res, 'Unable to delete memory.');
   },
 
   // ---- Notes ----
   async listNotes(query = ''): Promise<StudioNote[]> {
     const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    const res = await fetch(`/api/studio/notes${params}`);
+    const res = await studioFetch(`/api/studio/notes${params}`);
+    if (res.status === 401) throw new StudioAuthError();
     const data = (await res.json()) as { ok: boolean; notes?: StudioNote[] };
     return res.ok && data.ok ? (data.notes ?? []) : [];
   },
 
   async addNote(title: string, content: string, tags: string[] = []): Promise<StudioNote> {
-    const res = await fetch('/api/studio/notes', {
+    const res = await studioFetch('/api/studio/notes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title, content, tags }),
     });
+    await assertStudioResponse(res, 'Unable to save note.');
     const data = (await res.json()) as { ok: boolean; note?: StudioNote; error?: string };
-    if (!res.ok || !data.ok || !data.note) throw new Error(data.error ?? 'Unable to save note.');
+    if (!data.ok || !data.note) throw new Error(data.error ?? 'Unable to save note.');
     return data.note;
   },
 
   async deleteNote(id: string): Promise<void> {
-    await fetch(`/api/studio/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await studioFetch(`/api/studio/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await assertStudioResponse(res, 'Unable to delete note.');
   },
 
   // ---- Skills ----
   async listSkills(): Promise<StudioSkill[]> {
-    const res = await fetch('/api/studio/skills');
+    const res = await studioFetch('/api/studio/skills');
+    if (res.status === 401) throw new StudioAuthError();
     const data = (await res.json()) as { ok: boolean; skills?: StudioSkill[] };
     return res.ok && data.ok ? (data.skills ?? []) : [];
   },
@@ -357,23 +405,26 @@ export const studioApi = {
     deep_think: boolean;
     use_tools: boolean;
   }): Promise<StudioSkill> {
-    const res = await fetch('/api/studio/skills', {
+    const res = await studioFetch('/api/studio/skills', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     });
+    await assertStudioResponse(res, 'Unable to create skill.');
     const data = (await res.json()) as { ok: boolean; skill?: StudioSkill; error?: string };
-    if (!res.ok || !data.ok || !data.skill) throw new Error(data.error ?? 'Unable to create skill.');
+    if (!data.ok || !data.skill) throw new Error(data.error ?? 'Unable to create skill.');
     return data.skill;
   },
 
   async deleteSkill(id: string): Promise<void> {
-    await fetch(`/api/studio/skills/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await studioFetch(`/api/studio/skills/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await assertStudioResponse(res, 'Unable to delete skill.');
   },
 
   // ---- Traces & Feedback ----
   async listTraces(): Promise<{ traces: StudioTrace[]; stats: StudioTraceStats }> {
-    const res = await fetch('/api/studio/traces');
+    const res = await studioFetch('/api/studio/traces');
+    if (res.status === 401) throw new StudioAuthError();
     const data = (await res.json()) as { ok: boolean; traces?: StudioTrace[]; stats?: StudioTraceStats };
     return {
       traces: data.traces ?? [],
@@ -388,11 +439,12 @@ export const studioApi = {
   },
 
   async submitFeedback(traceId: string, rating: 1 | -1): Promise<void> {
-    await fetch(`/api/studio/traces/${encodeURIComponent(traceId)}/feedback`, {
+    const res = await studioFetch(`/api/studio/traces/${encodeURIComponent(traceId)}/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rating }),
     });
+    await assertStudioResponse(res, 'Unable to record feedback.');
   },
 
   // ---- Morning Briefing ----
@@ -402,11 +454,12 @@ export const studioApi = {
     latency_ms: number;
     generated_at: string;
   }> {
-    const res = await fetch('/api/studio/briefing', {
+    const res = await studioFetch('/api/studio/briefing', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ focus }),
     });
+    await assertStudioResponse(res, 'Unable to generate morning briefing.');
     const data = (await res.json()) as {
       ok: boolean;
       content?: string;
@@ -415,7 +468,7 @@ export const studioApi = {
       generated_at?: string;
       error?: string;
     };
-    if (!res.ok || !data.ok || !data.content) {
+    if (!data.ok || !data.content) {
       throw new Error(data.error ?? 'Unable to generate morning briefing.');
     }
     return {
@@ -428,13 +481,14 @@ export const studioApi = {
 
   // ---- Voice ----
   async transcribeAudio(audioBase64: string, mimeType: string): Promise<string> {
-    const res = await fetch('/api/studio/transcribe', {
+    const res = await studioFetch('/api/studio/transcribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ audio_base64: audioBase64, mime_type: mimeType }),
     });
+    await assertStudioResponse(res, 'Transcription failed.');
     const data = (await res.json()) as { ok: boolean; text?: string; error?: string };
-    if (!res.ok || !data.ok || !data.text) throw new Error(data.error ?? 'Transcription failed.');
+    if (!data.ok || !data.text) throw new Error(data.error ?? 'Transcription failed.');
     return data.text;
   },
 
@@ -442,13 +496,14 @@ export const studioApi = {
     text: string,
     voice: 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr' = 'Kore',
   ): Promise<{ audio_base64: string; mime_type: string }> {
-    const res = await fetch('/api/studio/tts', {
+    const res = await studioFetch('/api/studio/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice }),
     });
+    await assertStudioResponse(res, 'Voice playback failed.');
     const data = (await res.json()) as { ok: boolean; audio_base64?: string; mime_type?: string; error?: string };
-    if (!res.ok || !data.ok || !data.audio_base64) throw new Error(data.error ?? 'Voice playback failed.');
+    if (!data.ok || !data.audio_base64) throw new Error(data.error ?? 'Voice playback failed.');
     return { audio_base64: data.audio_base64, mime_type: data.mime_type || 'audio/wav' };
   },
 
@@ -495,7 +550,7 @@ export const studioApi = {
         preview_data_url: a.preview_data_url,
       }));
 
-    const res = await fetch('/api/studio/chat', {
+    const res = await studioFetch('/api/studio/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -513,7 +568,14 @@ export const studioApi = {
     });
 
     if (!res.ok || !res.body) {
-      let message = 'Unable to connect to Gemini.';
+      if (res.status === 401) {
+        handlers.onError?.({
+          code: 'AUTH_REQUIRED',
+          message: 'Please sign in as the TEJAURA owner to send messages and access your workspace.',
+        });
+        return;
+      }
+      let message = 'Unable to connect to TEJAURA Studio.';
       try {
         const json = (await res.json()) as { error?: string };
         if (json.error) message = json.error;

@@ -17,3 +17,4 @@ export {
   createIntelligenceDepartmentToolExecutors,
 } from "./tools.ts";
 export { IntelligenceDepartmentService } from "./service.ts";
+export { GeminiDepartmentModelWorker } from "./gemini-model-worker.ts";

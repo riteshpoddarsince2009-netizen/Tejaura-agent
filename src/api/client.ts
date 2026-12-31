@@ -3654,6 +3654,16 @@ export const controlPlaneApi = {
     });
   },
 
+  cancelIntelligenceMission(missionId: string): Promise<{
+    ok: true;
+    data: { mission_id: string; cancelled: boolean };
+  }> {
+    return apiRequest(
+      `/api/v1/intelligence-department/missions/${encodeURIComponent(missionId)}/cancel`,
+      { method: 'POST', body: {} },
+    );
+  },
+
   getIntelligenceMissionReport(missionId: string): Promise<{
     ok: true;
     data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };

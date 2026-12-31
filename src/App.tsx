@@ -379,10 +379,14 @@ export default function App() {
 
   const isAuthenticated = authStatus?.authenticated === true;
 
-  // Direct ChatGPT / Gemini style AI Workspace (zero login wall)
   if (workspaceSurface === 'studio') {
     return (
       <ChatStudioView
+        isAuthenticated={isAuthenticated}
+        onSignIn={() => {
+          setShowSignIn(true);
+          setWorkspaceSurface('console');
+        }}
         onOpenConsole={() => {
           setWorkspaceSurface('console');
         }}

@@ -12,6 +12,8 @@ import { createControlPlaneApp } from "../server/create-control-plane-app.ts";
 const OWNER_PASS = "TejauraOwnerPass!987654";
 
 async function startHarness() {
+  const prevGeminiKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tejaura-m1-api-"));
   const securityConfig: SecurityConfig = {
     ...(securityConfigDefault as SecurityConfig),
@@ -43,6 +45,8 @@ async function startHarness() {
       );
       bundle.close();
       fs.rmSync(stateDir, { recursive: true, force: true });
+      if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGeminiKey;
     },
   };
 }

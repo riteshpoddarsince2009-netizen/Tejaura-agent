@@ -184,6 +184,17 @@ export function registerIntelligenceDepartmentRoutes(
     },
   );
 
+  app.post(
+    "/api/v1/intelligence-department/missions/:missionId/cancel",
+    requireOwnerAuth("governance:write"),
+    (req: AuthedRequest, res: Response) => {
+      sendOutcome(
+        res,
+        intelligenceDepartment.cancelMission(buildContext(req), String(req.params.missionId)),
+      );
+    },
+  );
+
   app.get(
     "/api/v1/intelligence-department/missions/:missionId",
     requireOwnerAuth("governance:read"),
