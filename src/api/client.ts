@@ -3581,4 +3581,93 @@ export const controlPlaneApi = {
       body: {},
     });
   },
+
+  // -------------------- Department 01: Intelligence & Strategy --------------------
+
+  getIntelligenceDepartmentOverview(): Promise<{
+    ok: true;
+    data: import('../types/controlPlane.ts').IntelligenceDepartmentOverviewItem;
+  }> {
+    return apiRequest('/api/v1/intelligence-department/overview');
+  },
+
+  getIntelligenceDepartmentAgent(agentId: string): Promise<{
+    ok: true;
+    data: {
+      agent: OrganisationAgentItem;
+      agent_code: string;
+      lifecycle_state: string;
+      disabled: boolean;
+      metrics: import('../types/controlPlane.ts').IntelligenceAgentMetricsItem;
+      recent_tasks: Array<{
+        task_id: string;
+        mission_id: string;
+        status: string;
+        duration_ms: number;
+        confidence: number;
+        error_code: string | null;
+        error_message: string | null;
+        started_at: string;
+        completed_at: string;
+      }>;
+    };
+  }> {
+    return apiRequest(`/api/v1/intelligence-department/agents/${encodeURIComponent(agentId)}`);
+  },
+
+  setIntelligenceDepartmentAgentDisabled(
+    agentId: string,
+    disabled: boolean,
+  ): Promise<{ ok: true; data: { agent_id: string; disabled: boolean } }> {
+    return apiRequest(
+      `/api/v1/intelligence-department/agents/${encodeURIComponent(agentId)}/disabled`,
+      { method: 'POST', body: { disabled } },
+    );
+  },
+
+  updateIntelligenceOpportunityWeights(
+    weights: Partial<import('../types/controlPlane.ts').IntelligenceOpportunityWeightsItem>,
+  ): Promise<{
+    ok: true;
+    data: { weights: import('../types/controlPlane.ts').IntelligenceOpportunityWeightsItem };
+  }> {
+    return apiRequest('/api/v1/intelligence-department/weights', {
+      method: 'POST',
+      body: { weights },
+    });
+  },
+
+  executeIntelligenceMission(input: {
+    objective: string;
+    free_first?: boolean;
+    budget_usd?: number;
+    constraints?: string[];
+    requested_agents?: string[];
+    max_concurrency?: number;
+  }): Promise<{
+    ok: true;
+    data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };
+  }> {
+    return apiRequest('/api/v1/intelligence-department/missions', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  getIntelligenceMissionReport(missionId: string): Promise<{
+    ok: true;
+    data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };
+  }> {
+    return apiRequest(
+      `/api/v1/intelligence-department/missions/${encodeURIComponent(missionId)}`,
+    );
+  },
+
+  listIntelligenceKnowledge(category?: string): Promise<{
+    ok: true;
+    data: { entries: import('../types/controlPlane.ts').IntelligenceKnowledgeEntryItem[] };
+  }> {
+    const suffix = category ? `?category=${encodeURIComponent(category)}` : '';
+    return apiRequest(`/api/v1/intelligence-department/knowledge${suffix}`);
+  },
 };

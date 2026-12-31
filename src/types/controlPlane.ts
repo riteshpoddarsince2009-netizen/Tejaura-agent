@@ -3562,3 +3562,260 @@ export interface AutonomousTaskDetailItem {
   checkpoints: AutonomousTaskCheckpointItem[];
   mission: Record<string, unknown> | null;
 }
+
+export type IntelligenceAgentIdItem =
+  | 'chief_intelligence_officer'
+  | 'strategic_planning'
+  | 'business_intelligence'
+  | 'opportunity_research'
+  | 'market_research'
+  | 'competitive_analysis'
+  | 'continuous_learning';
+
+export type IntelligenceAgentCodeItem =
+  | 'INT-001'
+  | 'INT-002'
+  | 'INT-003'
+  | 'INT-004'
+  | 'INT-005'
+  | 'INT-006'
+  | 'INT-007';
+
+export type IntelligenceLifecycleStateItem =
+  | 'registered'
+  | 'configured'
+  | 'available'
+  | 'assigned'
+  | 'running'
+  | 'waiting'
+  | 'completed'
+  | 'failed'
+  | 'disabled';
+
+export interface IntelligenceOpportunityWeightsItem {
+  market_demand: number;
+  revenue_potential: number;
+  feasibility: number;
+  competition: number;
+  investment_requirements: number;
+  scalability: number;
+  customer_problem_severity: number;
+  strategic_fit: number;
+}
+
+export interface IntelligenceAgentMetricsItem {
+  agent_id: IntelligenceAgentIdItem;
+  agent_code: IntelligenceAgentCodeItem;
+  total_runs: number;
+  completed_runs: number;
+  failed_runs: number;
+  blocked_runs: number;
+  avg_duration_ms: number;
+  avg_confidence: number;
+  last_run_at: string | null;
+  last_status: IntelligenceLifecycleStateItem;
+}
+
+export interface IntelligenceDepartmentAgentCardItem {
+  agent_id: IntelligenceAgentIdItem;
+  agent_code: IntelligenceAgentCodeItem;
+  name: string;
+  role: string;
+  mission: string;
+  reports_to_agent_id: string | null;
+  lifecycle_state: IntelligenceLifecycleStateItem;
+  disabled: boolean;
+  capabilities: string[];
+  limitations: string[];
+  tool_ids: string[];
+  permission_ceiling: string[];
+  model_policy: string;
+  memory_access: string;
+  metrics: IntelligenceAgentMetricsItem;
+  last_task_id: string | null;
+  last_error: string | null;
+}
+
+export interface IntelligenceMissionSummaryItem {
+  mission_id: string;
+  owner_id: string;
+  objective: string;
+  status: string;
+  overall_confidence: number;
+  confidence_label: string;
+  selected_agents: IntelligenceAgentIdItem[];
+  conflicts_count: number;
+  escalations_count: number;
+  failed_tasks_count: number;
+  duration_ms: number;
+  created_at: string;
+  completed_at: string;
+}
+
+export interface IntelligenceKnowledgeEntryItem {
+  entry_id: string;
+  owner_id: string;
+  mission_id: string | null;
+  agent_id: IntelligenceAgentIdItem;
+  category: 'working' | 'episodic' | 'semantic' | 'procedural';
+  title: string;
+  content: string;
+  dedupe_hash: string;
+  source_date: string | null;
+  data_date: string | null;
+  freshness_status: 'current' | 'aging' | 'stale' | 'undated';
+  contradicts_entry_id: string | null;
+  confidence: number;
+  status: 'active' | 'stale' | 'contradicted' | 'archived';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IntelligenceSpecialistResultItem {
+  task_id: string;
+  agent_id: IntelligenceAgentIdItem;
+  agent_code: IntelligenceAgentCodeItem;
+  agent_name: string;
+  status: 'completed' | 'failed' | 'blocked';
+  round: number;
+  started_at: string;
+  completed_at: string;
+  duration_ms: number;
+  summary: string;
+  verified_claims: string[];
+  assumptions: string[];
+  unknowns_and_gaps: string[];
+  risks: string[];
+  recommendations: string[];
+  evidence: Array<{
+    evidence_id: string;
+    title: string;
+    source_url: string | null;
+    source_name: string;
+    source_type: string;
+    source_date: string | null;
+    data_date: string | null;
+    credibility_score: number;
+    freshness_status: string;
+    excerpt: string;
+  }>;
+  confidence: number;
+  model_assisted: boolean;
+  model_id: string | null;
+  structured_output: Record<string, unknown>;
+  error_code?: string | null;
+  error_message?: string | null;
+}
+
+export interface IntelligenceCioReportItem {
+  mission_id: string;
+  owner_id: string;
+  department_id: 'intelligence_strategy';
+  cio_agent_id: 'chief_intelligence_officer';
+  cio_agent_code: 'INT-001';
+  authority_config: {
+    authority: 'department-plus';
+    coordination: 'parallel-only';
+    final_reporting: 'ceo';
+  };
+  identity_verification: {
+    product_name: string;
+    creator: string;
+    identity_version: string;
+    compliant: boolean;
+    violations: string[];
+  };
+  objective: string;
+  status: 'completed' | 'completed_with_warnings' | 'blocked' | 'failed';
+  selected_agents: IntelligenceAgentIdItem[];
+  waves: Array<{
+    round: number;
+    task_ids: string[];
+    agent_ids: IntelligenceAgentIdItem[];
+    wall_duration_ms: number;
+    sum_task_duration_ms: number;
+    concurrent_execution_verified: boolean;
+  }>;
+  specialist_results: IntelligenceSpecialistResultItem[];
+  failed_or_incomplete_tasks: Array<{
+    task_id: string;
+    agent_id: IntelligenceAgentIdItem;
+    status: string;
+    error_code: string | null;
+    error_message: string | null;
+  }>;
+  evidence_summary: {
+    total_items: number;
+    verified_primary_or_internal: number;
+    secondary_or_owner: number;
+    unverified_or_anecdotal: number;
+    stale_items: number;
+    missing_data_date_items: number;
+    average_credibility: number;
+  };
+  conflicts: Array<{
+    conflict_id: string;
+    severity: 'low' | 'medium' | 'high';
+    topic: string;
+    agents_involved: IntelligenceAgentIdItem[];
+    description: string;
+    resolution_note: string;
+  }>;
+  escalations: Array<{
+    escalation_id: string;
+    reason_code: string;
+    title: string;
+    target: 'ceo' | 'human_owner';
+    requires_approval: true;
+    requested_by_agent_id: IntelligenceAgentIdItem;
+    detail: string;
+  }>;
+  executive_summary: string;
+  verified_findings: string[];
+  assumptions: string[];
+  unknowns_and_gaps: string[];
+  risks: string[];
+  recommended_next_actions: string[];
+  overall_confidence: number;
+  confidence_label: 'high' | 'moderate' | 'low' | 'insufficient';
+  duration_ms: number;
+  created_at: string;
+  completed_at: string;
+}
+
+export interface IntelligenceDepartmentOverviewItem {
+  department: {
+    department_id: string;
+    name: string;
+    chief_agent_id: string;
+    mission: string;
+    active_agent_cap: number;
+    monthly_budget_usd: number;
+  } | null;
+  identity: {
+    version: string;
+    productName: string;
+    productIdentity: string;
+    creator: string;
+    founder: string;
+    authority: string;
+    organisationalModel: string;
+  };
+  cio_authority_config: {
+    authority: 'department-plus';
+    coordination: 'parallel-only';
+    final_reporting: 'ceo';
+  };
+  opportunity_weights: IntelligenceOpportunityWeightsItem;
+  agents: IntelligenceDepartmentAgentCardItem[];
+  recent_missions: IntelligenceMissionSummaryItem[];
+  knowledge_counts: Record<'working' | 'episodic' | 'semantic' | 'procedural', number>;
+  health: {
+    status: 'healthy' | 'degraded' | 'halted';
+    kill_switch_active: boolean;
+    available_agents: number;
+    disabled_agents: number;
+    model_worker_attached: boolean;
+  };
+}
+

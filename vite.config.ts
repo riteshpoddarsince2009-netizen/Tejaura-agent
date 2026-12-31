@@ -9,4 +9,14 @@ export default defineConfig({
     tailwindcss(),
     tsconfigPaths(),
   ],
+  build: {
+    rollupOptions: {
+      input: {
+        index: "index.html",
+        prototype: "prototype.html",
+        forgeApp: "forge-app.html",
+        forge: "forge.html",
+      },
+    },
+  },
 });

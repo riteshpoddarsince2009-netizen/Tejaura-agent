@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react';
 import {
   Activity,
+  BrainCircuit,
   Briefcase,
+  Building2,
   CalendarClock,
   Cpu,
   Dna,
@@ -30,6 +32,8 @@ export type MainTab =
   | 'intelligence'
   | 'owner-hq'
   | 'approvals'
+  | 'ecosystem-departments'
+  | 'intelligence-department'
   | 'workforce'
   | 'agents'
   | 'projects'
@@ -74,6 +78,18 @@ export function buildNavGroups(pendingApprovalsCount: number): NavGroup[] {
           label: 'Approvals',
           icon: ShieldAlert,
           badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
+        },
+      ],
+    },
+    {
+      id: 'ecosystem',
+      label: 'Ecosystem',
+      items: [
+        { id: 'ecosystem-departments', label: 'Departments', icon: Building2 },
+        {
+          id: 'intelligence-department',
+          label: 'Intelligence & Strategy',
+          icon: BrainCircuit,
         },
       ],
     },

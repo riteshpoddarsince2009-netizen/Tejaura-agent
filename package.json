@@ -12,7 +12,15 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "dev:prototype:test": "vite --host 127.0.0.1 --port 4173 --strictPort",
+    "preview:prototype:test": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "tsx --test agents/tests/*.test.ts contracts/tests/*.test.ts control-plane/tests/*.test.ts control-plane/tests/audit/*.test.ts core/tests/*.test.ts execution/tests/*.test.ts intelligence/tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:preview": "PLAYWRIGHT_PREVIEW=1 playwright test",
+    "test:e2e:report": "playwright show-report",
+    "test:qa": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e:preview",
     "format": "prettier --write ."
   },
   "dependencies": {
@@ -71,10 +79,12 @@
     "tw-animate-css": "^1.3.4",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.32.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -86,8 +96,9 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "prettier": "^3.7.3",
+    "tsx": "^4.23.18",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "6.4.1"
+    "vite": "6.4.6"
   }
 }

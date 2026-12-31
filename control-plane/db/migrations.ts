@@ -4033,6 +4033,92 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON conversation_message_attachments (owner_id, file_id);
     `,
   },
+  {
+    version: 66,
+    name: "066_intelligence_department",
+    sql: `
+      CREATE TABLE IF NOT EXISTS intelligence_dept_missions (
+        mission_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        objective TEXT NOT NULL,
+        status TEXT NOT NULL,
+        overall_confidence REAL NOT NULL,
+        confidence_label TEXT NOT NULL,
+        selected_agents_json TEXT NOT NULL,
+        conflicts_count INTEGER NOT NULL DEFAULT 0,
+        escalations_count INTEGER NOT NULL DEFAULT 0,
+        failed_tasks_count INTEGER NOT NULL DEFAULT 0,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        report_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        completed_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_missions_owner
+        ON intelligence_dept_missions (owner_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_tasks (
+        task_id TEXT PRIMARY KEY,
+        mission_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        agent_code TEXT NOT NULL,
+        round INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        confidence REAL NOT NULL DEFAULT 0,
+        error_code TEXT,
+        error_message TEXT,
+        result_json TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        completed_at TEXT NOT NULL,
+        FOREIGN KEY (mission_id) REFERENCES intelligence_dept_missions(mission_id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_tasks_mission
+        ON intelligence_dept_tasks (mission_id, round ASC, agent_id ASC);
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_tasks_agent
+        ON intelligence_dept_tasks (owner_id, agent_id, completed_at DESC);
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_knowledge (
+        entry_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        mission_id TEXT,
+        agent_id TEXT NOT NULL,
+        category TEXT NOT NULL CHECK (category IN ('working', 'episodic', 'semantic', 'procedural')),
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        dedupe_hash TEXT NOT NULL,
+        source_date TEXT,
+        data_date TEXT,
+        freshness_status TEXT NOT NULL,
+        contradicts_entry_id TEXT,
+        confidence REAL NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active', 'stale', 'contradicted', 'archived')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_knowledge_owner
+        ON intelligence_dept_knowledge (owner_id, category, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_intel_dept_knowledge_dedupe
+        ON intelligence_dept_knowledge (owner_id, dedupe_hash);
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_agent_states (
+        owner_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        lifecycle_state TEXT NOT NULL,
+        disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+        last_task_id TEXT,
+        last_error TEXT,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (owner_id, agent_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_settings (
+        owner_id TEXT PRIMARY KEY,
+        opportunity_weights_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

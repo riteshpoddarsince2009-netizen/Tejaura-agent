@@ -98,6 +98,32 @@ const SPECIALIST_PREFERENCES: Partial<
       pattern: /\b(product|requirement|backlog|prioriti[sz]ation|acceptance criteria)\b/i,
     },
   ],
+  intelligence_strategy: [
+    {
+      agent_id: "opportunity_research",
+      pattern: /\b(opportunity|venture|business idea|monetiz|viability|free-first|launch approach)\b/i,
+    },
+    {
+      agent_id: "competitive_analysis",
+      pattern: /\b(competitor|competitive|alternative|moat|positioning|differentiation)\b/i,
+    },
+    {
+      agent_id: "market_research",
+      pattern: /\b(market|demand|customer segment|pain point|pricing|tam|sam|som)\b/i,
+    },
+    {
+      agent_id: "business_intelligence",
+      pattern: /\b(metric|revenue|margin|cash flow|kpi|forecast|variance|anomaly)\b/i,
+    },
+    {
+      agent_id: "strategic_planning",
+      pattern: /\b(strategy|roadmap|milestone|scenario|constraint|dependency|plan)\b/i,
+    },
+    {
+      agent_id: "continuous_learning",
+      pattern: /\b(lesson|learning|knowledge|retrospective|outcome|staleness)\b/i,
+    },
+  ],
 };
 
 const EXECUTION_ALIASES: Record<string, { execution_agent_id: string; action: string }> = {

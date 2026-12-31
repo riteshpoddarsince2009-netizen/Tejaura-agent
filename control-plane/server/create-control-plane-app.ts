@@ -123,6 +123,13 @@ import { registerPhoneRoutes } from "./phone-routes.ts";
 import { registerDesktopRoutes } from "./desktop-routes.ts";
 import { registerWorkforceRoutes } from "./workforce-routes.ts";
 import { registerOrganisationRoutes } from "./organisation-routes.ts";
+import { registerIntelligenceDepartmentRoutes } from "./intelligence-department-routes.ts";
+import {
+  createIntelligenceDepartmentToolExecutors,
+  IntelligenceDepartmentService,
+  seedIntelligenceDepartmentTools,
+  SqliteIntelligenceDepartmentStore,
+} from "../intelligence-department/index.ts";
 import { registerSecurityDivisionRoutes } from "./security-division-routes.ts";
 import { registerEvolutionRoutes } from "./evolution-routes.ts";
 import { registerMcpRoutes } from "./mcp-routes.ts";
@@ -397,6 +404,8 @@ export interface ControlPlaneAppBundle {
   organisationExecution: OrganisationExecutionService;
   organisationWorkforce: OrganisationWorkforceService;
   ceoRouting: CeoRoutingService;
+  intelligenceDepartmentStore: SqliteIntelligenceDepartmentStore;
+  intelligenceDepartment: IntelligenceDepartmentService;
   securityDivisionStore: SqliteSecurityDivisionStore;
   securityDivision: SecurityDivisionService;
   desktopStore: SqliteDesktopStore;
@@ -1963,6 +1972,52 @@ export function createControlPlaneApp(
       }
     },
   });
+
+  const intelligenceDepartmentStore = new SqliteIntelligenceDepartmentStore({
+    dbPath: resolvedDbPath,
+  });
+  const intelligenceDepartment = new IntelligenceDepartmentService({
+    store: intelligenceDepartmentStore,
+    organisation,
+    auditLogger,
+    systemConfig,
+    killSwitch,
+    researchService: research,
+    contextService,
+    businessService,
+    revenueService: revenue,
+    metricService: metrics,
+    modelWorker,
+    clock,
+  });
+  seedIntelligenceDepartmentTools(toolStore, clock().toISOString());
+  const intelToolExecutors = createIntelligenceDepartmentToolExecutors(
+    (owner) => ({
+      ownerId: owner,
+      clock,
+      researchService: research,
+      contextService,
+      businessService,
+      revenueService: revenue,
+      metricService: metrics,
+      modelWorker,
+      listStoredKnowledge: (id) => intelligenceDepartmentStore.listKnowledge(id, { limit: 150 }),
+      listPastMissions: (id) =>
+        intelligenceDepartmentStore.listMissions(id, 10).map((m) => {
+          const full = intelligenceDepartmentStore.getMissionReport(id, m.mission_id);
+          return {
+            mission_id: m.mission_id,
+            objective: m.objective,
+            status: m.status,
+            recommendations: full?.recommended_next_actions ?? [],
+          };
+        }),
+    }),
+    research,
+  );
+  for (const [toolName, executor] of Object.entries(intelToolExecutors)) {
+    toolGateway.registerExecutor(toolName, executor);
+  }
   const organisationWorkforce = new OrganisationWorkforceService({
     organisation,
     execution: organisationExecution,
@@ -6125,6 +6180,12 @@ export function createControlPlaneApp(
     ceoRouting,
   });
 
+  registerIntelligenceDepartmentRoutes({
+    app,
+    requireOwnerAuth,
+    intelligenceDepartment,
+  });
+
   registerSecurityDivisionRoutes({
     app,
     requireOwnerAuth,
@@ -6331,6 +6392,7 @@ export function createControlPlaneApp(
     desktopStore.close();
     workforceStore.close();
     organisationStore.close();
+    intelligenceDepartmentStore.close();
     securityDivisionStore.close();
     deviceStore.close();
     connectionStore.close();
@@ -6409,6 +6471,8 @@ export function createControlPlaneApp(
     organisationExecution,
     organisationWorkforce,
     ceoRouting,
+    intelligenceDepartmentStore,
+    intelligenceDepartment,
     securityDivisionStore,
     securityDivision,
     desktopStore,

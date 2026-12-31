@@ -13,6 +13,7 @@ import { AuthScreen } from "../../src/components/AuthScreen.tsx";
 import { BusinessOpsView } from "../../src/components/BusinessOpsView.tsx";
 import { VoiceBar } from "../../src/components/VoiceBar.tsx";
 import { ConversationsView } from "../../src/components/ConversationsView.tsx";
+import { IntelligenceDepartmentView } from "../../src/components/intelligence-department/IntelligenceDepartmentView.tsx";
 import { MissionActivityPanel } from "../../src/components/intelligence/MissionActivityPanel.tsx";
 import { ModelsRuntimesView } from "../../src/components/ModelsRuntimesView.tsx";
 import { OverviewView } from "../../src/components/OverviewView.tsx";
@@ -479,5 +480,92 @@ describe("Live Workbench UI", () => {
     assert.match(html, /Live Workbench/);
     assert.match(html, /New session/);
     assert.doesNotMatch(html, /ghp_|sk-[A-Za-z0-9]{16,}/);
+  });
+
+  it("renders Department 01 Intelligence & Strategy UI with TEJAURA identity and 7 agents", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(IntelligenceDepartmentView, {
+        initialOverview: {
+          department: {
+            department_id: "intelligence_strategy",
+            name: "Intelligence & Strategy",
+            chief_agent_id: "chief_intelligence_officer",
+            mission: "Strategic intelligence, market research, opportunity discovery, BI and learning.",
+            active_agent_cap: 8,
+            monthly_budget_usd: 0,
+          },
+          identity: {
+            version: "2.0.0",
+            productName: "TEJAURA",
+            productIdentity: "Sentient Autonomous AI Operating Ecosystem",
+            creator: "Ritesh Poddar",
+            founder: "Ritesh Poddar",
+            authority: "Human Owner",
+            organisationalModel: "CEO-led hybrid AI workforce with human governance",
+          },
+          cio_authority_config: {
+            authority: "department-plus",
+            coordination: "parallel-only",
+            final_reporting: "ceo",
+          },
+          opportunity_weights: {
+            market_demand: 0.2,
+            revenue_potential: 0.2,
+            feasibility: 0.15,
+            competition: 0.1,
+            investment_requirements: 0.1,
+            scalability: 0.1,
+            customer_problem_severity: 0.1,
+            strategic_fit: 0.05,
+          },
+          agents: [
+            {
+              agent_id: "chief_intelligence_officer",
+              agent_code: "INT-001",
+              name: "Chief Intelligence Officer",
+              role: "Chief Intelligence Officer",
+              mission: "Lead department",
+              reports_to_agent_id: "ceo",
+              lifecycle_state: "available",
+              disabled: false,
+              capabilities: ["parallel_dispatcher"],
+              limitations: ["department-plus"],
+              tool_ids: ["intel_parallel_dispatch"],
+              permission_ceiling: ["agent:plan"],
+              model_policy: "local_research",
+              memory_access: "department",
+              metrics: {
+                agent_id: "chief_intelligence_officer",
+                agent_code: "INT-001",
+                total_runs: 1,
+                completed_runs: 1,
+                failed_runs: 0,
+                blocked_runs: 0,
+                avg_duration_ms: 15,
+                avg_confidence: 0.72,
+                last_run_at: "2026-12-30T10:00:00.000Z",
+                last_status: "available",
+              },
+              last_task_id: null,
+              last_error: null,
+            },
+          ],
+          recent_missions: [],
+          knowledge_counts: { working: 1, episodic: 1, semantic: 1, procedural: 1 },
+          health: {
+            status: "healthy",
+            kill_switch_active: false,
+            available_agents: 7,
+            disabled_agents: 0,
+            model_worker_attached: false,
+          },
+        },
+      }),
+    );
+    assert.match(html, /Intelligence &amp; Strategy Department/);
+    assert.match(html, /Ritesh Poddar/);
+    assert.match(html, /department-plus/);
+    assert.match(html, /parallel-only/);
+    assert.match(html, /INT-001/);
   });
 });

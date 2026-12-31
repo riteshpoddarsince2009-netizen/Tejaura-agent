@@ -43,6 +43,10 @@ describe("owner route authentication probe", () => {
       "/api/v1/organisation/org",
       "/api/v1/organisation/workforce",
       "/api/v1/workforce/org",
+      "/api/v1/intelligence-department/overview",
+      "/api/v1/intelligence-department/identity",
+      "/api/v1/intelligence-department/agents/INT-001",
+      "/api/v1/intelligence-department/knowledge",
       "/api/evolution/overview",
       "/api/skills",
       "/api/triggers",
@@ -70,6 +74,9 @@ describe("owner route authentication probe", () => {
       "/api/v1/organisation/plans/plan_missing/approve",
       "/api/v1/organisation/dispatches/dispatch_missing/cancel",
       "/api/v1/organisation/dispatches/dispatch_missing/recovery-actions",
+      "/api/v1/intelligence-department/missions",
+      "/api/v1/intelligence-department/weights",
+      "/api/v1/intelligence-department/agents/strategic_planning/disabled",
     ];
     for (const route of ownerPosts) {
       const response = await fetch(`${base}${route}`, {

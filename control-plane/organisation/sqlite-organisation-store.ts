@@ -243,47 +243,83 @@ export class SqliteOrganisationStore {
   }
 
   seedAgent(record: OrganisationAgentRecord): OrganisationAgentRecord {
-    this.db
-      .prepare(
-        `INSERT OR IGNORE INTO organisation_agents
-          (agent_id, name, department_id, role, mission, system_instructions,
-           capabilities_json, limitations_json, model_policy, preferred_model_ids_json,
-           fallback_model_ids_json, requires_model, tool_ids_json, permission_ceiling_json,
-           max_autonomy, memory_access, reports_to_agent_id, runtime_binding,
-           execution_agent_id, status, is_ceo, input_schema, output_schema,
-           acceptance_requirements_json, source_aliases_json, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        record.agent_id,
-        record.name,
-        record.department_id,
-        record.role,
-        record.mission,
-        record.system_instructions,
-        JSON.stringify(record.capabilities),
-        JSON.stringify(record.limitations),
-        record.model_policy,
-        JSON.stringify(record.preferred_model_ids),
-        JSON.stringify(record.fallback_model_ids),
-        record.requires_model ? 1 : 0,
-        JSON.stringify(record.tool_ids),
-        JSON.stringify(record.permission_ceiling),
-        record.max_autonomy,
-        record.memory_access,
-        record.reports_to_agent_id,
-        record.runtime_binding,
-        record.execution_agent_id,
-        record.status,
-        record.is_ceo ? 1 : 0,
-        record.input_schema,
-        record.output_schema,
-        JSON.stringify(record.acceptance_requirements),
-        JSON.stringify(record.source_aliases),
-        record.version,
-        record.created_at,
-        record.updated_at,
-      );
+    const existing = this.getAgent(record.agent_id);
+    if (!existing) {
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO organisation_agents
+            (agent_id, name, department_id, role, mission, system_instructions,
+             capabilities_json, limitations_json, model_policy, preferred_model_ids_json,
+             fallback_model_ids_json, requires_model, tool_ids_json, permission_ceiling_json,
+             max_autonomy, memory_access, reports_to_agent_id, runtime_binding,
+             execution_agent_id, status, is_ceo, input_schema, output_schema,
+             acceptance_requirements_json, source_aliases_json, version, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          record.agent_id,
+          record.name,
+          record.department_id,
+          record.role,
+          record.mission,
+          record.system_instructions,
+          JSON.stringify(record.capabilities),
+          JSON.stringify(record.limitations),
+          record.model_policy,
+          JSON.stringify(record.preferred_model_ids),
+          JSON.stringify(record.fallback_model_ids),
+          record.requires_model ? 1 : 0,
+          JSON.stringify(record.tool_ids),
+          JSON.stringify(record.permission_ceiling),
+          record.max_autonomy,
+          record.memory_access,
+          record.reports_to_agent_id,
+          record.runtime_binding,
+          record.execution_agent_id,
+          record.status,
+          record.is_ceo ? 1 : 0,
+          record.input_schema,
+          record.output_schema,
+          JSON.stringify(record.acceptance_requirements),
+          JSON.stringify(record.source_aliases),
+          record.version,
+          record.created_at,
+          record.updated_at,
+        );
+      return this.getAgent(record.agent_id)!;
+    }
+
+    if (
+      record.department_id === "intelligence_strategy" &&
+      (existing.system_instructions !== record.system_instructions ||
+        JSON.stringify(existing.tool_ids) !== JSON.stringify(record.tool_ids) ||
+        JSON.stringify(existing.source_aliases) !== JSON.stringify(record.source_aliases))
+    ) {
+      this.db
+        .prepare(
+          `UPDATE organisation_agents
+           SET mission = ?,
+               system_instructions = ?,
+               capabilities_json = ?,
+               limitations_json = ?,
+               tool_ids_json = ?,
+               permission_ceiling_json = ?,
+               source_aliases_json = ?,
+               updated_at = ?
+           WHERE agent_id = ?`,
+        )
+        .run(
+          record.mission,
+          record.system_instructions,
+          JSON.stringify(record.capabilities),
+          JSON.stringify(record.limitations),
+          JSON.stringify(record.tool_ids),
+          JSON.stringify(record.permission_ceiling),
+          JSON.stringify(record.source_aliases),
+          record.updated_at,
+          record.agent_id,
+        );
+    }
     return this.getAgent(record.agent_id)!;
   }
 

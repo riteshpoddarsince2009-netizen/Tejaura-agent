@@ -27,6 +27,8 @@ import { ErrorNotice } from './components/ErrorNotice.tsx';
 import { EvolutionView } from './components/EvolutionView.tsx';
 import { FilesView } from './components/FilesView.tsx';
 import { IntelligenceView } from './components/intelligence/IntelligenceView.tsx';
+import { EcosystemDepartmentsView } from './components/intelligence-department/EcosystemDepartmentsView.tsx';
+import { IntelligenceDepartmentView } from './components/intelligence-department/IntelligenceDepartmentView.tsx';
 import { ChatStudioView } from './components/studio/ChatStudioView.tsx';
 import { ModelsRuntimesView } from './components/ModelsRuntimesView.tsx';
 import { OverviewView } from './components/OverviewView.tsx';
@@ -631,6 +633,14 @@ export default function App() {
               }}
             />
           )}
+
+          {activeTab === 'ecosystem-departments' && (
+            <EcosystemDepartmentsView
+              onOpenIntelligenceDepartment={() => setActiveTab('intelligence-department')}
+            />
+          )}
+
+          {activeTab === 'intelligence-department' && <IntelligenceDepartmentView />}
 
           {activeTab === 'workforce' && (
             <AIWorkforceView onOpenApprovals={() => setActiveTab('approvals')} />
