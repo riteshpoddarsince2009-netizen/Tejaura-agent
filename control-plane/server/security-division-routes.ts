@@ -8,6 +8,7 @@ import type {
   SecurityDivisionEngagementInput,
   SecurityDivisionService,
 } from "../security-division/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -121,7 +122,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
     ["/api/v1/security/assets/:id/authorize", "/api/security/assets/:id/authorize"],
     requireOwnerAuth("governance:write"),
     async (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, await securityDivision.authorizeAsset(context(req), req.params.id));
+      sendOutcome(res, await securityDivision.authorizeAsset(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -129,7 +130,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
     ["/api/v1/security/assets/:id/revoke", "/api/security/assets/:id/revoke"],
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, securityDivision.revokeAsset(context(req), req.params.id));
+      sendOutcome(res, securityDivision.revokeAsset(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -173,7 +174,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
     (req: AuthedRequest, res: Response) => {
       const reason =
         isPlainObject(req.body) && typeof req.body.reason === "string" ? req.body.reason : "";
-      sendOutcome(res, securityDivision.emergencyStop(context(req), req.params.id, reason));
+      sendOutcome(res, securityDivision.emergencyStop(context(req), routeParam(req.params.id), reason));
     },
   );
 
@@ -223,7 +224,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
       }
       sendOutcome(
         res,
-        securityDivision.validateFinding(context(req), req.params.id, {
+        securityDivision.validateFinding(context(req), routeParam(req.params.id), {
           employee_id: stringValue(req.body.employee_id, 120) ?? "",
           reproduction_evidence: Array.isArray(req.body.reproduction_evidence)
             ? (req.body.reproduction_evidence as string[])
@@ -248,7 +249,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
           : isPlainObject(req.body) && typeof req.body.assigned_to_employee_id === "string"
             ? req.body.assigned_to_employee_id
             : "";
-      sendOutcome(res, securityDivision.assignFix(context(req), req.params.id, employeeId));
+      sendOutcome(res, securityDivision.assignFix(context(req), routeParam(req.params.id), employeeId));
     },
   );
 
@@ -262,7 +263,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
       }
       sendOutcome(
         res,
-        securityDivision.markFixed(context(req), req.params.id, {
+        securityDivision.markFixed(context(req), routeParam(req.params.id), {
           employee_id: stringValue(req.body.employee_id, 120) ?? "",
           evidence: Array.isArray(req.body.evidence)
             ? (req.body.evidence as string[])
@@ -285,7 +286,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
       }
       sendOutcome(
         res,
-        securityDivision.retestFinding(context(req), req.params.id, {
+        securityDivision.retestFinding(context(req), routeParam(req.params.id), {
           employee_id: stringValue(req.body.employee_id, 120) ?? "",
           passed:
             req.body.passed === true ||
@@ -311,7 +312,7 @@ export function registerSecurityDivisionRoutes(deps: SecurityDivisionRouteDepend
         isPlainObject(req.body) && typeof req.body.employee_id === "string"
           ? req.body.employee_id
           : "";
-      sendOutcome(res, securityDivision.closeFinding(context(req), req.params.id, employeeId));
+      sendOutcome(res, securityDivision.closeFinding(context(req), routeParam(req.params.id), employeeId));
     },
   );
 }

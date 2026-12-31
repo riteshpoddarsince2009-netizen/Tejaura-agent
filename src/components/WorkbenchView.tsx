@@ -160,6 +160,14 @@ export function WorkbenchView() {
 
   const modelEditTarget = selectionMatches[0]?.path ?? selectedPath;
 
+  const loadTree = useCallback(async (sessionId: string) => {
+    try {
+      setTree(await listWorkbenchTree(sessionId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load the project tree.');
+    }
+  }, []);
+
   const applyModelEdit = useCallback(async () => {
     if (!session || !modelEditTarget || editInstruction.trim().length < 3) return;
     setEditBusy(true);
@@ -187,7 +195,7 @@ export function WorkbenchView() {
     } finally {
       setEditBusy(false);
     }
-  }, [editInstruction, modelEditTarget, openFile, selection, session]);
+  }, [editInstruction, loadTree, modelEditTarget, openFile, selection, session]);
 
   const loadSessions = useCallback(async () => {
     try {
@@ -198,14 +206,6 @@ export function WorkbenchView() {
       setError(err instanceof Error ? err.message : 'Unable to load workbench sessions.');
     } finally {
       setLoading(false);
-    }
-  }, []);
-
-  const loadTree = useCallback(async (sessionId: string) => {
-    try {
-      setTree(await listWorkbenchTree(sessionId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load the project tree.');
     }
   }, []);
 

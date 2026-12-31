@@ -1,4 +1,4 @@
-name: Phase 2.3 QA
+name: TEJAURA Full Ecosystem QA
 
 on:
   pull_request:
@@ -10,14 +10,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase-2-3-qa-${{ github.workflow }}-${{ github.ref }}
+  group: tejaura-qa-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  typecheck-unit-build:
-    name: Typecheck, lint, audit, unit tests, production build
+  frontend-quality:
+    name: Frontend quality (typecheck & lint)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -33,33 +33,112 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Security dependency audit
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Frontend typecheck
+        run: npm run typecheck:frontend
 
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
+  backend-quality:
+    name: Backend quality (strict typecheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Backend typecheck
+        run: npm run typecheck:backend
+
+      - name: Combined typecheck
+        run: npm run typecheck:all
+
+  security:
+    name: Security dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Dependency audit (high/critical prod)
+        run: npm audit --omit=dev --audit-level=high
+
+  unit-and-integration-tests:
+    name: Unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Run full deterministic test suite
         env:
           TEJAURA_DISABLE_REMOTE_GEMINI: '1'
         run: npm test
 
-      - name: Production build
-        run: npm run build
-
-      - name: Upload production build
-        uses: actions/upload-artifact@v4
+  docker-sandbox-tests:
+    name: Docker sandbox isolation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
         with:
-          name: prototype-production-build
-          path: dist
-          retention-days: 7
-          if-no-files-found: error
+          persist-credentials: false
 
-  browser-tests:
-    name: Browser interaction and accessibility tests
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Verify Docker daemon availability
+        run: docker info --format '{{.ServerVersion}}'
+
+      - name: Run container sandbox tests
+        env:
+          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
+        run: npx tsx --test execution/tests/*.test.ts agents/tests/*.test.ts control-plane/tests/evolution-sandbox.test.ts control-plane/tests/workbench.test.ts
+
+  browser-e2e:
+    name: Browser E2E and accessibility tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -83,10 +162,15 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Browser tests against production build
+      - name: Prototype E2E against production build
         env:
           TEJAURA_DISABLE_REMOTE_GEMINI: '1'
         run: npm run test:e2e:preview
+
+      - name: Control-plane E2E tests
+        env:
+          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
+        run: npx playwright test -c playwright.control-plane.config.ts
 
       - name: Upload Playwright report
         if: always()
@@ -106,10 +190,11 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  control-plane-browser-tests:
-    name: Control-plane browser tests
+  production-build:
+    name: Production build artifact
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    needs: [frontend-quality, backend-quality, security]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -125,23 +210,13 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
       - name: Production build
         run: npm run build
 
-      - name: Control-plane E2E tests
-        env:
-          TEJAURA_DISABLE_REMOTE_GEMINI: '1'
-        run: npx playwright test -c playwright.control-plane.config.ts
-
-      - name: Upload control-plane Playwright results
-        if: always()
+      - name: Upload production build
         uses: actions/upload-artifact@v4
         with:
-          name: control-plane-playwright-results
-          path: test-results
+          name: tejaura-production-build
+          path: dist
           retention-days: 7
-          if-no-files-found: ignore
-
+          if-no-files-found: error

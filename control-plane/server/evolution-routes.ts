@@ -20,6 +20,7 @@ import {
   type EvolutionSignalSeverity,
   type EvolutionSignalStatus,
 } from "../evolution/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -218,7 +219,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/signals/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const signal = evolution.getSignal(req.tejauraSession!.owner_id, req.params.id);
+      const signal = evolution.getSignal(req.tejauraSession!.owner_id, routeParam(req.params.id));
       if (!signal) {
         res.status(404).json({
           ok: false,
@@ -299,7 +300,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/findings/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const finding = analysis.getFinding(req.params.id, req.tejauraSession!.owner_id);
+      const finding = analysis.getFinding(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!finding) {
         res.status(404).json({
           ok: false,
@@ -338,8 +339,8 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/proposals/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      integration.reconcileProposal(req.params.id, req.tejauraSession!.owner_id);
-      const proposal = analysis.getProposal(req.params.id, req.tejauraSession!.owner_id);
+      integration.reconcileProposal(routeParam(req.params.id), req.tejauraSession!.owner_id);
+      const proposal = analysis.getProposal(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!proposal) {
         res.status(404).json({
           ok: false,
@@ -376,8 +377,8 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/proposals/:id/approval",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      integration.reconcileProposal(req.params.id, req.tejauraSession!.owner_id);
-      const proposal = analysis.getProposal(req.params.id, req.tejauraSession!.owner_id);
+      integration.reconcileProposal(routeParam(req.params.id), req.tejauraSession!.owner_id);
+      const proposal = analysis.getProposal(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!proposal) {
         res.status(404).json({
           ok: false,
@@ -418,7 +419,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
             : Number.NaN;
       const reason = typeof body.reason === "string" ? body.reason : undefined;
       try {
-        const result = integration.requestApproval(ownerContext(req), req.params.id, {
+        const result = integration.requestApproval(ownerContext(req), routeParam(req.params.id), {
           environment,
           expires_in_hours: expiresInHours,
           reason,
@@ -452,7 +453,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
             ? body.monitor_window_hours
             : Number.NaN;
       try {
-        const result = integration.apply(ownerContext(req), req.params.id, {
+        const result = integration.apply(ownerContext(req), routeParam(req.params.id), {
           rollback_artifact: body.rollback_artifact,
           artifact: body.artifact,
           artifact_type: typeof body.artifact_type === "string" ? body.artifact_type : undefined,
@@ -487,7 +488,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/applications/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const detail = integration.getApplicationDetail(req.params.id, req.tejauraSession!.owner_id);
+      const detail = integration.getApplicationDetail(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!detail) {
         res.status(404).json({
           ok: false,
@@ -504,7 +505,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/applications/:id/monitor-checks",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const application = integration.getApplication(req.params.id, req.tejauraSession!.owner_id);
+      const application = integration.getApplication(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!application) {
         res.status(404).json({
           ok: false,
@@ -532,7 +533,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     requireOwnerAuth("governance:write"),
     route((req, res) => {
       try {
-        const result = integration.monitorApplication(ownerContext(req), req.params.id);
+        const result = integration.monitorApplication(ownerContext(req), routeParam(req.params.id));
         res.json({ ok: true, data: result });
       } catch (err) {
         sendEvolutionIntegrationError(res, err);
@@ -546,7 +547,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     route((req, res) => {
       const body = isPlainObject(req.body) ? req.body : {};
       try {
-        const result = integration.rollback(ownerContext(req), req.params.id, {
+        const result = integration.rollback(ownerContext(req), routeParam(req.params.id), {
           reason: typeof body.reason === "string" ? body.reason : undefined,
         });
         res.json({ ok: true, data: result });
@@ -577,7 +578,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/capabilities/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const detail = capabilities.getCapabilityDetail(req.params.id, req.tejauraSession!.owner_id);
+      const detail = capabilities.getCapabilityDetail(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!detail) {
         res.status(404).json({
           ok: false,
@@ -622,7 +623,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
         return sendBadRequest(res, "INVALID_DEFINITION", "definition must be a JSON object.");
       }
       try {
-        const detail = capabilities.addCapabilityVersion(ownerContext(req), req.params.id, {
+        const detail = capabilities.addCapabilityVersion(ownerContext(req), routeParam(req.params.id), {
           definition: body.definition,
           benchmark_score:
             typeof body.benchmark_score === "number" ? body.benchmark_score : undefined,
@@ -645,8 +646,8 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
       try {
         const result = capabilities.promoteCapabilityVersion(
           ownerContext(req),
-          req.params.id,
-          req.params.versionId,
+          routeParam(req.params.id),
+          routeParam(req.params.versionId),
         );
         res.json({ ok: true, data: result });
       } catch (err) {
@@ -721,7 +722,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/agents/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const version = capabilities.getAgentVersion(req.params.id, req.tejauraSession!.owner_id);
+      const version = capabilities.getAgentVersion(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!version) {
         res.status(404).json({
           ok: false,
@@ -760,7 +761,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     route((req, res) => {
       const body = isPlainObject(req.body) ? req.body : {};
       try {
-        const agentVersion = capabilities.benchmarkAgentVersion(ownerContext(req), req.params.id, {
+        const agentVersion = capabilities.benchmarkAgentVersion(ownerContext(req), routeParam(req.params.id), {
           benchmark_score: body.benchmark_score as never,
           sample_size: body.sample_size as never,
           measured_at: typeof body.measured_at === "string" ? body.measured_at : undefined,
@@ -777,7 +778,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     requireOwnerAuth("governance:write"),
     route((req, res) => {
       try {
-        const result = capabilities.promoteAgentVersion(ownerContext(req), req.params.id);
+        const result = capabilities.promoteAgentVersion(ownerContext(req), routeParam(req.params.id));
         res.json({ ok: true, data: result });
       } catch (err) {
         sendEvolutionCapabilityError(res, err);
@@ -842,7 +843,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
     "/api/evolution/experiments/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const experiment = experiments.getExperiment(req.params.id, req.tejauraSession!.owner_id);
+      const experiment = experiments.getExperiment(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!experiment) {
         res.status(404).json({
           ok: false,
@@ -873,7 +874,7 @@ export function registerEvolutionRoutes(deps: EvolutionRouteDependencies): void 
           ? (req.body as EvolutionExperimentInput)
           : ({} as EvolutionExperimentInput);
       try {
-        const result = await experiments.run(ownerContext(req), req.params.id, body);
+        const result = await experiments.run(ownerContext(req), routeParam(req.params.id), body);
         res.status(201).json({ ok: true, data: result });
       } catch (err) {
         sendEvolutionError(res, err);

@@ -5,6 +5,7 @@ import type { authorizeRbac } from "../../core/rbac/index.ts";
 import type { DecisionService, DecisionStatus } from "../decisions/index.ts";
 import type { DomainPackService } from "../domains/index.ts";
 import type { ModeAction, OperatingModeService } from "../modes/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -85,7 +86,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/domains/:id",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, domains.get(context(req), req.params.id));
+      sendOutcome(res, domains.get(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -101,7 +102,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
             ? body
             : undefined
         : undefined;
-      sendOutcome(res, domains.install(context(req), req.params.id, manifest), 201);
+      sendOutcome(res, domains.install(context(req), routeParam(req.params.id), manifest), 201);
     },
   );
 
@@ -109,7 +110,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/domains/:id/enable",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, domains.enable(context(req), req.params.id));
+      sendOutcome(res, domains.enable(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -117,7 +118,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/domains/:id/disable",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, domains.disable(context(req), req.params.id));
+      sendOutcome(res, domains.disable(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -125,7 +126,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/domains/:id/uninstall",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, domains.uninstall(context(req), req.params.id));
+      sendOutcome(res, domains.uninstall(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -149,7 +150,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/modes/:id/activate",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, modes.activate(context(req), req.params.id));
+      sendOutcome(res, modes.activate(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -188,7 +189,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/decisions/:id",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, decisions.get(context(req), req.params.id));
+      sendOutcome(res, decisions.get(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -196,7 +197,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/decisions/:id/decide",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, decisions.decide(context(req), req.params.id, req.body));
+      sendOutcome(res, decisions.decide(context(req), routeParam(req.params.id), req.body));
     },
   );
 
@@ -204,7 +205,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/decisions/:id/outcome",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, decisions.recordOutcome(context(req), req.params.id, req.body), 201);
+      sendOutcome(res, decisions.recordOutcome(context(req), routeParam(req.params.id), req.body), 201);
     },
   );
 
@@ -212,7 +213,7 @@ export function registerDomainRoutes(deps: DomainRouteDependencies): void {
     "/api/v1/decisions/:id/correct",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, decisions.correct(context(req), req.params.id, req.body), 201);
+      sendOutcome(res, decisions.correct(context(req), routeParam(req.params.id), req.body), 201);
     },
   );
 }

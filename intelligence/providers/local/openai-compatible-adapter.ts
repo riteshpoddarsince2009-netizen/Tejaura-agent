@@ -56,7 +56,7 @@ function isAllowlistedEndpoint(endpoint: string, allowedEndpoints: readonly stri
 }
 
 function isBrowserRuntime(): boolean {
-  return typeof window !== "undefined" && typeof document !== "undefined";
+  return "window" in globalThis && "document" in globalThis;
 }
 
 /**

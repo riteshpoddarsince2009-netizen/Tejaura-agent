@@ -14,6 +14,7 @@ import type { CeoRoutingService } from "../organisation/ceo-routing-service.ts";
 import type { OrganisationExecutionService } from "../organisation/organisation-execution-service.ts";
 import type { OrganisationService } from "../organisation/organisation-service.ts";
 import type { OrganisationWorkforceService } from "../organisation/organisation-workforce-service.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -166,7 +167,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/departments/:departmentId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const department = organisation.getDepartment(req.params.departmentId);
+      const department = organisation.getDepartment(routeParam(req.params.departmentId));
       if (!department) {
         res.status(404).json({
           ok: false,
@@ -204,7 +205,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/agents/:agentId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const agent = organisation.getAgent(req.params.agentId);
+      const agent = organisation.getAgent(routeParam(req.params.agentId));
       if (!agent) {
         res.status(404).json({
           ok: false,
@@ -221,7 +222,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/aliases/:aliasId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const agent = organisation.resolveAlias(req.params.aliasId);
+      const agent = organisation.resolveAlias(routeParam(req.params.aliasId));
       if (!agent) {
         res.status(404).json({
           ok: false,
@@ -238,7 +239,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/agents/:agentId/readiness",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, organisationExecution.checkAgent(req.params.agentId));
+      sendOutcome(res, organisationExecution.checkAgent(routeParam(req.params.agentId)));
     },
   );
 
@@ -286,7 +287,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/plans/:planId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, ceoRouting.getPlan(context(req), req.params.planId));
+      sendOutcome(res, ceoRouting.getPlan(context(req), routeParam(req.params.planId)));
     },
   );
 
@@ -294,7 +295,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/plans/:planId/readiness",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const plan = ceoRouting.getPlan(context(req), req.params.planId);
+      const plan = ceoRouting.getPlan(context(req), routeParam(req.params.planId));
       if (!plan.ok) {
         sendOutcome(res, plan);
         return;
@@ -319,7 +320,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         res,
         ceoRouting.answerClarifications(
           context(req),
-          req.params.planId,
+          routeParam(req.params.planId),
           req.body.answers as Array<{ question_id: string; answer: string }>,
         ),
       );
@@ -334,7 +335,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         isPlainObject(req.body) && typeof req.body.reason === "string"
           ? req.body.reason
           : undefined;
-      sendOutcome(res, ceoRouting.approvePlan(context(req), req.params.planId, reason));
+      sendOutcome(res, ceoRouting.approvePlan(context(req), routeParam(req.params.planId), reason));
     },
   );
 
@@ -345,7 +346,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
       try {
         sendOutcome(
           res,
-          await organisationExecution.dispatchPlan(context(req), req.params.planId),
+          await organisationExecution.dispatchPlan(context(req), routeParam(req.params.planId)),
           201,
         );
       } catch {
@@ -374,7 +375,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     "/api/v1/organisation/dispatches/:dispatchId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, organisationExecution.getDispatch(context(req), req.params.dispatchId));
+      sendOutcome(res, organisationExecution.getDispatch(context(req), routeParam(req.params.dispatchId)));
     },
   );
 
@@ -386,7 +387,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         const limit = typeof req.body?.limit === "number" ? req.body.limit : 20;
         const outcome = await organisationExecution.processDispatch(
           context(req),
-          req.params.dispatchId,
+          routeParam(req.params.dispatchId),
           limit,
         );
         sendOutcome(res, outcome);
@@ -406,7 +407,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        organisationExecution.getDispatchRecovery(context(req), req.params.dispatchId),
+        organisationExecution.getDispatchRecovery(context(req), routeParam(req.params.dispatchId)),
       );
     },
   );
@@ -425,7 +426,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
       }
       sendOutcome(
         res,
-        organisationExecution.recordRecoveryAction(context(req), req.params.dispatchId, {
+        organisationExecution.recordRecoveryAction(context(req), routeParam(req.params.dispatchId), {
           action: typeof req.body.action === "string" ? req.body.action : undefined,
           reason: typeof req.body.reason === "string" ? req.body.reason : undefined,
           task_ids: Array.isArray(req.body.task_ids)
@@ -446,7 +447,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         res,
         organisationExecution.cancelDispatch(
           context(req),
-          req.params.dispatchId,
+          routeParam(req.params.dispatchId),
           typeof reason === "string" ? reason : "",
         ),
       );
@@ -469,7 +470,7 @@ export function registerOrganisationRoutes(deps: OrganisationRouteDependencies):
         res,
         organisation.updateAgentStatus(
           context(req),
-          req.params.agentId,
+          routeParam(req.params.agentId),
           req.body.status as OrganisationAgentStatus,
         ),
       );

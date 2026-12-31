@@ -8,6 +8,7 @@ import type {
   AssuranceReleaseInput,
   AssuranceService,
 } from "../assurance/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -83,7 +84,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
     ["/api/v1/assurance/releases/:id", "/api/assurance/releases/:id"],
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, assurance.getRelease(context(req), req.params.id));
+      sendOutcome(res, assurance.getRelease(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -115,7 +116,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
         res,
         assurance.recordEvidence(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           req.body as unknown as AssuranceEvidenceInput,
         ),
         201,
@@ -127,7 +128,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
     ["/api/v1/assurance/releases/:id/evaluate", "/api/assurance/releases/:id/evaluate"],
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, assurance.evaluate(context(req), req.params.id));
+      sendOutcome(res, assurance.evaluate(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -138,7 +139,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
       const body = isPlainObject(req.body) ? req.body : {};
       sendOutcome(
         res,
-        assurance.approve(context(req), req.params.id, {
+        assurance.approve(context(req), routeParam(req.params.id), {
           artifact_hash: typeof body.artifact_hash === "string" ? body.artifact_hash : undefined,
           reason: typeof body.reason === "string" ? body.reason : undefined,
         }),
@@ -155,7 +156,7 @@ export function registerAssuranceRoutes(deps: AssuranceRouteDependencies): void 
         res,
         assurance.reject(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           typeof body.reason === "string" ? body.reason : "",
         ),
       );

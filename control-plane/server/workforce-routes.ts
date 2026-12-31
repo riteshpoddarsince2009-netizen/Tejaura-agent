@@ -9,6 +9,7 @@ import type {
   WorkforceEmployeeService,
   WorkforceReviewService,
 } from "../workforce/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -111,7 +112,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
     "/api/v1/workforce/employees/:employeeId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, employees.getEmployee(context(req), req.params.employeeId));
+      sendOutcome(res, employees.getEmployee(context(req), routeParam(req.params.employeeId)));
     },
   );
 
@@ -148,7 +149,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
       requireOwnerAuth("governance:write"),
       (req: AuthedRequest, res: Response) => {
         const ctx = context(req);
-        const employeeId = req.params.employeeId;
+        const employeeId = routeParam(req.params.employeeId);
         if (action === "activate") sendOutcome(res, employees.activateEmployee(ctx, employeeId));
         else if (action === "idle") sendOutcome(res, employees.idleEmployee(ctx, employeeId));
         else if (action === "block") sendOutcome(res, employees.blockEmployee(ctx, employeeId));
@@ -171,7 +172,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
       }
       sendOutcome(
         res,
-        employees.updateEmployeePolicy(context(req), req.params.employeeId, {
+        employees.updateEmployeePolicy(context(req), routeParam(req.params.employeeId), {
           model_policy:
             typeof req.body.model_policy === "string"
               ? (req.body.model_policy as never)
@@ -231,7 +232,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
     "/api/v1/workforce/assignments/:assignmentId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, assignments.getAssignment(context(req), req.params.assignmentId));
+      sendOutcome(res, assignments.getAssignment(context(req), routeParam(req.params.assignmentId)));
     },
   );
 
@@ -275,7 +276,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
     "/api/v1/workforce/assignments/:assignmentId/start",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, assignments.start(context(req), req.params.assignmentId));
+      sendOutcome(res, assignments.start(context(req), routeParam(req.params.assignmentId)));
     },
   );
 
@@ -287,7 +288,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
         isPlainObject(req.body) && Array.isArray(req.body.evidence_refs)
           ? (req.body.evidence_refs as string[])
           : [];
-      sendOutcome(res, assignments.complete(context(req), req.params.assignmentId, evidenceRefs));
+      sendOutcome(res, assignments.complete(context(req), routeParam(req.params.assignmentId), evidenceRefs));
     },
   );
 
@@ -304,7 +305,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
         });
         return;
       }
-      sendOutcome(res, assignments.cancel(context(req), req.params.assignmentId, reason));
+      sendOutcome(res, assignments.cancel(context(req), routeParam(req.params.assignmentId), reason));
     },
   );
 
@@ -321,7 +322,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
         });
         return;
       }
-      sendOutcome(res, assignments.reassign(context(req), req.params.assignmentId, employeeId));
+      sendOutcome(res, assignments.reassign(context(req), routeParam(req.params.assignmentId), employeeId));
     },
   );
 
@@ -389,7 +390,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
     "/api/v1/workforce/employees/:employeeId/performance",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, reviews.getPerformance(context(req), req.params.employeeId));
+      sendOutcome(res, reviews.getPerformance(context(req), routeParam(req.params.employeeId)));
     },
   );
 
@@ -407,7 +408,7 @@ export function registerWorkforceRoutes(deps: WorkforceRouteDependencies): void 
       }
       sendOutcome(
         res,
-        departments.runCycle(context(req), req.params.departmentId, {
+        departments.runCycle(context(req), routeParam(req.params.departmentId), {
           objective: req.body.objective,
           project_id: optionalString(req.body.project_id, 200),
           constraints: Array.isArray(req.body.constraints)

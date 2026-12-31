@@ -21,6 +21,7 @@ import {
   type StudioToolTrace,
 } from './studio-store.ts';
 import { executeOpenJarvisTool, OPENJARVIS_FUNCTION_TOOLS } from './studio-tools.ts';
+import { routeParam } from '../server/route-params.ts';
 
 const TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
@@ -431,7 +432,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.get('/threads/:threadId', requireOwnerAuth('governance:read'), (req: Request, res: Response) => {
-    const threadId = String(req.params.threadId ?? '');
+    const threadId = routeParam(req.params.threadId);
     if (!isValidResourceId(threadId)) {
       res.status(400).json({ ok: false, error: 'Invalid thread ID.' });
       return;
@@ -456,7 +457,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.patch('/threads/:threadId', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const threadId = String(req.params.threadId ?? '');
+    const threadId = routeParam(req.params.threadId);
     if (!isValidResourceId(threadId)) {
       res.status(400).json({ ok: false, error: 'Invalid thread ID.' });
       return;
@@ -475,7 +476,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.delete('/threads/:threadId', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const threadId = String(req.params.threadId ?? '');
+    const threadId = routeParam(req.params.threadId);
     if (!isValidResourceId(threadId)) {
       res.status(400).json({ ok: false, error: 'Invalid thread ID.' });
       return;
@@ -504,7 +505,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.patch('/memories/:id', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const id = String(req.params.id ?? '');
+    const id = routeParam(req.params.id);
     if (!isValidResourceId(id)) {
       res.status(400).json({ ok: false, error: 'Invalid memory ID.' });
       return;
@@ -523,7 +524,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.delete('/memories/:id', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const id = String(req.params.id ?? '');
+    const id = routeParam(req.params.id);
     if (!isValidResourceId(id)) {
       res.status(400).json({ ok: false, error: 'Invalid memory ID.' });
       return;
@@ -552,7 +553,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.delete('/notes/:id', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const id = String(req.params.id ?? '');
+    const id = routeParam(req.params.id);
     if (!isValidResourceId(id)) {
       res.status(400).json({ ok: false, error: 'Invalid note ID.' });
       return;
@@ -585,7 +586,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.delete('/skills/:id', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const id = String(req.params.id ?? '');
+    const id = routeParam(req.params.id);
     if (!isValidResourceId(id)) {
       res.status(400).json({ ok: false, error: 'Invalid skill ID.' });
       return;
@@ -604,7 +605,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   });
 
   router.post('/traces/:traceId/feedback', requireOwnerAuth('governance:write'), (req: Request, res: Response) => {
-    const traceId = String(req.params.traceId ?? '');
+    const traceId = routeParam(req.params.traceId);
     if (!isValidResourceId(traceId)) {
       res.status(400).json({ ok: false, error: 'Invalid trace ID.' });
       return;

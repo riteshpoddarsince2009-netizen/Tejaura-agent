@@ -13,6 +13,7 @@ import type {
   KnowledgeCategory,
   OpportunityScoringWeights,
 } from "../intelligence-department/types.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -106,7 +107,7 @@ export function registerIntelligenceDepartmentRoutes(
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        intelligenceDepartment.getAgentProfile(buildContext(req), String(req.params.agentId)),
+        intelligenceDepartment.getAgentProfile(buildContext(req), routeParam(req.params.agentId)),
       );
     },
   );
@@ -127,7 +128,7 @@ export function registerIntelligenceDepartmentRoutes(
         res,
         intelligenceDepartment.setAgentDisabled(
           buildContext(req),
-          String(req.params.agentId),
+          routeParam(req.params.agentId),
           req.body.disabled,
         ),
       );
@@ -190,7 +191,7 @@ export function registerIntelligenceDepartmentRoutes(
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        intelligenceDepartment.cancelMission(buildContext(req), String(req.params.missionId)),
+        intelligenceDepartment.cancelMission(buildContext(req), routeParam(req.params.missionId)),
       );
     },
   );
@@ -201,7 +202,7 @@ export function registerIntelligenceDepartmentRoutes(
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        intelligenceDepartment.getMissionReport(buildContext(req), String(req.params.missionId)),
+        intelligenceDepartment.getMissionReport(buildContext(req), routeParam(req.params.missionId)),
       );
     },
   );

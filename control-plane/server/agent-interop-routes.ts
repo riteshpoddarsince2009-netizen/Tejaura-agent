@@ -6,6 +6,7 @@ import type {
   AgentMessageFilter,
   AgentMessageStore,
 } from "../../agents/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -85,11 +86,11 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
     (req: AuthedRequest, res: Response) => {
       const ctx = ownerContext(req);
       if (!ctx) return sendError(res, "OWNER_CONTEXT_REQUIRED", "Owner context is required.", 401);
-      const message = interop.getMessage(ctx, req.params.messageId);
+      const message = interop.getMessage(ctx, routeParam(req.params.messageId));
       if (!message) return sendError(res, "MESSAGE_NOT_FOUND", "Message was not found.", 404);
       res.json({
         ok: true,
-        data: { message, events: interop.listEvents(ctx, req.params.messageId) },
+        data: { message, events: interop.listEvents(ctx, routeParam(req.params.messageId)) },
       });
     },
   );
@@ -114,7 +115,7 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
       if (!ctx) return sendError(res, "OWNER_CONTEXT_REQUIRED", "Owner context is required.", 401);
       const reason = text(req.body?.reason, 3, 1_000);
       if (!reason) return sendError(res, "INVALID_REASON", "A cancellation reason is required.");
-      const result = interop.cancel(ctx, req.params.messageId, reason);
+      const result = interop.cancel(ctx, routeParam(req.params.messageId), reason);
       if (!result.ok)
         return sendError(res, result.code ?? "CANCEL_FAILED", result.error ?? "Cancel failed.");
       res.json({ ok: true, data: result.data });
@@ -129,7 +130,7 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
       if (!ctx) return sendError(res, "OWNER_CONTEXT_REQUIRED", "Owner context is required.", 401);
       const result = interop.acknowledge(
         ctx,
-        req.params.messageId,
+        routeParam(req.params.messageId),
         req.body?.accepted !== false,
         text(req.body?.reason, 0, 1_000) ?? "",
       );
@@ -155,7 +156,7 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
       }
       const result = interop.reviewResult(
         ctx,
-        req.params.messageId,
+        routeParam(req.params.messageId),
         decision,
         text(req.body?.feedback, 1, 4_000) ?? "",
       );
@@ -171,7 +172,7 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
     (req: AuthedRequest, res: Response) => {
       const ctx = ownerContext(req);
       if (!ctx) return sendError(res, "OWNER_CONTEXT_REQUIRED", "Owner context is required.", 401);
-      const result = interop.escalateToOwner(ctx, req.params.messageId);
+      const result = interop.escalateToOwner(ctx, routeParam(req.params.messageId));
       if (!result.ok)
         return sendError(
           res,
@@ -197,7 +198,7 @@ export function registerAgentInteropRoutes(deps: AgentInteropRouteDependencies):
           "winner_message_id and reason are required.",
         );
       }
-      const result = interop.resolveConflict(ctx, req.params.taskId, winner, reason);
+      const result = interop.resolveConflict(ctx, routeParam(req.params.taskId), winner, reason);
       if (!result.ok)
         return sendError(
           res,

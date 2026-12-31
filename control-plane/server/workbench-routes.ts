@@ -5,6 +5,7 @@ import type { Express, Request, RequestHandler, Response } from "express";
 import type { AuthenticatedSessionContext } from "../../core/auth/index.ts";
 import type { authorizeRbac } from "../../core/rbac/index.ts";
 import type { WorkbenchOutcome, WorkbenchService } from "../workbench/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -91,7 +92,7 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
   const { app, requireOwnerAuth, workbench } = deps;
 
   const ownerId = (req: AuthedRequest): string => req.tejauraSession!.owner_id;
-  const sessionId = (req: AuthedRequest): string => String(req.params.id ?? "").trim();
+  const sessionId = (req: AuthedRequest): string => routeParam(req.params.id).trim();
 
   app.get(
     "/api/v1/workbench/sessions",
@@ -257,7 +258,7 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
         workbench.diffSnapshot(
           sessionId(req),
           ownerId(req),
-          String(req.params.snapshotId ?? "").trim(),
+          routeParam(req.params.snapshotId).trim(),
         ),
       );
     },
@@ -312,7 +313,7 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     "/api/v1/workbench/commands/:commandId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const record = workbench.getCommand(String(req.params.commandId ?? "").trim(), ownerId(req));
+      const record = workbench.getCommand(routeParam(req.params.commandId).trim(), ownerId(req));
       if (!record) {
         res.status(404).json({ ok: false, code: "COMMAND_NOT_FOUND", error: "Command not found." });
         return;
@@ -327,7 +328,7 @@ export function registerWorkbenchRoutes(deps: WorkbenchRouteDependencies): void 
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        workbench.cancelCommand(String(req.params.commandId ?? "").trim(), ownerId(req)),
+        workbench.cancelCommand(routeParam(req.params.commandId).trim(), ownerId(req)),
       );
     },
   );

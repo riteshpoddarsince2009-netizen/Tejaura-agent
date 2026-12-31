@@ -5,6 +5,7 @@ import express from "express";
 import type { AuthenticatedSessionContext } from "../../core/auth/index.ts";
 import type { authorizeRbac } from "../../core/rbac/index.ts";
 import type { FileContextInput, FileIngestionService } from "../files/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -146,7 +147,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/analyses/:analysisId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const analysis = files.getAnalysis(ownerContext(req), String(req.params.analysisId ?? ""));
+      const analysis = files.getAnalysis(ownerContext(req), routeParam(req.params.analysisId));
       if (!analysis) {
         res
           .status(404)
@@ -164,7 +165,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
       const format = queryString(req, "format") === "md" ? "md" : "json";
       const outcome = files.exportAnalysis(
         ownerContext(req),
-        String(req.params.analysisId ?? ""),
+        routeParam(req.params.analysisId),
         format,
       );
       if (!outcome.ok) {
@@ -202,7 +203,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/:fileId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const detail = files.get(ownerContext(req), String(req.params.fileId ?? ""));
+      const detail = files.get(ownerContext(req), routeParam(req.params.fileId));
       if (!detail) {
         res.status(404).json({ ok: false, code: "FILE_NOT_FOUND", error: "File was not found." });
         return;
@@ -216,7 +217,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       const ctx = ownerContext(req);
-      const fileId = String(req.params.fileId ?? "");
+      const fileId = routeParam(req.params.fileId);
       if (!files.get(ctx, fileId)) {
         res.status(404).json({ ok: false, code: "FILE_NOT_FOUND", error: "File was not found." });
         return;
@@ -230,7 +231,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
       const ctx = ownerContext(req);
-      const fileId = String(req.params.fileId ?? "");
+      const fileId = routeParam(req.params.fileId);
       const outcome = files.getDownload(ctx, fileId);
       if (!outcome.ok) {
         sendFailure(res, outcome);
@@ -298,7 +299,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
       const limit = parseLimit(queryString(req, "limit"), 10, 50);
       const outcome = files.passages(
         ownerContext(req),
-        String(req.params.fileId ?? ""),
+        routeParam(req.params.fileId),
         query,
         limit,
       );
@@ -314,7 +315,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/:fileId/frame",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const outcome = files.getFrame(ownerContext(req), String(req.params.fileId ?? ""));
+      const outcome = files.getFrame(ownerContext(req), routeParam(req.params.fileId));
       if (!outcome.ok) {
         sendFailure(res, outcome);
         return;
@@ -344,7 +345,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/:fileId/summarize",
     requireOwnerAuth("governance:write"),
     async (req: AuthedRequest, res: Response) => {
-      const outcome = await files.summarize(ownerContext(req), String(req.params.fileId ?? ""));
+      const outcome = await files.summarize(ownerContext(req), routeParam(req.params.fileId));
       if (!outcome.ok) {
         sendFailure(res, outcome);
         return;
@@ -366,7 +367,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
         return;
       }
       const ctx = ownerContext(req);
-      const fileId = String(req.params.fileId ?? "");
+      const fileId = routeParam(req.params.fileId);
       const dl = files.getDownload(ctx, fileId);
       if (!dl.ok) {
         sendFailure(res, dl);
@@ -426,7 +427,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
           ? (req.body as Record<string, unknown>)
           : {};
       const question = typeof body.question === "string" ? body.question : "";
-      const outcome = await files.ask(ownerContext(req), String(req.params.fileId ?? ""), question);
+      const outcome = await files.ask(ownerContext(req), routeParam(req.params.fileId), question);
       if (!outcome.ok) {
         sendFailure(res, outcome);
         return;
@@ -448,7 +449,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
         : [];
       const outcome = await files.extractStructured(
         ownerContext(req),
-        String(req.params.fileId ?? ""),
+        routeParam(req.params.fileId),
         fields,
       );
       if (!outcome.ok) {
@@ -486,7 +487,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/:fileId/reindex",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      const outcome = files.reindex(ownerContext(req), String(req.params.fileId ?? ""));
+      const outcome = files.reindex(ownerContext(req), routeParam(req.params.fileId));
       if (!outcome.ok) {
         sendFailure(res, outcome);
         return;
@@ -499,7 +500,7 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
     "/api/v1/files/:fileId",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      const outcome = files.delete(ownerContext(req), String(req.params.fileId ?? ""));
+      const outcome = files.delete(ownerContext(req), routeParam(req.params.fileId));
       if (!outcome.ok) {
         sendFailure(res, outcome);
         return;

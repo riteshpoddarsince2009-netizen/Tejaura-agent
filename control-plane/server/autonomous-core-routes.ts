@@ -10,6 +10,7 @@ import {
   type AutonomousOutcome,
   type AutonomousTaskStatus,
 } from "../autonomous-core/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -78,7 +79,7 @@ export function registerAutonomousCoreRoutes(deps: AutonomousCoreRouteDependenci
     "/api/v1/autonomous/tasks/:id",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, autonomousCore.getTask(req.tejauraSession!.owner_id, String(req.params.id)));
+      sendOutcome(res, autonomousCore.getTask(req.tejauraSession!.owner_id, routeParam(req.params.id)));
     },
   );
 
@@ -86,7 +87,7 @@ export function registerAutonomousCoreRoutes(deps: AutonomousCoreRouteDependenci
     "/api/v1/autonomous/tasks/:id/events",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      const detail = autonomousCore.getTask(req.tejauraSession!.owner_id, String(req.params.id));
+      const detail = autonomousCore.getTask(req.tejauraSession!.owner_id, routeParam(req.params.id));
       if (!detail.ok) {
         sendOutcome(res, detail);
         return;
@@ -120,7 +121,7 @@ export function registerAutonomousCoreRoutes(deps: AutonomousCoreRouteDependenci
     async (req: AuthedRequest, res: Response) => {
       const input = isPlainObject(req.body) ? req.body : {};
       const outcome = await autonomousCore.start(
-        String(req.params.id),
+        routeParam(req.params.id),
         {
           clarification_answers: Array.isArray(input.clarification_answers)
             ? input.clarification_answers.map(String)
@@ -136,7 +137,7 @@ export function registerAutonomousCoreRoutes(deps: AutonomousCoreRouteDependenci
     "/api/v1/autonomous/tasks/:id/approve",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, autonomousCore.approvePlan(String(req.params.id), context(req)));
+      sendOutcome(res, autonomousCore.approvePlan(routeParam(req.params.id), context(req)));
     },
   );
 
@@ -148,7 +149,7 @@ export function registerAutonomousCoreRoutes(deps: AutonomousCoreRouteDependenci
         isPlainObject(req.body) && typeof req.body.reason === "string"
           ? req.body.reason
           : "Owner cancelled the autonomous task.";
-      sendOutcome(res, autonomousCore.cancel(String(req.params.id), reason, context(req)));
+      sendOutcome(res, autonomousCore.cancel(routeParam(req.params.id), reason, context(req)));
     },
   );
 

@@ -31,6 +31,7 @@ import type { StudyModeService, StudyActionKind } from "../study-mode/index.ts";
 import type { SkillService } from "../skills/index.ts";
 import type { SupportService } from "../support/index.ts";
 import { TRIGGER_EVENT_TYPES, type TriggerService } from "../triggers/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -580,7 +581,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/publishing/content/:id/approve",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      const contentId = text(req.params.id, 2, 128);
+      const contentId = text(routeParam(req.params.id), 2, 128);
       if (!contentId)
         return sendBadRequest(res, "INVALID_CONTENT_ID", "Valid content id required.");
       sendOutcome(res, publishing.approveContent(context(req), contentId));
@@ -591,7 +592,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/publishing/content/:id/publish",
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
-      const contentId = text(req.params.id, 2, 128);
+      const contentId = text(routeParam(req.params.id), 2, 128);
       if (!contentId)
         return sendBadRequest(res, "INVALID_CONTENT_ID", "Valid content id required.");
       const study = studyMode.checkAction(context(req), { kind: "external_send" });
@@ -624,7 +625,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/publishing/content/:id/attempts",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const contentId = text(req.params.id, 2, 128);
+      const contentId = text(routeParam(req.params.id), 2, 128);
       if (!contentId)
         return sendBadRequest(res, "INVALID_CONTENT_ID", "Valid content id required.");
       res.json({ ok: true, data: { attempts: publishing.listAttempts(contentId) } });
@@ -685,7 +686,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/support/threads/:id/messages",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { messages: support.listMessages(req.params.id) } });
+      res.json({ ok: true, data: { messages: support.listMessages(routeParam(req.params.id)) } });
     }),
   );
 
@@ -693,7 +694,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/support/threads/:id/drafts",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { drafts: support.listDrafts(req.params.id) } });
+      res.json({ ok: true, data: { drafts: support.listDrafts(routeParam(req.params.id)) } });
     }),
   );
 
@@ -701,7 +702,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/support/drafts/:id/approve",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, support.approveDraft(context(req), req.params.id));
+      sendOutcome(res, support.approveDraft(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -720,7 +721,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       const approvalId = optionalText(req.body?.approval_id, 128) ?? null;
       sendOutcome(
         res,
-        await support.send(serviceContext(req, "agent_support"), req.params.id, {
+        await support.send(serviceContext(req, "agent_support"), routeParam(req.params.id), {
           approval_id: approvalId,
         }),
       );
@@ -806,7 +807,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id/versions",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { versions: skills.versions(req.params.id) } });
+      res.json({ ok: true, data: { versions: skills.versions(routeParam(req.params.id)) } });
     }),
   );
 
@@ -823,7 +824,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        skills.publishVersion(context(req), req.params.id, {
+        skills.publishVersion(context(req), routeParam(req.params.id), {
           input_schema: req.body.input_schema,
           output_schema: isPlainObject(req.body.output_schema) ? req.body.output_schema : undefined,
           steps: req.body.steps as never,
@@ -843,7 +844,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id/versions/:version/replay",
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
-      const version = Number(req.params.version);
+      const version = Number(routeParam(req.params.version));
       const input = req.body?.input;
       if (
         !Number.isInteger(version) ||
@@ -860,7 +861,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         await skills.replay(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           version,
           isPlainObject(input) ? input : undefined,
         ),
@@ -875,7 +876,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       if (!isPlainObject(req.body?.input)) {
         return sendBadRequest(res, "INVALID_SKILL_INPUT", "input object is required.");
       }
-      sendOutcome(res, await skills.run(context(req), req.params.name, req.body.input));
+      sendOutcome(res, await skills.run(context(req), routeParam(req.params.name), req.body.input));
     }),
   );
 
@@ -883,7 +884,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id/runs",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { runs: skills.runs(req.params.id) } });
+      res.json({ ok: true, data: { runs: skills.runs(routeParam(req.params.id)) } });
     }),
   );
 
@@ -896,7 +897,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         ok: true,
         data: {
           benchmarks: skills.benchmarks(
-            req.params.id,
+            routeParam(req.params.id),
             Number.isInteger(version) ? version : undefined,
           ),
         },
@@ -908,7 +909,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id/changes",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { changes: skills.changes(req.params.id) } });
+      res.json({ ok: true, data: { changes: skills.changes(routeParam(req.params.id)) } });
     }),
   );
 
@@ -918,7 +919,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     route((req, res) => {
       res.json({
         ok: true,
-        data: { assignments: skills.assignments(req.tejauraSession!.owner_id, req.params.id) },
+        data: { assignments: skills.assignments(req.tejauraSession!.owner_id, routeParam(req.params.id)) },
       });
     }),
   );
@@ -933,7 +934,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         skills.requestAssignment(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           agentId,
           isPlainObject(req.body) ? (optionalText(req.body.reason, 500) ?? undefined) : undefined,
         ),
@@ -958,7 +959,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         skills.decideAssignment(
           context(req),
-          req.params.assignmentId,
+          routeParam(req.params.assignmentId),
           decision as "approved" | "denied" | "revoked",
           isPlainObject(req.body) ? (optionalText(req.body.reason, 500) ?? undefined) : undefined,
         ),
@@ -972,7 +973,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     route((req, res) => {
       res.json({
         ok: true,
-        data: { skills: skills.listCompatible(req.tejauraSession!.owner_id, req.params.agentId) },
+        data: { skills: skills.listCompatible(req.tejauraSession!.owner_id, routeParam(req.params.agentId)) },
       });
     }),
   );
@@ -986,7 +987,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         skills.validate(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           Number.isInteger(version) ? version : undefined,
         ),
       );
@@ -1002,7 +1003,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         skills.approve(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           Number.isInteger(version) ? version : undefined,
         ),
       );
@@ -1013,7 +1014,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id/enable",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, skills.enable(context(req), req.params.id));
+      sendOutcome(res, skills.enable(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1024,7 +1025,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       const reason = isPlainObject(req.body)
         ? (optionalText(req.body.reason, 500) ?? undefined)
         : undefined;
-      sendOutcome(res, skills.disable(context(req), req.params.id, reason));
+      sendOutcome(res, skills.disable(context(req), routeParam(req.params.id), reason));
     }),
   );
 
@@ -1034,7 +1035,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     route((req, res) => {
       const reason = isPlainObject(req.body) ? optionalText(req.body.reason, 500) : null;
       if (!reason) return sendBadRequest(res, "INVALID_REASON", "A reason is required.");
-      sendOutcome(res, skills.deprecate(context(req), req.params.id, reason));
+      sendOutcome(res, skills.deprecate(context(req), routeParam(req.params.id), reason));
     }),
   );
 
@@ -1044,7 +1045,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     route((req, res) => {
       const reason = isPlainObject(req.body) ? optionalText(req.body.reason, 500) : null;
       if (!reason) return sendBadRequest(res, "INVALID_REASON", "A reason is required.");
-      sendOutcome(res, skills.quarantine(context(req), req.params.id, reason));
+      sendOutcome(res, skills.quarantine(context(req), routeParam(req.params.id), reason));
     }),
   );
 
@@ -1057,7 +1058,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       if (!Number.isInteger(version) || version < 1 || !reason) {
         return sendBadRequest(res, "INVALID_ROLLBACK", "version and reason are required.");
       }
-      sendOutcome(res, skills.rollback(context(req), req.params.id, version, reason));
+      sendOutcome(res, skills.rollback(context(req), routeParam(req.params.id), version, reason));
     }),
   );
 
@@ -1071,7 +1072,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        await skills.benchmark(context(req), req.params.id, version, req.body.cases as never),
+        await skills.benchmark(context(req), routeParam(req.params.id), version, req.body.cases as never),
       );
     }),
   );
@@ -1080,7 +1081,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/skills/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const detail = skills.inspect(req.tejauraSession!.owner_id, req.params.id);
+      const detail = skills.inspect(req.tejauraSession!.owner_id, routeParam(req.params.id));
       if (!detail) {
         res.status(404).json({ ok: false, code: "SKILL_NOT_FOUND", error: "Skill was not found." });
         return;
@@ -1137,7 +1138,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/triggers/:id/fires",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { fires: triggers.fires(req.params.id) } });
+      res.json({ ok: true, data: { fires: triggers.fires(routeParam(req.params.id)) } });
     }),
   );
 
@@ -1148,7 +1149,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       if (typeof req.body?.enabled !== "boolean") {
         return sendBadRequest(res, "INVALID_TRIGGER_STATE", "enabled must be a boolean.");
       }
-      sendOutcome(res, triggers.setEnabled(context(req), req.params.id, req.body.enabled));
+      sendOutcome(res, triggers.setEnabled(context(req), routeParam(req.params.id), req.body.enabled));
     }),
   );
 
@@ -1288,7 +1289,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/improvements/standing-policies/:id/revoke",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, improvement.revokeStandingPolicy(context(req), req.params.id));
+      sendOutcome(res, improvement.revokeStandingPolicy(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1298,7 +1299,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     route((req, res) => {
       res.json({
         ok: true,
-        data: { reviews: improvement.listReviews(req.params.id, req.tejauraSession!.owner_id) },
+        data: { reviews: improvement.listReviews(routeParam(req.params.id), req.tejauraSession!.owner_id) },
       });
     }),
   );
@@ -1327,7 +1328,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        improvement.review(context(req), req.params.id, {
+        improvement.review(context(req), routeParam(req.params.id), {
           review_type: reviewType as "qa" | "security" | "owner",
           decision: decision as "approve" | "reject" | "request_changes",
           reason,
@@ -1342,7 +1343,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/improvements/:id/experiments",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { experiments: improvement.experiments(req.params.id) } });
+      res.json({ ok: true, data: { experiments: improvement.experiments(routeParam(req.params.id)) } });
     }),
   );
 
@@ -1365,7 +1366,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        improvement.experiment(context(req), req.params.id, {
+        improvement.experiment(context(req), routeParam(req.params.id), {
           baseline_score: baseline,
           candidate_score: candidate,
           sample_size: sampleSize,
@@ -1395,7 +1396,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        improvement.evaluate(context(req), req.params.id, {
+        improvement.evaluate(context(req), routeParam(req.params.id), {
           cases: req.body.cases as Array<{
             case_id: string;
             baseline_score: number;
@@ -1425,7 +1426,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       const monitorWindowHours = finiteNumber(req.body.monitor_window_hours);
       sendOutcome(
         res,
-        improvement.apply(context(req), req.params.id, {
+        improvement.apply(context(req), routeParam(req.params.id), {
           approved_by: req.tejauraSession!.owner_id,
           rollback_artifact: req.body.rollback_artifact,
           candidate_artifact: isPlainObject(req.body.candidate_artifact)
@@ -1457,7 +1458,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       }
       sendOutcome(
         res,
-        improvement.monitor(context(req), req.params.id, {
+        improvement.monitor(context(req), routeParam(req.params.id), {
           metric_key: metricKey,
           observed_value: observedValue,
           sample_size: sampleSize,
@@ -1477,7 +1478,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       res.json({
         ok: true,
         data: {
-          checks: improvement.listMonitorChecks(req.params.id, req.tejauraSession!.owner_id),
+          checks: improvement.listMonitorChecks(routeParam(req.params.id), req.tejauraSession!.owner_id),
         },
       });
     }),
@@ -1491,7 +1492,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         improvement.rollback(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           optionalText(req.body?.reason, 1_000) ?? "Owner requested rollback.",
         ),
       );
@@ -1628,7 +1629,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/computer-use/sessions/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, computerUse.getSession(context(req), req.params.id));
+      sendOutcome(res, computerUse.getSession(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1667,7 +1668,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         ...(target !== undefined ? { target } : {}),
         ...(approvalId !== undefined ? { approval_id: approvalId } : {}),
       };
-      sendOutcome(res, await computerUse.performAction(context(req), req.params.id, input));
+      sendOutcome(res, await computerUse.performAction(context(req), routeParam(req.params.id), input));
     }),
   );
 
@@ -1675,7 +1676,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/computer-use/sessions/:id/stop",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, computerUse.stopSession(context(req), req.params.id));
+      sendOutcome(res, computerUse.stopSession(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1723,7 +1724,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     ["/api/security/engagements/:id", "/api/security-testing/engagements/:id"],
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, securityScope.getEngagement(context(req), req.params.id));
+      sendOutcome(res, securityScope.getEngagement(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1731,7 +1732,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     ["/api/security/engagements/:id/findings", "/api/security-testing/engagements/:id/findings"],
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, securityScope.listFindings(context(req), req.params.id));
+      sendOutcome(res, securityScope.listFindings(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -1750,7 +1751,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         await securityScope.runScan(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           requests as Parameters<SecurityScopeService["runScan"]>[2],
         ),
       );
@@ -1794,7 +1795,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/connections/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, connections.getConnection(context(req), req.params.id));
+      sendOutcome(res, connections.getConnection(context(req), routeParam(req.params.id)));
     }),
   );
   app.post(
@@ -1808,7 +1809,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         res,
         connections.approveScopes(
           context(req),
-          req.params.id,
+          routeParam(req.params.id),
           req.body.scopes.filter((scope): scope is string => typeof scope === "string"),
         ),
       );
@@ -1818,21 +1819,21 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/connections/:id/health",
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
-      sendOutcome(res, await connections.healthCheck(context(req), req.params.id));
+      sendOutcome(res, await connections.healthCheck(context(req), routeParam(req.params.id)));
     }),
   );
   app.post(
     "/api/connections/:id/disable",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, connections.disableConnection(context(req), req.params.id));
+      sendOutcome(res, connections.disableConnection(context(req), routeParam(req.params.id)));
     }),
   );
   app.delete(
     "/api/connections/:id",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, connections.revokeConnection(context(req), req.params.id));
+      sendOutcome(res, connections.revokeConnection(context(req), routeParam(req.params.id)));
     }),
   );
   app.post(
@@ -1890,14 +1891,14 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/devices/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, devices.getDevice(context(req), req.params.id));
+      sendOutcome(res, devices.getDevice(context(req), routeParam(req.params.id)));
     }),
   );
   app.post(
     "/api/devices/:id/revoke",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, devices.revokeDevice(context(req), req.params.id));
+      sendOutcome(res, devices.revokeDevice(context(req), routeParam(req.params.id)));
     }),
   );
   app.post(
@@ -1921,7 +1922,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/settings/:key",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, settings.get(context(req), req.params.key));
+      sendOutcome(res, settings.get(context(req), routeParam(req.params.key)));
     }),
   );
   app.put(
@@ -1931,14 +1932,14 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
       if (!isPlainObject(req.body) || !("value" in req.body)) {
         return sendBadRequest(res, "INVALID_BODY", "value is required.");
       }
-      sendOutcome(res, settings.set(context(req), req.params.key, req.body.value));
+      sendOutcome(res, settings.set(context(req), routeParam(req.params.key), req.body.value));
     }),
   );
   app.delete(
     "/api/settings/:key",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, settings.reset(context(req), req.params.key));
+      sendOutcome(res, settings.reset(context(req), routeParam(req.params.key)));
     }),
   );
 
@@ -2031,7 +2032,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/self-build/briefs/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, selfBuild.getBrief(context(req), req.params.id));
+      sendOutcome(res, selfBuild.getBrief(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -2039,7 +2040,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/self-build/briefs/:id/render",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, selfBuild.renderBrief(context(req), req.params.id));
+      sendOutcome(res, selfBuild.renderBrief(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -2047,7 +2048,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/self-build/briefs/:id/submit",
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
-      sendOutcome(res, await selfBuild.submitBrief(context(req), req.params.id), 201);
+      sendOutcome(res, await selfBuild.submitBrief(context(req), routeParam(req.params.id)), 201);
     }),
   );
 
@@ -2069,7 +2070,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/self-build/jobs/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      sendOutcome(res, selfBuild.getJob(context(req), req.params.id));
+      sendOutcome(res, selfBuild.getJob(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -2087,7 +2088,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         : [];
       sendOutcome(
         res,
-        selfBuild.completeJob(context(req), req.params.id, {
+        selfBuild.completeJob(context(req), routeParam(req.params.id), {
           test_evidence: testEvidence,
           review_evidence: reviewEvidence,
         }),
@@ -2098,7 +2099,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/self-build/jobs/:id/cancel",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      sendOutcome(res, selfBuild.cancelJob(context(req), req.params.id));
+      sendOutcome(res, selfBuild.cancelJob(context(req), routeParam(req.params.id)));
     }),
   );
 
@@ -2158,7 +2159,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/agent/runs/:id",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const run = agentStore.getRun(req.params.id, req.tejauraSession!.owner_id);
+      const run = agentStore.getRun(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!run) {
         res
           .status(404)
@@ -2173,7 +2174,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/agent/runs/:id/steps",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      res.json({ ok: true, data: { steps: agentStore.listSteps(req.params.id) } });
+      res.json({ ok: true, data: { steps: agentStore.listSteps(routeParam(req.params.id)) } });
     }),
   );
 
@@ -2187,7 +2188,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
         ok: true,
         data: {
           events: agentStore.listEvents(
-            req.params.id,
+            routeParam(req.params.id),
             Number.isFinite(after) ? Math.max(0, after) : 0,
             Number.isFinite(limit) ? Math.max(1, Math.min(500, limit)) : 200,
           ),
@@ -2201,7 +2202,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
       const approvalId = optionalText(req.body?.approval_id, 128) ?? null;
-      const run = await agentLoop.resume(req.params.id, req.tejauraSession!.owner_id, {
+      const run = await agentLoop.resume(routeParam(req.params.id), req.tejauraSession!.owner_id, {
         approval_id: approvalId,
       });
       if (!run) {
@@ -2218,7 +2219,7 @@ export function registerBusinessOpsRoutes(deps: BusinessOpsRouteDependencies): v
     "/api/agent/runs/:id/cancel",
     requireOwnerAuth("governance:write"),
     route(async (req, res) => {
-      const run = await agentLoop.cancel(req.params.id, req.tejauraSession!.owner_id);
+      const run = await agentLoop.cancel(routeParam(req.params.id), req.tejauraSession!.owner_id);
       if (!run) {
         res
           .status(404)

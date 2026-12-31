@@ -26,6 +26,7 @@ import {
   RuntimeManager,
   validateControlledEndpointUrl,
   type LocalRuntimeType,
+  type ModelModality,
   type TrustedRuntimeEndpoint,
 } from "../../intelligence/runtime/index.ts";
 import type {
@@ -219,6 +220,19 @@ function computeDirectoryBytes(dirPath: string): number {
     }
   }
   return total;
+}
+
+function toManagedModality(modality: ModelModality): ManagedModelRecord["modality"] {
+  if (modality === "multimodal_vision") return "vision";
+  if (modality === "audio") return "audio";
+  if (modality === "image_generation") return "multimodal";
+  return "text";
+}
+
+function toRuntimeModality(modality: ManagedModelRecord["modality"]): ModelModality {
+  if (modality === "vision" || modality === "multimodal") return "multimodal_vision";
+  if (modality === "audio") return "audio";
+  return "text";
 }
 
 function toContractAgent(record: ManagedAgentRecord): Agent {
@@ -455,7 +469,7 @@ export class ManagementService {
           controlled_runtime_endpoint: regModel.controlled_runtime_endpoint,
           runtime_type: regModel.runtime_type,
           compatibility_status: regModel.compatibility_status,
-          modality: regModel.modality as any,
+          modality: toManagedModality(regModel.modality),
           capabilities: [...regModel.capabilities],
           hardware_requirements: { ...regModel.hardware_requirements },
           quantization: regModel.quantization,
@@ -603,7 +617,7 @@ export class ManagementService {
         ? m.runtime_type
         : "airllm") as LocalRuntimeType,
       compatibility_status: m.compatibility_status,
-      modality: m.modality as any,
+      modality: toRuntimeModality(m.modality),
       capabilities: [...m.capabilities] as LocalModelEntry["capabilities"],
       hardware_requirements: { ...m.hardware_requirements },
       quantization: m.quantization,
@@ -1405,7 +1419,10 @@ export class ManagementService {
         ? "unavailable"
         : "offline";
 
-    this.registry.updateAvailability(modelId, availability as any);
+    this.registry.updateAvailability(
+      modelId,
+      availability as LocalModelEntry["availability"],
+    );
 
     const updated = this.store.saveManagedModel({
       ...existing,
@@ -1819,7 +1836,7 @@ export class ManagementService {
         );
         if (disc.ok) {
           discoveredIds = disc.models.map((m) => m.model_name);
-          const loaded = disc.models.find((m) => (m as any).loaded);
+          const loaded = disc.models.find((m) => Boolean((m as { loaded?: boolean }).loaded));
           currentModelId = loaded?.model_name ?? discoveredIds[0] ?? null;
         }
       } catch {

@@ -1511,7 +1511,7 @@ function summarize(params: {
         SCENARIO_DEFINITIONS.map((definition) => [definition.id, definition.version]),
       ),
       git_commit: gitCommit(),
-      package_version: packageJson.version,
+      package_version: (packageJson as { version?: string }).version ?? "0.0.0",
       node_version: process.version,
     },
     configuration: {
@@ -1656,7 +1656,7 @@ export async function runMission0Benchmark(options: RunOptions = {}): Promise<{
     scenario_hash: scenarioHash,
     config_hash: configHash,
     git_commit: gitCommit(),
-    package_version: packageJson.version ?? "0.0.0",
+    package_version: (packageJson as { version?: string }).version ?? "0.0.0",
     node_version: process.version,
     platform: `${process.platform}-${process.arch}`,
     started_at: startedAt,

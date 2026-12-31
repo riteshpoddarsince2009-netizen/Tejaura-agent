@@ -12,6 +12,7 @@ import type {
   PhoneHealthInput,
   PhoneRoutineStep,
 } from "../phone/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -176,7 +177,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/agents/:deviceId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.getAgent(context(req), req.params.deviceId));
+      sendOutcome(res, phone.getAgent(context(req), routeParam(req.params.deviceId)));
     },
   );
 
@@ -195,7 +196,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
         });
         return;
       }
-      sendOutcome(res, phone.setAgentStatus(context(req), req.params.deviceId, req.body.status));
+      sendOutcome(res, phone.setAgentStatus(context(req), routeParam(req.params.deviceId), req.body.status));
     },
   );
 
@@ -213,7 +214,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
       }
       sendOutcome(
         res,
-        phone.setSafeActions(context(req), req.params.deviceId, req.body.safe_actions as string[]),
+        phone.setSafeActions(context(req), routeParam(req.params.deviceId), req.body.safe_actions as string[]),
       );
     },
   );
@@ -225,7 +226,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
       const limit = Number(req.query.limit);
       sendOutcome(
         res,
-        phone.listHealth(context(req), req.params.deviceId, Number.isFinite(limit) ? limit : 20),
+        phone.listHealth(context(req), routeParam(req.params.deviceId), Number.isFinite(limit) ? limit : 20),
       );
     },
   );
@@ -304,7 +305,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/actions/:id",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.getAction(context(req), req.params.id));
+      sendOutcome(res, phone.getAction(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -312,7 +313,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/actions/:id/run",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.getRoutineRun(context(req), req.params.id));
+      sendOutcome(res, phone.getRoutineRun(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -328,7 +329,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
       }
       sendOutcome(
         res,
-        phone.approveAction(context(req), req.params.id, String(req.body.reason ?? "")),
+        phone.approveAction(context(req), routeParam(req.params.id), String(req.body.reason ?? "")),
       );
     },
   );
@@ -345,7 +346,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
       }
       sendOutcome(
         res,
-        phone.denyAction(context(req), req.params.id, String(req.body.reason ?? "")),
+        phone.denyAction(context(req), routeParam(req.params.id), String(req.body.reason ?? "")),
       );
     },
   );
@@ -388,7 +389,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/routines/:id",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.getRoutine(context(req), req.params.id));
+      sendOutcome(res, phone.getRoutine(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -396,7 +397,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/routines/:id/approve",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.approveRoutine(context(req), req.params.id));
+      sendOutcome(res, phone.approveRoutine(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -404,7 +405,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
     "/api/v1/phone/routines/:id/disable",
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, phone.disableRoutine(context(req), req.params.id));
+      sendOutcome(res, phone.disableRoutine(context(req), routeParam(req.params.id)));
     },
   );
 
@@ -420,7 +421,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
       }
       sendOutcome(
         res,
-        phone.requestRoutineRun(context(req), req.body.device_id, req.params.id),
+        phone.requestRoutineRun(context(req), req.body.device_id, routeParam(req.params.id)),
         201,
       );
     },
@@ -453,7 +454,7 @@ export function registerPhoneRoutes(deps: PhoneRouteDependencies): void {
           .json({ ok: false, code: "PHONE_INVALID_RESULT", error: "JSON object required." });
         return;
       }
-      sendOutcome(res, phone.reportResult(deviceContext(req), req.params.id, req.body as never));
+      sendOutcome(res, phone.reportResult(deviceContext(req), routeParam(req.params.id), req.body as never));
     },
   );
 }

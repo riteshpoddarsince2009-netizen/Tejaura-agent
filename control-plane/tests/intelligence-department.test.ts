@@ -80,7 +80,6 @@ function makeHarness() {
   const businessService = new BusinessService({
     store: businessStore,
     auditLogger,
-    systemConfig,
     clock,
   });
   const revenueStore = new SqliteRevenueStore({ dbPath });

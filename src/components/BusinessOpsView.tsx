@@ -287,7 +287,7 @@ export function BusinessOpsView({
         setLoading(false);
       }
     },
-    [loadAutomation, loadOverview, loadPublishing, loadRuns, loadSupport],
+    [loadAutomation, loadBilling, loadOverview, loadPublishing, loadRuns, loadSupport],
   );
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import type {
   DesktopDeviceContext,
   DesktopResultInput,
 } from "../desktop/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -243,7 +244,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     "/api/v1/desktop/sessions/:sessionId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, desktop.getSession(context(req), req.params.sessionId));
+      sendOutcome(res, desktop.getSession(context(req), routeParam(req.params.sessionId)));
     },
   );
 
@@ -257,7 +258,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
       }
       sendOutcome(
         res,
-        desktop.updateSession(context(req), req.params.sessionId, {
+        desktop.updateSession(context(req), routeParam(req.params.sessionId), {
           current_task:
             typeof req.body.current_task === "string" || req.body.current_task === null
               ? req.body.current_task
@@ -272,7 +273,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     "/api/v1/desktop/sessions/:sessionId/hud",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, desktop.hud(context(req), req.params.sessionId));
+      sendOutcome(res, desktop.hud(context(req), routeParam(req.params.sessionId)));
     },
   );
 
@@ -282,7 +283,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     (req: AuthedRequest, res: Response) => {
       const reason =
         isPlainObject(req.body) && typeof req.body.reason === "string" ? req.body.reason : "";
-      sendOutcome(res, desktop.emergencyStop(context(req), req.params.sessionId, reason));
+      sendOutcome(res, desktop.emergencyStop(context(req), routeParam(req.params.sessionId), reason));
     },
   );
 
@@ -303,7 +304,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
         });
         return;
       }
-      sendOutcome(res, desktop.previewAction(context(req), req.params.sessionId, input));
+      sendOutcome(res, desktop.previewAction(context(req), routeParam(req.params.sessionId), input));
     },
   );
 
@@ -324,7 +325,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
         });
         return;
       }
-      sendOutcome(res, desktop.requestAction(context(req), req.params.sessionId, input), 201);
+      sendOutcome(res, desktop.requestAction(context(req), routeParam(req.params.sessionId), input), 201);
     },
   );
 
@@ -353,7 +354,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     "/api/v1/desktop/actions/:actionId",
     requireOwnerAuth("governance:read"),
     (req: AuthedRequest, res: Response) => {
-      sendOutcome(res, desktop.getAction(context(req), req.params.actionId));
+      sendOutcome(res, desktop.getAction(context(req), routeParam(req.params.actionId)));
     },
   );
 
@@ -363,7 +364,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     (req: AuthedRequest, res: Response) => {
       const reason =
         isPlainObject(req.body) && typeof req.body.reason === "string" ? req.body.reason : "";
-      sendOutcome(res, desktop.approveAction(context(req), req.params.actionId, reason));
+      sendOutcome(res, desktop.approveAction(context(req), routeParam(req.params.actionId), reason));
     },
   );
 
@@ -373,7 +374,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        desktop.confirmAction(context(req), req.params.actionId, {
+        desktop.confirmAction(context(req), routeParam(req.params.actionId), {
           confirmed: isPlainObject(req.body) && req.body.confirmed === true,
           evidence:
             isPlainObject(req.body) && Array.isArray(req.body.evidence)
@@ -390,7 +391,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     (req: AuthedRequest, res: Response) => {
       const reason =
         isPlainObject(req.body) && typeof req.body.reason === "string" ? req.body.reason : "";
-      sendOutcome(res, desktop.denyAction(context(req), req.params.actionId, reason));
+      sendOutcome(res, desktop.denyAction(context(req), routeParam(req.params.actionId), reason));
     },
   );
 
@@ -519,7 +520,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
     (req: AuthedRequest, res: Response) => {
       sendOutcome(
         res,
-        desktop.confirmAction(deviceContext(req), req.params.actionId, {
+        desktop.confirmAction(deviceContext(req), routeParam(req.params.actionId), {
           confirmed: isPlainObject(req.body) && req.body.confirmed === true,
           evidence:
             isPlainObject(req.body) && Array.isArray(req.body.evidence)
@@ -551,7 +552,7 @@ export function registerDesktopRoutes(deps: DesktopRouteDependencies): void {
         evidence: Array.isArray(req.body.evidence) ? (req.body.evidence as string[]) : [],
         failure_code: typeof req.body.failure_code === "string" ? req.body.failure_code : undefined,
       };
-      sendOutcome(res, desktop.reportResult(deviceContext(req), req.params.actionId, input));
+      sendOutcome(res, desktop.reportResult(deviceContext(req), routeParam(req.params.actionId), input));
     },
   );
 

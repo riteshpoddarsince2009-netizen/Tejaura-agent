@@ -12,6 +12,7 @@ import type {
   RecoveryActionKind,
   RecoveryService,
 } from "../operations/index.ts";
+import { routeParam } from "./route-params.ts";
 
 type Permission = Parameters<typeof authorizeRbac>[0]["permission"];
 
@@ -161,7 +162,7 @@ export function registerOperationsIntelligenceRoutes(
     "/api/operations/findings/:findingId/acknowledge",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      const finding = intelligence.acknowledge(req.tejauraSession!.owner_id, req.params.findingId);
+      const finding = intelligence.acknowledge(req.tejauraSession!.owner_id, routeParam(req.params.findingId));
       if (!finding)
         return res
           .status(404)
@@ -186,7 +187,7 @@ export function registerOperationsIntelligenceRoutes(
     "/api/operations/findings/:findingId/resolve",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      const finding = intelligence.resolve(req.tejauraSession!.owner_id, req.params.findingId);
+      const finding = intelligence.resolve(req.tejauraSession!.owner_id, routeParam(req.params.findingId));
       if (!finding)
         return res
           .status(404)
@@ -230,7 +231,7 @@ export function registerOperationsIntelligenceRoutes(
           .json({ ok: false, code: "INVALID_SEVERITY", error: "Invalid severity." });
       }
       const thresholds = isPlainObject(req.body.thresholds) ? req.body.thresholds : undefined;
-      const updated = intelligence.updateRule(req.tejauraSession!.owner_id, req.params.ruleId, {
+      const updated = intelligence.updateRule(req.tejauraSession!.owner_id, routeParam(req.params.ruleId), {
         enabled: typeof req.body.enabled === "boolean" ? req.body.enabled : undefined,
         severity: severity as "low" | "medium" | "high" | "critical" | undefined,
         thresholds: thresholds as Record<string, number | string | boolean> | undefined,
@@ -281,7 +282,7 @@ export function registerOperationsIntelligenceRoutes(
       res.json({
         ok: true,
         data: {
-          traces: traces.listByCorrelation(req.tejauraSession!.owner_id, req.params.correlationId),
+          traces: traces.listByCorrelation(req.tejauraSession!.owner_id, routeParam(req.params.correlationId)),
         },
       });
     }),
@@ -291,7 +292,7 @@ export function registerOperationsIntelligenceRoutes(
     "/api/operations/traces/:traceId",
     requireOwnerAuth("governance:read"),
     route((req, res) => {
-      const detail = traces.getTrace(req.tejauraSession!.owner_id, req.params.traceId);
+      const detail = traces.getTrace(req.tejauraSession!.owner_id, routeParam(req.params.traceId));
       if (!detail)
         return res
           .status(404)
@@ -360,7 +361,7 @@ export function registerOperationsIntelligenceRoutes(
     "/api/operations/backups/:backupId/verify",
     requireOwnerAuth("governance:write"),
     route((req, res) => {
-      const backup = backups.verify(req.tejauraSession!.owner_id, req.params.backupId);
+      const backup = backups.verify(req.tejauraSession!.owner_id, routeParam(req.params.backupId));
       if (!backup)
         return res
           .status(404)
@@ -397,7 +398,7 @@ export function registerOperationsIntelligenceRoutes(
           .status(400)
           .json({ ok: false, code: "INVALID_BODY", error: "JSON object required." });
       try {
-        const backup = backups.restore(req.tejauraSession!.owner_id, req.params.backupId, {
+        const backup = backups.restore(req.tejauraSession!.owner_id, routeParam(req.params.backupId), {
           confirm: text(req.body.confirm, 1, 20) ?? "",
           force: req.body.force === true,
         });
@@ -453,7 +454,7 @@ export function registerOperationsIntelligenceRoutes(
         "mission_reconciliation",
         "backup_verification",
       ];
-      const kind = req.params.kind as RecoveryActionKind;
+      const kind = routeParam(req.params.kind) as RecoveryActionKind;
       if (!kinds.includes(kind)) {
         return res
           .status(400)
