@@ -523,24 +523,51 @@ export function registerStudioRoutes(app: Express, stateDir: string): StudioStor
       `Include:\n1. **Today's Snapshot** (date & greeting)\n2. **Top AI & Tech Updates** (latest real news using web search, with sources)\n3. **Your Priorities & Context** (synthesized from saved memories/notes, or helpful suggestions if empty)\n4. **One Quick Focus Idea** for today.\nKeep it scannable and concise.`;
 
     try {
-      const interaction = await ai.interactions.create({
-        model: GEMINI_DEFAULT_MODEL,
-        input: prompt,
-        tools: [{ type: 'google_search' }] as never,
-        system_instruction:
-          'You are TEJAURA Morning Briefing assistant (inspired by OpenJarvis morning-digest). Keep output crisp, structured, and grounded in live search results.',
-        store: false,
-      });
+      let interaction;
+      let usedWebSearch = true;
+      try {
+        interaction = await ai.interactions.create({
+          model: GEMINI_DEFAULT_MODEL,
+          input: prompt,
+          tools: [{ type: 'google_search' }] as never,
+          system_instruction:
+            'You are TEJAURA Morning Briefing assistant. Keep output crisp, structured, and grounded in live search results.',
+          store: false,
+        });
+      } catch (searchErr) {
+        const mappedSearch = toGeminiErrorMessage(searchErr);
+        if (mappedSearch.code !== 'GEMINI_QUOTA_EXHAUSTED') {
+          throw searchErr;
+        }
+        usedWebSearch = false;
+        const fallbackPrompt =
+          `Generate a crisp, actionable Morning Briefing for ${todayStr}.\n` +
+          (focus ? `Extra focus area: ${focus}\n` : '') +
+          `\nSaved Memories:\n${memoryLines}\n\nRecent Notes:\n${noteLines}\n\n` +
+          `Live web search quota is currently unavailable, so do NOT invent today's breaking news. ` +
+          `Focus on:\n1. **Today's Snapshot** (date & greeting)\n2. **Your Priorities & Context** (synthesized from saved memories/notes, or helpful suggestions if empty)\n3. **One Quick Focus Idea** for today.\nKeep it scannable and concise.`;
+        interaction = await ai.interactions.create({
+          model: GEMINI_DEFAULT_MODEL,
+          input: fallbackPrompt,
+          system_instruction:
+            'You are TEJAURA Morning Briefing assistant. Keep output crisp, honest, and structured.',
+          store: false,
+        });
+      }
       const sourcesMap = new Map<string, StudioSourceItem>();
       extractSourcesFromSteps(
         interaction.steps as unknown as Array<Record<string, unknown>> | undefined,
         sourcesMap,
       );
+      const rawContent = interaction.output_text?.trim() || 'No briefing text returned.';
+      const content = usedWebSearch
+        ? rawContent
+        : `> _Note: Live web search quota is currently unavailable, so this briefing uses your Memory Vault and Notes only._\n\n${rawContent}`;
       res.json({
         ok: true,
         generated_at: new Date().toISOString(),
         latency_ms: Date.now() - started,
-        content: interaction.output_text?.trim() || 'No briefing text returned.',
+        content,
         sources: Array.from(sourcesMap.values()).slice(0, 10),
       });
     } catch (err) {
@@ -751,7 +778,7 @@ export function registerStudioRoutes(app: Express, stateDir: string): StudioStor
     }
 
     const generationConfig: Record<string, unknown> = {
-      thinking_level: model_tier === 'deep' ? 'xhigh' : model_tier === 'balanced' ? 'medium' : 'minimal',
+      thinking_level: model_tier === 'deep' ? 'high' : model_tier === 'balanced' ? 'medium' : 'minimal',
     };
 
     let fullText = '';
@@ -765,16 +792,37 @@ export function registerStudioRoutes(app: Express, stateDir: string): StudioStor
       let conversationSteps = [...stepsHistory];
       let emittedTextDuringToolCheck = false;
 
+      let activeTools = tools;
+      const runStepCreate = async (params: Record<string, unknown>) => {
+        try {
+          return await ai.interactions.create(params as never);
+        } catch (err) {
+          const mapped = toGeminiErrorMessage(err);
+          const hasSearch = activeTools.some((t) => t.type === 'google_search');
+          if (mapped.code === 'GEMINI_QUOTA_EXHAUSTED' && hasSearch) {
+            activeTools = activeTools.filter((t) => t.type !== 'google_search');
+            const notice = '_Note: Live web search quota is currently unavailable; answering without live web results._\n\n';
+            fullText += notice;
+            writeSse(res, 'delta', { text: notice });
+            const retryParams = { ...params };
+            if (activeTools.length > 0) retryParams.tools = activeTools;
+            else delete retryParams.tools;
+            return await ai.interactions.create(retryParams as never);
+          }
+          throw err;
+        }
+      };
+
       // Up to 3 tool-calling rounds before final streamed response
       if (use_tools) {
         for (let round = 0; round < 3; round += 1) {
           if (abortController.signal.aborted) break;
-          const stepRes = await ai.interactions.create({
+          const stepRes = await runStepCreate({
             model: modelId,
-            input: currentInput as never,
+            input: currentInput,
             system_instruction: systemInstruction,
-            tools: tools as never,
-            generation_config: generationConfig as never,
+            tools: activeTools,
+            generation_config: generationConfig,
             store: false,
           });
 
@@ -799,7 +847,7 @@ export function registerStudioRoutes(app: Express, stateDir: string): StudioStor
           if (calls.length === 0) {
             const finalOut = stepRes.output_text ?? '';
             if (finalOut) {
-              fullText = finalOut;
+              fullText += finalOut;
               writeSse(res, 'delta', { text: finalOut });
               emittedTextDuringToolCheck = true;
             }
@@ -837,9 +885,9 @@ export function registerStudioRoutes(app: Express, stateDir: string): StudioStor
           stream: true,
           store: false,
         };
-        if (tools.length > 0) createParams.tools = tools;
+        if (activeTools.length > 0) createParams.tools = activeTools;
 
-        const stream = await ai.interactions.create(createParams as never);
+        const stream = await runStepCreate(createParams);
         for await (const event of stream as AsyncIterable<Record<string, unknown>>) {
           if (abortController.signal.aborted) break;
           const eventType = event.event_type;

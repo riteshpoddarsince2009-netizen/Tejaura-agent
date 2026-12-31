@@ -491,7 +491,7 @@ export default function App() {
               onClick={() => setActiveTab('models')}
               title={
                 geminiReady
-                  ? `Connected to Gemini (${aiStatus?.gemini.default_model ?? 'gemini-helium'})`
+                  ? `Connected to Gemini (${aiStatus?.gemini.default_model ?? 'gemini-2.5-flash'})`
                   : 'Using local runtime — add GEMINI_API_KEY in Settings > Secrets to enable Gemini'
               }
               className={`hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 font-mono text-[11px] transition-colors ${
@@ -707,7 +707,7 @@ export default function App() {
 
           {activeTab === 'models' && (
             <ModelsRuntimesView
-              primaryRuntime={geminiReady ? `gemini (${aiStatus?.gemini.default_model ?? 'gemini-helium'})` : primaryRuntime}
+              primaryRuntime={geminiReady ? `gemini (${aiStatus?.gemini.default_model ?? 'gemini-2.5-flash'})` : primaryRuntime}
               models={models}
               computeNodes={computeNodes}
               trustedEndpoints={overview?.trusted_endpoints ?? []}

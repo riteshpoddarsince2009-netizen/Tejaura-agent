@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-export const GEMINI_DEFAULT_MODEL = "gemini-helium";
+export const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 export const GEMINI_FAST_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_RUNTIME_TYPE = "gemini_api";
 
