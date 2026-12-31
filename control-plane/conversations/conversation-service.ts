@@ -16,8 +16,14 @@ import type {
   ConversationMessageRecord,
   ConversationRecord,
   ConversationStatus,
+  MessageAttachmentRecord,
   MessageStreamEventRecord,
 } from "../db/store-types.ts";
+import type {
+  GeminiAttachmentInput,
+  GeminiMessageTurn,
+  GeminiResult,
+} from "../gemini/index.ts";
 import type { ConversationStore } from "./conversation-store.ts";
 import type { ContextService } from "../context/context-service.ts";
 import type { BusinessService } from "../business/business-service.ts";
@@ -60,9 +66,26 @@ export interface ConversationServiceOptions {
     };
     query: string;
   }) => { text: string } | null;
+  attachmentResolver?: (ctx: {
+    owner_id: string;
+    correlation_id: string;
+    actor: PolicyActor;
+    file_id: string;
+    include_bytes: boolean;
+  }) => GeminiAttachmentInput | null;
+  geminiResponder?: {
+    isConfigured: () => boolean;
+    stream: (input: {
+      system_instruction: string;
+      turns: GeminiMessageTurn[];
+      signal: AbortSignal;
+      onToken: (delta: string) => void;
+    }) => Promise<GeminiResult>;
+  };
 }
 
 const TERMINAL_JOB_STATUSES = new Set(["complete", "failed", "stopped"]);
+const MAX_MESSAGE_ATTACHMENTS = 10;
 
 export class ConversationService {
   private readonly store: ConversationStore;
@@ -76,6 +99,8 @@ export class ConversationService {
   private readonly businessService?: BusinessService;
   private readonly personalization?: PersonalizationService;
   private readonly fileContextProvider?: ConversationServiceOptions["fileContextProvider"];
+  private readonly attachmentResolver?: ConversationServiceOptions["attachmentResolver"];
+  private readonly geminiResponder?: ConversationServiceOptions["geminiResponder"];
   private readonly activeControllers = new Map<string, AbortController>();
   private closed = false;
 
@@ -91,6 +116,8 @@ export class ConversationService {
     this.businessService = options.businessService;
     this.personalization = options.personalization;
     this.fileContextProvider = options.fileContextProvider;
+    this.attachmentResolver = options.attachmentResolver;
+    this.geminiResponder = options.geminiResponder;
     this.store.recoverInterruptedConversationJobs(this.clock().toISOString());
   }
 
@@ -344,6 +371,7 @@ export class ConversationService {
       content: string;
       requested_agent_id?: string | null;
       client_message_id?: string;
+      attachment_ids?: string[];
     },
     ctx: ConversationActorContext,
   ): ConversationOutcome<{
@@ -355,7 +383,55 @@ export class ConversationService {
     const conversation = this.store.getConversation(conversationId, ctx.actor.id);
     if (!conversation) return this.notFoundConversation();
 
-    const content = input.content.trim();
+    const attachmentIds = Array.isArray(input.attachment_ids)
+      ? [...new Set(input.attachment_ids.filter((id): id is string => typeof id === "string" && id.trim().length > 0))]
+      : [];
+    if (attachmentIds.length > MAX_MESSAGE_ATTACHMENTS) {
+      return {
+        ok: false,
+        code: "TOO_MANY_ATTACHMENTS",
+        error: `You can attach up to ${MAX_MESSAGE_ATTACHMENTS} files per message.`,
+        http_status: 400,
+      };
+    }
+
+    const resolvedAttachments: GeminiAttachmentInput[] = [];
+    if (attachmentIds.length > 0) {
+      if (!this.attachmentResolver) {
+        return {
+          ok: false,
+          code: "ATTACHMENTS_UNAVAILABLE",
+          error: "File attachments are not enabled on this server.",
+          http_status: 400,
+        };
+      }
+      for (const fileId of attachmentIds) {
+        const resolved = this.attachmentResolver({
+          owner_id: ctx.actor.id,
+          correlation_id: ctx.correlation_id,
+          actor: ctx.actor,
+          file_id: fileId,
+          include_bytes: false,
+        });
+        if (!resolved) {
+          return {
+            ok: false,
+            code: "ATTACHMENT_NOT_FOUND",
+            error: `Attached file "${fileId}" was not found for this owner.`,
+            http_status: 404,
+          };
+        }
+        resolvedAttachments.push(resolved);
+      }
+    }
+
+    const rawContent = input.content.trim();
+    const content =
+      rawContent.length > 0
+        ? rawContent
+        : resolvedAttachments.length > 0
+          ? `Please inspect and respond to the attached file${resolvedAttachments.length === 1 ? "" : "s"}.`
+          : "";
     if (content.length === 0 || content.length > 16000) {
       return {
         ok: false,
@@ -475,10 +551,36 @@ export class ConversationService {
       };
     }
 
+    let persistedAttachments: MessageAttachmentRecord[] = [];
+    if (!exchange.duplicate && resolvedAttachments.length > 0 && this.store.attachMessageFiles) {
+      const records: MessageAttachmentRecord[] = resolvedAttachments.map((att) => ({
+        attachment_id: `att_${crypto.randomUUID()}`,
+        message_id: exchange.userMessage.message_id,
+        file_id: att.file_id,
+        owner_id: ctx.actor.id,
+        original_name: att.original_name,
+        kind: att.kind,
+        mime_type: att.mime_type,
+        size_bytes: att.size_bytes,
+        created_at: nowIso,
+      }));
+      persistedAttachments = this.store.attachMessageFiles(records);
+    } else if (exchange.duplicate && this.store.listMessageAttachments) {
+      persistedAttachments = this.store.listMessageAttachments(
+        exchange.userMessage.message_id,
+        ctx.actor.id,
+      );
+    }
+    const hydratedUserMessage: ConversationMessageRecord =
+      persistedAttachments.length > 0
+        ? { ...exchange.userMessage, attachments: persistedAttachments }
+        : exchange.userMessage;
+
     this.audit(conversationId, "message.appended", ctx, {
       message_id: exchange.userMessage.message_id,
       assistant_message_id: exchange.assistantMessage.message_id,
       requested_agent_id: requestedAgentId,
+      attachment_count: persistedAttachments.length,
     });
 
     if (!exchange.duplicate) {
@@ -497,7 +599,7 @@ export class ConversationService {
     return {
       ok: true,
       data: {
-        user_message: exchange.userMessage,
+        user_message: hydratedUserMessage,
         assistant_message: exchange.assistantMessage,
         stream_url: `/api/v1/messages/${exchange.assistantMessage.message_id}/stream`,
         duplicate: exchange.duplicate,
@@ -859,6 +961,128 @@ export class ConversationService {
 
       let streamedText = "";
       const privacyFilter = new StreamingPrivacyFilter();
+
+      // Use owner-attached server-side Gemini API when configured.
+      if (this.geminiResponder?.isConfigured()) {
+        const systemParts = messages
+          .filter((m) => m.role === "system")
+          .map((m) => m.content)
+          .join("\n\n");
+        const relevantHistory = history
+          .slice(-20)
+          .filter((entry) => entry.message_id !== messageId)
+          .filter((entry) => entry.status === "sent" || entry.status === "complete");
+        const lastUserIdx = relevantHistory.length - 1;
+        const turns: GeminiMessageTurn[] = relevantHistory.map((entry, idx) => {
+          const isLatestTurn = idx >= lastUserIdx - 1;
+          const attachments: GeminiAttachmentInput[] = [];
+          if (entry.role === "user" && entry.attachments && entry.attachments.length > 0 && this.attachmentResolver) {
+            for (const att of entry.attachments) {
+              const resolved = this.attachmentResolver({
+                owner_id: ctx.actor.id,
+                correlation_id: ctx.correlation_id,
+                actor: ctx.actor,
+                file_id: att.file_id,
+                include_bytes: isLatestTurn,
+              });
+              if (resolved) attachments.push(resolved);
+            }
+          }
+          return {
+            role: entry.role === "assistant" ? "assistant" : "user",
+            content: entry.content,
+            ...(attachments.length > 0 ? { attachments } : {}),
+          };
+        });
+
+        const geminiResult = await this.geminiResponder.stream({
+          system_instruction: systemParts,
+          turns,
+          signal: controller.signal,
+          onToken: (token) => {
+            if (this.closed || token.length === 0) return;
+            streamedText += token;
+            const delta = privacyFilter.push(token);
+            if (delta.length === 0) return;
+            this.store.appendMessageStreamEvent({
+              message_id: messageId,
+              event_type: "message.delta",
+              data: { message_id: messageId, delta },
+              created_at: this.clock().toISOString(),
+            });
+          },
+        });
+
+        if (this.closed) return;
+        const currentAfterGemini = this.store.getConversationMessage(messageId, ctx.actor.id);
+        if (!currentAfterGemini || currentAfterGemini.status === "stopped") return;
+
+        if (!geminiResult.ok) {
+          this.failGeneration(
+            messageId,
+            ctx,
+            geminiResult.code,
+            geminiResult.error,
+            geminiResult.retryable,
+            geminiResult.model_id,
+            geminiResult.runtime_type,
+          );
+          return;
+        }
+
+        const completedAt = this.clock().toISOString();
+        const output = redactSensitiveData(geminiResult.output_text.trim());
+        const completed = this.store.updateConversationMessage({
+          messageId,
+          ownerId: ctx.actor.id,
+          status: "complete",
+          content: output,
+          modelId: geminiResult.model_id,
+          runtimeType: geminiResult.runtime_type,
+          expectedStatuses: ["pending", "streaming"],
+          updatedAt: completedAt,
+        });
+        if (!completed) return;
+        this.store.updateGenerationJob({
+          messageId,
+          ownerId: ctx.actor.id,
+          status: "complete",
+          modelId: geminiResult.model_id,
+          runtimeType: geminiResult.runtime_type,
+          finishedAt: completedAt,
+          expectedStatuses: ["queued", "running"],
+          updatedAt: completedAt,
+        });
+        const tail = privacyFilter.flush();
+        if (tail.length > 0) {
+          this.store.appendMessageStreamEvent({
+            message_id: messageId,
+            event_type: "message.delta",
+            data: { message_id: messageId, delta: tail },
+            created_at: completedAt,
+          });
+        }
+        this.store.appendMessageStreamEvent({
+          message_id: messageId,
+          event_type: "message.done",
+          data: {
+            message_id: messageId,
+            status: "complete",
+            content: output,
+            model_id: geminiResult.model_id,
+            runtime_type: geminiResult.runtime_type,
+            finish_reason: "stop",
+          },
+          created_at: completedAt,
+        });
+        this.audit(assistant.conversation_id, "message.completed", ctx, {
+          message_id: messageId,
+          model_id: geminiResult.model_id,
+          runtime_type: geminiResult.runtime_type,
+        });
+        return;
+      }
+
       const result = await this.router.routeAndInfer(
         routingRequest,
         {

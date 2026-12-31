@@ -565,6 +565,28 @@ export interface ConversationItem {
   message_count: number;
 }
 
+export interface MessageAttachmentItem {
+  attachment_id: string;
+  message_id: string;
+  file_id: string;
+  owner_id: string;
+  original_name: string;
+  kind: 'document' | 'image' | 'audio' | 'video';
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface AiProviderStatusItem {
+  active_provider: 'gemini' | 'local';
+  gemini: {
+    configured: boolean;
+    default_model: string;
+    fast_model: string;
+    supported_modalities: Array<'text' | 'image' | 'audio' | 'video' | 'document'>;
+  };
+}
+
 export interface ConversationMessageItem {
   message_id: string;
   conversation_id: string;
@@ -582,6 +604,7 @@ export interface ConversationMessageItem {
   version: number;
   created_at: string;
   updated_at: string;
+  attachments?: MessageAttachmentItem[];
 }
 
 export interface ConversationStreamEvent {

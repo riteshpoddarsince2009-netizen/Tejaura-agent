@@ -19,7 +19,7 @@ export function TejauraLogo({ className = "", showTagline = true, size = "md" }:
 
   return (
     <div className={`inline-flex flex-col items-start leading-none ${className}`}>
-      <div className={`font-display tracking-tight ${sizes.word} text-ink flex items-baseline`}>
+      <div className={`font-sans font-semibold tracking-tight ${sizes.word} text-ivory flex items-baseline`}>
         <span>TEJAU</span>
         <span
           aria-hidden

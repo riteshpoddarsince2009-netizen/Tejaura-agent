@@ -12,6 +12,7 @@ import type {
   CreateMessageExchangeInput,
   MessageActionRefKind,
   MessageActionRefRecord,
+  MessageAttachmentRecord,
   MessageCitationRecord,
   MessageStreamEventRecord,
 } from "../db/store-types.ts";
@@ -564,7 +565,10 @@ export class SqliteConversationStore implements ConversationStore {
     const row = this.db
       .prepare("SELECT * FROM messages WHERE message_id = ? AND owner_id = ?")
       .get(messageId, ownerId) as unknown as RawMessageRow | undefined;
-    return row ? hydrateMessage(row) : null;
+    if (!row) return null;
+    const attachments = this.listMessageAttachments(messageId, ownerId);
+    const hydrated = hydrateMessage(row);
+    return attachments.length > 0 ? { ...hydrated, attachments } : hydrated;
   }
 
   listConversationMessages(params: {
@@ -595,7 +599,47 @@ export class SqliteConversationStore implements ConversationStore {
          ORDER BY created_at ASC, message_id ASC LIMIT ?`,
       )
       .all(...values, limit) as unknown as RawMessageRow[];
-    return rows.map(hydrateMessage);
+    return rows.map((row) => {
+      const hydrated = hydrateMessage(row);
+      const attachments = this.listMessageAttachments(row.message_id, params.ownerId);
+      return attachments.length > 0 ? { ...hydrated, attachments } : hydrated;
+    });
+  }
+
+  attachMessageFiles(records: MessageAttachmentRecord[]): MessageAttachmentRecord[] {
+    if (records.length === 0) return [];
+    const stmt = this.db.prepare(
+      `INSERT OR IGNORE INTO conversation_message_attachments (
+        attachment_id, message_id, file_id, owner_id, original_name, kind, mime_type, size_bytes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const rec of records) {
+      stmt.run(
+        rec.attachment_id,
+        rec.message_id,
+        rec.file_id,
+        rec.owner_id,
+        rec.original_name,
+        rec.kind,
+        rec.mime_type,
+        rec.size_bytes,
+        rec.created_at,
+      );
+    }
+    const first = records[0]!;
+    return this.listMessageAttachments(first.message_id, first.owner_id);
+  }
+
+  listMessageAttachments(messageId: string, ownerId: string): MessageAttachmentRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT attachment_id, message_id, file_id, owner_id, original_name, kind, mime_type, size_bytes, created_at
+         FROM conversation_message_attachments
+         WHERE message_id = ? AND owner_id = ?
+         ORDER BY created_at ASC, attachment_id ASC`,
+      )
+      .all(messageId, ownerId) as unknown as MessageAttachmentRecord[];
+    return rows.map((row) => ({ ...row }));
   }
 
   appendMessageCitation(record: MessageCitationRecord): MessageCitationRecord {

@@ -4012,6 +4012,27 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON autonomous_task_checkpoints (task_id, created_at ASC);
     `,
   },
+  {
+    version: 65,
+    name: "065_conversation_message_attachments",
+    sql: `
+      CREATE TABLE IF NOT EXISTS conversation_message_attachments (
+        attachment_id TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL,
+        file_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        original_name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('document', 'image', 'audio', 'video')),
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_conv_msg_attachments_message
+        ON conversation_message_attachments (owner_id, message_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_conv_msg_attachments_file
+        ON conversation_message_attachments (owner_id, file_id);
+    `,
+  },
 ];
 
 export interface AppliedMigrationRecord {

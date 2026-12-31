@@ -1,96 +1,115 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { EncryptedVaultBackend, StoredSecretEntry } from "./secret-types.ts";
+import type { EncryptedVaultBackend, EncryptedVaultDocument } from "./secret-types.ts";
 
 const FORBIDDEN_PUBLIC_DIR_NAMES = new Set(["public", "dist", "build", "src", "static", "www"]);
 
-function assertNotWebServedPath(dirPath: string): void {
-  const segments = path.resolve(dirPath).split(path.sep).filter(Boolean);
-  for (const segment of segments) {
-    if (FORBIDDEN_PUBLIC_DIR_NAMES.has(segment.toLowerCase())) {
-      throw new Error(
-        `Refusing to store encrypted secrets inside web-served directory "${segment}".`,
-      );
-    }
-  }
+function emptyVaultDocument(): EncryptedVaultDocument {
+  return {
+    schemaVersion: "1.0.0",
+    entries: {},
+  };
 }
 
-interface VaultFileDocument {
-  version: "1.0.0";
-  entries: Record<string, StoredSecretEntry>;
-}
-
-export class FileEncryptedVaultBackend implements EncryptedVaultBackend {
-  private readonly filePath: string;
-
-  constructor(stateDir: string, fileName = "secrets.vault.json") {
-    assertNotWebServedPath(stateDir);
-    if (path.basename(fileName) !== fileName || !fileName.endsWith(".json")) {
-      throw new Error("Vault file name must be a plain .json file name.");
-    }
-    this.filePath = path.join(path.resolve(stateDir), fileName);
-  }
-
-  load(): Record<string, StoredSecretEntry> {
-    if (!fs.existsSync(this.filePath)) {
-      return {};
-    }
-    const raw = fs.readFileSync(this.filePath, "utf8");
-    if (raw.trim().length === 0) {
-      return {};
-    }
-    const parsed = JSON.parse(raw) as Partial<VaultFileDocument>;
-    if (!parsed.entries || typeof parsed.entries !== "object") {
-      throw new Error("Encrypted vault file is malformed.");
-    }
-    for (const [key, entry] of Object.entries(parsed.entries)) {
-      if (
-        !entry ||
-        typeof entry !== "object" ||
-        entry.key !== key ||
-        typeof entry.scope !== "string" ||
-        !entry.envelope ||
-        typeof entry.envelope !== "object"
-      ) {
-        throw new Error(`Encrypted vault entry "${key}" is malformed.`);
-      }
-    }
-    return { ...parsed.entries };
-  }
-
-  save(entries: Record<string, StoredSecretEntry>): void {
-    fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
-    const document: VaultFileDocument = {
-      version: "1.0.0",
-      entries,
-    };
-    const tmpPath = `${this.filePath}.tmp.${process.pid}.${crypto.randomUUID()}`;
-    try {
-      fs.writeFileSync(tmpPath, JSON.stringify(document, null, 2), {
-        encoding: "utf8",
-        mode: 0o600,
-      });
-      fs.chmodSync(tmpPath, 0o600);
-      fs.renameSync(tmpPath, this.filePath);
-      fs.chmodSync(this.filePath, 0o600);
-    } finally {
-      if (fs.existsSync(tmpPath)) {
-        fs.unlinkSync(tmpPath);
-      }
-    }
-  }
+function cloneVaultDocument(doc: EncryptedVaultDocument): EncryptedVaultDocument {
+  return JSON.parse(JSON.stringify(doc)) as EncryptedVaultDocument;
 }
 
 export class InMemoryEncryptedVaultBackend implements EncryptedVaultBackend {
-  private entries: Record<string, StoredSecretEntry> = {};
+  private doc: EncryptedVaultDocument = emptyVaultDocument();
 
-  load(): Record<string, StoredSecretEntry> {
-    return { ...this.entries };
+  load(): EncryptedVaultDocument {
+    return cloneVaultDocument(this.doc);
   }
 
-  save(entries: Record<string, StoredSecretEntry>): void {
-    this.entries = { ...entries };
+  save(doc: EncryptedVaultDocument): void {
+    this.doc = cloneVaultDocument(doc);
+  }
+}
+
+export class FileEncryptedVaultBackend implements EncryptedVaultBackend {
+  private readonly resolvedDir: string;
+  private readonly resolvedFilePath: string;
+
+  constructor(vaultDir: string, fileName = "secrets.vault.json") {
+    if (typeof vaultDir !== "string" || vaultDir.trim().length === 0) {
+      throw new Error("Vault directory path must be a non-empty string.");
+    }
+    if (
+      typeof fileName !== "string" ||
+      fileName.includes("\0") ||
+      fileName.includes("..") ||
+      path.basename(fileName) !== fileName ||
+      !fileName.endsWith(".json")
+    ) {
+      throw new Error("Vault file name must be a plain .json filename.");
+    }
+
+    const resolvedDir = path.resolve(vaultDir);
+    const segments = resolvedDir
+      .split(path.sep)
+      .map((s) => s.toLowerCase())
+      .filter(Boolean);
+
+    if (
+      segments.some((segment) => FORBIDDEN_PUBLIC_DIR_NAMES.has(segment)) ||
+      fs.existsSync(path.join(resolvedDir, "index.html"))
+    ) {
+      throw new Error("Refusing to store encrypted secret vault inside a public web directory.");
+    }
+
+    const resolvedFilePath = path.resolve(resolvedDir, fileName);
+    if (!resolvedFilePath.startsWith(resolvedDir + path.sep)) {
+      throw new Error("Vault file path escaped the configured vault directory.");
+    }
+
+    this.resolvedDir = resolvedDir;
+    this.resolvedFilePath = resolvedFilePath;
+  }
+
+  load(): EncryptedVaultDocument {
+    if (!fs.existsSync(this.resolvedFilePath)) {
+      return emptyVaultDocument();
+    }
+
+    const stat = fs.lstatSync(this.resolvedFilePath);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error("Vault file must be a regular file, not a symlink.");
+    }
+
+    const raw = fs.readFileSync(this.resolvedFilePath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<EncryptedVaultDocument>;
+    if (!parsed || typeof parsed !== "object" || typeof parsed.entries !== "object" || !parsed.entries) {
+      throw new Error("Encrypted vault file is malformed.");
+    }
+
+    return {
+      schemaVersion: "1.0.0",
+      entries: parsed.entries,
+    };
+  }
+
+  save(doc: EncryptedVaultDocument): void {
+    fs.mkdirSync(this.resolvedDir, { recursive: true, mode: 0o700 });
+
+    const realDir = fs.realpathSync(this.resolvedDir);
+    if (realDir !== this.resolvedDir) {
+      throw new Error("Vault directory must not resolve through a symlink.");
+    }
+
+    if (fs.existsSync(this.resolvedFilePath)) {
+      const stat = fs.lstatSync(this.resolvedFilePath);
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error("Vault target must be a regular file, not a symlink.");
+      }
+    }
+
+    const tmpPath = `${this.resolvedFilePath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(doc, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    fs.renameSync(tmpPath, this.resolvedFilePath);
   }
 }

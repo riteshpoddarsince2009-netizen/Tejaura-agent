@@ -17,6 +17,20 @@ export interface FileRouteDependencies {
   app: Express;
   requireOwnerAuth: (permission: Permission) => RequestHandler;
   files: FileIngestionService;
+  geminiAnalyzer?: (input: {
+    owner_id: string;
+    file_id: string;
+    original_name: string;
+    kind: "document" | "image" | "audio" | "video";
+    mime_type: string;
+    size_bytes: number;
+    bytes: Buffer;
+    extracted_text: string;
+    instruction: string;
+  }) => Promise<
+    | { ok: true; output_text: string; model_id: string; runtime_type: string }
+    | { ok: false; code: string; error: string; http_status: number }
+  >;
 }
 
 function ownerContext(req: AuthedRequest): FileContextInput {
@@ -336,6 +350,70 @@ export function registerFileRoutes(deps: FileRouteDependencies): void {
         return;
       }
       res.status(201).json({ ok: true, data: outcome.data });
+    },
+  );
+
+  app.post(
+    "/api/v1/files/:fileId/analyze",
+    requireOwnerAuth("governance:write"),
+    async (req: AuthedRequest, res: Response) => {
+      if (!deps.geminiAnalyzer) {
+        res.status(503).json({
+          ok: false,
+          code: "GEMINI_UNAVAILABLE",
+          error: "Gemini multimodal analysis is not configured on this server.",
+        });
+        return;
+      }
+      const ctx = ownerContext(req);
+      const fileId = String(req.params.fileId ?? "");
+      const dl = files.getDownload(ctx, fileId);
+      if (!dl.ok) {
+        sendFailure(res, dl);
+        return;
+      }
+      const body =
+        req.body && typeof req.body === "object" && !Array.isArray(req.body)
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const instruction =
+        typeof body.prompt === "string" && body.prompt.trim().length > 0
+          ? body.prompt.trim().slice(0, 4000)
+          : "Analyze this file thoroughly. Summarize key facts, visual or audio details, and anything notable or unreadable.";
+
+      const passagesOutcome = files.passages(ctx, fileId, "", 20);
+      const extractedText = passagesOutcome.ok
+        ? passagesOutcome.data.map((p) => p.snippet).join("\n\n").slice(0, 24_000)
+        : "";
+      const bytes =
+        dl.data.file.size_bytes <= 18 * 1024 * 1024
+          ? fs.readFileSync(dl.data.absolutePath)
+          : Buffer.alloc(0);
+
+      const analyzed = await deps.geminiAnalyzer({
+        owner_id: ctx.owner_id,
+        file_id: fileId,
+        original_name: dl.data.file.original_name,
+        kind: dl.data.file.kind,
+        mime_type: dl.data.file.detected_mime,
+        size_bytes: dl.data.file.size_bytes,
+        bytes,
+        extracted_text: extractedText,
+        instruction,
+      });
+      if (!analyzed.ok) {
+        sendFailure(res, analyzed);
+        return;
+      }
+      res.status(200).json({
+        ok: true,
+        data: {
+          file_id: fileId,
+          output: analyzed.output_text,
+          model_id: analyzed.model_id,
+          runtime_type: analyzed.runtime_type,
+        },
+      });
     },
   );
 

@@ -7,6 +7,7 @@ import type {
   ConversationStatus,
   CreateMessageExchangeInput,
   MessageActionRefRecord,
+  MessageAttachmentRecord,
   MessageCitationRecord,
   MessageStreamEventRecord,
 } from "../db/store-types.ts";
@@ -62,6 +63,8 @@ export interface ConversationStore {
   listMessageCitations(messageId: string): MessageCitationRecord[];
   appendMessageActionRef(record: MessageActionRefRecord): MessageActionRefRecord;
   listMessageActionRefs(messageId: string): MessageActionRefRecord[];
+  attachMessageFiles?(records: MessageAttachmentRecord[]): MessageAttachmentRecord[];
+  listMessageAttachments?(messageId: string, ownerId: string): MessageAttachmentRecord[];
   updateConversationMessage(params: {
     messageId: string;
     ownerId: string;

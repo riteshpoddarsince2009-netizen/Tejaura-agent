@@ -1,22 +1,26 @@
-const REDACTION_TOKEN = "[REDACTED]";
+const REDACTED_MARKER = "[REDACTED]";
 
 /**
- * Removes known secret values from free-form text before it reaches logs,
- * error responses, or audit metadata.
+ * Replaces exact occurrences of known secret values inside a string without
+ * leaking lengths or prefixes.
  */
-export function redactKnownSecrets(text: string, knownSecrets: readonly string[]): string {
-  if (typeof text !== "string" || text.length === 0) {
-    return text;
+export function redactKnownSecrets(
+  input: string,
+  knownSecrets: readonly (string | null | undefined)[],
+): string {
+  if (typeof input !== "string" || input.length === 0) {
+    return input;
   }
 
-  let redacted = text;
-  const unique = [...new Set(knownSecrets)]
-    .filter((secret) => typeof secret === "string" && secret.length > 0)
+  const candidates = knownSecrets
+    .filter((value): value is string => typeof value === "string" && value.length >= 4)
     .sort((a, b) => b.length - a.length);
 
-  for (const secret of unique) {
-    redacted = redacted.split(secret).join(REDACTION_TOKEN);
+  let output = input;
+  for (const secret of candidates) {
+    if (output.includes(secret)) {
+      output = output.split(secret).join(REDACTED_MARKER);
+    }
   }
-
-  return redacted;
+  return output;
 }

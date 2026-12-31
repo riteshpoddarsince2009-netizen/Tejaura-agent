@@ -369,6 +369,18 @@ export interface ConversationRecord {
   message_count: number;
 }
 
+export interface MessageAttachmentRecord {
+  attachment_id: string;
+  message_id: string;
+  file_id: string;
+  owner_id: string;
+  original_name: string;
+  kind: "document" | "image" | "audio" | "video";
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
 export interface ConversationMessageRecord {
   message_id: string;
   conversation_id: string;
@@ -386,6 +398,7 @@ export interface ConversationMessageRecord {
   version: number;
   created_at: string;
   updated_at: string;
+  attachments?: MessageAttachmentRecord[];
 }
 
 export interface MessageCitationRecord {

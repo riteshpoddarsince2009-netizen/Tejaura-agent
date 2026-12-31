@@ -55,8 +55,33 @@ const CODE_COPY: Record<string, { title: string; message: string; recovery: stri
   },
   GENERATION_FAILED: {
     title: 'Generation failed',
-    message: 'The local model did not complete this request.',
+    message: 'The model did not complete this request.',
     recovery: 'Retry once. If it repeats, check the model health and diagnostics.',
+  },
+  GEMINI_KEY_MISSING: {
+    title: 'Gemini API key needed',
+    message: 'No Gemini API key is configured on the server yet.',
+    recovery: 'Add GEMINI_API_KEY in the Settings > Secrets panel, then retry this message.',
+  },
+  GEMINI_API_KEY_INVALID: {
+    title: 'Gemini key could not authenticate',
+    message: 'Gemini rejected the attached API key for this request.',
+    recovery: 'Check your API key in the Settings > Secrets panel and retry.',
+  },
+  GEMINI_QUOTA_EXHAUSTED: {
+    title: 'Gemini rate limit reached',
+    message: 'Your Gemini API quota or rate limit was temporarily reached.',
+    recovery: 'Wait a moment and retry, or check your key tier in Settings > Secrets.',
+  },
+  GEMINI_MODEL_NOT_FOUND: {
+    title: 'Gemini model unavailable',
+    message: 'The configured Gemini model identifier could not be found.',
+    recovery: 'Verify the active Gemini model configuration and retry.',
+  },
+  GEMINI_REQUEST_FAILED: {
+    title: 'Gemini request failed',
+    message: 'The Gemini API returned an unexpected error.',
+    recovery: 'Retry once. If it continues, check Settings > Secrets and try again.',
   },
 };
 

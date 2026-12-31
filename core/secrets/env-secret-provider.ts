@@ -1,37 +1,30 @@
-import { AIRLLM_WORKER_TOKEN_ENV_VAR } from "./secret-types.ts";
+export interface EnvSecretProviderOptions {
+  env?: Readonly<Record<string, string | undefined>>;
+}
 
 /**
- * Reads only explicitly allowlisted environment variables. Secret values are
- * never copied into configuration files, logs, or frontend bundles.
+ * Read-only secret lookup backed by process.env (or an explicit injected map in tests).
+ * Values are never mutated, logged, or persisted by this provider.
  */
 export class EnvSecretProvider {
-  private readonly env: Record<string, string | undefined>;
-  private readonly allowlist: ReadonlySet<string>;
+  private readonly env: Readonly<Record<string, string | undefined>>;
 
-  constructor(options?: {
-    env?: Record<string, string | undefined>;
-    allowlist?: readonly string[];
-  }) {
-    this.env = options?.env ?? process.env;
-    this.allowlist = new Set(options?.allowlist ?? [AIRLLM_WORKER_TOKEN_ENV_VAR]);
+  constructor(options: EnvSecretProviderOptions = {}) {
+    this.env = options.env ?? process.env;
   }
 
-  get(key: string): string | null {
-    if (!this.isAllowed(key)) {
-      return null;
+  get(key: string): string | undefined {
+    if (typeof key !== "string" || key.trim().length === 0) {
+      return undefined;
     }
-    const value = this.env[key];
-    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+    const raw = this.env[key];
+    if (typeof raw !== "string" || raw.length === 0) {
+      return undefined;
+    }
+    return raw;
   }
 
   has(key: string): boolean {
-    return this.get(key) !== null;
-  }
-
-  private isAllowed(key: string): boolean {
-    if (this.allowlist.size === 0) {
-      return true;
-    }
-    return this.allowlist.has(key);
+    return this.get(key) !== undefined;
   }
 }

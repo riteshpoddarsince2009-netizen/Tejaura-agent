@@ -136,6 +136,13 @@ import {
   SqliteFileStore,
 } from "../files/index.ts";
 import { registerFileRoutes } from "./file-routes.ts";
+import {
+  GEMINI_MAX_INLINE_BYTES,
+  generateGeminiFileAnalysis,
+  getGeminiStatus,
+  isGeminiConfigured,
+  streamGeminiInteraction,
+} from "../gemini/index.ts";
 import { registerPersonalizationRoutes } from "./personalization-routes.ts";
 import { registerEccRoutes } from "./ecc-routes.ts";
 import { EccService } from "../ecc/index.ts";
@@ -1158,6 +1165,56 @@ export function createControlPlaneApp(
         input.query,
         6,
       );
+    },
+    attachmentResolver: (input) => {
+      if (!fileIngestion) return null;
+      const ctx = {
+        actor: input.actor,
+        owner_id: input.owner_id,
+        correlation_id: input.correlation_id,
+      };
+      const dl = fileIngestion.getDownload(
+        ctx as unknown as Parameters<FileIngestionService["getDownload"]>[0],
+        input.file_id,
+      );
+      if (!dl.ok) return null;
+      const file = dl.data.file;
+      let bytes: Buffer | undefined;
+      if (input.include_bytes && file.size_bytes <= GEMINI_MAX_INLINE_BYTES) {
+        try {
+          bytes = fs.readFileSync(dl.data.absolutePath);
+        } catch {
+          bytes = undefined;
+        }
+      }
+      const passagesOutcome = fileIngestion.passages(
+        ctx as unknown as Parameters<FileIngestionService["passages"]>[0],
+        input.file_id,
+        "",
+        20,
+      );
+      const extractedText = passagesOutcome.ok
+        ? passagesOutcome.data.map((p) => p.snippet).join("\n\n").slice(0, 24_000)
+        : undefined;
+      return {
+        file_id: file.file_id,
+        original_name: file.original_name,
+        kind: file.kind,
+        mime_type: file.detected_mime,
+        size_bytes: file.size_bytes,
+        bytes,
+        extracted_text: extractedText,
+      };
+    },
+    geminiResponder: {
+      isConfigured: () => isGeminiConfigured(),
+      stream: async (input) =>
+        streamGeminiInteraction({
+          system_instruction: input.system_instruction,
+          turns: input.turns,
+          signal: input.signal,
+          onToken: input.onToken,
+        }),
     },
   });
   const toolSelector = new ToolSelector();
@@ -3509,6 +3566,9 @@ export function createControlPlaneApp(
               typeof req.body.client_message_id === "string"
                 ? req.body.client_message_id
                 : idempotencyKey,
+            attachment_ids: Array.isArray(req.body.attachment_ids)
+              ? req.body.attachment_ids.filter((id: unknown): id is string => typeof id === "string")
+              : undefined,
           },
           {
             actor: session.toPolicyActor(),
@@ -6136,7 +6196,60 @@ export function createControlPlaneApp(
 
   registerVoiceRoutes({ app, requireOwnerAuth, voice });
 
-  registerFileRoutes({ app, requireOwnerAuth, files: fileIngestion! });
+  app.get(
+    "/api/v1/ai/status",
+    requireOwnerAuth("governance:read"),
+    (_req: Request, res: Response) => {
+      const gemini = getGeminiStatus();
+      res.json({
+        ok: true,
+        active_provider: gemini.configured ? "gemini" : "local",
+        gemini,
+      });
+    },
+  );
+
+  registerFileRoutes({
+    app,
+    requireOwnerAuth,
+    files: fileIngestion!,
+    geminiAnalyzer: async (input) => {
+      const result = await generateGeminiFileAnalysis({
+        attachment: {
+          file_id: input.file_id,
+          original_name: input.original_name,
+          kind: input.kind,
+          mime_type: input.mime_type,
+          size_bytes: input.size_bytes,
+          bytes: input.bytes.length > 0 ? input.bytes : undefined,
+          extracted_text: input.extracted_text || undefined,
+        },
+        instruction: input.instruction,
+      });
+      if (!result.ok) {
+        const httpStatus =
+          result.code === "GEMINI_KEY_MISSING"
+            ? 503
+            : result.code === "GEMINI_QUOTA_EXHAUSTED"
+              ? 429
+              : result.code === "GEMINI_API_KEY_INVALID"
+                ? 401
+                : 502;
+        return {
+          ok: false,
+          code: result.code,
+          error: result.error,
+          http_status: httpStatus,
+        };
+      }
+      return {
+        ok: true,
+        output_text: result.output_text,
+        model_id: result.model_id,
+        runtime_type: result.runtime_type,
+      };
+    },
+  });
 
   registerWebhookRoutes({
     app,

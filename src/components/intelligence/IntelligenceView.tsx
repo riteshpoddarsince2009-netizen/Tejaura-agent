@@ -3,6 +3,9 @@ import {
   ArrowUpRight,
   Check,
   Copy,
+  FileAudio,
+  FileText,
+  FileVideo,
   History as HistoryIcon,
   MessageSquare,
   Plus,
@@ -14,11 +17,14 @@ import type {
   ConversationMessageItem,
   ConversationSummary,
   DelegationProjectItem,
+  IngestedFileItem,
+  MessageAttachmentItem,
   PersonalizationProfile,
 } from '../../types/controlPlane.ts';
 import { formatTimestamp } from '../formatters.ts';
 import { ErrorNotice } from '../ErrorNotice.tsx';
-import { Composer } from './Composer.tsx';
+import { Composer, type ComposerAttachment } from './Composer.tsx';
+import { AttachmentPreviewModal } from './AttachmentPreviewModal.tsx';
 import { IntelligencePresence, type PresenceState } from './IntelligencePresence.tsx';
 import { MissionDraftCard, type MissionDraft } from './MissionDraftCard.tsx';
 import { MissionActivityPanel } from './MissionActivityPanel.tsx';
@@ -52,20 +58,37 @@ function deriveConversationTitle(text: string): string {
   return words.length > 0 ? words : 'New chat';
 }
 
+function guessAttachmentKind(file: File): ComposerAttachment['kind'] {
+  const mime = (file.type || '').toLowerCase();
+  const name = file.name.toLowerCase();
+  if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(name)) return 'image';
+  if (mime.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/.test(name)) return 'video';
+  if (mime.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|flac)$/.test(name)) return 'audio';
+  return 'document';
+}
+
 export function IntelligenceView({
+  authenticated = true,
+  onRequireSignIn,
   pendingApprovals = 0,
   onOpenApprovals,
   onOpenMissions,
   onOpenActivity,
   profile,
   historyRequest = 0,
+  pendingAttachment = null,
+  onClearPendingAttachment,
 }: {
+  authenticated?: boolean;
+  onRequireSignIn?: () => void;
   pendingApprovals?: number;
   onOpenApprovals?: () => void;
   onOpenMissions?: () => void;
   onOpenActivity?: () => void;
   profile?: PersonalizationProfile | null;
   historyRequest?: number;
+  pendingAttachment?: IngestedFileItem | null;
+  onClearPendingAttachment?: () => void;
 }) {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -83,12 +106,136 @@ export function IntelligenceView({
   const [historyTab, setHistoryTab] = useState<HistoryTab>('conversations');
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
+  const [previewAttachment, setPreviewAttachment] = useState<MessageAttachmentItem | null>(null);
 
+  const fileObjectsRef = useRef<Map<string, File>>(new Map());
   const streamRef = useRef<EventSource | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
 
+  const uploadSingleAttachment = useCallback(async (localId: string, file: File) => {
+    try {
+      const res = await controlPlaneApi.uploadFile(file);
+      const uploaded = res.data.file;
+      setAttachments((current) =>
+        current.map((item) =>
+          item.localId === localId
+            ? {
+                ...item,
+                status: 'ready',
+                fileId: uploaded.file_id,
+                kind: uploaded.kind,
+                mimeType: uploaded.detected_mime,
+                sizeBytes: uploaded.size_bytes,
+                error: undefined,
+              }
+            : item,
+        ),
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed.';
+      setAttachments((current) =>
+        current.map((item) =>
+          item.localId === localId ? { ...item, status: 'error', error: msg } : item,
+        ),
+      );
+    }
+  }, []);
+
+  const handleAddFiles = useCallback(
+    (files: File[]) => {
+      if (!authenticated) {
+        if (onRequireSignIn) {
+          onRequireSignIn();
+        } else {
+          setError('Please sign in to upload files and media.');
+        }
+        return;
+      }
+      const remainingSlots = Math.max(0, 10 - attachments.length);
+      if (remainingSlots === 0) {
+        setError('You can attach up to 10 files per message.');
+        return;
+      }
+      const selected = files.slice(0, remainingSlots);
+      const nextEntries: ComposerAttachment[] = selected.map((file) => {
+        const localId = `local_${crypto.randomUUID()}`;
+        const kind = guessAttachmentKind(file);
+        const previewUrl = kind === 'image' ? URL.createObjectURL(file) : undefined;
+        fileObjectsRef.current.set(localId, file);
+        return {
+          localId,
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          sizeBytes: file.size,
+          kind,
+          status: 'uploading',
+          previewUrl,
+        };
+      });
+      setAttachments((current) => [...current, ...nextEntries]);
+      selected.forEach((file, index) => {
+        void uploadSingleAttachment(nextEntries[index]!.localId, file);
+      });
+    },
+    [attachments.length, authenticated, onRequireSignIn, uploadSingleAttachment],
+  );
+
+  const handleRemoveAttachment = useCallback((localId: string) => {
+    fileObjectsRef.current.delete(localId);
+    setAttachments((current) => {
+      const target = current.find((item) => item.localId === localId);
+      if (target?.previewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return current.filter((item) => item.localId !== localId);
+    });
+  }, []);
+
+  const handleRetryAttachment = useCallback(
+    (localId: string) => {
+      const file = fileObjectsRef.current.get(localId);
+      if (!file) return;
+      setAttachments((current) =>
+        current.map((item) =>
+          item.localId === localId ? { ...item, status: 'uploading', error: undefined } : item,
+        ),
+      );
+      void uploadSingleAttachment(localId, file);
+    },
+    [uploadSingleAttachment],
+  );
+
+  useEffect(() => {
+    if (!pendingAttachment) return;
+    setAttachments((current) => {
+      if (current.some((item) => item.fileId === pendingAttachment.file_id)) return current;
+      return [
+        ...current,
+        {
+          localId: `lib_${pendingAttachment.file_id}`,
+          name: pendingAttachment.original_name,
+          mimeType: pendingAttachment.detected_mime,
+          sizeBytes: pendingAttachment.size_bytes,
+          kind: pendingAttachment.kind,
+          status: 'ready',
+          fileId: pendingAttachment.file_id,
+          previewUrl:
+            pendingAttachment.kind === 'image'
+              ? `/api/v1/files/${encodeURIComponent(pendingAttachment.file_id)}/content?inline=1`
+              : undefined,
+        },
+      ];
+    });
+    onClearPendingAttachment?.();
+  }, [pendingAttachment, onClearPendingAttachment]);
+
   const loadConversations = useCallback(async (search = '') => {
+    if (!authenticated) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const result = await controlPlaneApi.listConversations({
@@ -101,16 +248,20 @@ export function IntelligenceView({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authenticated]);
 
   const loadRecentMissions = useCallback(async () => {
+    if (!authenticated) {
+      setRecentMissions([]);
+      return;
+    }
     try {
       const result = await controlPlaneApi.listStage46Projects();
       setRecentMissions(result.projects.slice(0, 4));
     } catch {
       setRecentMissions([]);
     }
-  }, []);
+  }, [authenticated]);
 
   useEffect(() => {
     void loadRecentMissions();
@@ -123,6 +274,7 @@ export function IntelligenceView({
   }, [historyQuery, loadConversations]);
 
   function recordSignal(key: string, value: string, category: 'interaction' | 'ui' = 'interaction') {
+    if (!authenticated) return;
     void controlPlaneApi
       .recordPersonalizationSignal({ category, key, value })
       .catch(() => undefined);
@@ -255,15 +407,29 @@ export function IntelligenceView({
   }
 
   async function sendMessage() {
-    const content = draft.trim();
-    if (!content || busy || streamingId) return;
+    if (!authenticated) {
+      if (onRequireSignIn) {
+        onRequireSignIn();
+      } else {
+        setError('Please sign in to send messages to TEJAURA.');
+      }
+      return;
+    }
+    const rawContent = draft.trim();
+    const readyAttachments = attachments.filter((item) => item.status === 'ready' && item.fileId);
+    const hasUploading = attachments.some((item) => item.status === 'uploading');
+    if (hasUploading || (!rawContent && readyAttachments.length === 0) || busy || streamingId) return;
+    const attachmentIds = readyAttachments.map((item) => item.fileId!);
+    const contentForTitle =
+      rawContent || readyAttachments.map((item) => item.name).join(', ').slice(0, 80);
+
     setBusy(true);
     setError(null);
     try {
       let conversationId = activeId;
       if (!conversationId) {
         const created = await controlPlaneApi.createConversation(
-          { title: deriveConversationTitle(content) },
+          { title: deriveConversationTitle(contentForTitle) },
           createIdempotencyKey('conv'),
         );
         conversationId = created.conversation.conversation_id;
@@ -274,31 +440,44 @@ export function IntelligenceView({
 
       const result = await controlPlaneApi.appendConversationMessage(
         conversationId,
-        { content, client_message_id: createIdempotencyKey('client') },
+        {
+          content: rawContent,
+          client_message_id: createIdempotencyKey('client'),
+          ...(attachmentIds.length > 0 ? { attachment_ids: attachmentIds } : {}),
+        },
         createIdempotencyKey('message'),
       );
       setDraft('');
+      setAttachments((current) => {
+        for (const item of current) {
+          if (item.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl);
+        }
+        return [];
+      });
+      fileObjectsRef.current.clear();
       if (activeIdRef.current !== conversationId) return;
       setMessages((current) => [...current, result.user_message, result.assistant_message]);
 
-      const intent = detectMissionIntent(content);
-      if (intent?.kind === 'continue') {
-        setResumeMessageId(result.user_message.message_id);
-        void loadRecentMissions();
-      } else if (intent) {
-        setMissionDrafts((current) => [
-          ...current,
-          {
-            id: `draft_${crypto.randomUUID()}`,
-            conversationId,
-            sourceMessageId: result.user_message.message_id,
-            name: intent.name,
-            objective: intent.objective,
-            kind: intent.kind,
-            idempotencyKey: createIdempotencyKey('mission'),
-            status: 'draft',
-          },
-        ]);
+      if (rawContent) {
+        const intent = detectMissionIntent(rawContent);
+        if (intent?.kind === 'continue') {
+          setResumeMessageId(result.user_message.message_id);
+          void loadRecentMissions();
+        } else if (intent) {
+          setMissionDrafts((current) => [
+            ...current,
+            {
+              id: `draft_${crypto.randomUUID()}`,
+              conversationId,
+              sourceMessageId: result.user_message.message_id,
+              name: intent.name,
+              objective: intent.objective,
+              kind: intent.kind,
+              idempotencyKey: createIdempotencyKey('mission'),
+              status: 'draft',
+            },
+          ]);
+        }
       }
 
       attachStream(result.assistant_message.message_id, conversationId);
@@ -466,6 +645,13 @@ export function IntelligenceView({
         />
       )}
 
+      {previewAttachment && (
+        <AttachmentPreviewModal
+          attachment={previewAttachment}
+          onClose={() => setPreviewAttachment(null)}
+        />
+      )}
+
       {!activeId ? (
         <div className="flex flex-1 flex-col justify-center py-8 sm:py-12">
           <div className="mx-auto w-full max-w-3xl">
@@ -500,6 +686,10 @@ export function IntelligenceView({
                   streaming={Boolean(streamingId)}
                   disabled={busy}
                   autoFocus={profile?.interaction_preferences.keyboard_first === true}
+                  attachments={attachments}
+                  onAddFiles={handleAddFiles}
+                  onRemoveAttachment={handleRemoveAttachment}
+                  onRetryAttachment={handleRetryAttachment}
                   onVoiceTranscript={(text) => {
                     recordSignal('interaction.voice', 'used');
                     setDraft((current) => (current.trim() ? `${current.trim()} ${text}` : text));
@@ -526,7 +716,22 @@ export function IntelligenceView({
                   Business activity and payment alerts
                 </summary>
                 <div className="pt-4">
-                  <RevenueSignals onOpenActivity={onOpenActivity} />
+                  {authenticated ? (
+                    <RevenueSignals onOpenActivity={onOpenActivity} />
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+                      <span>Sign in to view live business activity and payment alerts.</span>
+                      {onRequireSignIn && (
+                        <button
+                          type="button"
+                          onClick={onRequireSignIn}
+                          className="rounded-sm border border-jade/45 bg-jade/15 px-3 py-1.5 font-medium text-ivory transition-colors hover:bg-jade/25"
+                        >
+                          Sign In
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </details>
 
@@ -605,6 +810,42 @@ export function IntelligenceView({
                   return (
                     <div key={message.message_id} className="space-y-4">
                       <div className="ml-auto max-w-[92%] rounded-[1.4rem] border border-line bg-surface px-4 py-3.5 sm:max-w-[82%] sm:px-5">
+                        {message.attachments && message.attachments.length > 0 && (
+                          <div className="mb-2.5 flex flex-wrap gap-2">
+                            {message.attachments.map((att) => (
+                              <button
+                                key={att.attachment_id}
+                                type="button"
+                                onClick={() => setPreviewAttachment(att)}
+                                className="flex max-w-[220px] items-center gap-2 rounded-lg border border-line-strong bg-surface-elev p-1.5 text-left transition-colors hover:border-jade/50"
+                              >
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-ink">
+                                  {att.kind === 'image' ? (
+                                    <img
+                                      src={`/api/v1/files/${encodeURIComponent(att.file_id)}/content?inline=1`}
+                                      alt={att.original_name}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : att.kind === 'video' ? (
+                                    <FileVideo className="h-4 w-4 text-accent" aria-hidden="true" />
+                                  ) : att.kind === 'audio' ? (
+                                    <FileAudio className="h-4 w-4 text-amber" aria-hidden="true" />
+                                  ) : (
+                                    <FileText className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 pr-1">
+                                  <p className="truncate text-xs font-medium text-ivory">
+                                    {att.original_name}
+                                  </p>
+                                  <p className="font-mono text-[10px] tabular-nums text-quiet">
+                                    {att.kind} · {Math.max(1, Math.round(att.size_bytes / 1024))} KB
+                                  </p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-ivory">
                           {message.content}
                         </p>
@@ -740,6 +981,10 @@ export function IntelligenceView({
                 streaming={Boolean(streamingId)}
                 disabled={busy}
                 autoFocus={profile?.interaction_preferences.keyboard_first === true}
+                attachments={attachments}
+                onAddFiles={handleAddFiles}
+                onRemoveAttachment={handleRemoveAttachment}
+                onRetryAttachment={handleRetryAttachment}
                 onVoiceTranscript={(text) => {
                   recordSignal('interaction.voice', 'used');
                   setDraft((current) => (current.trim() ? `${current.trim()} ${text}` : text));

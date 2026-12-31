@@ -6,6 +6,7 @@ import {
   FileImage,
   FileText,
   FileVideo,
+  MessageSquare,
   RefreshCw,
   Search,
   Sparkles,
@@ -105,7 +106,11 @@ function AnalysisDetails({ analysis }: { analysis: FileAnalysisItem }) {
   );
 }
 
-export function FilesView() {
+export function FilesView({
+  onAskInChat,
+}: {
+  onAskInChat?: (file: IngestedFileItem) => void;
+} = {}) {
   const [capabilities, setCapabilities] = useState<FileCapabilitiesItem | null>(null);
   const [files, setFiles] = useState<IngestedFileItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -122,6 +127,7 @@ export function FilesView() {
   const [question, setQuestion] = useState('Summarize the key facts in this file.');
   const [extractFields, setExtractFields] = useState('');
   const [analysis, setAnalysis] = useState<FileAnalysisItem | null>(null);
+  const [geminiResult, setGeminiResult] = useState<{ output: string; model_id: string } | null>(null);
   const [passageQuery, setPassageQuery] = useState('');
   const [filePassages, setFilePassages] = useState<FileSourceReferenceItem[]>([]);
   const [frameUrl, setFrameUrl] = useState<string | null>(null);
@@ -202,6 +208,7 @@ export function FilesView() {
     setAnalysis(null);
     setComparison(null);
     setConfirmDelete(false);
+    setGeminiResult(null);
     setFilePassages([]);
     setPassageQuery('');
   }, [selectedId]);
@@ -666,6 +673,46 @@ export function FilesView() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {onAskInChat && (
+                    <button
+                      type="button"
+                      className={buttonClass}
+                      onClick={() => onAskInChat(selected)}
+                    >
+                      <MessageSquare size={15} aria-hidden="true" />
+                      Ask in AI Chat
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    onClick={() => {
+                      void (async () => {
+                        setBusy('gemini');
+                        setError(null);
+                        setNotice(null);
+                        try {
+                          const res = await controlPlaneApi.analyzeFileWithGemini(
+                            selected.file_id,
+                            question.trim() || undefined,
+                          );
+                          setGeminiResult({
+                            output: res.data.output,
+                            model_id: res.data.model_id,
+                          });
+                          setNotice(`Gemini analyzed ${selected.original_name} using ${res.data.model_id}.`);
+                        } catch (err) {
+                          setError(describeError(err));
+                        } finally {
+                          setBusy(null);
+                        }
+                      })();
+                    }}
+                    disabled={busy === 'gemini'}
+                  >
+                    <Sparkles size={15} aria-hidden="true" />
+                    {busy === 'gemini' ? 'Analyzing…' : 'Analyze with Gemini'}
+                  </button>
                   <button type="button" className={quietButtonClass} onClick={() => void download()} disabled={busy === 'download'}>
                     <Download size={15} aria-hidden="true" />
                     Download
@@ -684,6 +731,19 @@ export function FilesView() {
                   </button>
                 </div>
               </div>
+
+              {geminiResult && (
+                <div className="rounded-sm border border-jade/40 bg-jade/5 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-mono text-[10px] uppercase tracking-[0.16em] text-jade">
+                      Gemini Analysis · {geminiResult.model_id}
+                    </h4>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ivory">
+                    {geminiResult.output}
+                  </p>
+                </div>
+              )}
 
               {selected.error_message && (
                 <p className="rounded-sm border border-rust/40 bg-rust/10 px-3 py-2 text-xs text-rust">

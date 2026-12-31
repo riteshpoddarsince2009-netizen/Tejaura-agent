@@ -7,6 +7,7 @@ import {
 import type {
   ActiveSessionInfo,
   AgentDepartment,
+  AiProviderStatusItem,
   AutonomousTaskDetailItem,
   AutonomousTaskItem,
   AgentExecutionJobItem,
@@ -1066,6 +1067,7 @@ export const controlPlaneApi = {
       content: string;
       requested_agent_id?: string | null;
       client_message_id?: string;
+      attachment_ids?: string[];
     },
     idempotencyKey: string,
   ): Promise<{
@@ -3085,6 +3087,23 @@ export const controlPlaneApi = {
       method: 'POST',
       body: {},
     });
+  },
+
+  analyzeFileWithGemini(
+    fileId: string,
+    prompt?: string,
+  ): Promise<{
+    ok: true;
+    data: { file_id: string; output: string; model_id: string; runtime_type: string };
+  }> {
+    return apiRequest(`/api/v1/files/${encodeURIComponent(fileId)}/analyze`, {
+      method: 'POST',
+      body: prompt ? { prompt } : {},
+    });
+  },
+
+  getAiStatus(): Promise<{ ok: true } & AiProviderStatusItem> {
+    return apiRequest('/api/v1/ai/status');
   },
 
   askFile(fileId: string, question: string): Promise<{ ok: true; data: FileAnalysisItem }> {

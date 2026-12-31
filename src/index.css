@@ -6,17 +6,27 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-ink: #08090a;
+  --color-ink-soft: #90969c;
   --color-graphite: #0e1012;
   --color-surface: #141719;
   --color-surface-2: #191d20;
+  --color-surface-elev: #111417;
   --color-line: rgba(236, 232, 224, 0.11);
   --color-line-strong: rgba(236, 232, 224, 0.18);
   --color-ivory: #ece8e0;
   --color-muted: #90969c;
   --color-quiet: #7b8288;
   --color-jade: #8fb9ae;
+  --color-accent: #8fb9ae;
   --color-amber: #c7a26b;
   --color-rust: #b56a5a;
+  --color-background: #08090a;
+  --color-foreground: #ece8e0;
+  --color-card: #0e1012;
+  --color-border: rgba(236, 232, 224, 0.11);
+  --color-primary: #8fb9ae;
+  --color-primary-foreground: #08090a;
+  --color-destructive: #b56a5a;
 }
 
 @layer base {
