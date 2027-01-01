@@ -126,6 +126,19 @@ export class ToolGateway {
     this.executors[name] = executor;
   }
 
+  hasExecutor(name: string): boolean {
+    return typeof this.executors[name]?.execute === "function";
+  }
+
+  hasTool(name: string): boolean {
+    const tool = this.store.getTool(name);
+    return Boolean(tool && tool.enabled);
+  }
+
+  listRegisteredExecutorNames(): string[] {
+    return Object.keys(this.executors);
+  }
+
   listTools(agentId: string, context?: ToolListContext): AgentToolDescriptor[] {
     return this.store
       .listTools()

@@ -304,6 +304,13 @@ function boundedText(value: unknown, max: number): string {
   return text.length > max ? `${text.slice(0, max)}\n[TRUNCATED]` : text;
 }
 
+export const BUILTIN_RUNTIME_TOOL_EXECUTORS: ReadonlySet<string> = new Set([
+  "fs_read",
+  "fs_write",
+  "shell",
+  "code_exec",
+]);
+
 export function createBuiltinExecutors(): Record<string, ToolExecutor> {
   const executors: Record<string, ToolExecutor> = {
     fs_read: {

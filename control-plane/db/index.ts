@@ -1,4 +1,8 @@
-export { STAGE3_MIGRATIONS, applyStage3Migrations } from "./migrations.ts";
+export {
+  LATEST_MIGRATION_VERSION,
+  STAGE3_MIGRATIONS,
+  applyStage3Migrations,
+} from "./migrations.ts";
 export type { AppliedMigrationRecord, SchemaMigration } from "./migrations.ts";
 
 export { SqliteOrchestrationStore, toContractTask } from "./sqlite-store.ts";

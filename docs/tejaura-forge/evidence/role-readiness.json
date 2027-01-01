@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T06:33:52.101Z",
+  "generated_at": "2027-01-01T04:44:33.517Z",
   "total_agents": 62,
   "departments": 10,
   "summary": {
@@ -633,7 +633,9 @@
       "execution_agent_id": "blue_team_defender",
       "mission_ready": false,
       "execution_route": "dedicated_security_division",
-      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
     },
     {
       "agent_id": "chief_security_officer",
@@ -666,7 +668,9 @@
       "execution_agent_id": "ethical_hacker",
       "mission_ready": false,
       "execution_route": "dedicated_security_division",
-      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
     },
     {
       "agent_id": "risk_management",
@@ -688,7 +692,9 @@
       "execution_agent_id": "security_auditor",
       "mission_ready": false,
       "execution_route": "dedicated_security_division",
-      "blockers": ["RUNTIME_BINDING_SECURITY_DIVISION"]
+      "blockers": [
+        "RUNTIME_BINDING_SECURITY_DIVISION"
+      ]
     }
   ]
 }

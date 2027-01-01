@@ -1,14 +1,14 @@
 # TEJAURA — Remaining External & Infrastructure Blockers
 
-1. **Missing `.git` Directory (`BLOCKED` — Environment Constraint):**  
-   - `/app/applet` contains no `.git` metadata or remote credentials. Branch creation (`feature/tejaura-complete-remediation`), commit SHAs, git diffs, and `git push` must be executed from the owner's local clone.
-2. **Docker Daemon Unavailable (`BLOCKED` — Container Runtime Constraint):**  
-   - `docker` binary and daemon are not installed in this container (`13` container isolation tests skipped cleanly with `# SKIP`, zero silent pass masking).
-3. **Playwright Browser Revision Mismatch (`BLOCKED` — Container Cache Constraint):**  
-   - `@playwright/test@1.66.1` expects `chromium_headless_shell-1260`, whereas `/ms-playwright/` in the container provides `chromium_headless_shell-1247` / `ffmpeg-1011`. Running E2E tests fails with `Executable doesn't exist at /ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell`. Wired in `.github/workflows/phase-2-3-qa.yml` (`browser-e2e` job).
-4. **No Local GPU or Running LLM Runtime (`BLOCKED` — Hardware Constraint):**  
-   - Host has `2` CPU cores, `4 GB` RAM, no NVIDIA GPU (`nvidia-smi` absent), and no Ollama/vLLM/SGLang/AirLLM model server running (`PROVIDER_FALLBACK_EXHAUSTED` verified fail-closed without triggering paid external APIs).
-5. **Prettier Repository-Wide Legacy Drift (`INFO` — Non-Blocking):**  
-   - All 9 files edited/added in the organisation, tool, and UI layers pass `npx prettier --check`; 308 pre-existing files across legacy docs/tests report formatting warnings if run repo-wide.
-6. **Live External Payment Provider / Third-Party Human Security Audit (`OUT OF SCOPE IN CONTAINER`):**  
-   - Live Stripe/Razorpay test keys and external third-party human pentest remain owner-managed pre-production steps.
+1. **Docker Daemon Unavailable in Container (`BLOCKED`):**
+   - `docker` binary and daemon are not present inside `/app/applet`; `13` container isolation tests cleanly skip (`# SKIP`) in local runs (these ran as `PASS` in CI Run `53088441514` `Docker sandbox isolation tests` job).
+2. **Local GPU & Ollama / AirLLM Worker Runtime Unavailable (`BLOCKED`):**
+   - `nvidia-smi` and `ollama` are absent and `127.0.0.1:11434` is unreachable. `scripts/verify-local-inference.ts` fails closed with `PROVIDER_FALLBACK_EXHAUSTED` and zero hidden cloud API calls. Live inference across `requires_model: true` `agent_loop` roles remains `BLOCKED` until executed on host GPU hardware.
+3. **Playwright Browser Binary Missing in Container (`BLOCKED`):**
+   - `/ms-playwright/chromium-1260/chrome-linux64/chrome` does not exist in `/app/applet`, blocking local execution of `tests/e2e/` and `playwright.control-plane.config.ts`.
+4. **CI Run `53088441514` Control-Plane E2E Completion (`NOT TESTED` / Unconfirmed):**
+   - `7/8` CI jobs succeeded, and Job 8 (`Browser E2E and accessibility tests`) finished Prototype E2E (`PASS`) with `Control-plane E2E tests` still `in_progress` at last live poll prior to anonymous GitHub REST API rate limiting.
+5. **Missing `.git` Directory in `/app/applet` (`BLOCKED`):**
+   - Local workspace container has no `.git` metadata; commit creation, branching, and pushing remediations to `riteshpoddarsince2009-netizen/Tejaura-agent` must run from a local Git checkout.
+6. **External Paid Gateway & Independent Pentest (`NOT TESTED`):**
+   - No live Stripe/Razorpay test keys or third-party human security audit have been run.

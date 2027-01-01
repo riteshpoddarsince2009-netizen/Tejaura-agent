@@ -4121,6 +4121,8 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
   },
 ];
 
+export const LATEST_MIGRATION_VERSION = STAGE3_MIGRATIONS[STAGE3_MIGRATIONS.length - 1]!.version;
+
 export interface AppliedMigrationRecord {
   version: number;
   name: string;

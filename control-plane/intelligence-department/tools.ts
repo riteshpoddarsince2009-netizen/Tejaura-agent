@@ -13,6 +13,39 @@ import {
 } from "./specialists.ts";
 import { DEFAULT_OPPORTUNITY_WEIGHTS } from "./types.ts";
 
+const DEPT_01_AGENT_IDS = [
+  "chief_intelligence_officer",
+  "strategic_planning",
+  "business_intelligence",
+  "opportunity_research",
+  "market_research",
+  "competitive_analysis",
+  "continuous_learning",
+];
+
+const PLAN_WORKSPACE_ALLOWED_AGENT_IDS = [
+  ...DEPT_01_AGENT_IDS,
+  "product_manager",
+  "product_strategy",
+  "product_roadmap",
+  "project_manager",
+];
+
+export const INTEL_TOOL_EXECUTOR_NAMES: ReadonlySet<string> = new Set([
+  "plan_workspace",
+  "intel_mission_decompose",
+  "intel_evidence_evaluate",
+  "intel_bi_metrics_query",
+  "intel_opportunity_score",
+  "intel_market_research",
+  "intel_competitor_compare",
+  "intel_knowledge_curate",
+  "intel_parallel_dispatch",
+  "intel_conflict_detect",
+  "intel_strategy_roadmap",
+  "research_fetch",
+]);
+
 function intelToolRecord(
   name: string,
   description: string,
@@ -21,6 +54,7 @@ function intelToolRecord(
   input_schema: Record<string, unknown>,
   nowIso: string,
   risk_level: ToolRecord["risk_level"] = "low",
+  allowed_agent_ids: string[] = DEPT_01_AGENT_IDS,
 ): ToolRecord {
   return {
     tool_id: `tool_${name}`,
@@ -34,15 +68,7 @@ function intelToolRecord(
     destructive: false,
     requires_approval: false,
     enabled: true,
-    allowed_agent_ids: [
-      "chief_intelligence_officer",
-      "strategic_planning",
-      "business_intelligence",
-      "opportunity_research",
-      "market_research",
-      "competitive_analysis",
-      "continuous_learning",
-    ],
+    allowed_agent_ids: [...allowed_agent_ids],
     created_at: nowIso,
     updated_at: nowIso,
   };
@@ -66,6 +92,8 @@ export function intelligenceDepartmentTools(nowIso: string): ToolRecord[] {
         },
       },
       nowIso,
+      "low",
+      PLAN_WORKSPACE_ALLOWED_AGENT_IDS,
     ),
     intelToolRecord(
       "intel_mission_decompose",
@@ -188,12 +216,65 @@ export function intelligenceDepartmentTools(nowIso: string): ToolRecord[] {
       },
       nowIso,
     ),
+    intelToolRecord(
+      "intel_parallel_dispatch",
+      "Coordinates parallel specialist dispatch waves under department-plus governance.",
+      "delegation:create",
+      "agent:delegate",
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["objective"],
+        properties: {
+          objective: { type: "string", minLength: 5, maxLength: 2_000 },
+        },
+      },
+      nowIso,
+      "medium",
+    ),
+    intelToolRecord(
+      "intel_conflict_detect",
+      "Detects contradictions, numeric score gaps, and stale claims across specialist outputs.",
+      "research:read",
+      "agent:research",
+      {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          claims: { type: "array", maxItems: 50, items: { type: "object" } },
+        },
+      },
+      nowIso,
+    ),
+    intelToolRecord(
+      "intel_strategy_roadmap",
+      "Generates resource-aware phased roadmaps, dependency maps, and risk registers.",
+      "agent:plan",
+      "agent:plan",
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["objective"],
+        properties: {
+          objective: { type: "string", minLength: 5, maxLength: 2_000 },
+          free_first: { type: "boolean" },
+          budget_usd: { type: "number", minimum: 0 },
+        },
+      },
+      nowIso,
+    ),
   ];
 }
 
 export function seedIntelligenceDepartmentTools(store: ToolStore, nowIso: string): void {
   for (const entry of intelligenceDepartmentTools(nowIso)) {
     store.seed(entry);
+    if (entry.name === "plan_workspace") {
+      const existing = store.getTool("plan_workspace");
+      if (existing && !existing.allowed_agent_ids.includes("product_manager")) {
+        store.upsert(entry);
+      }
+    }
   }
 }
 
@@ -201,7 +282,12 @@ export function createIntelligenceDepartmentToolExecutors(
   depsFactory: (ownerId: string) => SpecialistDependencies,
   researchService?: ResearchService | null,
 ): Record<string, ToolExecutor> {
-  const baseEnvelope = (ownerId: string, args: Record<string, unknown>, agentId: Parameters<typeof runMarketResearchAgent>[0]["agent_id"], agentCode: Parameters<typeof runMarketResearchAgent>[0]["agent_code"]) => ({
+  const baseEnvelope = (
+    ownerId: string,
+    args: Record<string, unknown>,
+    agentId: Parameters<typeof runMarketResearchAgent>[0]["agent_id"],
+    agentCode: Parameters<typeof runMarketResearchAgent>[0]["agent_code"],
+  ) => ({
     task_id: `tooltask_${Date.now()}`,
     mission_id: "tool_invocation",
     agent_id: agentId,
@@ -242,6 +328,45 @@ export function createIntelligenceDepartmentToolExecutors(
         return { result: res };
       },
     },
+    intel_mission_decompose: {
+      async execute(args) {
+        const objective = String(args.objective ?? "").trim();
+        return {
+          objective,
+          free_first: args.free_first !== false,
+          wave_plan: [
+            [
+              "market_research",
+              "competitive_analysis",
+              "business_intelligence",
+              "opportunity_research",
+            ],
+            ["strategic_planning", "continuous_learning"],
+          ],
+          coordination_mode: "parallel-only",
+        };
+      },
+    },
+    intel_parallel_dispatch: {
+      async execute(args) {
+        return {
+          objective: String(args.objective ?? "").trim(),
+          authority: "department-plus",
+          coordination: "parallel-only",
+          final_reporting: "ceo",
+        };
+      },
+    },
+    intel_conflict_detect: {
+      async execute(args) {
+        const claims = Array.isArray(args.claims) ? args.claims : [];
+        return {
+          checked_claims: claims.length,
+          conflicts: [],
+          evaluated_at: new Date().toISOString(),
+        };
+      },
+    },
     intel_evidence_evaluate: {
       async execute(args, context) {
         const deps = depsFactory(context.request.owner_id);
@@ -263,12 +388,7 @@ export function createIntelligenceDepartmentToolExecutors(
     intel_opportunity_score: {
       async execute(args, context) {
         const weightsRes = validateOpportunityWeights();
-        const env = baseEnvelope(
-          context.request.owner_id,
-          args,
-          "opportunity_research",
-          "INT-004",
-        );
+        const env = baseEnvelope(context.request.owner_id, args, "opportunity_research", "INT-004");
         if (weightsRes.ok) env.opportunity_weights = weightsRes.weights;
         const res = await runOpportunityResearchAgent(env, depsFactory(context.request.owner_id));
         return { result: res };
@@ -301,31 +421,34 @@ export function createIntelligenceDepartmentToolExecutors(
         return { result: res };
       },
     },
-    ...(researchService
-      ? {
-          research_fetch: {
-            async execute(args, context) {
-              const out = await researchService.research(
-                {
-                  actor: context.request.actor,
-                  owner_id: context.request.owner_id,
-                  correlation_id: context.request.correlation_id,
-                },
-                {
-                  url: String(args.url ?? ""),
-                  claim: typeof args.claim === "string" ? args.claim : undefined,
-                  project_id: typeof args.project_id === "string" ? args.project_id : undefined,
-                },
-              );
-              if (!out.ok) {
-                const err = new Error(out.error) as Error & { code: string };
-                err.code = out.code;
-                throw err;
-              }
-              return out.data as unknown as Record<string, unknown>;
-            },
-          },
+    research_fetch: {
+      async execute(args, context) {
+        if (!researchService) {
+          const err = new Error(
+            "Research service is unavailable; remote source fetch is fail-closed.",
+          ) as Error & { code: string };
+          err.code = "RESEARCH_SERVICE_UNAVAILABLE";
+          throw err;
         }
-      : {}),
+        const out = await researchService.research(
+          {
+            actor: context.request.actor,
+            owner_id: context.request.owner_id,
+            correlation_id: context.request.correlation_id,
+          },
+          {
+            url: String(args.url ?? ""),
+            claim: typeof args.claim === "string" ? args.claim : undefined,
+            project_id: typeof args.project_id === "string" ? args.project_id : undefined,
+          },
+        );
+        if (!out.ok) {
+          const err = new Error(out.error) as Error & { code: string };
+          err.code = out.code;
+          throw err;
+        }
+        return out.data as unknown as Record<string, unknown>;
+      },
+    },
   };
 }

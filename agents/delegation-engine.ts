@@ -15,6 +15,7 @@ import { inspectSensitiveData } from "../core/privacy/sensitive-data-guard.ts";
 import { fenceUntrustedSources } from "../core/security/untrusted-content.ts";
 import { redactSensitiveText, redactSensitiveValue } from "../execution/secret-redactor.ts";
 import { DEPARTMENT_AGENT_DEFINITIONS } from "./agent-definitions.ts";
+import { applySpecialistExecution } from "./specialist-executors.ts";
 import type {
   DepartmentAgentDefinition,
   DepartmentAgentDefinition as AgentDefinition,
@@ -1412,7 +1413,8 @@ export class DelegationEngine {
     input: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<DepartmentAgentResult | ReviewAgentResult | WatchdogResult> {
-    const result = await this.executeAgentAction(task, definition, input, signal);
+    const rawResult = await this.executeAgentAction(task, definition, input, signal);
+    const result = applySpecialistExecution({ task, input, result: rawResult });
     return this.withRoleContractMetadata(this.withRepositoryContextMetadata(result, input), input);
   }
 
@@ -1864,7 +1866,14 @@ export class DelegationEngine {
     definition: DepartmentAgentDefinition,
     input: Record<string, unknown>,
   ): Promise<DepartmentAgentResult> {
-    if (input.planning_specialist === true) {
+    const roleContractAgentId =
+      isPlainObject(input.role_contract) && typeof input.role_contract.agent_id === "string"
+        ? input.role_contract.agent_id
+        : null;
+    if (
+      input.planning_specialist === true ||
+      (roleContractAgentId !== null && roleContractAgentId !== "ceo")
+    ) {
       return this.runPlanningSpecialist(task, definition, input);
     }
     const objective = asString(input.objective, task.description);

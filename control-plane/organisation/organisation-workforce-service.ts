@@ -13,6 +13,14 @@ import type {
   OrganisationWorkforceInventory,
 } from "../../agents/organisation-types.ts";
 import type { DelegationEngine } from "../../agents/delegation-engine.ts";
+import { DEPARTMENT_TOOLS } from "../../agents/department-tools.ts";
+import { hasSpecialistImplementation } from "../../agents/index.ts";
+import { INTEL_TOOL_EXECUTOR_NAMES } from "../intelligence-department/tools.ts";
+import {
+  BUILTIN_RUNTIME_TOOL_EXECUTORS,
+  hasDepartmentToolExecutor,
+  type ToolGateway,
+} from "../tools/index.ts";
 import type { OrganisationService } from "./organisation-service.ts";
 import type { OrganisationExecutionService } from "./organisation-execution-service.ts";
 import type { SqliteOrganisationStore } from "./sqlite-organisation-store.ts";
@@ -102,6 +110,7 @@ export interface OrganisationWorkforceServiceOptions {
   execution: OrganisationExecutionService;
   store: SqliteOrganisationStore;
   delegationEngine: DelegationEngine;
+  toolGateway?: ToolGateway;
   clock?: () => Date;
 }
 
@@ -110,6 +119,7 @@ export class OrganisationWorkforceService {
   private readonly execution: OrganisationExecutionService;
   private readonly store: SqliteOrganisationStore;
   private readonly delegationEngine: DelegationEngine;
+  private readonly toolGateway?: ToolGateway;
   private readonly clock: () => Date;
 
   constructor(options: OrganisationWorkforceServiceOptions) {
@@ -117,6 +127,7 @@ export class OrganisationWorkforceService {
     this.execution = options.execution;
     this.store = options.store;
     this.delegationEngine = options.delegationEngine;
+    this.toolGateway = options.toolGateway;
     this.clock = options.clock ?? (() => new Date());
   }
 
@@ -201,13 +212,29 @@ export class OrganisationWorkforceService {
       const adapterState = readiness.execution_agent_id
         ? adapterStates.get(readiness.execution_agent_id)
         : undefined;
+      const specialistImplemented = hasSpecialistImplementation(agent.agent_id);
+      const hasBoundTools =
+        agent.tool_ids.length > 0 &&
+        agent.permission_ceiling.length > 0 &&
+        agent.tool_ids.every((toolId) => {
+          if (!DEPARTMENT_TOOLS.has(toolId)) return false;
+          if (this.toolGateway) {
+            return this.toolGateway.hasTool(toolId) && this.toolGateway.hasExecutor(toolId);
+          }
+          return (
+            hasDepartmentToolExecutor(toolId) ||
+            BUILTIN_RUNTIME_TOOL_EXECUTORS.has(toolId) ||
+            INTEL_TOOL_EXECUTOR_NAMES.has(toolId)
+          );
+        });
       const lifecycleStages = {
         defined: true,
         implemented:
+          specialistImplemented &&
           agent.runtime_binding !== "unimplemented" &&
           (agent.runtime_binding === "security_division" ||
             (Boolean(readiness.execution_agent_id) && Boolean(readiness.action))),
-        tool_connected: agent.tool_ids.length > 0 && agent.permission_ceiling.length > 0,
+        tool_connected: hasBoundTools,
         tested: evidence.completed_dispatch_ids.size > 0 || evidence.failed_dispatch_ids.size > 0,
         operational: classification === "VERIFIED_OPERATIONAL",
       };

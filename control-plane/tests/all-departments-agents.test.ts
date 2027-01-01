@@ -7,18 +7,35 @@ import { after, describe, it } from "node:test";
 import systemConfig from "../../core/configuration/system.json" with { type: "json" };
 import { ApprovalService } from "../../core/approvals/index.ts";
 import { AuditLogger, InMemoryAuditStorage } from "../../core/audit/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
 import {
   DEPARTMENT_TOOLS,
   DelegationEngine,
   SqliteDelegationStore,
+  hasSpecialistImplementation,
   type DelegationSandboxExecutor,
 } from "../../agents/index.ts";
 import { ORGANISATION_DEPARTMENTS } from "../../agents/organisation-catalogue.ts";
+import { LATEST_MIGRATION_VERSION } from "../db/index.ts";
+import {
+  createIntelligenceDepartmentToolExecutors,
+  seedIntelligenceDepartmentTools,
+} from "../intelligence-department/index.ts";
+import { DeploymentReadinessService } from "../operations/deployment-readiness-service.ts";
+import { DEFAULT_OPPORTUNITY_WEIGHTS } from "../intelligence-department/types.ts";
 import { CeoRoutingService } from "../organisation/ceo-routing-service.ts";
 import { OrganisationExecutionService } from "../organisation/organisation-execution-service.ts";
 import { OrganisationService } from "../organisation/organisation-service.ts";
 import { OrganisationWorkforceService } from "../organisation/organisation-workforce-service.ts";
 import { SqliteOrganisationStore } from "../organisation/sqlite-organisation-store.ts";
+import {
+  SqliteToolStore,
+  ToolGateway,
+  createBuiltinExecutors,
+  createDepartmentToolExecutors,
+  seedBuiltinTools,
+  seedDepartmentTools,
+} from "../tools/index.ts";
 
 const OWNER = "owner_all_depts_verify";
 const NOW = () => new Date("2026-12-31T18:10:00.000Z");
@@ -87,6 +104,29 @@ function makeAllDepartmentHarness(withVerifiedModels = true) {
   const validation = organisation.ensureSeeded();
   const delegationStore = new SqliteDelegationStore({ dbPath });
   const approvals = new ApprovalService({ designatedOwnerId: OWNER, auditLogger, clock: NOW });
+  const toolStore = new SqliteToolStore({ dbPath });
+  seedBuiltinTools(toolStore, NOW().toISOString());
+  seedDepartmentTools(toolStore, NOW().toISOString());
+  seedIntelligenceDepartmentTools(toolStore, NOW().toISOString());
+  const intelExecutors = createIntelligenceDepartmentToolExecutors(() => ({
+    ownerId: OWNER,
+    clock: NOW,
+    listStoredKnowledge: () => [],
+    listPastMissions: () => [],
+  }));
+  const toolGateway = new ToolGateway({
+    store: toolStore,
+    approvals,
+    auditLogger,
+    systemConfig,
+    workspaceRoot: dir,
+    clock: NOW,
+    executors: {
+      ...createBuiltinExecutors(),
+      ...createDepartmentToolExecutors(),
+      ...intelExecutors,
+    },
+  });
   const delegationEngine = new DelegationEngine({
     store: delegationStore,
     approvals,
@@ -110,6 +150,7 @@ function makeAllDepartmentHarness(withVerifiedModels = true) {
     execution,
     store: orgStore,
     delegationEngine,
+    toolGateway,
     clock: NOW,
   });
   const ceoRouting = new CeoRoutingService({
@@ -129,10 +170,21 @@ function makeAllDepartmentHarness(withVerifiedModels = true) {
     },
   });
   cleanups.push(() => {
+    toolStore.close();
     delegationStore.close();
     orgStore.close();
   });
-  return { organisation, execution, workforce, ceoRouting, delegationEngine, validation };
+  return {
+    dir,
+    dbPath,
+    organisation,
+    execution,
+    workforce,
+    ceoRouting,
+    delegationEngine,
+    toolGateway,
+    validation,
+  };
 }
 
 after(() => {
@@ -141,13 +193,37 @@ after(() => {
 
 describe("All 9 Departments and 62 Agents comprehensive verification", () => {
   it("validates every CEO + 61 departmental roles have valid hierarchy, <= L3 autonomy, registered tools and honest lifecycle stages", () => {
-    const { organisation, execution, workforce, validation } = makeAllDepartmentHarness(true);
+    const { organisation, execution, workforce, toolGateway, validation, dir, dbPath } =
+      makeAllDepartmentHarness(true);
     assert.equal(validation.valid, true, validation.errors.join("; "));
     const agents = organisation.listAgents();
     assert.equal(agents.length, 62);
     assert.equal(ORGANISATION_DEPARTMENTS.length, 9);
 
+    for (const toolId of DEPARTMENT_TOOLS.keys()) {
+      assert.equal(toolGateway.hasTool(toolId), true, `Missing seeded tool ${toolId}`);
+      assert.equal(toolGateway.hasExecutor(toolId), true, `Missing runtime executor ${toolId}`);
+    }
+
+    const readinessReport = new DeploymentReadinessService({
+      stateDir: dir,
+      dbPath,
+      expectedMigration: LATEST_MIGRATION_VERSION,
+      systemConfigValid: true,
+      gracefulShutdownImplemented: true,
+      startupRecoveryImplemented: true,
+      liveTest: false,
+      clock: NOW,
+    }).report();
+    const dbCheck = readinessReport.checks.find((c) => c.check_id === "database_migrations");
+    assert.equal(dbCheck?.status, "pass", dbCheck?.detail);
+
     for (const agent of agents) {
+      assert.equal(
+        hasSpecialistImplementation(agent.agent_id),
+        true,
+        `${agent.agent_id} missing specialist implementation`,
+      );
       assert.notEqual(
         String(agent.max_autonomy),
         "L4",
@@ -158,6 +234,11 @@ describe("All 9 Departments and 62 Agents comprehensive verification", () => {
         assert.ok(
           DEPARTMENT_TOOLS.has(toolId),
           `${agent.agent_id} references unknown tool "${toolId}"`,
+        );
+        assert.equal(
+          toolGateway.hasTool(toolId) && toolGateway.hasExecutor(toolId),
+          true,
+          `${agent.agent_id} tool "${toolId}" lacks runtime executor`,
         );
       }
       assert.ok(agent.system_instructions.length > 40, `${agent.agent_id} missing instructions`);
@@ -415,5 +496,96 @@ describe("All 9 Departments and 62 Agents comprehensive verification", () => {
         `Expected 1 operational agent in ${deptSummary.department_id}`,
       );
     }
+  });
+
+  it("executes representative department tools through ToolGateway with policy, schema, and approval enforcement", async () => {
+    const { toolGateway } = makeAllDepartmentHarness(true);
+    const l2Actor = (id: string): PolicyActor => ({
+      id,
+      type: "agent",
+      trusted_autonomy_level: "L2",
+      trusted_authenticated: true,
+    });
+
+    const designOut = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("ux_designer"),
+      owner_id: OWNER,
+      tool_name: "design_spec_writer",
+      args: {
+        objective: "Create onboarding wizard tokens",
+        screens: ["OnboardingWizard", "ConfirmationModal"],
+      },
+      correlation_id: "corr_tool_design",
+    });
+    assert.equal(designOut.status, "success");
+    assert.equal((designOut.observation?.accessibility as Record<string, unknown>)?.wcag, "2.2 AA");
+
+    const seoOut = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("seo_specialist"),
+      owner_id: OWNER,
+      tool_name: "seo_site_analyzer",
+      args: {
+        objective: "Audit landing page crawlability",
+        html: "<title>TEJAURA</title><h1>TEJAURA</h1>",
+      },
+      correlation_id: "corr_tool_seo",
+    });
+    assert.equal(seoOut.status, "success");
+    assert.equal(seoOut.observation?.external_crawl_executed, false);
+    assert.equal(seoOut.observation?.has_title, true);
+
+    const secOut = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("application_security"),
+      owner_id: OWNER,
+      tool_name: "security_code_scanner",
+      args: {
+        objective: "Scan sample code for secret leaks",
+        code: "const api_key = 'hardcoded'; eval(userInput);",
+      },
+      correlation_id: "corr_tool_sec",
+    });
+    assert.equal(secOut.status, "success");
+    assert.ok(
+      Array.isArray(secOut.observation?.findings) && secOut.observation.findings.length >= 2,
+    );
+
+    const pmPlanOut = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("product_manager"),
+      owner_id: OWNER,
+      tool_name: "plan_workspace",
+      args: { objective: "Plan Q1 product roadmap milestones", free_first: true },
+      correlation_id: "corr_tool_pm_plan",
+    });
+    assert.equal(pmPlanOut.status, "success");
+
+    // Approval gate: high-risk send/write tools require explicit owner approval
+    const sendBlocked = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("customer_support"),
+      owner_id: OWNER,
+      tool_name: "support_send",
+      args: { draft_id: "draft_001" },
+      correlation_id: "corr_tool_support_send",
+    });
+    assert.equal(sendBlocked.status, "approval_required");
+
+    // Schema gate: bounded_file_writer requires path + content and rejects empty args
+    const invalidWrite = await toolGateway.execute({
+      run_id: null,
+      actor: l2Actor("content_marketing"),
+      owner_id: OWNER,
+      tool_name: "bounded_file_writer",
+      args: {},
+      correlation_id: "corr_tool_invalid_write",
+    });
+    assert.equal(invalidWrite.status, "denied");
+    assert.equal(invalidWrite.error?.code, "INVALID_TOOL_ARGS");
+
+    const weightTotal = Object.values(DEFAULT_OPPORTUNITY_WEIGHTS).reduce((a, b) => a + b, 0);
+    assert.equal(Math.round(weightTotal * 100), 100);
   });
 });

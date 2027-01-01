@@ -53,6 +53,7 @@ import {
   type TrustedRuntimeEndpoint,
 } from "../../intelligence/runtime/index.ts";
 import {
+  LATEST_MIGRATION_VERSION,
   SqliteOrchestrationStore,
   type OrchestrationStore,
   type ScheduleTaskTemplate,
@@ -276,7 +277,9 @@ import {
   SqliteToolStore,
   ToolGateway,
   createBuiltinExecutors,
+  createDepartmentToolExecutors,
   seedBuiltinTools,
+  seedDepartmentTools,
 } from "../tools/index.ts";
 import { TaskOrchestrator, type ExternalTaskActionHandler } from "../orchestrator/index.ts";
 
@@ -1206,7 +1209,10 @@ export function createControlPlaneApp(
         20,
       );
       const extractedText = passagesOutcome.ok
-        ? passagesOutcome.data.map((p) => p.snippet).join("\n\n").slice(0, 24_000)
+        ? passagesOutcome.data
+            .map((p) => p.snippet)
+            .join("\n\n")
+            .slice(0, 24_000)
         : undefined;
       return {
         file_id: file.file_id,
@@ -1266,7 +1272,7 @@ export function createControlPlaneApp(
   const readiness = new DeploymentReadinessService({
     stateDir,
     dbPath: resolvedDbPath,
-    expectedMigration: 55,
+    expectedMigration: LATEST_MIGRATION_VERSION,
     auditLogPath: auditFilePath,
     systemConfigValid: true,
     gracefulShutdownImplemented: true,
@@ -1469,6 +1475,7 @@ export function createControlPlaneApp(
 
   const toolStore = new SqliteToolStore({ dbPath: resolvedDbPath });
   seedBuiltinTools(toolStore, clock().toISOString());
+  seedDepartmentTools(toolStore, clock().toISOString());
   let modesForTools: OperatingModeService | null = null;
   let domainsForTools: DomainPackService | null = null;
   const toolGateway = new ToolGateway({
@@ -1476,7 +1483,10 @@ export function createControlPlaneApp(
     approvals: orchestrator.getApprovalService(),
     auditLogger,
     systemConfig,
-    executors: createBuiltinExecutors(),
+    executors: {
+      ...createBuiltinExecutors(),
+      ...createDepartmentToolExecutors({ metrics, support }),
+    },
     workspaceRoot,
     clock,
     lifecycleHooks: eccService.hooks,
@@ -2049,6 +2059,7 @@ export function createControlPlaneApp(
     execution: organisationExecution,
     store: organisationStore,
     delegationEngine,
+    toolGateway,
     clock,
   });
   organisationMemoryAccessResolver = (agentId) =>
@@ -3274,13 +3285,11 @@ export function createControlPlaneApp(
         return;
       }
       if (!isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_BODY",
-            error: "Conversation payload must be a JSON object.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_BODY",
+          error: "Conversation payload must be a JSON object.",
+        });
         return;
       }
 
@@ -3427,13 +3436,11 @@ export function createControlPlaneApp(
       const conversationId = sanitizeString(req.params.id, 2, 128);
       const expectedVersion = parseIfMatchVersion(req.header("If-Match"));
       if (!conversationId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_CONVERSATION_UPDATE",
-            error: "Conversation ID and JSON body are required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_CONVERSATION_UPDATE",
+          error: "Conversation ID and JSON body are required.",
+        });
         return;
       }
       if (expectedVersion === null) {
@@ -3558,13 +3565,11 @@ export function createControlPlaneApp(
       const conversationId = sanitizeString(req.params.id, 2, 128);
       const idempotencyKey = req.header("Idempotency-Key")?.trim();
       if (!conversationId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_MESSAGE_REQUEST",
-            error: "Conversation ID and JSON body are required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_MESSAGE_REQUEST",
+          error: "Conversation ID and JSON body are required.",
+        });
         return;
       }
       if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
@@ -3648,7 +3653,9 @@ export function createControlPlaneApp(
                 ? req.body.client_message_id
                 : idempotencyKey,
             attachment_ids: Array.isArray(req.body.attachment_ids)
-              ? req.body.attachment_ids.filter((id: unknown): id is string => typeof id === "string")
+              ? req.body.attachment_ids.filter(
+                  (id: unknown): id is string => typeof id === "string",
+                )
               : undefined,
           },
           {
@@ -4449,13 +4456,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const modelId = sanitizeString(req.params.id, 2, 128);
       if (!modelId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_MODEL_UPDATE",
-            error: "Valid model ID and JSON body required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_MODEL_UPDATE",
+          error: "Valid model ID and JSON body required.",
+        });
         return;
       }
       const currentModel = store.getManagedModel(modelId);
@@ -4526,13 +4531,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const modelId = sanitizeString(req.params.id, 2, 128);
       if (!modelId || !isPlainObject(req.body) || typeof req.body.enabled !== "boolean") {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_MODEL_TOGGLE",
-            error: "Model ID and boolean enabled flag required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_MODEL_TOGGLE",
+          error: "Model ID and boolean enabled flag required.",
+        });
         return;
       }
       const currentModel = store.getManagedModel(modelId);
@@ -4567,13 +4570,11 @@ export function createControlPlaneApp(
       const modelId = sanitizeString(req.params.id, 2, 128);
       const role = isPlainObject(req.body) ? req.body.role : null;
       if (!modelId || (role !== "default" && role !== "backup")) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_MODEL_ROLE",
-            error: 'Model ID and role ("default" | "backup") required.',
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_MODEL_ROLE",
+          error: 'Model ID and role ("default" | "backup") required.',
+        });
         return;
       }
       const currentModel = store.getManagedModel(modelId);
@@ -4879,13 +4880,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const agentId = sanitizeString(req.params.id, 2, 128);
       if (!agentId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_AGENT_UPDATE",
-            error: "Valid agent ID and JSON body required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_AGENT_UPDATE",
+          error: "Valid agent ID and JSON body required.",
+        });
         return;
       }
       const currentAgent = store.getManagedAgent(agentId);
@@ -4923,13 +4922,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const agentId = sanitizeString(req.params.id, 2, 128);
       if (!agentId || !isPlainObject(req.body) || typeof req.body.status !== "string") {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_AGENT_STATUS",
-            error: "Agent ID and status required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_AGENT_STATUS",
+          error: "Agent ID and status required.",
+        });
         return;
       }
       const enabled =
@@ -5004,13 +5001,11 @@ export function createControlPlaneApp(
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_BODY",
-            error: "Worker payload must be a JSON object.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_BODY",
+          error: "Worker payload must be a JSON object.",
+        });
         return;
       }
       const outcome = management.registerOrUpdateWorker(
@@ -5036,13 +5031,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const workerId = sanitizeString(req.params.id, 2, 128);
       if (!workerId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_WORKER_UPDATE",
-            error: "Worker ID and JSON body required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_WORKER_UPDATE",
+          error: "Worker ID and JSON body required.",
+        });
         return;
       }
       const outcome = management.registerOrUpdateWorker(
@@ -5068,13 +5061,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const workerId = sanitizeString(req.params.id, 2, 128);
       if (!workerId || !isPlainObject(req.body) || typeof req.body.enabled !== "boolean") {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_WORKER_TOGGLE",
-            error: "Worker ID and boolean enabled flag required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_WORKER_TOGGLE",
+          error: "Worker ID and boolean enabled flag required.",
+        });
         return;
       }
       const outcome = management.toggleWorker(
@@ -5184,13 +5175,11 @@ export function createControlPlaneApp(
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_BODY",
-            error: "Project payload must be a JSON object.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_BODY",
+          error: "Project payload must be a JSON object.",
+        });
         return;
       }
       const outcome = management.createOrUpdateProject(req.body, {
@@ -5221,13 +5210,11 @@ export function createControlPlaneApp(
     (req: AuthedRequest, res: Response) => {
       const projectId = sanitizeString(req.params.id, 2, 128);
       if (!projectId || !isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_PROJECT_UPDATE",
-            error: "Project ID and JSON body required.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_PROJECT_UPDATE",
+          error: "Project ID and JSON body required.",
+        });
         return;
       }
       const currentProject = store.getManagedProject(projectId);
@@ -5492,13 +5479,11 @@ export function createControlPlaneApp(
     requireOwnerAuth("governance:write"),
     (req: AuthedRequest, res: Response) => {
       if (!isPlainObject(req.body)) {
-        res
-          .status(400)
-          .json({
-            ok: false,
-            code: "INVALID_BODY",
-            error: "System configuration payload must be a JSON object.",
-          });
+        res.status(400).json({
+          ok: false,
+          code: "INVALID_BODY",
+          error: "System configuration payload must be a JSON object.",
+        });
         return;
       }
       const outcome = management.updateRuntimeSystemConfig(req.body, {
@@ -5980,13 +5965,11 @@ export function createControlPlaneApp(
         req.tejauraSession!.toPolicyActor().id,
       );
       if (!acknowledged) {
-        res
-          .status(404)
-          .json({
-            ok: false,
-            code: "ALERT_NOT_FOUND",
-            error: "Alert not found or already acknowledged.",
-          });
+        res.status(404).json({
+          ok: false,
+          code: "ALERT_NOT_FOUND",
+          error: "Alert not found or already acknowledged.",
+        });
         return;
       }
       res.json({ ok: true, alert_id: alertId });

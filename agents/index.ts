@@ -160,3 +160,10 @@ export {
   type BlockedToolPosture,
   type SecurityIntelligencePosture,
 } from "./security-intelligence.ts";
+export {
+  IMPLEMENTED_SPECIALIST_IDS,
+  applySpecialistExecution,
+  getSpecialistProfile,
+  hasSpecialistImplementation,
+  type SpecialistProfile,
+} from "./specialist-executors.ts";
