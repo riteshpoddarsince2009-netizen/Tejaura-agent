@@ -1,12 +1,7 @@
-export type AutonomyLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
-export type ExecutionEnvironment = 'sandbox' | 'local' | 'staging' | 'production';
+export type AutonomyLevel = "L0" | "L1" | "L2" | "L3" | "L4";
+export type ExecutionEnvironment = "sandbox" | "local" | "staging" | "production";
 export type TaskStatus =
-  | 'queued'
-  | 'running'
-  | 'waiting_for_approval'
-  | 'succeeded'
-  | 'failed'
-  | 'cancelled';
+  "queued" | "running" | "waiting_for_approval" | "succeeded" | "failed" | "cancelled";
 
 export interface OwnerSessionInfo {
   owner_id: string;
@@ -37,7 +32,7 @@ export interface ActionCatalogItem {
 
 export interface SecretInventoryItem {
   key: string;
-  source: 'environment' | 'encrypted_vault';
+  source: "environment" | "encrypted_vault";
   scope: string;
   present: boolean;
   updated_at: string | null;
@@ -99,10 +94,7 @@ export interface SystemOverviewResponse {
       failClosedOnPolicyError?: boolean;
       defaultAutonomyLevel?: AutonomyLevel;
       maxAutonomousLevel?: AutonomyLevel;
-      autonomyLevels?: Record<
-        AutonomyLevel,
-        { id: string; description: string }
-      >;
+      autonomyLevels?: Record<AutonomyLevel, { id: string; description: string }>;
     } | null;
     approval_gates: Record<
       string,
@@ -216,12 +208,12 @@ export interface ApprovalItem {
   action: string;
   requested_by: string;
   requested_at: string;
-  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  status: "pending" | "approved" | "rejected" | "expired";
   reviewed_by: string | null;
   reviewed_at: string | null;
   reason: string;
   decision_reason?: string | null;
-  subject_type?: 'task' | 'project' | 'delegation_task' | 'worker' | 'conversation';
+  subject_type?: "task" | "project" | "delegation_task" | "worker" | "conversation";
   subject_id?: string;
   version?: number;
   scope: {
@@ -235,8 +227,8 @@ export interface ApprovalItem {
   consumed_for_task_id: string | null;
 }
 
-export type ModelSource = 'modelscope' | 'huggingface' | 'local_mirror' | 'owner_archive';
-export type ModelInstallStatus = 'not_installed' | 'installed_unverified' | 'verified' | 'failed';
+export type ModelSource = "modelscope" | "huggingface" | "local_mirror" | "owner_archive";
+export type ModelInstallStatus = "not_installed" | "installed_unverified" | "verified" | "failed";
 
 export interface ModelInventoryItem {
   model_id: string;
@@ -277,14 +269,14 @@ export interface ModelInventoryItem {
 }
 
 export type ProviderFailureCategory =
-  | 'none'
-  | 'budget_exhausted'
-  | 'authentication'
-  | 'authorization'
-  | 'rate_limited'
-  | 'unavailable'
-  | 'invalid_request'
-  | 'unknown';
+  | "none"
+  | "budget_exhausted"
+  | "authentication"
+  | "authorization"
+  | "rate_limited"
+  | "unavailable"
+  | "invalid_request"
+  | "unknown";
 
 export interface ProviderStatusItem {
   active_provider: {
@@ -303,11 +295,11 @@ export interface ProviderStatusItem {
   cloud_provider_available: boolean;
   external_transmission_enabled: boolean;
   fallback_state:
-    | 'local_primary'
-    | 'external_owner_approved'
-    | 'external_approval_required'
-    | 'cooldown'
-    | 'unavailable';
+    | "local_primary"
+    | "external_owner_approved"
+    | "external_approval_required"
+    | "cooldown"
+    | "unavailable";
   budget: {
     allowed: boolean;
     code: string;
@@ -417,15 +409,9 @@ export interface ActiveSessionInfo {
 }
 
 export type AgentDepartment =
-  | 'research'
-  | 'engineering'
-  | 'seo'
-  | 'design'
-  | 'content'
-  | 'analytics'
-  | 'customer_support';
+  "research" | "engineering" | "seo" | "design" | "content" | "analytics" | "customer_support";
 
-export type AgentStatus = 'active' | 'paused' | 'disabled' | 'retired';
+export type AgentStatus = "active" | "paused" | "disabled" | "retired";
 
 export interface ManagedAgentItem {
   id: string;
@@ -435,14 +421,14 @@ export interface ManagedAgentItem {
   description: string;
   status: AgentStatus;
   enabled: boolean;
-  permitted_autonomy_level: 'L0' | 'L1' | 'L2' | 'L3';
+  permitted_autonomy_level: "L0" | "L1" | "L2" | "L3";
   allowed_tool_ids: string[];
   preferred_model_ids: string[];
   backup_model_ids: string[];
   max_concurrent_jobs: number;
   timeout_ms: number;
   allowed_paths: string[];
-  network_mode: 'none' | 'allowlisted_endpoints';
+  network_mode: "none" | "allowlisted_endpoints";
   last_health_status: string;
   created_by: string;
   created_at: string;
@@ -486,7 +472,7 @@ export interface ManagedWorkerItem {
   requires_auth: boolean;
   auth_token_env_var: string | null;
   enabled: boolean;
-  health_status: 'unknown' | 'online' | 'degraded' | 'offline';
+  health_status: "unknown" | "online" | "degraded" | "offline";
   current_model_id: string | null;
   active_jobs: number;
   queue_length: number;
@@ -498,13 +484,9 @@ export interface ManagedWorkerItem {
   updated_at: string;
 }
 
-export type ManagedProjectType = 'website' | 'web_app' | 'api_service' | 'automation';
+export type ManagedProjectType = "website" | "web_app" | "api_service" | "automation";
 export type ManagedProjectDeploymentStatus =
-  | 'draft'
-  | 'pending_approval'
-  | 'deployed'
-  | 'failed'
-  | 'rolled_back';
+  "draft" | "pending_approval" | "deployed" | "failed" | "rolled_back";
 
 export interface ManagedProjectItem {
   project_id: string;
@@ -541,14 +523,9 @@ export interface ManagedProjectItem {
   canonical_status?: string | null;
 }
 
-export type ConversationStatus = 'active' | 'archived';
+export type ConversationStatus = "active" | "archived";
 export type ConversationMessageStatus =
-  | 'pending'
-  | 'sent'
-  | 'streaming'
-  | 'complete'
-  | 'failed'
-  | 'stopped';
+  "pending" | "sent" | "streaming" | "complete" | "failed" | "stopped";
 
 export interface ConversationItem {
   conversation_id: string;
@@ -571,19 +548,19 @@ export interface MessageAttachmentItem {
   file_id: string;
   owner_id: string;
   original_name: string;
-  kind: 'document' | 'image' | 'audio' | 'video';
+  kind: "document" | "image" | "audio" | "video";
   mime_type: string;
   size_bytes: number;
   created_at: string;
 }
 
 export interface AiProviderStatusItem {
-  active_provider: 'gemini' | 'local';
+  active_provider: "gemini" | "local";
   gemini: {
     configured: boolean;
     default_model: string;
     fast_model: string;
-    supported_modalities: Array<'text' | 'image' | 'audio' | 'video' | 'document'>;
+    supported_modalities: Array<"text" | "image" | "audio" | "video" | "document">;
   };
 }
 
@@ -591,7 +568,7 @@ export interface ConversationMessageItem {
   message_id: string;
   conversation_id: string;
   owner_id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
+  role: "user" | "assistant" | "system" | "tool";
   content: string;
   status: ConversationMessageStatus;
   model_id: string | null;
@@ -676,8 +653,8 @@ export interface SystemAdminOverview {
 
 export interface UnifiedLogEntry {
   log_id: string;
-  source: 'audit' | 'task_event' | 'agent_execution';
-  severity: 'info' | 'warn' | 'error';
+  source: "audit" | "task_event" | "agent_execution";
+  severity: "info" | "warn" | "error";
   timestamp: string;
   actor_id: string;
   action: string;
@@ -689,28 +666,28 @@ export interface UnifiedLogEntry {
 // -------------------- Stage 4.6 Department Agents & Multi-Agent Orchestration --------------------
 
 export type DelegationTaskStatus =
-  | 'CREATED'
-  | 'VALIDATING'
-  | 'QUEUED'
-  | 'ASSIGNED'
-  | 'RUNNING'
-  | 'WAITING_FOR_APPROVAL'
-  | 'RETRYING'
-  | 'COMPLETED'
-  | 'FAILED'
-  | 'CANCELLED';
+  | "CREATED"
+  | "VALIDATING"
+  | "QUEUED"
+  | "ASSIGNED"
+  | "RUNNING"
+  | "WAITING_FOR_APPROVAL"
+  | "RETRYING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
 
 export type Stage46Department =
-  | 'executive'
-  | 'engineering'
-  | 'design'
-  | 'seo'
-  | 'content'
-  | 'analytics'
-  | 'security'
-  | 'qa'
-  | 'support'
-  | 'research';
+  | "executive"
+  | "engineering"
+  | "design"
+  | "seo"
+  | "content"
+  | "analytics"
+  | "security"
+  | "qa"
+  | "support"
+  | "research";
 
 export interface DepartmentAgentItem {
   definition: {
@@ -737,8 +714,8 @@ export interface DepartmentAgentItem {
   };
   state: {
     agent_id: string;
-    status: 'active' | 'paused' | 'disabled' | 'retired';
-    health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+    status: "active" | "paused" | "disabled" | "retired";
+    health: "healthy" | "degraded" | "offline" | "unknown";
     current_task_id: string | null;
     tasks_completed: number;
     tasks_failed: number;
@@ -816,7 +793,7 @@ export interface DelegationMetrics {
 
 export interface DelegationAlertItem {
   alert_id: string;
-  severity: 'info' | 'warning' | 'critical';
+  severity: "info" | "warning" | "critical";
   code: string;
   message: string;
   task_id: string | null;
@@ -830,7 +807,7 @@ export interface WorkerHeartbeatItem {
   worker_id: string;
   runtime_type: string;
   endpoint: string;
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  health: "healthy" | "degraded" | "offline" | "unknown";
   active_jobs: number;
   queue_length: number;
   latency_ms: number | null;
@@ -863,7 +840,7 @@ export interface SandboxCapabilitiesItem {
   }>;
 }
 
-export type BusinessBriefStatus = 'draft' | 'approved' | 'archived';
+export type BusinessBriefStatus = "draft" | "approved" | "archived";
 
 export interface BusinessBriefContent {
   positioning: string;
@@ -899,7 +876,7 @@ export interface BusinessProductItem {
   owner_id: string;
   name: string;
   description: string;
-  status: 'draft' | 'active' | 'paused' | 'retired';
+  status: "draft" | "active" | "paused" | "retired";
   version: number;
   created_at: string;
   updated_at: string;
@@ -935,7 +912,7 @@ export interface KillSwitchState {
   updated_by: string | null;
 }
 
-export type BillingCurrency = 'INR' | 'USD';
+export type BillingCurrency = "INR" | "USD";
 
 export interface BillingIntentItem {
   intent_id: string;
@@ -944,7 +921,7 @@ export interface BillingIntentItem {
   currency: BillingCurrency;
   vendor: string;
   purpose: string;
-  status: 'owner_authorized' | 'cancelled';
+  status: "owner_authorized" | "cancelled";
   client_request_id: string | null;
   approval_id: string | null;
   metadata: Record<string, string | number | boolean>;
@@ -952,14 +929,10 @@ export interface BillingIntentItem {
   updated_at: string;
 }
 
-export type RevenueProvider = 'payoneer' | 'stripe' | 'manual';
+export type RevenueProvider = "payoneer" | "stripe" | "manual";
 export type RevenueEventType =
-  | 'payment_received'
-  | 'payout'
-  | 'refund'
-  | 'fee'
-  | 'subscription_payment';
-export type RevenueStatus = 'received' | 'pending' | 'failed' | 'refunded';
+  "payment_received" | "payout" | "refund" | "fee" | "subscription_payment";
+export type RevenueStatus = "received" | "pending" | "failed" | "refunded";
 
 export interface RevenueEventItem {
   event_id: string;
@@ -997,18 +970,18 @@ export interface MetricSummaryItem {
     description: string;
     source: string;
     window: string;
-    direction: 'up' | 'down' | 'flat';
+    direction: "up" | "down" | "flat";
   };
   latest: {
     sample_id: string;
     value: number;
     source: string;
-    quality: 'measured' | 'estimated' | 'unknown' | 'not-connected';
+    quality: "measured" | "estimated" | "unknown" | "not-connected";
     recorded_at: string;
   } | null;
   previous: { value: number } | null;
   delta: number | null;
-  status: 'measured' | 'estimated' | 'unknown' | 'not-connected';
+  status: "measured" | "estimated" | "unknown" | "not-connected";
 }
 
 export interface DailyBriefItem {
@@ -1023,7 +996,7 @@ export interface DailyBriefItem {
 export interface HealthCheckItem {
   check_id: string;
   component: string;
-  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  status: "healthy" | "degraded" | "unhealthy" | "unknown";
   detail: string;
   checked_at: string;
 }
@@ -1041,16 +1014,16 @@ export interface ResearchEvidenceItem {
   evidence_id: string;
   claim: string;
   excerpt: string;
-  truth_class: 'official' | 'primary' | 'secondary' | 'unverified';
+  truth_class: "official" | "primary" | "secondary" | "unverified";
   confidence: number;
   created_at: string;
 }
 
 export interface ContentChannelItem {
   channel_id: string;
-  platform: 'x' | 'youtube' | 'instagram';
+  platform: "x" | "youtube" | "instagram";
   display_name: string;
-  status: 'connected' | 'disconnected' | 'expired';
+  status: "connected" | "disconnected" | "expired";
   daily_cap: number;
   created_at: string;
 }
@@ -1061,7 +1034,7 @@ export interface ContentItem {
   title: string;
   body: string;
   content_class: string;
-  status: 'draft' | 'approved' | 'scheduled' | 'published' | 'failed' | 'archived';
+  status: "draft" | "approved" | "scheduled" | "published" | "failed" | "archived";
   scheduled_for: string | null;
   published_at: string | null;
   created_at: string;
@@ -1069,10 +1042,10 @@ export interface ContentItem {
 
 export interface SupportThreadItem {
   thread_id: string;
-  channel: 'email' | 'x_dm' | 'instagram_dm' | 'manual';
+  channel: "email" | "x_dm" | "instagram_dm" | "manual";
   customer_ref: string;
   subject: string;
-  status: 'open' | 'pending_approval' | 'resolved' | 'escalated' | 'closed';
+  status: "open" | "pending_approval" | "resolved" | "escalated" | "closed";
   intent: string;
   sla_due_at: string | null;
   created_at: string;
@@ -1083,12 +1056,12 @@ export interface SkillItem {
   owner_id?: string;
   name: string;
   description: string;
-  status: 'draft' | 'healthy' | 'unhealthy' | 'archived';
+  status: "draft" | "healthy" | "unhealthy" | "archived";
   category: string;
   supported_tasks: string[];
-  risk_level: 'low' | 'medium' | 'high' | 'critical';
-  validation_status: 'unvalidated' | 'valid' | 'invalid';
-  benchmark_status: 'not_run' | 'passed' | 'failed';
+  risk_level: "low" | "medium" | "high" | "critical";
+  validation_status: "unvalidated" | "valid" | "invalid";
+  benchmark_status: "not_run" | "passed" | "failed";
   lifecycle_state: string;
   quarantine_reason?: string | null;
   active_version?: number | null;
@@ -1105,9 +1078,9 @@ export interface SkillVersionItem {
   steps: Array<{ tool: string; args: Record<string, unknown>; save_as?: string }>;
   assertions: Array<Record<string, unknown>>;
   replay_input: Record<string, unknown> | null;
-  replay_status: 'pending' | 'passed' | 'failed';
-  validation_status: 'unvalidated' | 'valid' | 'invalid';
-  benchmark_status: 'not_run' | 'passed' | 'failed';
+  replay_status: "pending" | "passed" | "failed";
+  validation_status: "unvalidated" | "valid" | "invalid";
+  benchmark_status: "not_run" | "passed" | "failed";
   created_at: string;
 }
 
@@ -1117,7 +1090,7 @@ export interface SkillAssignmentItem {
   owner_id: string;
   agent_id: string;
   department_id: string | null;
-  status: 'requested' | 'approved' | 'denied' | 'revoked';
+  status: "requested" | "approved" | "denied" | "revoked";
   requested_by: string;
   approved_by: string | null;
   reason: string | null;
@@ -1129,7 +1102,7 @@ export interface SkillRunItem {
   run_id: string;
   skill_id: string;
   version: number;
-  status: 'success' | 'failed' | 'denied';
+  status: "success" | "failed" | "denied";
   detail: string;
   error_code: string | null;
   duration_ms: number;
@@ -1157,7 +1130,7 @@ export interface SkillDetailsItem {
 export interface TriggerItem {
   trigger_id: string;
   name: string;
-  kind: 'cron' | 'event';
+  kind: "cron" | "event";
   cron_expression: string | null;
   event_type: string | null;
   enabled: boolean;
@@ -1169,24 +1142,24 @@ export interface TriggerItem {
 }
 
 export type ImprovementChangeClass =
-  | 'prompt'
-  | 'skill'
-  | 'cadence'
-  | 'config'
-  | 'workflow'
-  | 'code'
-  | 'production'
-  | 'publishing'
-  | 'money'
-  | 'credentials'
-  | 'governance';
+  | "prompt"
+  | "skill"
+  | "cadence"
+  | "config"
+  | "workflow"
+  | "code"
+  | "production"
+  | "publishing"
+  | "money"
+  | "credentials"
+  | "governance";
 
 export interface ImprovementProposalItem {
   proposal_id: string;
   title: string;
   problem: string;
   proposed_change: string;
-  risk_level: 'low' | 'medium' | 'high';
+  risk_level: "low" | "medium" | "high";
   change_class: ImprovementChangeClass;
   status: string;
   created_by: string;
@@ -1201,10 +1174,10 @@ export interface ImprovementProposalItem {
 export interface ImprovementReviewItem {
   review_id: string;
   proposal_id: string;
-  review_type: 'qa' | 'security' | 'owner';
+  review_type: "qa" | "security" | "owner";
   reviewer_id: string;
   reviewer_actor_type: string;
-  decision: 'approve' | 'reject' | 'request_changes';
+  decision: "approve" | "reject" | "request_changes";
   reason: string;
   artifact_hash: string | null;
   created_at: string;
@@ -1214,7 +1187,7 @@ export interface ImprovementStandingPolicyItem {
   policy_id: string;
   name: string;
   change_classes: ImprovementChangeClass[];
-  max_risk: 'low';
+  max_risk: "low";
   max_applications: number;
   applications_used: number;
   enabled: boolean;
@@ -1230,7 +1203,7 @@ export interface ImprovementMonitorCheckItem {
   baseline_value: number | null;
   observed_value: number | null;
   sample_size: number;
-  status: 'pending' | 'passed' | 'regressed' | 'inconclusive';
+  status: "pending" | "passed" | "regressed" | "inconclusive";
   detail: string;
   checked_at: string;
 }
@@ -1254,9 +1227,9 @@ export interface ImprovementApplicationItem {
   artifact_hash: string | null;
   monitor_window_hours: number;
   auto_rollback_on_regression: boolean;
-  monitor_status: 'pending' | 'monitoring' | 'verified' | 'regressed';
+  monitor_status: "pending" | "monitoring" | "verified" | "regressed";
   applied_at: string;
-  status: 'applied' | 'rolled_back';
+  status: "applied" | "rolled_back";
 }
 
 export interface ImprovementMonitorResultItem {
@@ -1267,14 +1240,10 @@ export interface ImprovementMonitorResultItem {
   owner_notified: boolean;
 }
 
-export type EvolutionSignalSourceType =
-  | 'agent_run'
-  | 'mission_step'
-  | 'tool_invocation'
-  | 'model';
+export type EvolutionSignalSourceType = "agent_run" | "mission_step" | "tool_invocation" | "model";
 
-export type EvolutionSignalSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type EvolutionSignalStatus = 'open' | 'acknowledged' | 'resolved' | 'dismissed';
+export type EvolutionSignalSeverity = "low" | "medium" | "high" | "critical";
+export type EvolutionSignalStatus = "open" | "acknowledged" | "resolved" | "dismissed";
 
 export interface EvolutionSignalItem {
   signal_id: string;
@@ -1315,7 +1284,7 @@ export interface EvolutionSourceCountItem {
 
 export interface EvolutionOverviewItem {
   generated_at: string;
-  phase: 'phase_1_sensing';
+  phase: "phase_1_sensing";
   read_only: true;
   window_hours: number;
   counts: EvolutionSignalCountsItem;
@@ -1333,7 +1302,7 @@ export interface EvolutionSenseResultItem {
   signals: EvolutionSignalItem[];
 }
 
-export type EvolutionFindingStatus = 'open' | 'planned' | 'dismissed';
+export type EvolutionFindingStatus = "open" | "planned" | "dismissed";
 
 export interface EvolutionFindingItem {
   finding_id: string;
@@ -1351,17 +1320,17 @@ export interface EvolutionFindingItem {
 }
 
 export type EvolutionProposalStatus =
-  | 'proposed'
-  | 'experimenting'
-  | 'evaluated'
-  | 'awaiting_approval'
-  | 'approved'
-  | 'applied'
-  | 'monitoring'
-  | 'verified'
-  | 'rejected'
-  | 'rolled_back'
-  | 'monitor_failed';
+  | "proposed"
+  | "experimenting"
+  | "evaluated"
+  | "awaiting_approval"
+  | "approved"
+  | "applied"
+  | "monitoring"
+  | "verified"
+  | "rejected"
+  | "rolled_back"
+  | "monitor_failed";
 
 export interface EvolutionProposalItem {
   proposal_id: string;
@@ -1375,7 +1344,7 @@ export interface EvolutionProposalItem {
   expected_benefit: Record<string, unknown>;
   experiment_plan: Record<string, unknown>;
   rollback_plan: Record<string, unknown>;
-  risk_level: 'low' | 'medium' | 'high';
+  risk_level: "low" | "medium" | "high";
   cost_basis: string | null;
   status: EvolutionProposalStatus;
   approval_id: string | null;
@@ -1395,7 +1364,7 @@ export interface EvolutionBenchmarkCaseItem {
   task_type: string;
   input: {
     files: EvolutionBenchmarkFileItem[];
-    test_command: 'node --test' | 'python -m unittest' | 'pytest';
+    test_command: "node --test" | "python -m unittest" | "pytest";
   };
   acceptance_criteria: string[];
   scoring_rubric: Record<string, unknown>;
@@ -1411,7 +1380,7 @@ export interface EvolutionBenchmarkCaseItem {
 }
 
 export interface EvolutionExperimentMetricsItem {
-  target_metric: 'pass_rate';
+  target_metric: "pass_rate";
   baseline_pass_rate: number;
   candidate_pass_rate: number;
   wins: number;
@@ -1433,7 +1402,7 @@ export interface EvolutionExperimentItem {
   experiment_id: string;
   proposal_id: string;
   owner_id: string;
-  environment: 'sandbox';
+  environment: "sandbox";
   baseline_snapshot: Record<string, unknown>;
   candidate_snapshot: Record<string, unknown>;
   benchmark_case_ids: string[];
@@ -1441,7 +1410,7 @@ export interface EvolutionExperimentItem {
   guardrails: EvolutionExperimentGuardrailItem | Record<string, unknown>;
   sample_size: number;
   confidence: number | null;
-  result: 'pending' | 'passed' | 'failed' | 'rejected';
+  result: "pending" | "passed" | "failed" | "rejected";
   artifact_path: string | null;
   artifact_hash: string | null;
   detail: string;
@@ -1474,18 +1443,10 @@ export interface EvolutionExperimentRunResultItem {
   proposal: EvolutionProposalItem;
 }
 
-export type EvolutionApplicationStatusItem = 'applied' | 'rolled_back';
-export type EvolutionMonitorStatusItem =
-  | 'pending'
-  | 'monitoring'
-  | 'verified'
-  | 'regressed';
+export type EvolutionApplicationStatusItem = "applied" | "rolled_back";
+export type EvolutionMonitorStatusItem = "pending" | "monitoring" | "verified" | "regressed";
 
-export type EvolutionMonitorCheckStatusItem =
-  | 'pending'
-  | 'passed'
-  | 'regressed'
-  | 'inconclusive';
+export type EvolutionMonitorCheckStatusItem = "pending" | "passed" | "regressed" | "inconclusive";
 
 export interface EvolutionMonitorCheckItem {
   check_id: string;
@@ -1549,27 +1510,15 @@ export interface EvolutionRollbackResultItem {
 }
 
 export type EvolutionCapabilityCategoryItem =
-  | 'reasoning'
-  | 'tool'
-  | 'integration'
-  | 'agent'
-  | 'workflow';
+  "reasoning" | "tool" | "integration" | "agent" | "workflow";
 
 export type EvolutionCapabilityStatusItem =
-  | 'proposed'
-  | 'experimental'
-  | 'active'
-  | 'degraded'
-  | 'retired';
+  "proposed" | "experimental" | "active" | "degraded" | "retired";
 
-export type EvolutionCapabilityHealthItem = 'unknown' | 'healthy' | 'degraded' | 'failing';
+export type EvolutionCapabilityHealthItem = "unknown" | "healthy" | "degraded" | "failing";
 
 export type EvolutionCapabilityVersionStatusItem =
-  | 'draft'
-  | 'benchmarked'
-  | 'approved'
-  | 'active'
-  | 'retired';
+  "draft" | "benchmarked" | "approved" | "active" | "retired";
 
 export interface EvolutionCapabilityItem {
   capability_id: string;
@@ -1628,11 +1577,7 @@ export interface EvolutionModelPerformanceItem {
 }
 
 export type EvolutionAgentVersionStatusItem =
-  | 'draft'
-  | 'benchmarked'
-  | 'approved'
-  | 'active'
-  | 'retired';
+  "draft" | "benchmarked" | "approved" | "active" | "retired";
 
 export interface EvolutionAgentVersionItem {
   agent_version_id: string;
@@ -1655,9 +1600,9 @@ export interface EvolutionAgentVersionPromotionResultItem {
 
 export interface ConnectorBindingItem {
   binding_id: string;
-  connector: 'telegram' | 'discord' | 'voice';
+  connector: "telegram" | "discord" | "voice";
   external_chat_id: string;
-  status: 'active' | 'revoked';
+  status: "active" | "revoked";
   binding_code_used: boolean;
   created_at: string;
 }
@@ -1696,27 +1641,27 @@ export interface VoiceStatusItem {
 }
 
 export type PhoneActionTypeItem =
-  | 'open_app'
-  | 'navigate_ui'
-  | 'read_notification'
-  | 'fill_form'
-  | 'capture_screenshot'
-  | 'run_routine';
+  | "open_app"
+  | "navigate_ui"
+  | "read_notification"
+  | "fill_form"
+  | "capture_screenshot"
+  | "run_routine";
 
 export type PhoneActionStatusItem =
-  | 'pending_owner'
-  | 'approved'
-  | 'denied'
-  | 'dispatched'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
-  | 'expired';
+  | "pending_owner"
+  | "approved"
+  | "denied"
+  | "dispatched"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "expired";
 
 export interface PairedDeviceItem {
   device_id: string;
   device_name: string;
-  status: 'active' | 'revoked';
+  status: "active" | "revoked";
   created_at: string;
   updated_at: string;
   last_seen_at: string | null;
@@ -1726,7 +1671,7 @@ export interface PairedDeviceItem {
 export interface PhoneAgentItem {
   device_id: string;
   owner_id: string;
-  status: 'active' | 'disabled' | 'revoked';
+  status: "active" | "disabled" | "revoked";
   app_version: string | null;
   android_version: string | null;
   accessibility_enabled: boolean;
@@ -1743,7 +1688,7 @@ export interface PhonePreviewItem {
   app_package: string | null;
   steps: string[];
   screenshot_required: boolean;
-  risk: 'safe' | 'confirm';
+  risk: "safe" | "confirm";
   requires_confirmation: boolean;
   safe_action: boolean;
 }
@@ -1751,7 +1696,7 @@ export interface PhonePreviewItem {
 export interface PhoneEvidenceItem {
   evidence_id: string;
   action_id: string;
-  kind: 'screenshot';
+  kind: "screenshot";
   sha256: string;
   storage_ref: string;
   captured_at: string;
@@ -1767,7 +1712,7 @@ export interface PhoneActionItem {
   title: string;
   preview: PhonePreviewItem;
   payload: Record<string, unknown>;
-  risk: 'safe' | 'confirm';
+  risk: "safe" | "confirm";
   status: PhoneActionStatusItem;
   requires_confirmation: boolean;
   safe_action: boolean;
@@ -1788,7 +1733,7 @@ export interface PhoneActionItem {
 }
 
 export interface PhoneRoutineStepItem {
-  action_type: Exclude<PhoneActionTypeItem, 'run_routine'>;
+  action_type: Exclude<PhoneActionTypeItem, "run_routine">;
   app_package?: string | null;
   title: string;
   payload?: Record<string, unknown>;
@@ -1800,7 +1745,7 @@ export interface PhoneRoutineItem {
   name: string;
   description: string;
   steps: PhoneRoutineStepItem[];
-  status: 'draft' | 'approved' | 'disabled';
+  status: "draft" | "approved" | "disabled";
   approved_by: string | null;
   approved_at: string | null;
   created_at: string;
@@ -1811,7 +1756,7 @@ export interface PhoneHealthItem {
   check_id: string;
   device_id: string;
   owner_id: string;
-  status: 'healthy' | 'degraded' | 'unavailable';
+  status: "healthy" | "degraded" | "unavailable";
   accessibility_enabled: boolean;
   notification_access: boolean;
   screenshot_capable: boolean;
@@ -1824,24 +1769,20 @@ export interface PhoneHealthItem {
 // ==================== Workforce Registry Types ====================
 
 export type WorkforceDepartmentId =
-  | 'executive'
-  | 'security'
-  | 'engineering'
-  | 'business'
-  | 'operations'
-  | 'design'
-  | 'quality'
-  | 'research'
-  | 'marketing';
+  | "executive"
+  | "security"
+  | "engineering"
+  | "business"
+  | "operations"
+  | "design"
+  | "quality"
+  | "research"
+  | "marketing";
 
-export type WorkforceEmployeeStatus = 'active' | 'idle' | 'blocked' | 'retired';
+export type WorkforceEmployeeStatus = "active" | "idle" | "blocked" | "retired";
 export type WorkforceAssignmentStatus =
-  | 'assigned'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled'
-  | 'blocked';
-export type WorkforceReviewVerdict = 'pass' | 'pass_with_findings' | 'fail';
+  "assigned" | "in_progress" | "completed" | "cancelled" | "blocked";
+export type WorkforceReviewVerdict = "pass" | "pass_with_findings" | "fail";
 
 export interface WorkforceRoleItem {
   role_id: string;
@@ -1959,7 +1900,7 @@ export interface WorkforceCycleItem {
   assignments: WorkforceAssignmentItem[];
   stages: Array<{
     stage: string;
-    status: 'completed' | 'escalated';
+    status: "completed" | "escalated";
     detail: string;
   }>;
   escalated: boolean;
@@ -1969,27 +1910,15 @@ export interface WorkforceCycleItem {
 
 // ==================== Security Division Types ====================
 
-export type SecurityAssetKind =
-  | 'web_app'
-  | 'api'
-  | 'domain'
-  | 'container'
-  | 'repository'
-  | 'lab';
-export type SecurityAssetEnvironment = 'lab' | 'staging' | 'production';
-export type SecurityAssetStatus = 'pending' | 'authorized' | 'revoked';
+export type SecurityAssetKind = "web_app" | "api" | "domain" | "container" | "repository" | "lab";
+export type SecurityAssetEnvironment = "lab" | "staging" | "production";
+export type SecurityAssetStatus = "pending" | "authorized" | "revoked";
 export type SecurityFindingStatus =
-  | 'open'
-  | 'validated'
-  | 'fix_in_progress'
-  | 'fixed'
-  | 'verified'
-  | 'closed'
-  | 'rejected';
+  "open" | "validated" | "fix_in_progress" | "fixed" | "verified" | "closed" | "rejected";
 
 export interface SecurityOwnershipProofItem {
   target: string;
-  type: 'dns_txt' | 'file' | 'registrar';
+  type: "dns_txt" | "file" | "registrar";
   value: string;
   verified?: boolean;
   verified_at?: string;
@@ -2019,7 +1948,7 @@ export interface SecurityDivisionStaffItem {
 export interface SecurityDivisionEngagementItem {
   engagement_id: string;
   owner_id: string;
-  status: 'active' | 'expired' | 'revoked';
+  status: "active" | "expired" | "revoked";
   asset_ids: string[];
   production_approved: boolean;
   manifest: Record<string, unknown>;
@@ -2039,7 +1968,7 @@ export interface SecurityDivisionFindingItem {
   target: string;
   path: string;
   capability: string;
-  severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
+  severity: "info" | "low" | "medium" | "high" | "critical";
   title: string;
   detail: string;
   reproduction: string[];
@@ -2049,7 +1978,7 @@ export interface SecurityDivisionFindingItem {
   assigned_to_employee_id: string | null;
   fixed_by_employee_id: string | null;
   verified_by_employee_id: string | null;
-  retest_result: 'passed' | 'failed' | null;
+  retest_result: "passed" | "failed" | null;
   created_at: string;
   updated_at: string;
   closed_at: string | null;
@@ -2061,7 +1990,7 @@ export interface SecurityRetestItem {
   engagement_id: string;
   owner_id: string;
   performed_by_employee_id: string;
-  status: 'pending' | 'passed' | 'failed';
+  status: "pending" | "passed" | "failed";
   evidence: string[];
   notes: string;
   created_at: string;
@@ -2078,18 +2007,18 @@ export interface SecurityDivisionOverviewItem {
 
 // ==================== Desktop Companion Types ====================
 
-export type DesktopRiskItem = 'low' | 'medium' | 'high' | 'destructive';
-export type DesktopSessionStatusItem = 'active' | 'stopped' | 'expired';
+export type DesktopRiskItem = "low" | "medium" | "high" | "destructive";
+export type DesktopSessionStatusItem = "active" | "stopped" | "expired";
 export type DesktopActionStatusItem =
-  | 'pending_owner'
-  | 'pending_confirm'
-  | 'approved'
-  | 'denied'
-  | 'dispatched'
-  | 'completed'
-  | 'failed'
-  | 'expired'
-  | 'stopped';
+  | "pending_owner"
+  | "pending_confirm"
+  | "approved"
+  | "denied"
+  | "dispatched"
+  | "completed"
+  | "failed"
+  | "expired"
+  | "stopped";
 
 export interface DesktopToolItem {
   name: string;
@@ -2197,14 +2126,9 @@ export interface DesktopPreviewItem {
 // ==================== Owner personalisation ====================
 
 export type MemoryCategory =
-  | 'owner'
-  | 'project'
-  | 'business'
-  | 'conversation'
-  | 'operational'
-  | 'rules';
+  "owner" | "project" | "business" | "conversation" | "operational" | "rules";
 
-export type MemoryVerificationStatus = 'confirmed' | 'observed' | 'uncertain';
+export type MemoryVerificationStatus = "confirmed" | "observed" | "uncertain";
 
 export interface PersonalizationInteractionPreferences {
   voice_first: boolean;
@@ -2213,13 +2137,13 @@ export interface PersonalizationInteractionPreferences {
 }
 
 export interface PersonalizationUiPreferences {
-  density: 'comfortable' | 'compact';
+  density: "comfortable" | "compact";
   reduce_motion: boolean;
   compact_summaries: boolean;
 }
 
 export interface PersonalizationWorkHabits {
-  planning_style: 'structured' | 'exploratory';
+  planning_style: "structured" | "exploratory";
   focus_hours: string | null;
   pinned_project_ids: string[];
 }
@@ -2227,7 +2151,7 @@ export interface PersonalizationWorkHabits {
 export interface PersonalizationProjectPreference {
   project_id: string;
   note: string;
-  response_length: 'brief' | 'balanced' | 'detailed' | null;
+  response_length: "brief" | "balanced" | "detailed" | null;
   updated_at: string;
 }
 
@@ -2236,14 +2160,9 @@ export interface PersonalizationProfile {
   preferred_name: string | null;
   language: string;
   timezone: string;
-  communication_style:
-    | 'warm_direct'
-    | 'concise'
-    | 'analytical'
-    | 'creative'
-    | 'collaborative';
-  response_length: 'brief' | 'balanced' | 'detailed';
-  explanation_level: 'minimal' | 'contextual' | 'thorough';
+  communication_style: "warm_direct" | "concise" | "analytical" | "creative" | "collaborative";
+  response_length: "brief" | "balanced" | "detailed";
+  explanation_level: "minimal" | "contextual" | "thorough";
   interaction_preferences: PersonalizationInteractionPreferences;
   ui_preferences: PersonalizationUiPreferences;
   work_habits: PersonalizationWorkHabits;
@@ -2258,12 +2177,12 @@ export interface PersonalizationProfile {
 export interface PersonalizationObservation {
   observation_id: string;
   owner_id: string;
-  category: 'interaction' | 'communication' | 'workflow' | 'ui' | 'project';
+  category: "interaction" | "communication" | "workflow" | "ui" | "project";
   signal_key: string;
   signal_value: string;
   label: string;
   confidence: number;
-  status: 'observed' | 'suggested' | 'confirmed' | 'dismissed';
+  status: "observed" | "suggested" | "confirmed" | "dismissed";
   evidence_count: number;
   project_id: string | null;
   source: string;
@@ -2295,15 +2214,15 @@ export interface OwnerRuleVersion {
 export interface OwnerRuleConflict {
   code: string;
   message: string;
-  severity: 'warning' | 'critical';
+  severity: "warning" | "critical";
 }
 
 export type MemoryAuthority =
-  | 'owner_confirmed'
-  | 'experimentally_verified'
-  | 'externally_sourced'
-  | 'agent_observed'
-  | 'unverified';
+  | "owner_confirmed"
+  | "experimentally_verified"
+  | "externally_sourced"
+  | "agent_observed"
+  | "unverified";
 
 export interface MemoryEntryItem {
   entry_id: string;
@@ -2361,33 +2280,29 @@ export interface ConversationSummary {
 // -------------------- Phase 5 Organisation Execution --------------------
 
 export type OrganisationDepartmentId =
-  | 'intelligence_strategy'
-  | 'engineering_development'
-  | 'design_experience'
-  | 'product_innovation'
-  | 'marketing_growth'
-  | 'business_operations'
-  | 'finance_administration'
-  | 'security_governance'
-  | 'customer_intelligence_support';
+  | "intelligence_strategy"
+  | "engineering_development"
+  | "design_experience"
+  | "product_innovation"
+  | "marketing_growth"
+  | "business_operations"
+  | "finance_administration"
+  | "security_governance"
+  | "customer_intelligence_support";
 
 export type OrganisationRuntimeBinding =
-  | 'mission_handler'
-  | 'agent_loop'
-  | 'security_division'
-  | 'workforce_only'
-  | 'unimplemented';
+  "mission_handler" | "agent_loop" | "security_division" | "workforce_only" | "unimplemented";
 
 export type OrganisationAgentStatus =
-  | 'registered'
-  | 'configured'
-  | 'available'
-  | 'running'
-  | 'executing'
-  | 'finished'
-  | 'failed'
-  | 'blocked'
-  | 'retired';
+  | "registered"
+  | "configured"
+  | "available"
+  | "running"
+  | "executing"
+  | "finished"
+  | "failed"
+  | "blocked"
+  | "retired";
 
 export interface OrganisationDepartmentItem {
   department_id: OrganisationDepartmentId;
@@ -2403,12 +2318,12 @@ export interface OrganisationDepartmentItem {
 export interface OrganisationAgentItem {
   agent_id: string;
   name: string;
-  department_id: OrganisationDepartmentId | 'office_of_the_ceo';
+  department_id: OrganisationDepartmentId | "office_of_the_ceo";
   role: string;
   mission: string;
   capabilities: string[];
   permission_ceiling: string[];
-  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  max_autonomy: "L0" | "L1" | "L2" | "L3";
   memory_access: string;
   reports_to_agent_id: string | null;
   runtime_binding: OrganisationRuntimeBinding;
@@ -2454,7 +2369,7 @@ export interface OrganisationCeoDepartmentRationaleItem {
 }
 
 export interface OrganisationCeoModelAssistanceItem {
-  status: 'executed' | 'unavailable' | 'invalid_output' | 'not_requested';
+  status: "executed" | "unavailable" | "invalid_output" | "not_requested";
   worker_id: string;
   runtime_type: string;
   model_name: string;
@@ -2468,7 +2383,7 @@ export interface OrganisationCeoModelAssistanceItem {
 export interface OrganisationClarificationQuestionItem {
   question_id: string;
   question: string;
-  source: 'deterministic' | 'model';
+  source: "deterministic" | "model";
   answer: string | null;
   answered_at: string | null;
 }
@@ -2477,7 +2392,7 @@ export interface OrganisationCeoAnalysisItem {
   objective: string;
   summary: string;
   mission_type: string;
-  complexity: 'low' | 'moderate' | 'high';
+  complexity: "low" | "moderate" | "high";
   estimated_agents: number;
   estimated_tasks: number;
   max_parallel_tasks: number;
@@ -2500,7 +2415,7 @@ export interface OrganisationRouteAssignmentItem {
   chief_agent_id: string;
   execution_agent_id: string | null;
   objective: string;
-  status: 'planned' | 'blocked';
+  status: "planned" | "blocked";
   execution_ready: boolean;
   blockers: string[];
   depends_on: string[];
@@ -2519,15 +2434,15 @@ export interface OrganisationRoutePlanItem {
   mission_id: string | null;
   objective: string;
   mission_type: string;
-  status: 'planned' | 'blocked';
+  status: "planned" | "blocked";
   execution_ready: boolean;
   assignments: OrganisationRouteAssignmentItem[];
   blockers: string[];
   analysis: OrganisationCeoAnalysisItem;
-  clarification_status: 'required' | 'answered' | 'not_required';
+  clarification_status: "required" | "answered" | "not_required";
   clarification_questions: OrganisationClarificationQuestionItem[];
   clarification_context_ids: string[];
-  approval_status: 'pending' | 'approved';
+  approval_status: "pending" | "approved";
   approved_at: string | null;
   approved_by: string | null;
   approval_reason: string | null;
@@ -2543,7 +2458,7 @@ export interface OrganisationExecutionReadinessItem {
 }
 
 export interface OrganisationExecutorSelectionItem extends OrganisationExecutionReadinessItem {
-  kind: 'chief' | 'specialist';
+  kind: "chief" | "specialist";
 }
 
 export interface OrganisationPlanReadinessItem {
@@ -2562,14 +2477,14 @@ export interface OrganisationDispatchAssignmentItem {
   department_id: OrganisationDepartmentId;
   canonical_chief_agent_id: string;
   canonical_executor_agent_id?: string;
-  executor_kind?: 'chief' | 'specialist';
+  executor_kind?: "chief" | "specialist";
   execution_agent_id: string;
   action: string;
   delegation_key: string;
 }
 
 export interface OrganisationDispatchRecoveryItem {
-  recommendation: 'none' | 'retry' | 'reassign' | 'pause' | 'escalate';
+  recommendation: "none" | "retry" | "reassign" | "pause" | "escalate";
   reason_codes: string[];
   retryable_task_ids: string[];
   non_retryable_task_ids: string[];
@@ -2580,8 +2495,8 @@ export interface OrganisationDispatchRecoveryItem {
 
 export interface OrganisationRecoveryActionItem {
   action_id: string;
-  action: 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel';
-  status: 'requested' | 'completed' | 'rejected';
+  action: "retry" | "reassign" | "escalate" | "pause" | "cancel";
+  status: "requested" | "completed" | "rejected";
   reason: string;
   actor_id: string;
   task_ids: string[];
@@ -2596,7 +2511,7 @@ export interface OrganisationDispatchItem {
   project_id: string | null;
   delegation_project_id: string;
   root_task_id: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'blocked';
+  status: "queued" | "running" | "completed" | "failed" | "blocked";
   assignments: OrganisationDispatchAssignmentItem[];
   summary: Record<string, unknown>;
   recovery: OrganisationDispatchRecoveryItem;
@@ -2606,17 +2521,17 @@ export interface OrganisationDispatchItem {
 }
 
 export type OrganisationRoleClassification =
-  | 'VERIFIED_OPERATIONAL'
-  | 'PARTIALLY_OPERATIONAL'
-  | 'IMPLEMENTED_BUT_NOT_VERIFIED'
-  | 'REGISTERED_ONLY'
-  | 'NOT_IMPLEMENTED'
-  | 'BLOCKED';
+  | "VERIFIED_OPERATIONAL"
+  | "PARTIALLY_OPERATIONAL"
+  | "IMPLEMENTED_BUT_NOT_VERIFIED"
+  | "REGISTERED_ONLY"
+  | "NOT_IMPLEMENTED"
+  | "BLOCKED";
 
 export interface OrganisationRoleInventoryItem {
   agent_id: string;
   name: string;
-  department_id: OrganisationDepartmentId | 'office_of_the_ceo';
+  department_id: OrganisationDepartmentId | "office_of_the_ceo";
   role: string;
   mission: string;
   capabilities: string[];
@@ -2628,7 +2543,7 @@ export interface OrganisationRoleInventoryItem {
   model_blockers: string[];
   tool_ids: string[];
   permission_ceiling: string[];
-  max_autonomy: 'L0' | 'L1' | 'L2' | 'L3';
+  max_autonomy: "L0" | "L1" | "L2" | "L3";
   memory_access: string;
   reports_to_agent_id: string | null;
   runtime_binding: OrganisationRuntimeBinding;
@@ -2639,23 +2554,30 @@ export interface OrganisationRoleInventoryItem {
   output_schema: string;
   acceptance_requirements: string[];
   readiness: OrganisationExecutionReadinessItem;
-  adapter_specificity: 'direct' | 'domain_shared' | 'shared' | 'missing';
+  adapter_specificity: "direct" | "domain_shared" | "shared" | "missing";
   classification: OrganisationRoleClassification;
   classification_reason: string;
+  lifecycle_stages?: {
+    defined: boolean;
+    implemented: boolean;
+    tool_connected: boolean;
+    tested: boolean;
+    operational: boolean;
+  };
   current_status: OrganisationAgentStatus;
   active_dispatch_ids: string[];
   completed_dispatches: number;
   failed_dispatches: number;
-  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
+  review_status: "not_run" | "pending" | "accepted" | "rejected" | "failed";
   execution_evidence: Array<{
     dispatch_id: string;
     plan_id: string;
     assignment_id: string;
-    dispatch_status: OrganisationDispatchItem['status'];
+    dispatch_status: OrganisationDispatchItem["status"];
     qa_accepted: boolean;
     updated_at: string;
   }>;
-  adapter_health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  adapter_health: "healthy" | "degraded" | "offline" | "unknown";
   adapter_busy: boolean;
 }
 
@@ -2666,13 +2588,20 @@ export interface OrganisationDepartmentWorkforceItem {
   chief_agent_id: string;
   role_count: number;
   classifications: Record<OrganisationRoleClassification, number>;
+  stage_counts?: {
+    defined: number;
+    implemented: number;
+    tool_connected: number;
+    tested: number;
+    operational: number;
+  };
   execution_ready_count: number;
   operational_count: number;
   active_assignment_count: number;
   completed_dispatches: number;
   failed_dispatches: number;
-  review_status: 'not_run' | 'pending' | 'accepted' | 'rejected' | 'failed';
-  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  review_status: "not_run" | "pending" | "accepted" | "rejected" | "failed";
+  health: "healthy" | "degraded" | "offline" | "unknown";
   blockers: string[];
   roles: OrganisationRoleInventoryItem[];
 }
@@ -2687,6 +2616,13 @@ export interface OrganisationWorkforceInventoryItem {
     departmental_roles: number;
     total_roles_including_ceo: number;
     by_classification: Record<OrganisationRoleClassification, number>;
+    by_stage?: {
+      defined: number;
+      implemented: number;
+      tool_connected: number;
+      tested: number;
+      operational: number;
+    };
     verified_operational: number;
     partially_operational: number;
     blocked: number;
@@ -2711,13 +2647,13 @@ export interface OrganisationWorkforceInventoryItem {
     offline: number;
     unknown: number;
   };
-  dispatches: OrganisationHealthItem['dispatches'];
+  dispatches: OrganisationHealthItem["dispatches"];
   blockers: string[];
 }
 
 export interface OrganisationHealthItem {
   generated_at: string;
-  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  status: "healthy" | "degraded" | "unhealthy" | "unknown";
   chiefs: {
     total: number;
     ready: number;
@@ -2764,9 +2700,9 @@ export interface OrganisationRuntimeTickItem {
   errors: string[];
 }
 
-export type OperationalSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type OperationalClassification = 'confirmed' | 'suspected';
-export type OperationalFindingStatus = 'open' | 'acknowledged' | 'resolved';
+export type OperationalSeverity = "low" | "medium" | "high" | "critical";
+export type OperationalClassification = "confirmed" | "suspected";
+export type OperationalFindingStatus = "open" | "acknowledged" | "resolved";
 
 export interface OperationalFindingItem {
   finding_id: string;
@@ -2818,7 +2754,7 @@ export interface OperationalResourceItem {
 
 export interface OperationalStorageItem {
   db_bytes: number;
-  integrity: 'ok' | 'failed' | 'unknown';
+  integrity: "ok" | "failed" | "unknown";
   free_bytes: number | null;
   total_bytes: number | null;
 }
@@ -2832,7 +2768,7 @@ export interface OperationalSchedulerItem {
 
 export interface OperationalIntelligenceSummaryItem {
   captured_at: string;
-  status: 'healthy' | 'attention' | 'degraded' | 'critical' | 'unknown';
+  status: "healthy" | "attention" | "degraded" | "critical" | "unknown";
   confirmed: number;
   suspected: number;
   open: number;
@@ -2849,7 +2785,7 @@ export interface OperationalBackupItem {
   backup_id: string;
   owner_id: string;
   archive_path: string;
-  status: 'created' | 'verified' | 'failed';
+  status: "created" | "verified" | "failed";
   created_at: string;
   db_size_bytes: number;
   archive_size_bytes: number;
@@ -2857,14 +2793,14 @@ export interface OperationalBackupItem {
   manifest: Record<string, unknown>;
   verified_at: string | null;
   restore_tested_at: string | null;
-  restore_status: 'passed' | 'failed' | null;
+  restore_status: "passed" | "failed" | null;
   notes: string;
 }
 
 export interface DeploymentReadinessCheckItem {
   check_id: string;
   label: string;
-  status: 'pass' | 'warn' | 'fail' | 'not-verified';
+  status: "pass" | "warn" | "fail" | "not-verified";
   detail: string;
   evidence: string[];
   recommendation: string;
@@ -2873,9 +2809,9 @@ export interface DeploymentReadinessCheckItem {
 export interface DeploymentReadinessReportItem {
   generated_at: string;
   environment: string;
-  overall: 'ready' | 'partial' | 'not-ready';
+  overall: "ready" | "partial" | "not-ready";
   production_ready: false;
-  production_decision: 'NO-GO';
+  production_decision: "NO-GO";
   owner_approval_required: true;
   checks: DeploymentReadinessCheckItem[];
 }
@@ -2890,7 +2826,7 @@ export interface OperationalTraceItem {
   task_id: string | null;
   agent_id: string | null;
   model_id: string | null;
-  status: 'running' | 'completed' | 'failed' | 'blocked' | 'cancelled';
+  status: "running" | "completed" | "failed" | "blocked" | "cancelled";
   started_at: string;
   finished_at: string | null;
   duration_ms: number | null;
@@ -2928,7 +2864,7 @@ export interface RecoveryActionItem {
   owner_id: string;
   kind: string;
   target: string;
-  status: 'running' | 'completed' | 'failed' | 'skipped';
+  status: "running" | "completed" | "failed" | "skipped";
   detail: string;
   evidence: Record<string, unknown>;
   idempotency_key: string;
@@ -2951,27 +2887,27 @@ export interface OperationalIntelligenceResponse {
 // -------------------- Owner HQ mission types --------------------
 
 export type MissionStatusItem =
-  | 'needs_clarification'
-  | 'compiled'
-  | 'running'
-  | 'paused'
-  | 'waiting_for_approval'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
+  | "needs_clarification"
+  | "compiled"
+  | "running"
+  | "paused"
+  | "waiting_for_approval"
+  | "completed"
+  | "failed"
+  | "cancelled";
 
 export type MissionStepStatusItem =
-  | 'planned'
-  | 'queued'
-  | 'running'
-  | 'waiting_for_approval'
-  | 'succeeded'
-  | 'failed'
-  | 'cancelled'
-  | 'blocked';
+  | "planned"
+  | "queued"
+  | "running"
+  | "waiting_for_approval"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "blocked";
 
 export interface MissionPlanApprovalItem {
-  status: 'pending' | 'approved' | 'rejected';
+  status: "pending" | "approved" | "rejected";
   required: boolean;
   approved_at: string | null;
   approved_by: string | null;
@@ -3079,7 +3015,7 @@ export interface MissionItem {
   approval_checkpoints: string[];
   acceptance_criteria: string[];
   expected_outputs: string[];
-  context_snapshot: MissionPlanItem['context_snapshot'];
+  context_snapshot: MissionPlanItem["context_snapshot"];
   result: Record<string, unknown> | null;
   error: { code: string; message: string; retryable: boolean } | null;
   checkpoint: Record<string, unknown> | null;
@@ -3188,18 +3124,18 @@ export interface MissionReportItem {
 /* Phase 25 Self-Knowledge */
 
 export type SelfKnowledgeStatus =
-  | 'VERIFIED OPERATIONAL'
-  | 'PARTIALLY OPERATIONAL'
-  | 'IMPLEMENTED BUT NOT VERIFIED'
-  | 'NOT IMPLEMENTED'
-  | 'BLOCKED';
+  | "VERIFIED OPERATIONAL"
+  | "PARTIALLY OPERATIONAL"
+  | "IMPLEMENTED BUT NOT VERIFIED"
+  | "NOT IMPLEMENTED"
+  | "BLOCKED";
 
 export interface SelfKnowledgeDocumentItem {
   document_id: string;
-  document_type: 'identity' | 'constitution';
+  document_type: "identity" | "constitution";
   version: number;
   content_hash: string;
-  status: 'active' | 'draft' | 'superseded';
+  status: "active" | "draft" | "superseded";
   created_by: string;
   created_at: string;
   activated_by: string | null;
@@ -3344,14 +3280,9 @@ export interface SelfKnowledgeOverviewItem {
 }
 
 export type FileIngestionStatus =
-  | 'pending'
-  | 'processing'
-  | 'ready'
-  | 'partial'
-  | 'failed'
-  | 'deleted';
+  "pending" | "processing" | "ready" | "partial" | "failed" | "deleted";
 
-export type FileIngestionKind = 'document' | 'image' | 'audio' | 'video';
+export type FileIngestionKind = "document" | "image" | "audio" | "video";
 
 export interface IngestedFileItem {
   file_id: string;
@@ -3422,13 +3353,13 @@ export interface FileGroundingItem {
 
 export interface FileAnalysisItem {
   analysis_id: string;
-  kind: 'summary' | 'question' | 'compare' | 'extract';
+  kind: "summary" | "question" | "compare" | "extract";
   file_ids: string[];
   prompt: string | null;
   output: string;
   model_id: string | null;
   runtime_type: string | null;
-  status: 'complete' | 'unavailable' | 'failed';
+  status: "complete" | "unavailable" | "failed";
   error_code: string | null;
   error_message: string | null;
   created_at: string;
@@ -3468,7 +3399,7 @@ export interface FileCapabilitiesItem {
   transcription_status: string;
   video_status: string;
   frame_extraction_status: string;
-  malware_scanner: 'configured' | 'not_configured';
+  malware_scanner: "configured" | "not_configured";
   limitations: string[];
   families: FileCapabilityFamilyItem[];
 }
@@ -3476,19 +3407,19 @@ export interface FileCapabilitiesItem {
 // -------------------- Autonomous Core --------------------
 
 export type AutonomousTaskStatusItem =
-  | 'draft'
-  | 'researching'
-  | 'planning'
-  | 'awaiting_owner_input'
-  | 'awaiting_approval'
-  | 'queued'
-  | 'running'
-  | 'verifying'
-  | 'completed'
-  | 'completed_with_findings'
-  | 'failed'
-  | 'cancelled'
-  | 'recovering';
+  | "draft"
+  | "researching"
+  | "planning"
+  | "awaiting_owner_input"
+  | "awaiting_approval"
+  | "queued"
+  | "running"
+  | "verifying"
+  | "completed"
+  | "completed_with_findings"
+  | "failed"
+  | "cancelled"
+  | "recovering";
 
 export interface AutonomousTaskEvidenceItem {
   evidence_id: string;
@@ -3564,33 +3495,27 @@ export interface AutonomousTaskDetailItem {
 }
 
 export type IntelligenceAgentIdItem =
-  | 'chief_intelligence_officer'
-  | 'strategic_planning'
-  | 'business_intelligence'
-  | 'opportunity_research'
-  | 'market_research'
-  | 'competitive_analysis'
-  | 'continuous_learning';
+  | "chief_intelligence_officer"
+  | "strategic_planning"
+  | "business_intelligence"
+  | "opportunity_research"
+  | "market_research"
+  | "competitive_analysis"
+  | "continuous_learning";
 
 export type IntelligenceAgentCodeItem =
-  | 'INT-001'
-  | 'INT-002'
-  | 'INT-003'
-  | 'INT-004'
-  | 'INT-005'
-  | 'INT-006'
-  | 'INT-007';
+  "INT-001" | "INT-002" | "INT-003" | "INT-004" | "INT-005" | "INT-006" | "INT-007";
 
 export type IntelligenceLifecycleStateItem =
-  | 'registered'
-  | 'configured'
-  | 'available'
-  | 'assigned'
-  | 'running'
-  | 'waiting'
-  | 'completed'
-  | 'failed'
-  | 'disabled';
+  | "registered"
+  | "configured"
+  | "available"
+  | "assigned"
+  | "running"
+  | "waiting"
+  | "completed"
+  | "failed"
+  | "disabled";
 
 export interface IntelligenceOpportunityWeightsItem {
   market_demand: number;
@@ -3657,16 +3582,16 @@ export interface IntelligenceKnowledgeEntryItem {
   owner_id: string;
   mission_id: string | null;
   agent_id: IntelligenceAgentIdItem;
-  category: 'working' | 'episodic' | 'semantic' | 'procedural';
+  category: "working" | "episodic" | "semantic" | "procedural";
   title: string;
   content: string;
   dedupe_hash: string;
   source_date: string | null;
   data_date: string | null;
-  freshness_status: 'current' | 'aging' | 'stale' | 'undated';
+  freshness_status: "current" | "aging" | "stale" | "undated";
   contradicts_entry_id: string | null;
   confidence: number;
-  status: 'active' | 'stale' | 'contradicted' | 'archived';
+  status: "active" | "stale" | "contradicted" | "archived";
   created_at: string;
   updated_at: string;
 }
@@ -3676,7 +3601,7 @@ export interface IntelligenceSpecialistResultItem {
   agent_id: IntelligenceAgentIdItem;
   agent_code: IntelligenceAgentCodeItem;
   agent_name: string;
-  status: 'completed' | 'failed' | 'blocked';
+  status: "completed" | "failed" | "blocked";
   round: number;
   started_at: string;
   completed_at: string;
@@ -3710,13 +3635,13 @@ export interface IntelligenceSpecialistResultItem {
 export interface IntelligenceCioReportItem {
   mission_id: string;
   owner_id: string;
-  department_id: 'intelligence_strategy';
-  cio_agent_id: 'chief_intelligence_officer';
-  cio_agent_code: 'INT-001';
+  department_id: "intelligence_strategy";
+  cio_agent_id: "chief_intelligence_officer";
+  cio_agent_code: "INT-001";
   authority_config: {
-    authority: 'department-plus';
-    coordination: 'parallel-only';
-    final_reporting: 'ceo';
+    authority: "department-plus";
+    coordination: "parallel-only";
+    final_reporting: "ceo";
   };
   identity_verification: {
     product_name: string;
@@ -3726,7 +3651,7 @@ export interface IntelligenceCioReportItem {
     violations: string[];
   };
   objective: string;
-  status: 'completed' | 'completed_with_warnings' | 'blocked' | 'failed';
+  status: "completed" | "completed_with_warnings" | "blocked" | "failed";
   selected_agents: IntelligenceAgentIdItem[];
   waves: Array<{
     round: number;
@@ -3755,7 +3680,7 @@ export interface IntelligenceCioReportItem {
   };
   conflicts: Array<{
     conflict_id: string;
-    severity: 'low' | 'medium' | 'high';
+    severity: "low" | "medium" | "high";
     topic: string;
     agents_involved: IntelligenceAgentIdItem[];
     description: string;
@@ -3765,7 +3690,7 @@ export interface IntelligenceCioReportItem {
     escalation_id: string;
     reason_code: string;
     title: string;
-    target: 'ceo' | 'human_owner';
+    target: "ceo" | "human_owner";
     requires_approval: true;
     requested_by_agent_id: IntelligenceAgentIdItem;
     detail: string;
@@ -3777,7 +3702,7 @@ export interface IntelligenceCioReportItem {
   risks: string[];
   recommended_next_actions: string[];
   overall_confidence: number;
-  confidence_label: 'high' | 'moderate' | 'low' | 'insufficient';
+  confidence_label: "high" | "moderate" | "low" | "insufficient";
   duration_ms: number;
   created_at: string;
   completed_at: string;
@@ -3802,23 +3727,22 @@ export interface IntelligenceDepartmentOverviewItem {
     organisationalModel: string;
   };
   cio_authority_config: {
-    authority: 'department-plus';
-    coordination: 'parallel-only';
-    final_reporting: 'ceo';
+    authority: "department-plus";
+    coordination: "parallel-only";
+    final_reporting: "ceo";
   };
   opportunity_weights: IntelligenceOpportunityWeightsItem;
   agents: IntelligenceDepartmentAgentCardItem[];
   recent_missions: IntelligenceMissionSummaryItem[];
-  knowledge_counts: Record<'working' | 'episodic' | 'semantic' | 'procedural', number>;
+  knowledge_counts: Record<"working" | "episodic" | "semantic" | "procedural", number>;
   health: {
-    status: 'healthy' | 'degraded' | 'halted';
+    status: "healthy" | "degraded" | "halted";
     kill_switch_active: boolean;
     available_agents: number;
     disabled_agents: number;
     model_worker_attached: boolean;
     model_worker_id?: string | null;
-    model_worker_scope?: 'local' | 'external' | 'none';
+    model_worker_scope?: "local" | "external" | "none";
     active_missions?: number;
   };
 }
-

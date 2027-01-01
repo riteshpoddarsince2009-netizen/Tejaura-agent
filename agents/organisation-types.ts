@@ -413,6 +413,14 @@ export interface OrganisationRoleExecutionEvidence {
   updated_at: string;
 }
 
+export interface OrganisationRoleLifecycleStages {
+  defined: boolean;
+  implemented: boolean;
+  tool_connected: boolean;
+  tested: boolean;
+  operational: boolean;
+}
+
 export interface OrganisationRoleInventory {
   agent_id: string;
   name: string;
@@ -442,6 +450,7 @@ export interface OrganisationRoleInventory {
   adapter_specificity: "direct" | "domain_shared" | "shared" | "missing";
   classification: OrganisationRoleClassification;
   classification_reason: string;
+  lifecycle_stages: OrganisationRoleLifecycleStages;
   current_status: OrganisationAgentStatus;
   active_dispatch_ids: string[];
   completed_dispatches: number;
@@ -459,6 +468,13 @@ export interface OrganisationDepartmentWorkforceInventory {
   chief_agent_id: string;
   role_count: number;
   classifications: Record<OrganisationRoleClassification, number>;
+  stage_counts: {
+    defined: number;
+    implemented: number;
+    tool_connected: number;
+    tested: number;
+    operational: number;
+  };
   execution_ready_count: number;
   operational_count: number;
   active_assignment_count: number;
@@ -480,6 +496,13 @@ export interface OrganisationWorkforceInventory {
     departmental_roles: number;
     total_roles_including_ceo: number;
     by_classification: Record<OrganisationRoleClassification, number>;
+    by_stage: {
+      defined: number;
+      implemented: number;
+      tool_connected: number;
+      tested: number;
+      operational: number;
+    };
     verified_operational: number;
     partially_operational: number;
     blocked: number;

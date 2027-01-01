@@ -252,7 +252,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "plan_workspace",
     name: "Strategic Workspace Planner",
-    description: "Structures strategic goals, phased roadmaps, milestones, constraints, and scenarios inside owner workspace.",
+    description:
+      "Structures strategic goals, phased roadmaps, milestones, constraints, and scenarios inside owner workspace.",
     category: "intelligence",
     permission_scope: "agent:plan",
     risk_level: "low",
@@ -260,7 +261,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "research_fetch",
     name: "Controlled Research Source Fetcher",
-    description: "Fetches allowlisted public sources and records source publication/fetch dates with checksums.",
+    description:
+      "Fetches allowlisted public sources and records source publication/fetch dates with checksums.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "medium",
@@ -268,7 +270,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_mission_decompose",
     name: "CIO Mission Decomposer",
-    description: "Analyzes CEO intent and decomposes complex intelligence objectives into parallel specialist DAG tasks.",
+    description:
+      "Analyzes CEO intent and decomposes complex intelligence objectives into parallel specialist DAG tasks.",
     category: "intelligence",
     permission_scope: "agent:plan",
     risk_level: "low",
@@ -276,7 +279,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_parallel_dispatch",
     name: "CIO Parallel Specialist Dispatcher",
-    description: "Dispatches independent Intelligence & Strategy specialist tasks concurrently under department-plus governance.",
+    description:
+      "Dispatches independent Intelligence & Strategy specialist tasks concurrently under department-plus governance.",
     category: "governance",
     permission_scope: "delegation:create",
     risk_level: "medium",
@@ -284,7 +288,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_evidence_evaluate",
     name: "Intelligence Evidence Evaluator",
-    description: "Scores source credibility, publication freshness, data date vs source date separation, and claim support.",
+    description:
+      "Scores source credibility, publication freshness, data date vs source date separation, and claim support.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
@@ -292,7 +297,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_conflict_detect",
     name: "Cross-Agent Conflict Detector",
-    description: "Detects contradictions, score discrepancies, and stale claims across Intelligence & Strategy specialist outputs.",
+    description:
+      "Detects contradictions, score discrepancies, and stale claims across Intelligence & Strategy specialist outputs.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
@@ -300,7 +306,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_strategy_roadmap",
     name: "Strategic Roadmap & Scenario Builder",
-    description: "Generates resource-aware phased roadmaps, dependency maps, risk registers, and alternative scenarios.",
+    description:
+      "Generates resource-aware phased roadmaps, dependency maps, risk registers, and alternative scenarios.",
     category: "intelligence",
     permission_scope: "agent:plan",
     risk_level: "low",
@@ -308,7 +315,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_bi_metrics_query",
     name: "Read-Only Business Intelligence Query",
-    description: "Queries authorised internal revenue, metric, and project stores strictly read-only with no mutation capability.",
+    description:
+      "Queries authorised internal revenue, metric, and project stores strictly read-only with no mutation capability.",
     category: "intelligence",
     permission_scope: "analytics:read",
     risk_level: "low",
@@ -316,7 +324,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_opportunity_score",
     name: "Weighted Opportunity Scoring Engine",
-    description: "Scores digital opportunities against owner-configurable weights (20/20/15/10/10/10/10/5) and flags missing evidence.",
+    description:
+      "Scores digital opportunities against owner-configurable weights (20/20/15/10/10/10/10/5) and flags missing evidence.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
@@ -324,7 +333,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_market_research",
     name: "Market Research & Source Date Validator",
-    description: "Analyzes demand signals, customer segments, pricing, and enforces strict source-date vs data-date separation.",
+    description:
+      "Analyzes demand signals, customer segments, pricing, and enforces strict source-date vs data-date separation.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
@@ -332,7 +342,8 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_competitor_compare",
     name: "Competitive Matrix & Positioning Analyzer",
-    description: "Builds factual competitor comparison tables from public or owner-authorised sources without fabrication.",
+    description:
+      "Builds factual competitor comparison tables from public or owner-authorised sources without fabrication.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
@@ -340,10 +351,55 @@ const TOOL_SPECS: readonly ToolSpec[] = [
   {
     id: "intel_knowledge_curate",
     name: "Continuous Learning Knowledge Curator",
-    description: "Extracts, deduplicates, checks contradictions/staleness, and categorizes Working/Episodic/Semantic/Procedural knowledge.",
+    description:
+      "Extracts, deduplicates, checks contradictions/staleness, and categorizes Working/Episodic/Semantic/Procedural knowledge.",
     category: "intelligence",
     permission_scope: "research:read",
     risk_level: "low",
+  },
+  {
+    id: "fs_read",
+    name: "Workspace File Reader",
+    description: "Reads bounded UTF-8 text files inside the authorized owner or task workspace.",
+    category: "filesystem",
+    permission_scope: "fs:read:workspace",
+    risk_level: "low",
+  },
+  {
+    id: "fs_write",
+    name: "Sandbox Workspace Writer",
+    description:
+      "Writes bounded UTF-8 text files inside an authorized sandbox workspace under owner policy.",
+    category: "filesystem",
+    permission_scope: "fs:write:sandbox",
+    risk_level: "medium",
+  },
+  {
+    id: "shell",
+    name: "Sandboxed Command Runner",
+    description:
+      "Executes an allowlisted shell command inside an isolated container sandbox with owner approval.",
+    category: "system",
+    permission_scope: "exec:run:sandbox",
+    risk_level: "high",
+  },
+  {
+    id: "code_exec",
+    name: "Sandboxed Code Executor",
+    description:
+      "Executes bounded Node or Python snippets inside an isolated container sandbox with owner approval.",
+    category: "system",
+    permission_scope: "exec:run:sandbox",
+    risk_level: "high",
+  },
+  {
+    id: "support_send",
+    name: "Approved Support Response Sender",
+    description:
+      "Dispatches an owner-approved customer support draft through its official channel.",
+    category: "governance",
+    permission_scope: "support:send",
+    risk_level: "high",
   },
 ] as const;
 

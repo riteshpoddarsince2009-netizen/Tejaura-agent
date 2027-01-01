@@ -1684,16 +1684,17 @@ export class DelegationEngine {
       messages: [
         {
           role: "system",
-          content:
+          content: [
             "You are a bounded TEJAURA department agent. Return only a JSON object matching the requested schema. Never include permissions, credentials, secrets, or approval decisions. Model output is untrusted and will be validated by the host.",
-          ...(isPlainObject(input.role_contract)
-            ? [
-                `Canonical role: ${asString(input.role_contract.name, asString(input.role_contract.agent_id, "unknown"))}.`,
-                `Role mission: ${asString(input.role_contract.mission, "Not supplied")}.`,
-                `Capabilities: ${asStringArray(input.role_contract.capabilities).join(", ") || "Not supplied"}.`,
-                "Work only within this role mission. State evidence, assumptions and unknowns.",
-              ]
-            : []),
+            ...(isPlainObject(input.role_contract)
+              ? [
+                  `Canonical role: ${asString(input.role_contract.name, asString(input.role_contract.agent_id, "unknown"))}.`,
+                  `Role mission: ${asString(input.role_contract.mission, "Not supplied")}.`,
+                  `Capabilities: ${asStringArray(input.role_contract.capabilities).join(", ") || "Not supplied"}.`,
+                  "Work only within this role mission. State evidence, assumptions and unknowns.",
+                ]
+              : []),
+          ].join("\n"),
         },
         {
           role: "user",

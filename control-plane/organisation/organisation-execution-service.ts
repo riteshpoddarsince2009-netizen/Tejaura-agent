@@ -48,37 +48,170 @@ const SPECIALIST_PREFERENCES: Partial<
 > = {
   engineering_development: [
     {
+      agent_id: "software_architect",
+      pattern: /\b(architecture|system design|adr|technical spec|interface contract|boundaries)\b/i,
+    },
+    {
+      agent_id: "ai_ml_engineer",
+      pattern:
+        /\b(ai|ml|machine learning|llm|airllm|rag|embedding|model integration|inference pipeline)\b/i,
+    },
+    {
+      agent_id: "devops_engineer",
+      pattern:
+        /\b(ci\/cd|github actions|pipeline|docker|container|deployment automation|release gate)\b/i,
+    },
+    {
+      agent_id: "infrastructure_engineer",
+      pattern:
+        /\b(infrastructure|provisioning|kubernetes|terraform|systemd|monitoring|backup|restore|networking|tls)\b/i,
+    },
+    {
+      agent_id: "backend_engineer",
+      pattern: /\b(backend|server|microservice|database migration|sql|webhook|endpoint|api)\b/i,
+    },
+    {
+      agent_id: "frontend_engineer",
+      pattern: /\b(frontend|react|tailwind|tsx|component library|css|client state|browser ui)\b/i,
+    },
+    {
       agent_id: "full_stack_developer",
       pattern:
-        /\b(engineer|code|build|implement|fix|refactor|api|frontend|backend|devops|infrastructure|database|website|web app)\b/i,
+        /\b(full[- ]?stack|website|web app|onboarding|engineer|code|build|implement|fix|refactor|database)\b/i,
     },
   ],
   design_experience: [
     {
+      agent_id: "ui_designer",
+      pattern: /\b(ui design|interface design|button|layout|spacing|typography|component spec)\b/i,
+    },
+    {
+      agent_id: "visual_designer",
+      pattern: /\b(visual|illustration|iconography|color palette|theme tokens)\b/i,
+    },
+    {
+      agent_id: "brand_identity",
+      pattern: /\b(brand identity|logo|brand guide|wordmark|tone of voice)\b/i,
+    },
+    {
+      agent_id: "design_research",
+      pattern: /\b(design research|usability test|user interview|heuristic|accessibility audit)\b/i,
+    },
+    {
       agent_id: "ux_designer",
-      pattern: /\b(design|ui|ux|visual|brand|wireframe|prototype|accessibility|experience)\b/i,
+      pattern:
+        /\b(ux|user experience|landing page|user flow|design|wireframe|prototype|accessibility|experience)\b/i,
     },
   ],
   marketing_growth: [
     {
+      agent_id: "seo_specialist",
+      pattern: /\b(seo|search engine|keyword|meta tag|structured data|sitemap|organic traffic)\b/i,
+    },
+    {
+      agent_id: "content_strategist",
+      pattern: /\b(content strategy|editorial calendar|blog|whitepaper|article)\b/i,
+    },
+    {
+      agent_id: "growth_marketing",
+      pattern: /\b(growth|acquisition|funnel|retention loop|activation|referral)\b/i,
+    },
+    {
+      agent_id: "conversion_optimisation",
+      pattern: /\b(conversion|cro|landing optimization|a\/b test|cta|signup rate)\b/i,
+    },
+    {
+      agent_id: "brand_marketing",
+      pattern: /\b(brand marketing|press release|launch narrative|brand awareness)\b/i,
+    },
+    {
       agent_id: "social_media_strategist",
-      pattern:
-        /\b(marketing|content|social|campaign|growth|conversion|audience|newsletter|brand|copy)\b/i,
+      pattern: /\b(social|campaign|marketing|content|audience|newsletter|brand|copy)\b/i,
     },
   ],
   business_operations: [
     {
       agent_id: "workflow_manager",
-      pattern: /\b(operations|workflow|automation|process|delivery|monitor)\b/i,
+      pattern: /\b(workflow|operations workflow|process|sop|runbook|ops monitor)\b/i,
+    },
+    {
+      agent_id: "business_development",
+      pattern: /\b(business development|outbound|lead gen|sales pipeline|prospect)\b/i,
+    },
+    {
+      agent_id: "business_automation",
+      pattern: /\b(business automation|trigger automation|schedule automation|automate)\b/i,
+    },
+    {
+      agent_id: "project_manager",
+      pattern: /\b(project plan|delivery tracker|sprint|project management|timeline)\b/i,
+    },
+    {
+      agent_id: "revenue_strategy",
+      pattern: /\b(revenue strategy|monetization|pricing tier|unit economics|upsell)\b/i,
+    },
+    {
+      agent_id: "partnership_research",
+      pattern: /\b(partnership|alliance|channel partner|ecosystem partner|co-marketing)\b/i,
+    },
+  ],
+  finance_administration: [
+    {
+      agent_id: "financial_analyst",
+      pattern: /\b(financial forecast|financial model|cash flow|p&l|runway|margin)\b/i,
+    },
+    {
+      agent_id: "budget_management",
+      pattern: /\b(budget|cost cap|spend allocation|variance|expense)\b/i,
+    },
+    {
+      agent_id: "revenue_analyst",
+      pattern: /\b(revenue|billing|invoice|subscription|mrr|arr|refund)\b/i,
+    },
+    {
+      agent_id: "accounting",
+      pattern: /\b(accounting|ledger|reconciliation|bookkeeping|tax|audit trail)\b/i,
+    },
+    {
+      agent_id: "administration",
+      pattern: /\b(administration|vendor|incorporation|contract admin|policy filing)\b/i,
     },
   ],
   security_governance: [
+    {
+      agent_id: "compliance",
+      pattern: /\b(compliance|gdpr|soc2|policy compliance|privacy regulation|regulatory)\b/i,
+    },
+    {
+      agent_id: "risk_management",
+      pattern: /\b(risk management|incident review|risk register|threat matrix|mitigation)\b/i,
+    },
     {
       agent_id: "application_security",
       pattern: /\b(security|vulnerab|exploit|threat|audit|risk|pentest|review)\b/i,
     },
   ],
   customer_intelligence_support: [
+    {
+      agent_id: "customer_experience",
+      pattern: /\b(customer experience|cx|csat|nps|onboarding friction|escalation)\b/i,
+    },
+    {
+      agent_id: "customer_research",
+      pattern: /\b(customer research|voice of customer|churn interview|survey)\b/i,
+    },
+    {
+      agent_id: "feedback_analysis",
+      pattern: /\b(feedback analysis|sentiment|review mining|feature request cluster)\b/i,
+    },
+    {
+      agent_id: "knowledge_management",
+      pattern: /\b(knowledge base|help center|faq|documentation|runbook article)\b/i,
+    },
+    {
+      agent_id: "customer_success",
+      pattern: /\b(customer success|renewal|adoption|health score|expansion)\b/i,
+    },
     {
       agent_id: "customer_support",
       pattern: /\b(customer|support|ticket|refund|complaint|churn|retention|feedback|success)\b/i,
@@ -94,6 +227,14 @@ const SPECIALIST_PREFERENCES: Partial<
       pattern: /\b(product strategy|positioning|strategic bet|success measures)\b/i,
     },
     {
+      agent_id: "product_research",
+      pattern: /\b(product research|user discovery|interview synthesis|problem validation)\b/i,
+    },
+    {
+      agent_id: "innovation",
+      pattern: /\b(innovation|experiment|novel feature|prototype bet|concept)\b/i,
+    },
+    {
       agent_id: "product_manager",
       pattern: /\b(product|requirement|backlog|prioriti[sz]ation|acceptance criteria)\b/i,
     },
@@ -101,7 +242,8 @@ const SPECIALIST_PREFERENCES: Partial<
   intelligence_strategy: [
     {
       agent_id: "opportunity_research",
-      pattern: /\b(opportunity|venture|business idea|monetiz|viability|free-first|launch approach)\b/i,
+      pattern:
+        /\b(opportunity|venture|business idea|monetiz|viability|free-first|launch approach)\b/i,
     },
     {
       agent_id: "competitive_analysis",
@@ -508,7 +650,13 @@ export class OrganisationExecutionService {
     ctx: OrganisationContext;
     objective: string;
     project_id: string | null;
-  }) => Promise<{ ok: boolean; mission_id?: string; status?: string; executive_summary?: string; error?: string }>;
+  }) => Promise<{
+    ok: boolean;
+    mission_id?: string;
+    status?: string;
+    executive_summary?: string;
+    error?: string;
+  }>;
 
   constructor(options: OrganisationExecutionServiceOptions) {
     this.organisation = options.organisation;
@@ -595,9 +743,6 @@ export class OrganisationExecutionService {
         }
       }
     }
-    const preferred = (SPECIALIST_PREFERENCES[assignment.department_id] ?? []).find((preference) =>
-      preference.pattern.test(objective),
-    );
     const candidates = this.organisation
       .listAgents({ department_id: assignment.department_id })
       .filter(
@@ -606,11 +751,21 @@ export class OrganisationExecutionService {
           agent.agent_id !== department.chief_agent_id &&
           agent.agent_id !== assignment.chief_agent_id,
       );
+    const readyChecks = new Map<string, OrganisationExecutionReadiness>();
+    for (const candidate of candidates) {
+      const check = this.checkAgent(candidate.agent_id);
+      if (check.ok && check.data.ready) {
+        readyChecks.set(candidate.agent_id, check.data);
+      }
+    }
+    const preferred = (SPECIALIST_PREFERENCES[assignment.department_id] ?? []).find(
+      (preference) => preference.pattern.test(objective) && readyChecks.has(preference.agent_id),
+    );
     let best: { agentId: string; check: OrganisationExecutionReadiness; score: number } | null =
       null;
     for (const candidate of candidates) {
-      const check = this.checkAgent(candidate.agent_id);
-      if (!check.ok || !check.data.ready) continue;
+      const readyCheck = readyChecks.get(candidate.agent_id);
+      if (!readyCheck) continue;
       const text = [
         candidate.name,
         candidate.role,
@@ -628,12 +783,12 @@ export class OrganisationExecutionService {
       ) {
         score += 1;
       }
-      if (check.data.action && candidate.permission_ceiling.includes(check.data.action)) {
+      if (readyCheck.action && candidate.permission_ceiling.includes(readyCheck.action)) {
         score += 1;
       }
       if (score <= 0) continue;
       if (!best || score > best.score) {
-        best = { agentId: candidate.agent_id, check: check.data, score };
+        best = { agentId: candidate.agent_id, check: readyCheck, score };
       }
     }
     if (best) {
@@ -910,6 +1065,7 @@ export class OrganisationExecutionService {
         role_title: canonicalExecutor?.role ?? null,
         department_id: assignment.department_id,
         mission: canonicalExecutor?.mission ?? null,
+        system_instructions: canonicalExecutor?.system_instructions ?? null,
         capabilities: canonicalExecutor?.capabilities ?? [],
         limitations: canonicalExecutor?.limitations ?? [],
         acceptance_requirements: canonicalExecutor?.acceptance_requirements ?? [],

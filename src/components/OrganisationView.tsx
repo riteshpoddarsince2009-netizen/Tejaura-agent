@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   Ban,
@@ -9,9 +9,9 @@ import {
   Send,
   ShieldAlert,
   UsersRound,
-} from 'lucide-react';
+} from "lucide-react";
 
-import { controlPlaneApi } from '../api/client.ts';
+import { controlPlaneApi } from "../api/client.ts";
 import type {
   OrganisationDispatchItem,
   OrganisationExecutionReadinessItem,
@@ -22,28 +22,26 @@ import type {
   OrganisationRoleInventoryItem,
   OrganisationRoutePlanItem,
   OrganisationWorkforceInventoryItem,
-} from '../types/controlPlane.ts';
-import { formatTimestamp } from './formatters.ts';
+} from "../types/controlPlane.ts";
+import { formatTimestamp } from "./formatters.ts";
 
-type RuntimeStatus = Awaited<
-  ReturnType<typeof controlPlaneApi.getMissionRuntimeStatus>
->['runtime'];
+type RuntimeStatus = Awaited<ReturnType<typeof controlPlaneApi.getMissionRuntimeStatus>>["runtime"];
 
-const STATUS_CLASS: Record<OrganisationDispatchItem['status'], string> = {
-  queued: 'border-amber/40 text-amber',
-  running: 'border-jade/40 text-jade',
-  completed: 'border-jade/40 text-jade',
-  failed: 'border-rust/40 text-rust',
-  blocked: 'border-rust/40 text-rust',
+const STATUS_CLASS: Record<OrganisationDispatchItem["status"], string> = {
+  queued: "border-amber/40 text-amber",
+  running: "border-jade/40 text-jade",
+  completed: "border-jade/40 text-jade",
+  failed: "border-rust/40 text-rust",
+  blocked: "border-rust/40 text-rust",
 };
 
 const CLASSIFICATION_CLASS: Record<OrganisationRoleClassification, string> = {
-  VERIFIED_OPERATIONAL: 'border-jade/45 text-jade',
-  PARTIALLY_OPERATIONAL: 'border-amber/40 text-amber',
-  IMPLEMENTED_BUT_NOT_VERIFIED: 'border-line-strong text-muted',
-  REGISTERED_ONLY: 'border-line text-quiet',
-  NOT_IMPLEMENTED: 'border-rust/35 text-rust',
-  BLOCKED: 'border-rust/45 text-rust',
+  VERIFIED_OPERATIONAL: "border-jade/45 text-jade",
+  PARTIALLY_OPERATIONAL: "border-amber/40 text-amber",
+  IMPLEMENTED_BUT_NOT_VERIFIED: "border-line-strong text-muted",
+  REGISTERED_ONLY: "border-line text-quiet",
+  NOT_IMPLEMENTED: "border-rust/35 text-rust",
+  BLOCKED: "border-rust/45 text-rust",
 };
 
 function RoleBadge({ role }: { role: OrganisationRoleInventoryItem }) {
@@ -52,24 +50,23 @@ function RoleBadge({ role }: { role: OrganisationRoleInventoryItem }) {
       className={`inline-flex shrink-0 border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] ${CLASSIFICATION_CLASS[role.classification]}`}
       title={role.classification_reason}
     >
-      {role.classification.replaceAll('_', ' ')}
+      {role.classification.replaceAll("_", " ")}
     </span>
   );
 }
 
 function taskCounts(summary: Record<string, unknown>) {
   const raw = summary.project_tasks;
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== "object") return null;
   const counts = raw as Record<string, unknown>;
-  const number = (key: string) =>
-    typeof counts[key] === 'number' ? (counts[key] as number) : 0;
+  const number = (key: string) => (typeof counts[key] === "number" ? (counts[key] as number) : 0);
   return {
-    total: number('total'),
-    completed: number('completed'),
-    failed: number('failed'),
-    queued: number('queued'),
-    running: number('running'),
-    waiting_for_approval: number('waiting_for_approval'),
+    total: number("total"),
+    completed: number("completed"),
+    failed: number("failed"),
+    queued: number("queued"),
+    running: number("running"),
+    waiting_for_approval: number("waiting_for_approval"),
   };
 }
 
@@ -108,23 +105,23 @@ function WorkforcePanel({
   workforce: OrganisationWorkforceInventoryItem;
   selectedDepartmentId: string | null;
   onSelectDepartment: (departmentId: string) => void;
-  roleFilter: 'all' | OrganisationRoleClassification;
-  onRoleFilter: (value: 'all' | OrganisationRoleClassification) => void;
+  roleFilter: "all" | OrganisationRoleClassification;
+  onRoleFilter: (value: "all" | OrganisationRoleClassification) => void;
 }) {
   const selected = workforce.departments.find(
     (department) => department.department_id === selectedDepartmentId,
   );
   const roles = (selected?.roles ?? []).filter(
-    (role) => roleFilter === 'all' || role.classification === roleFilter,
+    (role) => roleFilter === "all" || role.classification === roleFilter,
   );
   const summary: Array<[string, number]> = [
-    ['Verified', workforce.counts.verified_operational],
-    ['Partial', workforce.counts.partially_operational],
-    ['Ready', workforce.counts.execution_ready],
-    ['Blocked', workforce.counts.blocked],
-    ['Active', workforce.counts.active_assignments],
+    ["Verified", workforce.counts.verified_operational],
+    ["Partial", workforce.counts.partially_operational],
+    ["Ready", workforce.counts.execution_ready],
+    ["Blocked", workforce.counts.blocked],
+    ["Active", workforce.counts.active_assignments],
     [
-      'Domain adapters',
+      "Domain adapters",
       workforce.execution_adapter_coverage.domain_shared +
         workforce.execution_adapter_coverage.direct,
     ],
@@ -157,10 +154,39 @@ function WorkforcePanel({
         {summary.map(([label, value]) => (
           <div key={label} className="border border-line bg-ink/50 p-2.5">
             <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-quiet">{label}</p>
-            <p className="mt-1 font-serif text-xl text-ivory">{value}</p>
+            <p className="mt-1 font-serif text-xl tabular-nums text-ivory">{value}</p>
           </div>
         ))}
       </div>
+      {workforce.counts.by_stage && (
+        <div
+          data-testid="workforce-lifecycle-stages"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line py-2 font-mono text-[9px] tabular-nums text-muted"
+        >
+          <span className="text-quiet">Lifecycle stages:</span>
+          <span>
+            Defined {workforce.counts.by_stage.defined}/{workforce.counts.departmental_roles}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Implemented {workforce.counts.by_stage.implemented}/
+            {workforce.counts.departmental_roles}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Tools {workforce.counts.by_stage.tool_connected}/{workforce.counts.departmental_roles}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Tested {workforce.counts.by_stage.tested}/{workforce.counts.departmental_roles}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="text-jade">
+            Operational {workforce.counts.by_stage.operational}/
+            {workforce.counts.departmental_roles}
+          </span>
+        </div>
+      )}
       <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {workforce.departments.map((department) => (
           <button
@@ -169,8 +195,8 @@ function WorkforcePanel({
             onClick={() => onSelectDepartment(department.department_id)}
             className={`border p-3 text-left ${
               selectedDepartmentId === department.department_id
-                ? 'border-jade/50 bg-[#0f1a16]'
-                : 'border-line bg-ink/30 hover:border-line-strong'
+                ? "border-jade/50 bg-[#0f1a16]"
+                : "border-line bg-ink/30 hover:border-line-strong"
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -183,10 +209,10 @@ function WorkforcePanel({
               <span className="font-mono text-[9px] text-jade">{department.operational_count}</span>
             </div>
             <p className="mt-1.5 font-mono text-[9px] text-muted">
-              {department.classifications.VERIFIED_OPERATIONAL} verified ·{' '}
-              {department.classifications.PARTIALLY_OPERATIONAL} partial ·{' '}
-              {department.classifications.BLOCKED} blocked ·{' '}
-              {department.active_assignment_count} active
+              {department.classifications.VERIFIED_OPERATIONAL} verified ·{" "}
+              {department.classifications.PARTIALLY_OPERATIONAL} partial ·{" "}
+              {department.classifications.BLOCKED} blocked · {department.active_assignment_count}{" "}
+              active
             </p>
             {department.blockers[0] && (
               <p className="mt-1 truncate text-[9px] text-rust">{department.blockers[0]}</p>
@@ -201,7 +227,7 @@ function WorkforcePanel({
             <select
               value={roleFilter}
               onChange={(event) =>
-                onRoleFilter(event.target.value as 'all' | OrganisationRoleClassification)
+                onRoleFilter(event.target.value as "all" | OrganisationRoleClassification)
               }
               aria-label="Filter roles by classification"
               className="min-h-[34px] border border-line bg-ink px-2 text-[10px] text-ivory"
@@ -233,29 +259,41 @@ function WorkforcePanel({
                     </p>
                   </div>
                   <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
-                    {role.model_ready ? 'model ready' : 'model blocked'}
+                    {role.model_ready ? "model ready" : "model blocked"}
                   </span>
                 </div>
                 <p className="mt-1 text-[10px] font-light leading-relaxed text-muted">
                   {role.classification_reason}
                 </p>
                 <p className="mt-1 font-mono text-[8px] text-quiet">
-                  adapter {role.execution_adapter ?? 'missing'} · {role.action ?? 'no action'} ·{' '}
-                  {role.adapter_specificity} · memory {role.memory_access} ·{' '}
+                  adapter {role.execution_adapter ?? "missing"} · {role.action ?? "no action"} ·{" "}
+                  {role.adapter_specificity} · memory {role.memory_access} ·{" "}
                   {role.completed_dispatches} completed · {role.failed_dispatches} failed
                 </p>
+                {role.lifecycle_stages && (
+                  <p className="mt-1 font-mono text-[8px] text-muted">
+                    stages:{" "}
+                    {[
+                      role.lifecycle_stages.defined ? "Defined" : "Not defined",
+                      role.lifecycle_stages.implemented ? "Implemented" : "Stub",
+                      role.lifecycle_stages.tool_connected ? "Tools connected" : "No tools",
+                      role.lifecycle_stages.tested ? "Tested" : "Untested",
+                      role.lifecycle_stages.operational ? "Operational" : "Not operational",
+                    ].join(" · ")}
+                  </p>
+                )}
                 {!role.readiness.ready && role.readiness.blockers.length > 0 && (
                   <p className="mt-1 font-mono text-[8px] text-rust">
-                    {role.readiness.blockers.join(' · ')}
+                    {role.readiness.blockers.join(" · ")}
                   </p>
                 )}
                 {role.execution_evidence.length > 0 && (
                   <p className="mt-1 font-mono text-[8px] text-jade">
-                    evidence{' '}
+                    evidence{" "}
                     {role.execution_evidence
                       .slice(0, 2)
                       .map((item) => item.dispatch_id)
-                      .join(', ')}
+                      .join(", ")}
                   </p>
                 )}
               </li>
@@ -283,7 +321,7 @@ function WorkforcePanel({
           <p className="mt-1 font-mono text-[9px] leading-relaxed text-muted">
             {workforce.model_availability
               .map((item) => `${item.model_policy}: ${item.ready}/${item.roles}`)
-              .join(' · ')}
+              .join(" · ")}
           </p>
         </div>
       </div>
@@ -295,32 +333,29 @@ export function OrganisationView() {
   const [org, setOrg] = useState<OrganisationOrgViewItem | null>(null);
   const [plans, setPlans] = useState<OrganisationRoutePlanItem[]>([]);
   const [plan, setPlan] = useState<OrganisationRoutePlanItem | null>(null);
-  const [planReadiness, setPlanReadiness] =
-    useState<OrganisationPlanReadinessItem | null>(null);
+  const [planReadiness, setPlanReadiness] = useState<OrganisationPlanReadinessItem | null>(null);
   const [dispatches, setDispatches] = useState<OrganisationDispatchItem[]>([]);
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
   const [health, setHealth] = useState<OrganisationHealthItem | null>(null);
-  const [workforce, setWorkforce] =
-    useState<OrganisationWorkforceInventoryItem | null>(null);
+  const [workforce, setWorkforce] = useState<OrganisationWorkforceInventoryItem | null>(null);
   const [workforceDepartment, setWorkforceDepartment] = useState<string | null>(null);
-  const [roleFilter, setRoleFilter] =
-    useState<'all' | OrganisationRoleClassification>('all');
+  const [roleFilter, setRoleFilter] = useState<"all" | OrganisationRoleClassification>("all");
   const [chiefReadiness, setChiefReadiness] = useState<
     Record<string, OrganisationExecutionReadinessItem>
   >({});
-  const [objective, setObjective] = useState('');
+  const [objective, setObjective] = useState("");
   const [priority, setPriority] = useState(50);
   const [maxDepartments, setMaxDepartments] = useState(4);
   const [requestedDepartmentIds, setRequestedDepartmentIds] = useState<string[]>([]);
   const [requestedAgentIds, setRequestedAgentIds] = useState<string[]>([]);
-  const [workspaceFiles, setWorkspaceFiles] = useState<Array<{ path: string; content: string }>>([]);
-  const [testCommand, setTestCommand] = useState('');
-  const [clarificationAnswers, setClarificationAnswers] = useState<
-    Record<string, string>
-  >({});
-  const [approvalReason, setApprovalReason] = useState('');
+  const [workspaceFiles, setWorkspaceFiles] = useState<Array<{ path: string; content: string }>>(
+    [],
+  );
+  const [testCommand, setTestCommand] = useState("");
+  const [clarificationAnswers, setClarificationAnswers] = useState<Record<string, string>>({});
+  const [approvalReason, setApprovalReason] = useState("");
   const [recoveryActions, setRecoveryActions] = useState<
-    Record<string, 'retry' | 'reassign' | 'escalate' | 'pause' | 'cancel'>
+    Record<string, "retry" | "reassign" | "escalate" | "pause" | "cancel">
   >({});
   const [recoveryReasons, setRecoveryReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -332,21 +367,15 @@ export function OrganisationView() {
     setLoading(true);
     setError(null);
     try {
-      const [
-        orgResult,
-        planResult,
-        dispatchResult,
-        runtimeResult,
-        healthResult,
-        workforceResult,
-      ] = await Promise.all([
-        controlPlaneApi.getOrganisation(),
-        controlPlaneApi.listOrganisationPlans(20),
-        controlPlaneApi.listOrganisationDispatches(50),
-        controlPlaneApi.getMissionRuntimeStatus().catch(() => null),
-        controlPlaneApi.getOrganisationHealth().catch(() => null),
-        controlPlaneApi.getOrganisationWorkforce().catch(() => null),
-      ]);
+      const [orgResult, planResult, dispatchResult, runtimeResult, healthResult, workforceResult] =
+        await Promise.all([
+          controlPlaneApi.getOrganisation(),
+          controlPlaneApi.listOrganisationPlans(20),
+          controlPlaneApi.listOrganisationDispatches(50),
+          controlPlaneApi.getMissionRuntimeStatus().catch(() => null),
+          controlPlaneApi.getOrganisationHealth().catch(() => null),
+          controlPlaneApi.getOrganisationWorkforce().catch(() => null),
+        ]);
       setOrg(orgResult.data);
       setPlans(planResult.data.plans);
       setPlan((current) => current ?? planResult.data.plans[0] ?? null);
@@ -376,13 +405,9 @@ export function OrganisationView() {
           }
         }),
       );
-      setChiefReadiness(
-        Object.fromEntries(entries.filter((entry) => entry !== null)),
-      );
+      setChiefReadiness(Object.fromEntries(entries.filter((entry) => entry !== null)));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load the organisation.',
-      );
+      setError(err instanceof Error ? err.message : "Unable to load the organisation.");
     } finally {
       setLoading(false);
     }
@@ -395,13 +420,10 @@ export function OrganisationView() {
   useEffect(() => {
     setClarificationAnswers(
       Object.fromEntries(
-        (plan?.clarification_questions ?? []).map((item) => [
-          item.question_id,
-          item.answer ?? '',
-        ]),
+        (plan?.clarification_questions ?? []).map((item) => [item.question_id, item.answer ?? ""]),
       ),
     );
-    setApprovalReason(plan?.approval_reason ?? '');
+    setApprovalReason(plan?.approval_reason ?? "");
   }, [plan?.plan_id]);
 
   useEffect(() => {
@@ -425,10 +447,10 @@ export function OrganisationView() {
 
   async function routeObjective() {
     if (objective.trim().length < 3) {
-      setError('Enter an objective with at least 3 characters.');
+      setError("Enter an objective with at least 3 characters.");
       return;
     }
-    setBusy('route');
+    setBusy("route");
     setError(null);
     setNotice(null);
     try {
@@ -444,7 +466,7 @@ export function OrganisationView() {
       setPlan(result.data.plan);
       const questions = result.data.plan.clarification_questions.length;
       setNotice(
-        result.data.plan.clarification_status === 'required'
+        result.data.plan.clarification_status === "required"
           ? `Plan ${result.data.plan.plan_id} needs ${questions} owner answer(s) before approval.`
           : result.data.plan.execution_ready
             ? `Plan ${result.data.plan.plan_id} is ready for owner approval.`
@@ -452,23 +474,22 @@ export function OrganisationView() {
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to route the objective.');
+      setError(err instanceof Error ? err.message : "Unable to route the objective.");
     } finally {
       setBusy(null);
     }
   }
 
-
   async function answerPlanClarifications() {
     if (!plan) return;
     const missing = plan.clarification_questions.filter(
-      (item) => (clarificationAnswers[item.question_id] ?? '').trim().length < 2,
+      (item) => (clarificationAnswers[item.question_id] ?? "").trim().length < 2,
     );
     if (missing.length > 0) {
-      setError('Answer every clarification question with at least 2 characters.');
+      setError("Answer every clarification question with at least 2 characters.");
       return;
     }
-    setBusy('clarify');
+    setBusy("clarify");
     setError(null);
     setNotice(null);
     try {
@@ -480,12 +501,10 @@ export function OrganisationView() {
         })),
       );
       setPlan(result.data.plan);
-      setNotice('Owner answers saved to project memory. Review the plan, then approve it.');
+      setNotice("Owner answers saved to project memory. Review the plan, then approve it.");
       await load();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to save clarification answers.',
-      );
+      setError(err instanceof Error ? err.message : "Unable to save clarification answers.");
     } finally {
       setBusy(null);
     }
@@ -493,7 +512,7 @@ export function OrganisationView() {
 
   async function approvePlan() {
     if (!plan) return;
-    setBusy('approve');
+    setBusy("approve");
     setError(null);
     setNotice(null);
     try {
@@ -502,10 +521,10 @@ export function OrganisationView() {
         approvalReason.trim() || undefined,
       );
       setPlan(result.data.plan);
-      setNotice('Owner approval recorded. The plan can now be dispatched.');
+      setNotice("Owner approval recorded. The plan can now be dispatched.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to approve the plan.');
+      setError(err instanceof Error ? err.message : "Unable to approve the plan.");
     } finally {
       setBusy(null);
     }
@@ -513,7 +532,7 @@ export function OrganisationView() {
 
   async function dispatchPlan() {
     if (!plan) return;
-    setBusy('dispatch');
+    setBusy("dispatch");
     setError(null);
     setNotice(null);
     try {
@@ -525,34 +544,28 @@ export function OrganisationView() {
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to dispatch the plan.');
+      setError(err instanceof Error ? err.message : "Unable to dispatch the plan.");
     } finally {
       setBusy(null);
     }
   }
 
   async function recordRecoveryAction(dispatch: OrganisationDispatchItem) {
-    const action = recoveryActions[dispatch.dispatch_id] ?? 'escalate';
-    const reason = (recoveryReasons[dispatch.dispatch_id] ?? '').trim();
+    const action = recoveryActions[dispatch.dispatch_id] ?? "escalate";
+    const reason = (recoveryReasons[dispatch.dispatch_id] ?? "").trim();
     if (reason.length < 3) {
-      setError('Enter a recovery reason with at least 3 characters.');
+      setError("Enter a recovery reason with at least 3 characters.");
       return;
     }
     setBusy(`recovery:${dispatch.dispatch_id}`);
     setError(null);
     setNotice(null);
     try {
-      const result = await controlPlaneApi.recordOrganisationRecoveryAction(
-        dispatch.dispatch_id,
-        {
-          action,
-          reason,
-          task_ids:
-            action === 'retry'
-              ? dispatch.recovery.retryable_task_ids
-              : [],
-        },
-      );
+      const result = await controlPlaneApi.recordOrganisationRecoveryAction(dispatch.dispatch_id, {
+        action,
+        reason,
+        task_ids: action === "retry" ? dispatch.recovery.retryable_task_ids : [],
+      });
       setDispatches((current) =>
         current.map((item) =>
           item.dispatch_id === dispatch.dispatch_id ? result.data.dispatch : item,
@@ -563,9 +576,7 @@ export function OrganisationView() {
       );
       await load();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to record the recovery action.',
-      );
+      setError(err instanceof Error ? err.message : "Unable to record the recovery action.");
     } finally {
       setBusy(null);
     }
@@ -576,18 +587,11 @@ export function OrganisationView() {
     setError(null);
     setNotice(null);
     try {
-      const result = await controlPlaneApi.processOrganisationDispatch(
-        dispatch.dispatch_id,
-        20,
-      );
-      setNotice(
-        `Dispatch ${result.data.dispatch.dispatch_id} is ${result.data.dispatch.status}.`,
-      );
+      const result = await controlPlaneApi.processOrganisationDispatch(dispatch.dispatch_id, 20);
+      setNotice(`Dispatch ${result.data.dispatch.dispatch_id} is ${result.data.dispatch.status}.`);
       await load();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to process the dispatch.',
-      );
+      setError(err instanceof Error ? err.message : "Unable to process the dispatch.");
     } finally {
       setBusy(null);
     }
@@ -595,12 +599,12 @@ export function OrganisationView() {
 
   async function cancelDispatch(dispatch: OrganisationDispatchItem) {
     const reason = window.prompt(
-      'Reason for cancelling this dispatch (3-500 characters):',
-      'Owner cancelled the dispatch.',
+      "Reason for cancelling this dispatch (3-500 characters):",
+      "Owner cancelled the dispatch.",
     );
     if (reason === null) return;
     if (reason.trim().length < 3) {
-      setError('Cancellation reason must be at least 3 characters.');
+      setError("Cancellation reason must be at least 3 characters.");
       return;
     }
     setBusy(`cancel:${dispatch.dispatch_id}`);
@@ -616,17 +620,15 @@ export function OrganisationView() {
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to cancel the dispatch.');
+      setError(err instanceof Error ? err.message : "Unable to cancel the dispatch.");
     } finally {
       setBusy(null);
     }
   }
 
-  const readyChiefs = Object.values(chiefReadiness).filter(
-    (readiness) => readiness.ready,
-  ).length;
+  const readyChiefs = Object.values(chiefReadiness).filter((readiness) => readiness.ready).length;
   const openDispatches = dispatches.filter((dispatch) =>
-    ['queued', 'running'].includes(dispatch.status),
+    ["queued", "running"].includes(dispatch.status),
   ).length;
 
   return (
@@ -639,9 +641,8 @@ export function OrganisationView() {
           Departments that actually run
         </h1>
         <p className="mt-4 max-w-3xl text-sm font-light leading-relaxed text-muted">
-          Route an objective to the CEO, inspect chief readiness, dispatch the
-          plan into DelegationEngine, and watch the local runtime reconcile task
-          state without owner polling.
+          Route an objective to the CEO, inspect chief readiness, dispatch the plan into
+          DelegationEngine, and watch the local runtime reconcile task state without owner polling.
         </p>
       </header>
 
@@ -670,15 +671,13 @@ export function OrganisationView() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ['Departments', org?.counts.departments ?? '—'],
-          ['Agents', org?.counts.total_agents ?? '—'],
-          ['Ready chiefs', `${readyChiefs}/${org?.counts.departments ?? 0}`],
-          ['Open dispatches', openDispatches],
+          ["Departments", org?.counts.departments ?? "—"],
+          ["Agents", org?.counts.total_agents ?? "—"],
+          ["Ready chiefs", `${readyChiefs}/${org?.counts.departments ?? 0}`],
+          ["Open dispatches", openDispatches],
         ].map(([label, value]) => (
           <div key={String(label)} className="border border-line bg-surface/30 p-4">
-            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
-              {label}
-            </p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">{label}</p>
             <p className="mt-2 font-serif text-3xl text-ivory">{value}</p>
           </div>
         ))}
@@ -695,26 +694,23 @@ export function OrganisationView() {
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-quiet">
                 Runtime health
               </p>
-              <h2
-                id="organisation-health-heading"
-                className="mt-1 font-serif text-2xl text-ivory"
-              >
+              <h2 id="organisation-health-heading" className="mt-1 font-serif text-2xl text-ivory">
                 Organisation readiness
               </h2>
             </div>
             <span
               data-testid="organisation-health-status"
               className={`inline-flex items-center gap-1 border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
-                health.status === 'healthy'
-                  ? 'border-jade/40 text-jade'
-                  : health.status === 'degraded'
-                    ? 'border-amber/40 text-amber'
-                    : health.status === 'unhealthy'
-                      ? 'border-rust/40 text-rust'
-                      : 'border-line text-quiet'
+                health.status === "healthy"
+                  ? "border-jade/40 text-jade"
+                  : health.status === "degraded"
+                    ? "border-amber/40 text-amber"
+                    : health.status === "unhealthy"
+                      ? "border-rust/40 text-rust"
+                      : "border-line text-quiet"
               }`}
             >
-              {health.status === 'healthy' ? (
+              {health.status === "healthy" ? (
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
               ) : (
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -724,18 +720,18 @@ export function OrganisationView() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['Chiefs ready', `${health.chiefs.ready}/${health.chiefs.total}`],
-              ['Open dispatches', health.dispatches.open],
-              ['Failed dispatches', health.dispatches.failed],
-              ['Stale dispatches', health.dispatches.stale],
-              ['Specialist assignments', health.executors.specialist_assignments],
-              ['Chief assignments', health.executors.chief_assignments],
-              ['Completed dispatches', health.dispatches.completed],
-              ['Stale after', `${health.stale_after_minutes}m`],
+              ["Chiefs ready", `${health.chiefs.ready}/${health.chiefs.total}`],
+              ["Open dispatches", health.dispatches.open],
+              ["Failed dispatches", health.dispatches.failed],
+              ["Stale dispatches", health.dispatches.stale],
+              ["Specialist assignments", health.executors.specialist_assignments],
+              ["Chief assignments", health.executors.chief_assignments],
+              ["Completed dispatches", health.dispatches.completed],
+              ["Stale after", `${health.stale_after_minutes}m`],
             ].map(([label, value]) => (
               <div
                 key={String(label)}
-                data-testid={`health-${String(label).toLowerCase().replace(/\s+/g, '-')}`}
+                data-testid={`health-${String(label).toLowerCase().replace(/\s+/g, "-")}`}
                 className="border border-line bg-ink/50 p-3"
               >
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
@@ -755,8 +751,8 @@ export function OrganisationView() {
             </ul>
           )}
           <p className="mt-3 text-[10px] font-light leading-relaxed text-quiet">
-            This checks internal chief readiness and dispatch state. External uptime,
-            queue depth, and support SLA are separate checks.
+            This checks internal chief readiness and dispatch state. External uptime, queue depth,
+            and support SLA are separate checks.
           </p>
         </section>
       )}
@@ -767,7 +763,7 @@ export function OrganisationView() {
           selectedDepartmentId={workforceDepartment}
           onSelectDepartment={(departmentId) => {
             setWorkforceDepartment(departmentId);
-            setRoleFilter('all');
+            setRoleFilter("all");
           }}
           roleFilter={roleFilter}
           onRoleFilter={setRoleFilter}
@@ -834,7 +830,10 @@ export function OrganisationView() {
               </legend>
               <div className="mt-1 grid max-h-32 gap-1 overflow-y-auto sm:grid-cols-2">
                 {(org?.departments ?? []).map((department) => (
-                  <label key={department.department_id} className="flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+                  <label
+                    key={department.department_id}
+                    className="flex items-start gap-2 text-[10px] leading-relaxed text-muted"
+                  >
                     <input
                       type="checkbox"
                       checked={requestedDepartmentIds.includes(department.department_id)}
@@ -860,7 +859,10 @@ export function OrganisationView() {
                 {(org?.agents ?? [])
                   .filter((agent) => !agent.is_ceo)
                   .map((agent) => (
-                    <label key={agent.agent_id} className="flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+                    <label
+                      key={agent.agent_id}
+                      className="flex items-start gap-2 text-[10px] leading-relaxed text-muted"
+                    >
                       <input
                         type="checkbox"
                         checked={requestedAgentIds.includes(agent.agent_id)}
@@ -873,7 +875,9 @@ export function OrganisationView() {
                         }
                         className="mt-0.5 h-3 w-3 accent-jade"
                       />
-                      <span>{agent.name} · {agent.department_id.replaceAll('_', ' ')}</span>
+                      <span>
+                        {agent.name} · {agent.department_id.replaceAll("_", " ")}
+                      </span>
                     </label>
                   ))}
               </div>
@@ -902,7 +906,7 @@ export function OrganisationView() {
                   const file = event.target.files?.[0];
                   if (!file) return;
                   if (file.size > 200_000) {
-                    setError('Workspace files must be 200 KB or smaller.');
+                    setError("Workspace files must be 200 KB or smaller.");
                     return;
                   }
                   const content = await file.text();
@@ -910,7 +914,7 @@ export function OrganisationView() {
                     ...current.filter((item) => item.path !== file.name),
                     { path: file.name, content },
                   ]);
-                  event.target.value = '';
+                  event.target.value = "";
                 }}
                 className="mt-2 block w-full text-[10px] text-muted file:mr-2 file:border file:border-line file:bg-surface file:px-2 file:py-1.5 file:text-[10px] file:text-ivory"
               />
@@ -942,7 +946,7 @@ export function OrganisationView() {
             className="mt-4 inline-flex min-h-[38px] items-center gap-2 bg-ivory px-4 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            {busy === 'route' ? 'Routing…' : 'Route with CEO'}
+            {busy === "route" ? "Routing…" : "Route with CEO"}
           </button>
 
           {plan && (
@@ -957,27 +961,23 @@ export function OrganisationView() {
                 <div className="flex flex-wrap gap-1.5">
                   <span
                     className={`border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
-                      plan.execution_ready
-                        ? 'border-jade/40 text-jade'
-                        : 'border-rust/40 text-rust'
+                      plan.execution_ready ? "border-jade/40 text-jade" : "border-rust/40 text-rust"
                     }`}
                   >
-                    {plan.execution_ready ? 'Execution ready' : 'Blocked'}
+                    {plan.execution_ready ? "Execution ready" : "Blocked"}
                   </span>
                   <span
                     className={`border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] ${
-                      plan.approval_status === 'approved'
-                        ? 'border-jade/40 text-jade'
-                        : 'border-amber/40 text-amber'
+                      plan.approval_status === "approved"
+                        ? "border-jade/40 text-jade"
+                        : "border-amber/40 text-amber"
                     }`}
                   >
-                    {plan.approval_status === 'approved' ? 'Owner approved' : 'Approval pending'}
+                    {plan.approval_status === "approved" ? "Owner approved" : "Approval pending"}
                   </span>
                 </div>
               </div>
-              <p className="mt-3 text-xs font-light leading-relaxed text-muted">
-                {plan.objective}
-              </p>
+              <p className="mt-3 text-xs font-light leading-relaxed text-muted">{plan.objective}</p>
               {plan.analysis && (
                 <div className="mt-3 border border-line bg-ink/40 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1024,9 +1024,9 @@ export function OrganisationView() {
                     <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line pt-2 font-mono text-[8px] uppercase tracking-[0.08em]">
                       <span
                         className={`border px-1.5 py-0.5 ${
-                          plan.analysis.model_assistance.status === 'executed'
-                            ? 'border-jade/40 text-jade'
-                            : 'border-amber/40 text-amber'
+                          plan.analysis.model_assistance.status === "executed"
+                            ? "border-jade/40 text-jade"
+                            : "border-amber/40 text-amber"
                         }`}
                       >
                         CEO model: {plan.analysis.model_assistance.status}
@@ -1036,20 +1036,20 @@ export function OrganisationView() {
                       </span>
                       <span className="border border-line px-1.5 py-0.5 text-quiet">
                         {plan.analysis.model_assistance.external_transmission
-                          ? 'external transmission'
-                          : 'local only'}
+                          ? "external transmission"
+                          : "local only"}
                       </span>
                       <span className="border border-line px-1.5 py-0.5 text-quiet">
-                        {plan.analysis.model_assistance.validated ? 'validated' : 'unvalidated'}
+                        {plan.analysis.model_assistance.validated ? "validated" : "unvalidated"}
                       </span>
                     </div>
                   )}
                   {plan.clarification_questions.length > 0 && (
                     <div className="mt-2 border-t border-line pt-2">
                       <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
-                        {plan.clarification_status === 'required'
-                          ? 'Owner answers required before approval'
-                          : 'Owner clarifications'}
+                        {plan.clarification_status === "required"
+                          ? "Owner answers required before approval"
+                          : "Owner clarifications"}
                       </p>
                       <ul className="mt-2 space-y-2">
                         {plan.clarification_questions.map((item) => (
@@ -1060,9 +1060,9 @@ export function OrganisationView() {
                                 {item.source}
                               </span>
                             </p>
-                            {plan.clarification_status === 'required' ? (
+                            {plan.clarification_status === "required" ? (
                               <textarea
-                                value={clarificationAnswers[item.question_id] ?? ''}
+                                value={clarificationAnswers[item.question_id] ?? ""}
                                 onChange={(event) =>
                                   setClarificationAnswers((current) => ({
                                     ...current,
@@ -1075,7 +1075,7 @@ export function OrganisationView() {
                               />
                             ) : (
                               <p className="mt-1 border border-line bg-ink/40 px-2 py-1.5 text-[10px] leading-relaxed text-muted">
-                                {item.answer ?? 'Not answered.'}
+                                {item.answer ?? "Not answered."}
                               </p>
                             )}
                           </li>
@@ -1089,8 +1089,8 @@ export function OrganisationView() {
                     </p>
                     <p className="mt-1 font-mono text-[9px] leading-relaxed text-muted">
                       {plan.analysis.parallel_groups
-                        .map((group, index) => `${index + 1}: ${group.join(' + ')}`)
-                        .join(' · ')}
+                        .map((group, index) => `${index + 1}: ${group.join(" + ")}`)
+                        .join(" · ")}
                     </p>
                   </div>
                 </div>
@@ -1101,10 +1101,7 @@ export function OrganisationView() {
                     (item) => item.assignment_id === assignment.assignment_id,
                   )?.executor;
                   return (
-                    <li
-                      key={assignment.assignment_id}
-                      className="border border-line bg-ink/50 p-3"
-                    >
+                    <li key={assignment.assignment_id} className="border border-line bg-ink/50 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] font-medium text-ivory">
                           {assignment.department_id}
@@ -1124,11 +1121,11 @@ export function OrganisationView() {
                       <p className="mt-1 font-mono text-[9px] text-quiet">
                         {executor
                           ? `${executor.kind}: ${executor.agent_id} → ${executor.execution_agent_id} · ${executor.action}`
-                          : `${assignment.execution_agent_id ?? 'no adapter'} · ${assignment.status}`}
+                          : `${assignment.execution_agent_id ?? "no adapter"} · ${assignment.status}`}
                       </p>
                       {assignment.blockers.length > 0 && (
                         <p className="mt-1 text-[10px] text-rust">
-                          {assignment.blockers.join(' · ')}
+                          {assignment.blockers.join(" · ")}
                         </p>
                       )}
                     </li>
@@ -1136,21 +1133,21 @@ export function OrganisationView() {
                 })}
               </ul>
               {plan.blockers.length > 0 && (
-                <p className="mt-2 text-[10px] text-rust">{plan.blockers.join(' · ')}</p>
+                <p className="mt-2 text-[10px] text-rust">{plan.blockers.join(" · ")}</p>
               )}
               <div className="mt-3 flex flex-col gap-2">
-                {plan.clarification_status === 'required' && (
+                {plan.clarification_status === "required" && (
                   <button
                     type="button"
                     onClick={() => void answerPlanClarifications()}
                     disabled={busy !== null}
                     className="inline-flex min-h-[36px] items-center gap-2 border border-amber/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-amber disabled:opacity-40"
                   >
-                    {busy === 'clarify' ? 'Saving answers…' : 'Submit owner answers'}
+                    {busy === "clarify" ? "Saving answers…" : "Submit owner answers"}
                   </button>
                 )}
-                {plan.clarification_status !== 'required' &&
-                  plan.approval_status !== 'approved' && (
+                {plan.clarification_status !== "required" &&
+                  plan.approval_status !== "approved" && (
                     <div className="flex flex-col gap-2 border border-line bg-ink/40 p-2">
                       <label
                         htmlFor={`approval-reason-${plan.plan_id}`}
@@ -1172,7 +1169,7 @@ export function OrganisationView() {
                         disabled={!plan.execution_ready || busy !== null}
                         className="inline-flex min-h-[36px] items-center justify-center gap-2 border border-jade/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-jade disabled:opacity-40"
                       >
-                        {busy === 'approve' ? 'Approving…' : 'Approve plan'}
+                        {busy === "approve" ? "Approving…" : "Approve plan"}
                       </button>
                     </div>
                   )}
@@ -1181,14 +1178,14 @@ export function OrganisationView() {
                   onClick={() => void dispatchPlan()}
                   disabled={
                     !plan.execution_ready ||
-                    plan.approval_status !== 'approved' ||
-                    plan.clarification_status === 'required' ||
+                    plan.approval_status !== "approved" ||
+                    plan.clarification_status === "required" ||
                     busy !== null
                   }
                   className="inline-flex min-h-[36px] items-center gap-2 border border-jade/40 px-3 text-[10px] font-medium uppercase tracking-[0.1em] text-jade disabled:opacity-40"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  {busy === 'dispatch' ? 'Dispatching…' : 'Dispatch approved plan'}
+                  {busy === "dispatch" ? "Dispatching…" : "Dispatch approved plan"}
                 </button>
               </div>
             </div>
@@ -1207,8 +1204,8 @@ export function OrganisationView() {
                     onClick={() => setPlan(item)}
                     className={`border px-2 py-1 font-mono text-[9px] ${
                       item.plan_id === plan?.plan_id
-                        ? 'border-jade/50 text-jade'
-                        : 'border-line text-muted hover:border-line-strong'
+                        ? "border-jade/50 text-jade"
+                        : "border-line text-muted hover:border-line-strong"
                     }`}
                   >
                     {item.plan_id.slice(-8)}
@@ -1233,7 +1230,10 @@ export function OrganisationView() {
               disabled={loading || busy !== null}
               className="inline-flex min-h-[32px] items-center gap-1.5 border border-line px-2 text-[9px] font-medium uppercase tracking-[0.1em] text-muted hover:border-line-strong hover:text-ivory disabled:opacity-50"
             >
-              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
               Refresh
             </button>
           </div>
@@ -1244,8 +1244,8 @@ export function OrganisationView() {
                   <dt className="font-mono text-[9px] uppercase tracking-[0.1em] text-quiet">
                     State
                   </dt>
-                  <dd className={runtime.running ? 'mt-1 text-jade' : 'mt-1 text-amber'}>
-                    {runtime.running ? 'Running' : runtime.paused ? 'Paused' : 'Stopped'}
+                  <dd className={runtime.running ? "mt-1 text-jade" : "mt-1 text-amber"}>
+                    {runtime.running ? "Running" : runtime.paused ? "Paused" : "Stopped"}
                   </dd>
                 </div>
                 <div>
@@ -1259,7 +1259,7 @@ export function OrganisationView() {
                     Last tick
                   </dt>
                   <dd className="mt-1 text-muted">
-                    {runtime.last_tick_at ? formatTimestamp(runtime.last_tick_at) : '—'}
+                    {runtime.last_tick_at ? formatTimestamp(runtime.last_tick_at) : "—"}
                   </dd>
                 </div>
                 <div>
@@ -1280,23 +1280,20 @@ export function OrganisationView() {
                     <li>Waiting for approval: {runtime.last_tick.waiting_for_approval}</li>
                     <li>Missions reconciled: {runtime.last_tick.reconciled_missions}</li>
                     <li>
-                      Dispatches reconciled:{' '}
-                      {runtime.last_tick.organisation_dispatches_updated}
+                      Dispatches reconciled: {runtime.last_tick.organisation_dispatches_updated}
                     </li>
                   </ul>
                   {runtime.last_tick.errors.length > 0 && (
                     <div className="mt-2 flex items-start gap-2 text-[10px] text-rust">
                       <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>{runtime.last_tick.errors.join(' · ')}</span>
+                      <span>{runtime.last_tick.errors.join(" · ")}</span>
                     </div>
                   )}
                 </div>
               )}
             </>
           ) : (
-            <p className="mt-4 text-[11px] font-light text-muted">
-              Runtime status is unavailable.
-            </p>
+            <p className="mt-4 text-[11px] font-light text-muted">Runtime status is unavailable.</p>
           )}
         </section>
       </div>
@@ -1310,7 +1307,7 @@ export function OrganisationView() {
             <h2 className="mt-1 font-serif text-2xl text-ivory">Chief readiness</h2>
           </div>
           {org && !org.validation.valid && (
-            <span className="text-[10px] text-rust">{org.validation.errors.join(' · ')}</span>
+            <span className="text-[10px] text-rust">{org.validation.errors.join(" · ")}</span>
           )}
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -1323,15 +1320,16 @@ export function OrganisationView() {
                   ? chiefReadiness[department.chief.agent_id]
                   : undefined;
                 return (
-                  <article key={department.department_id} className="border border-line bg-surface/30 p-4">
+                  <article
+                    key={department.department_id}
+                    className="border border-line bg-surface/30 p-4"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-quiet">
                           {department.department_id}
                         </p>
-                        <h3 className="mt-1 text-xs font-medium text-ivory">
-                          {department.name}
-                        </h3>
+                        <h3 className="mt-1 text-xs font-medium text-ivory">{department.name}</h3>
                       </div>
                       <ReadinessBadge readiness={readiness} />
                     </div>
@@ -1342,7 +1340,7 @@ export function OrganisationView() {
                       <div>
                         <dt className="text-quiet">Chief</dt>
                         <dd className="mt-0.5 text-ivory">
-                          {department.chief?.name ?? 'Unassigned'}
+                          {department.chief?.name ?? "Unassigned"}
                         </dd>
                       </div>
                       <div>
@@ -1354,7 +1352,7 @@ export function OrganisationView() {
                     </dl>
                     {readiness && readiness.blockers.length > 0 && (
                       <p className="mt-2 text-[10px] leading-relaxed text-rust">
-                        {readiness.blockers.join(' · ')}
+                        {readiness.blockers.join(" · ")}
                       </p>
                     )}
                   </article>
@@ -1366,9 +1364,7 @@ export function OrganisationView() {
       <section className="mt-6">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-jade">
-              Dispatches
-            </p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-jade">Dispatches</p>
             <h2 className="mt-1 font-serif text-2xl text-ivory">Execution queue</h2>
           </div>
           <p className="text-[10px] text-quiet">
@@ -1388,9 +1384,7 @@ export function OrganisationView() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-mono text-[10px] text-ivory">
-                          {dispatch.dispatch_id}
-                        </p>
+                        <p className="font-mono text-[10px] text-ivory">{dispatch.dispatch_id}</p>
                         <span
                           className={`border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] ${STATUS_CLASS[dispatch.status]}`}
                         >
@@ -1398,21 +1392,21 @@ export function OrganisationView() {
                         </span>
                       </div>
                       <p className="mt-1 text-[10px] text-quiet">
-                        Plan {dispatch.plan_id} · {dispatch.assignments.length} assignment(s) · updated{' '}
-                        {formatTimestamp(dispatch.updated_at)}
+                        Plan {dispatch.plan_id} · {dispatch.assignments.length} assignment(s) ·
+                        updated {formatTimestamp(dispatch.updated_at)}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         onClick={() => void processDispatch(dispatch)}
-                        disabled={busy !== null || !['queued', 'running'].includes(dispatch.status)}
+                        disabled={busy !== null || !["queued", "running"].includes(dispatch.status)}
                         className="inline-flex min-h-[34px] items-center gap-1.5 border border-line px-3 text-[9px] font-medium uppercase tracking-[0.1em] text-muted hover:border-line-strong hover:text-ivory disabled:opacity-40"
                       >
                         <Play className="h-3 w-3" aria-hidden="true" />
-                        {busy === dispatch.dispatch_id ? 'Processing…' : 'Process now'}
+                        {busy === dispatch.dispatch_id ? "Processing…" : "Process now"}
                       </button>
-                      {['queued', 'running'].includes(dispatch.status) && (
+                      {["queued", "running"].includes(dispatch.status) && (
                         <button
                           type="button"
                           onClick={() => void cancelDispatch(dispatch)}
@@ -1431,9 +1425,9 @@ export function OrganisationView() {
                         key={assignment.assignment_id}
                         className="border border-line px-2 py-1 font-mono text-[9px] text-muted"
                       >
-                        {assignment.department_id} →{' '}
+                        {assignment.department_id} →{" "}
                         {assignment.canonical_executor_agent_id ??
-                          assignment.canonical_chief_agent_id}{' '}
+                          assignment.canonical_chief_agent_id}{" "}
                         ({assignment.execution_agent_id}) · {assignment.action}
                       </span>
                     ))}
@@ -1441,26 +1435,26 @@ export function OrganisationView() {
                   {counts && (
                     <p className="mt-2 text-[10px] text-muted">
                       Tasks {counts.completed}/{counts.total} completed
-                      {counts.running > 0 ? ` · ${counts.running} running` : ''}
-                      {counts.queued > 0 ? ` · ${counts.queued} queued` : ''}
+                      {counts.running > 0 ? ` · ${counts.running} running` : ""}
+                      {counts.queued > 0 ? ` · ${counts.queued} queued` : ""}
                       {counts.waiting_for_approval > 0
                         ? ` · ${counts.waiting_for_approval} awaiting approval`
-                        : ''}
-                      {counts.failed > 0 ? ` · ${counts.failed} failed` : ''}
+                        : ""}
+                      {counts.failed > 0 ? ` · ${counts.failed} failed` : ""}
                     </p>
                   )}
-                  {dispatch.recovery && dispatch.recovery.recommendation !== 'none' && (
+                  {dispatch.recovery && dispatch.recovery.recommendation !== "none" && (
                     <div className="mt-2 border border-line bg-ink/40 p-2.5">
                       <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
                         Recovery: {dispatch.recovery.recommendation}
                       </p>
                       <p className="mt-1 text-[10px] font-light leading-relaxed text-muted">
-                        {dispatch.recovery.notes.join(' · ') || 'Owner review required.'}
+                        {dispatch.recovery.notes.join(" · ") || "Owner review required."}
                       </p>
                       <p className="mt-1 font-mono text-[8px] text-quiet">
-                        {dispatch.recovery.reason_codes.join(' · ')}
+                        {dispatch.recovery.reason_codes.join(" · ")}
                       </p>
-                      {['failed', 'blocked'].includes(dispatch.status) && (
+                      {["failed", "blocked"].includes(dispatch.status) && (
                         <div className="mt-2 flex flex-col gap-1.5 border-t border-line pt-2 sm:flex-row sm:items-end">
                           <label className="flex flex-col gap-1">
                             <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-quiet">
@@ -1468,17 +1462,17 @@ export function OrganisationView() {
                             </span>
                             <select
                               aria-label="Recovery action"
-                              value={recoveryActions[dispatch.dispatch_id] ?? 'escalate'}
+                              value={recoveryActions[dispatch.dispatch_id] ?? "escalate"}
                               onChange={(event) =>
                                 setRecoveryActions((current) => ({
                                   ...current,
                                   [dispatch.dispatch_id]: event.target
-                                    .value as typeof current[string],
+                                    .value as (typeof current)[string],
                                 }))
                               }
                               className="min-h-[30px] border border-line bg-ink px-2 text-[10px] text-ivory"
                             >
-                              {['retry', 'reassign', 'escalate', 'pause', 'cancel'].map(
+                              {["retry", "reassign", "escalate", "pause", "cancel"].map(
                                 (action) => (
                                   <option key={action} value={action}>
                                     {action}
@@ -1493,7 +1487,7 @@ export function OrganisationView() {
                             </span>
                             <input
                               aria-label="Recovery reason"
-                              value={recoveryReasons[dispatch.dispatch_id] ?? ''}
+                              value={recoveryReasons[dispatch.dispatch_id] ?? ""}
                               onChange={(event) =>
                                 setRecoveryReasons((current) => ({
                                   ...current,
@@ -1511,9 +1505,7 @@ export function OrganisationView() {
                             disabled={busy !== null}
                             className="min-h-[30px] border border-amber/40 px-2 font-mono text-[9px] uppercase tracking-[0.1em] text-amber disabled:opacity-40"
                           >
-                            {busy === `recovery:${dispatch.dispatch_id}`
-                              ? 'Recording…'
-                              : 'Record'}
+                            {busy === `recovery:${dispatch.dispatch_id}` ? "Recording…" : "Record"}
                           </button>
                         </div>
                       )}
@@ -1528,7 +1520,7 @@ export function OrganisationView() {
                         >
                           <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-amber">
                             {action.action} · {action.status}
-                          </span>{' '}
+                          </span>{" "}
                           {action.reason}
                         </li>
                       ))}

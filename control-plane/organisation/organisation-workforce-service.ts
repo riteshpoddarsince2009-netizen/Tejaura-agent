@@ -201,6 +201,16 @@ export class OrganisationWorkforceService {
       const adapterState = readiness.execution_agent_id
         ? adapterStates.get(readiness.execution_agent_id)
         : undefined;
+      const lifecycleStages = {
+        defined: true,
+        implemented:
+          agent.runtime_binding !== "unimplemented" &&
+          (agent.runtime_binding === "security_division" ||
+            (Boolean(readiness.execution_agent_id) && Boolean(readiness.action))),
+        tool_connected: agent.tool_ids.length > 0 && agent.permission_ceiling.length > 0,
+        tested: evidence.completed_dispatch_ids.size > 0 || evidence.failed_dispatch_ids.size > 0,
+        operational: classification === "VERIFIED_OPERATIONAL",
+      };
       return {
         agent_id: agent.agent_id,
         name: agent.name,
@@ -230,6 +240,7 @@ export class OrganisationWorkforceService {
         adapter_specificity: specificity,
         classification,
         classification_reason: reason,
+        lifecycle_stages: lifecycleStages,
         current_status: agent.status,
         active_dispatch_ids: [...evidence.active_dispatch_ids],
         completed_dispatches: evidence.completed_dispatch_ids.size,
@@ -252,11 +263,23 @@ export class OrganisationWorkforceService {
     };
     let executionReady = 0;
     let activeAssignments = 0;
+    const stageCounts = {
+      defined: 0,
+      implemented: 0,
+      tool_connected: 0,
+      tested: 0,
+      operational: 0,
+    };
     for (const role of roleInventories) {
       counts[role.classification] += 1;
       adapterCoverage[role.adapter_specificity] += 1;
       if (role.readiness.ready) executionReady += 1;
       activeAssignments += role.active_dispatch_ids.length;
+      if (role.lifecycle_stages.defined) stageCounts.defined += 1;
+      if (role.lifecycle_stages.implemented) stageCounts.implemented += 1;
+      if (role.lifecycle_stages.tool_connected) stageCounts.tool_connected += 1;
+      if (role.lifecycle_stages.tested) stageCounts.tested += 1;
+      if (role.lifecycle_stages.operational) stageCounts.operational += 1;
     }
 
     const departments = this.organisation.listDepartments().map((department) => {
@@ -264,6 +287,13 @@ export class OrganisationWorkforceService {
         (role) => role.department_id === department.department_id,
       );
       const departmentCounts = classificationCounts();
+      const departmentStages = {
+        defined: 0,
+        implemented: 0,
+        tool_connected: 0,
+        tested: 0,
+        operational: 0,
+      };
       const completed = new Set<string>();
       const failed = new Set<string>();
       const active = new Set<string>();
@@ -271,6 +301,11 @@ export class OrganisationWorkforceService {
       let ready = 0;
       for (const role of roles) {
         departmentCounts[role.classification] += 1;
+        if (role.lifecycle_stages.defined) departmentStages.defined += 1;
+        if (role.lifecycle_stages.implemented) departmentStages.implemented += 1;
+        if (role.lifecycle_stages.tool_connected) departmentStages.tool_connected += 1;
+        if (role.lifecycle_stages.tested) departmentStages.tested += 1;
+        if (role.lifecycle_stages.operational) departmentStages.operational += 1;
         if (role.readiness.ready) ready += 1;
         role.execution_evidence.forEach((item) => {
           if (item.dispatch_status === "completed" && item.qa_accepted) {
@@ -309,6 +344,7 @@ export class OrganisationWorkforceService {
         chief_agent_id: department.chief_agent_id,
         role_count: roles.length,
         classifications: departmentCounts,
+        stage_counts: departmentStages,
         execution_ready_count: ready,
         operational_count:
           departmentCounts.VERIFIED_OPERATIONAL + departmentCounts.PARTIALLY_OPERATIONAL,
@@ -359,6 +395,7 @@ export class OrganisationWorkforceService {
           departmental_roles: roleInventories.length,
           total_roles_including_ceo: roleInventories.length + (ceo ? 1 : 0),
           by_classification: counts,
+          by_stage: stageCounts,
           verified_operational: counts.VERIFIED_OPERATIONAL,
           partially_operational: counts.PARTIALLY_OPERATIONAL,
           blocked: counts.BLOCKED,

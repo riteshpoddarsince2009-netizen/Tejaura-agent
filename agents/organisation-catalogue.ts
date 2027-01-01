@@ -466,11 +466,7 @@ const AGENT_ROWS: AgentRow[] = [
     runtime_binding: "agent_loop",
     execution_agent_id: "evidence_auditor",
     memory_access: "department",
-    tool_ids: [
-      "intel_knowledge_curate",
-      "research_source_reader",
-      "research_gap_analyzer",
-    ],
+    tool_ids: ["intel_knowledge_curate", "research_source_reader", "research_gap_analyzer"],
     permission_ceiling: ["agent:research", "research:read", "agent:review"],
     capabilities: [
       "four_category_knowledge_extraction",
@@ -691,6 +687,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_product_officer",
     runtime_binding: "agent_loop",
     execution_agent_id: "research",
+    tool_ids: ["research_source_reader", "research_synthesis_writer", "research_gap_analyzer"],
     capabilities: ["product_research", "user_needs", "evidence_synthesis"],
   },
   {
@@ -973,6 +970,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "security_division",
     execution_agent_id: "ethical_hacker",
+    tool_ids: ["security_code_scanner", "security_config_reviewer", "vulnerability_triager"],
     output_schema: REVIEW_OUTPUT_SCHEMA,
     capabilities: ["ethical_hacking", "scoped_testing", "reproduction_evidence"],
   },
@@ -984,6 +982,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "security_division",
     execution_agent_id: "blue_team_defender",
+    tool_ids: ["repo_inspector", "sandbox_file_writer", "sandbox_test_runner"],
     output_schema: REVIEW_OUTPUT_SCHEMA,
     permission_ceiling: ["agent:write_code", "fs:write:sandbox", "exec:run:sandbox"],
     capabilities: ["defence", "remediation", "retest_evidence"],
@@ -996,6 +995,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "mission_handler",
     execution_agent_id: "security",
+    tool_ids: ["security_code_scanner", "security_config_reviewer", "vulnerability_triager"],
     output_schema: REVIEW_OUTPUT_SCHEMA,
     capabilities: ["application_security", "secure_review", "risk_rating"],
   },
@@ -1007,6 +1007,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "security_division",
     execution_agent_id: "security_auditor",
+    tool_ids: ["security_config_reviewer", "vulnerability_triager"],
     output_schema: REVIEW_OUTPUT_SCHEMA,
     capabilities: ["independent_audit", "evidence_verification", "verdict"],
   },
@@ -1018,6 +1019,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "mission_handler",
     execution_agent_id: "compliance_analyst",
+    tool_ids: ["security_config_reviewer", "vulnerability_triager"],
     output_schema: REVIEW_OUTPUT_SCHEMA,
     capabilities: ["compliance", "control_mapping", "evidence_gap_analysis"],
   },
@@ -1029,6 +1031,7 @@ const AGENT_ROWS: AgentRow[] = [
     reports_to_agent_id: "chief_security_officer",
     runtime_binding: "mission_handler",
     execution_agent_id: "incident_reviewer",
+    tool_ids: ["security_config_reviewer", "vulnerability_triager"],
     capabilities: ["risk_management", "risk_scoring", "treatment_planning"],
   },
   {
@@ -1182,13 +1185,14 @@ function buildAgent(row: AgentRow): OrganisationAgentDefinition {
   const mergedLimitations = row.limitations
     ? [...row.limitations, ...baseLimitations]
     : baseLimitations;
-  const identityHeader = row.department_id === "intelligence_strategy"
-    ? buildTejauraIdentityDirective({
-        agentCode: row.agent_code,
-        roleName: row.name,
-        departmentName: departmentName(departmentId),
-      })
-    : null;
+  const identityHeader =
+    row.department_id === "intelligence_strategy"
+      ? buildTejauraIdentityDirective({
+          agentCode: row.agent_code,
+          roleName: row.name,
+          departmentName: departmentName(departmentId),
+        })
+      : null;
   const systemInstructions = [
     ...(identityHeader ? [identityHeader] : []),
     `You are ${row.name}, the ${row.name} in ${departmentName(departmentId)}.`,

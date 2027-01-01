@@ -220,3 +220,48 @@ jobs:
           path: dist
           retention-days: 7
           if-no-files-found: error
+
+  artifact-verification:
+    name: Stage 12 Artifact verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [production-build]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Download production build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tejaura-production-build
+          path: dist
+
+      - name: Verify production bundle integrity
+        run: |
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          ls -la dist/assets
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            if (!html.includes("<div id=\"root\">")) throw new Error("Missing root mount node");
+            const assets = fs.readdirSync("dist/assets");
+            const jsFiles = assets.filter((f) => f.endsWith(".js"));
+            const cssFiles = assets.filter((f) => f.endsWith(".css"));
+            if (jsFiles.length === 0 || cssFiles.length === 0) {
+              throw new Error("Missing compiled JS or CSS assets in dist/assets");
+            }
+            const totalBytes = assets.reduce((sum, f) => sum + fs.statSync(path.join("dist/assets", f)).size, 0);
+            if (totalBytes < 50000) throw new Error("Suspiciously small bundle size: " + totalBytes);
+            console.log("Verified artifacts:", { jsFiles: jsFiles.length, cssFiles: cssFiles.length, totalBytes });
+          '
