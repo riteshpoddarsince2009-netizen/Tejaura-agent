@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import Ajv2020Module from "ajv/dist/2020.js";
 import type { AnySchema } from "ajv";
 
-import type { ApprovalService } from "../../core/approvals/index.ts";
+import { toContractApproval, type ApprovalService } from "../../core/approvals/index.ts";
 import {
   createDefaultLifecycleHookRegistry,
   type LifecycleHookRegistry,
@@ -290,7 +290,9 @@ export class ToolGateway {
       resource: { id: resourceId, type: "tool" },
       environment: request.environment ?? tool.environment,
       declared_scopes: [tool.permission_scope],
-      approval,
+      approval: approval ? toContractApproval(approval) : null,
+      approval_consumed: Boolean(approval?.scope.single_use && approval.consumed_at !== null),
+      now: this.clock(),
       system_config: this.systemConfig,
       audit_logger: this.auditLogger,
       correlation_id: request.correlation_id,

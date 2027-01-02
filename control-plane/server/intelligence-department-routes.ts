@@ -216,11 +216,13 @@ export function registerIntelligenceDepartmentRoutes(
         VALID_KNOWLEDGE_CATEGORIES.has(req.query.category as KnowledgeCategory)
           ? (req.query.category as KnowledgeCategory)
           : undefined;
+      const q = typeof req.query.query === "string" ? req.query.query.slice(0, 300) : undefined;
       const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 100;
       sendOutcome(
         res,
         intelligenceDepartment.listKnowledge(buildContext(req), {
           category: cat,
+          query: q,
           limit: Number.isFinite(limit) ? limit : 100,
         }),
       );

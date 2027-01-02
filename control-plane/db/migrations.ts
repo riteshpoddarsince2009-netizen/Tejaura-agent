@@ -4119,6 +4119,65 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
       );
     `,
   },
+  {
+    version: 67,
+    name: "067_intelligence_dept_execution_lifecycle",
+    sql: `
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN lifecycle_state TEXT NOT NULL DEFAULT 'COMPLETED';
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN max_retries INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN timeout_ms INTEGER NOT NULL DEFAULT 15000;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN heartbeat_at TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN lease_owner TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN approval_id TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN blocker_code TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN model_request_id TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN model_id TEXT;
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN execution_mode TEXT NOT NULL DEFAULT 'deterministic';
+      ALTER TABLE intelligence_dept_tasks ADD COLUMN queued_at TEXT;
+
+      ALTER TABLE intelligence_dept_knowledge ADD COLUMN superseded_by TEXT;
+      ALTER TABLE intelligence_dept_knowledge ADD COLUMN evidence_refs_json TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE intelligence_dept_knowledge ADD COLUMN retrieval_tags_json TEXT NOT NULL DEFAULT '[]';
+
+      ALTER TABLE intelligence_dept_agent_states ADD COLUMN execution_state TEXT NOT NULL DEFAULT 'IDLE';
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_task_logs (
+        log_id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        mission_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        level TEXT NOT NULL CHECK (level IN ('info', 'warn', 'error')),
+        event_type TEXT NOT NULL,
+        message TEXT NOT NULL,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_task_logs_mission
+        ON intelligence_dept_task_logs (owner_id, mission_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_task_logs_task
+        ON intelligence_dept_task_logs (task_id, created_at ASC);
+
+      CREATE TABLE IF NOT EXISTS intelligence_dept_artifacts (
+        artifact_id TEXT PRIMARY KEY,
+        mission_id TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        artifact_type TEXT NOT NULL,
+        schema_version TEXT NOT NULL,
+        validated INTEGER NOT NULL DEFAULT 0 CHECK (validated IN (0, 1)),
+        validation_errors_json TEXT NOT NULL DEFAULT '[]',
+        content_json TEXT NOT NULL,
+        sha256 TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_artifacts_mission
+        ON intelligence_dept_artifacts (owner_id, mission_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_intel_dept_artifacts_task
+        ON intelligence_dept_artifacts (task_id, created_at ASC);
+    `,
+  },
 ];
 
 export const LATEST_MIGRATION_VERSION = STAGE3_MIGRATIONS[STAGE3_MIGRATIONS.length - 1]!.version;

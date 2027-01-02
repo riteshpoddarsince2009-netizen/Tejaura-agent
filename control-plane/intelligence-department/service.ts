@@ -5,6 +5,8 @@ import type { AuditLogger } from "../../core/audit/index.ts";
 import { TEJAURA_IDENTITY } from "../../core/identity/index.ts";
 import { evaluatePolicyWithAudit } from "../../core/policy/index.ts";
 import type { OperationalKillSwitch } from "../../core/operations/index.ts";
+import type { ModelRouter } from "../../intelligence/router/index.ts";
+import type { BillingService } from "../billing/billing-service.ts";
 import type { BusinessService } from "../business/business-service.ts";
 import type { ContextService } from "../context/context-service.ts";
 import type { MetricService } from "../operations/metric-service.ts";
@@ -13,6 +15,9 @@ import type { ResearchService } from "../research/research-service.ts";
 import type { RevenueService } from "../revenue/revenue-service.ts";
 import type { ToolStore } from "../tools/tool-types.ts";
 import { ChiefIntelligenceOfficerOrchestrator } from "./cio-orchestrator.ts";
+import { IntelligenceModelAdapter } from "./model-adapter.ts";
+import type { IntelligenceResearchAdapter } from "./research-adapter.ts";
+import { validateMissionRequestInput } from "./schemas.ts";
 import {
   AGENT_CODE_MAP,
   validateOpportunityWeights,
@@ -25,6 +30,7 @@ import {
   type AgentPerformanceMetricRecord,
   type CioConsolidatedReport,
   type DepartmentAgentLifecycleState,
+  type DepartmentExecutionState,
   type DepartmentMissionSummary,
   type IntelligenceAgentCode,
   type IntelligenceAgentId,
@@ -34,6 +40,9 @@ import {
   type KnowledgeCategory,
   type KnowledgeEntryRecord,
   type OpportunityScoringWeights,
+  type PersistedTaskRecord,
+  type TaskArtifactRecord,
+  type TaskLogRecord,
 } from "./types.ts";
 
 export interface IntelligenceDepartmentServiceOptions {
@@ -43,11 +52,14 @@ export interface IntelligenceDepartmentServiceOptions {
   systemConfig: unknown;
   killSwitch?: OperationalKillSwitch | null;
   researchService?: ResearchService | null;
+  researchAdapter?: IntelligenceResearchAdapter | null;
   contextService?: ContextService | null;
   businessService?: BusinessService | null;
   revenueService?: RevenueService | null;
+  billingService?: BillingService | null;
   metricService?: MetricService | null;
   modelWorker?: ModelWorkerClient | null;
+  modelRouter?: ModelRouter | null;
   toolStore?: ToolStore | null;
   clock?: () => Date;
 }
@@ -79,11 +91,15 @@ export class IntelligenceDepartmentService {
   private readonly systemConfig: unknown;
   private readonly killSwitch: OperationalKillSwitch | null;
   private readonly researchService: ResearchService | null;
+  private readonly researchAdapter: IntelligenceResearchAdapter | null;
   private readonly contextService: ContextService | null;
   private readonly businessService: BusinessService | null;
   private readonly revenueService: RevenueService | null;
+  private readonly billingService: BillingService | null;
   private readonly metricService: MetricService | null;
   private readonly modelWorker: ModelWorkerClient | null;
+  private readonly modelRouter: ModelRouter | null;
+  private readonly modelAdapter: IntelligenceModelAdapter;
   private readonly toolStore: ToolStore | null;
   private readonly clock: () => Date;
   private readonly activeMissionControllers = new Map<string, { ownerId: string; controller: AbortController }>();
@@ -96,13 +112,52 @@ export class IntelligenceDepartmentService {
     this.systemConfig = options.systemConfig;
     this.killSwitch = options.killSwitch ?? null;
     this.researchService = options.researchService ?? null;
+    this.researchAdapter = options.researchAdapter ?? null;
     this.contextService = options.contextService ?? null;
     this.businessService = options.businessService ?? null;
     this.revenueService = options.revenueService ?? null;
+    this.billingService = options.billingService ?? null;
     this.metricService = options.metricService ?? null;
-    this.modelWorker = options.modelWorker ?? null;
+    // Free-first guarantee: refuse external paid workers automatically
+    const candidateWorker = options.modelWorker ?? null;
+    this.modelWorker =
+      candidateWorker && !candidateWorker.runtime_type.toLowerCase().includes("external")
+        ? candidateWorker
+        : null;
+    this.modelRouter = options.modelRouter ?? null;
+    this.modelAdapter = new IntelligenceModelAdapter({
+      modelWorker: this.modelWorker,
+      modelRouter: this.modelRouter,
+    });
     this.toolStore = options.toolStore ?? null;
     this.clock = options.clock ?? (() => new Date());
+  }
+
+  /**
+   * Startup restart recovery: marks interrupted QUEUED/RUNNING/REVIEW/WAITING tasks failed closed
+   * and emits an audit event so restarted servers never leave zombie states.
+   */
+  recoverInterruptedMissions(): {
+    recoveredTasks: number;
+    recoveredMissions: number;
+    affectedMissionIds: string[];
+  } {
+    const nowIso = this.clock().toISOString();
+    const summary = this.store.recoverInterruptedMissions(nowIso);
+    if (summary.recoveredTasks > 0 || summary.recoveredMissions > 0) {
+      this.auditLogger.logEvent({
+        actor_type: "system",
+        actor_id: "intelligence_department_recovery",
+        event_type: "intelligence_department.recovery.completed",
+        resource_type: "mission",
+        resource_id: INTELLIGENCE_DEPARTMENT_ID,
+        action: "governance:write",
+        outcome: "success",
+        correlation_id: `corr_recovery_${nowIso}`,
+        metadata: summary,
+      });
+    }
+    return summary;
   }
 
   private assertAuthorized(
@@ -153,17 +208,26 @@ export class IntelligenceDepartmentService {
     };
   }
 
-  private buildSpecialistDeps(ownerId: string): SpecialistDependencies {
+  private buildSpecialistDeps(ownerId: string, actor?: IntelligenceContext["actor"]): SpecialistDependencies {
     return {
       ownerId,
+      actor,
       clock: this.clock,
       researchService: this.researchService,
+      researchAdapter: this.researchAdapter,
       contextService: this.contextService,
       businessService: this.businessService,
       revenueService: this.revenueService,
+      billingService: this.billingService,
       metricService: this.metricService,
       modelWorker: this.modelWorker,
+      modelRouter: this.modelRouter,
+      modelAdapter: this.modelAdapter,
       listStoredKnowledge: (id) => this.store.listKnowledge(id, { limit: 150 }),
+      listVerifiedExpenses: (id, windowStartIso) =>
+        this.store.listVerifiedBillingExpenses(id, windowStartIso),
+      listToolInvocations: (runId) =>
+        this.toolStore ? this.toolStore.listInvocations({ runId }) : [],
       listPastMissions: (id) =>
         this.store.listMissions(id, 10).map((m) => {
           const full = this.store.getMissionReport(id, m.mission_id);
@@ -190,6 +254,7 @@ export class IntelligenceDepartmentService {
       mission: string;
       reports_to_agent_id: string | null;
       lifecycle_state: DepartmentAgentLifecycleState;
+      execution_state: DepartmentExecutionState;
       disabled: boolean;
       capabilities: string[];
       limitations: string[];
@@ -244,6 +309,9 @@ export class IntelligenceDepartmentService {
         const lifecycleState: DepartmentAgentLifecycleState = disabled
           ? "disabled"
           : st?.lifecycle_state ?? "available";
+        const executionState: DepartmentExecutionState = disabled
+          ? "BLOCKED"
+          : st?.execution_state ?? "IDLE";
         return {
           agent_id: a.agent_id,
           agent_code: AGENT_CODE_MAP[a.agent_id],
@@ -252,6 +320,7 @@ export class IntelligenceDepartmentService {
           mission: a.mission,
           reports_to_agent_id: a.reports_to_agent_id,
           lifecycle_state: lifecycleState,
+          execution_state: executionState,
           disabled,
           capabilities: a.capabilities,
           limitations: a.limitations,
@@ -268,6 +337,7 @@ export class IntelligenceDepartmentService {
 
     const killActive = this.killSwitch?.isPaused() ?? false;
     const disabledCount = agents.filter((a) => a.disabled).length;
+    const workerInfo = this.modelAdapter.getWorkerInfo();
 
     return {
       ok: true,
@@ -284,13 +354,9 @@ export class IntelligenceDepartmentService {
           kill_switch_active: killActive,
           available_agents: agents.length - disabledCount,
           disabled_agents: disabledCount,
-          model_worker_attached: this.modelWorker !== null,
-          model_worker_id: this.modelWorker?.worker_id ?? null,
-          model_worker_scope: !this.modelWorker
-            ? "none"
-            : this.modelWorker.runtime_type.includes("external")
-              ? "external"
-              : "local",
+          model_worker_attached: workerInfo.attached,
+          model_worker_id: workerInfo.worker_id,
+          model_worker_scope: workerInfo.scope === "local" ? "local" : "none",
           active_missions: this.activeMissionControllers.size,
         },
       },
@@ -304,6 +370,7 @@ export class IntelligenceDepartmentService {
     agent: ReturnType<OrganisationService["getAgent"]>;
     agent_code: IntelligenceAgentCode;
     lifecycle_state: DepartmentAgentLifecycleState;
+    execution_state: DepartmentExecutionState;
     disabled: boolean;
     metrics: AgentPerformanceMetricRecord;
     recent_tasks: ReturnType<SqliteIntelligenceDepartmentStore["listAgentTasks"]>;
@@ -338,6 +405,7 @@ export class IntelligenceDepartmentService {
         agent: resolved,
         agent_code: AGENT_CODE_MAP[agentId],
         lifecycle_state: st?.disabled ? "disabled" : st?.lifecycle_state ?? "available",
+        execution_state: st?.disabled ? "BLOCKED" : st?.execution_state ?? "IDLE",
         disabled: st?.disabled ?? false,
         metrics,
         recent_tasks: this.store.listAgentTasks(ctx.owner_id, agentId, 20),
@@ -373,6 +441,7 @@ export class IntelligenceDepartmentService {
       ownerId: ctx.owner_id,
       agentId: typedId,
       lifecycleState: disabled ? "disabled" : "available",
+      executionState: disabled ? "BLOCKED" : "IDLE",
       disabled,
       updatedAt: nowIso,
     });
@@ -445,11 +514,12 @@ export class IntelligenceDepartmentService {
         http_status: 409,
       };
     }
-    if (!request.objective || request.objective.trim().length < 6) {
+    const inputValidation = validateMissionRequestInput(request);
+    if (!inputValidation.valid) {
       return {
         ok: false,
         code: "INTELLIGENCE_OBJECTIVE_INVALID",
-        error: "Mission objective must be at least 6 characters.",
+        error: inputValidation.errors.join("; "),
         http_status: 400,
       };
     }
@@ -469,11 +539,23 @@ export class IntelligenceDepartmentService {
 
     const missionId = `imission_${crypto.randomBytes(5).toString("hex")}`;
     const states = this.store.getAgentStates(ctx.owner_id);
+    const intentPreview = this.cio.analyzeIntent(request);
+    const selectedPreview = this.cio.selectAgents(request, intentPreview);
+
+    // Persist mission shell immediately so DB reflects active QUEUED/RUNNING work even before wave completion
+    this.store.createMissionShell({
+      missionId,
+      ownerId: ctx.owner_id,
+      objective: request.objective,
+      selectedAgents: selectedPreview,
+      createdAt: this.clock().toISOString(),
+    });
 
     this.store.setAgentState({
       ownerId: ctx.owner_id,
       agentId: "chief_intelligence_officer",
       lifecycleState: "running",
+      executionState: "RUNNING",
       lastTaskId: missionId,
       updatedAt: this.clock().toISOString(),
     });
@@ -515,7 +597,7 @@ export class IntelligenceDepartmentService {
           ...request,
           opportunity_weights: mergedWeightsResult.weights,
         },
-        deps: this.buildSpecialistDeps(ctx.owner_id),
+        deps: this.buildSpecialistDeps(ctx.owner_id, ctx.actor),
         hooks: {
           isAgentDisabled: (id) => Boolean(states[id]?.disabled),
           onAgentLifecycle: (agentId, state) => {
@@ -524,6 +606,83 @@ export class IntelligenceDepartmentService {
               agentId,
               lifecycleState: state,
               updatedAt: this.clock().toISOString(),
+            });
+          },
+          onTaskEnqueued: (env, maxRetries, timeoutMs) => {
+            this.store.enqueueTask({
+              taskId: env.task_id,
+              missionId: env.mission_id,
+              ownerId: ctx.owner_id,
+              agentId: env.agent_id,
+              agentCode: env.agent_code,
+              round: env.round,
+              maxRetries,
+              timeoutMs,
+              queuedAt: this.clock().toISOString(),
+            });
+          },
+          onTaskClaimed: (env, leaseOwner) => {
+            return this.store.claimTask(env.task_id, leaseOwner, this.clock().toISOString());
+          },
+          onTaskHeartbeat: (taskId, leaseOwner) => {
+            this.store.heartbeatTask(taskId, leaseOwner, this.clock().toISOString());
+          },
+          onTaskReview: (taskId) => {
+            this.store.transitionTaskState(taskId, {
+              lifecycleState: "REVIEW",
+              status: "review",
+            });
+          },
+          onTaskArtifact: ({ result, validated, validationErrors }) => {
+            const art = this.store.saveTaskArtifact({
+              missionId,
+              taskId: result.task_id,
+              ownerId: ctx.owner_id,
+              agentId: result.agent_id,
+              artifactType: `${result.agent_code.toLowerCase()}_deliverable`,
+              schemaVersion: "v1",
+              validated,
+              validationErrors,
+              content: result.structured_output,
+              createdAt: this.clock().toISOString(),
+            });
+            return art.artifact_id;
+          },
+          onTaskFinalized: (res) => {
+            const lifecycleState: DepartmentExecutionState =
+              res.lifecycle_state ??
+              (res.status === "completed"
+                ? "COMPLETED"
+                : res.status === "blocked"
+                  ? res.error_code === "MISSION_CANCELLED"
+                    ? "CANCELLED"
+                    : "BLOCKED"
+                  : "FAILED");
+            this.store.transitionTaskState(res.task_id, {
+              lifecycleState,
+              status: res.status,
+              durationMs: res.duration_ms,
+              confidence: res.confidence,
+              errorCode: res.error_code ?? null,
+              errorMessage: res.error_message ?? null,
+              blockerCode: res.status !== "completed" ? (res.error_code ?? null) : null,
+              modelRequestId: res.model_telemetry?.request_id ?? null,
+              modelId: res.model_id ?? null,
+              executionMode: res.execution_mode ?? (res.model_assisted ? "hybrid_validated" : "deterministic"),
+              resultJson: JSON.stringify(res),
+              completedAt: res.completed_at,
+            });
+          },
+          onTaskLog: ({ taskId, missionId: mId, level, eventType, message, metadata }) => {
+            this.store.appendTaskLog({
+              task_id: taskId,
+              mission_id: mId,
+              owner_id: ctx.owner_id,
+              level,
+              event_type: eventType,
+              message,
+              metadata: metadata ?? {},
+              created_at: this.clock().toISOString(),
             });
           },
           onSpecialistCompleted: (res) => {
@@ -543,10 +702,12 @@ export class IntelligenceDepartmentService {
                 args: argsPayload,
                 result: {
                   status: res.status,
+                  lifecycle_state: res.lifecycle_state ?? null,
                   confidence: res.confidence,
                   evidence_count: res.evidence.length,
                   model_assisted: res.model_assisted,
                   model_id: res.model_id,
+                  execution_mode: res.execution_mode ?? "deterministic",
                 },
                 error:
                   res.error_code
@@ -579,6 +740,7 @@ export class IntelligenceDepartmentService {
         ownerId: ctx.owner_id,
         agentId: res.agent_id,
         lifecycleState: res.status === "completed" ? "completed" : "failed",
+        executionState: res.lifecycle_state,
         lastTaskId: res.task_id,
         lastError: res.error_message ?? null,
         updatedAt: res.completed_at,
@@ -590,24 +752,36 @@ export class IntelligenceDepartmentService {
           (res.structured_output.curated_entries as Array<Record<string, unknown>> | undefined) ??
           [];
         for (const item of curated) {
-          this.store.saveKnowledgeEntry({
-            entry_id: `know_${crypto.randomBytes(5).toString("hex")}`,
+          const entryId = `know_${crypto.randomBytes(5).toString("hex")}`;
+          const saved = this.store.saveKnowledgeEntry({
+            entry_id: entryId,
             owner_id: ctx.owner_id,
             mission_id: missionId,
             agent_id: "continuous_learning",
             category: String(item.category) as KnowledgeCategory,
             title: String(item.title ?? "Untitled learning"),
             content: String(item.content ?? ""),
-            dedupe_hash: String(item.dedupe_hash ?? crypto.randomBytes(8).toString("hex")),
+            dedupe_hash: String(item.dedupe_hash ?? crypto.randomBytes(16).toString("hex")),
             source_date: item.source_date ? String(item.source_date) : null,
             data_date: item.data_date ? String(item.data_date) : null,
             freshness_status: (item.freshness_status as KnowledgeEntryRecord["freshness_status"]) ?? "current",
             contradicts_entry_id: item.contradicts_entry_id ? String(item.contradicts_entry_id) : null,
+            superseded_by: null,
+            evidence_refs: Array.isArray(item.evidence_refs) ? item.evidence_refs.map(String) : [],
+            retrieval_tags: Array.isArray(item.retrieval_tags) ? item.retrieval_tags.map(String) : [],
             confidence: Number(item.confidence ?? 0.7),
             status: item.contradicts_entry_id ? "contradicted" : "active",
             created_at: res.completed_at,
             updated_at: res.completed_at,
           });
+          if (saved.inserted && item.contradicts_entry_id) {
+            this.store.markKnowledgeSuperseded(
+              ctx.owner_id,
+              String(item.contradicts_entry_id),
+              saved.entry.entry_id,
+              res.completed_at,
+            );
+          }
         }
       }
     }
@@ -616,6 +790,7 @@ export class IntelligenceDepartmentService {
       ownerId: ctx.owner_id,
       agentId: "chief_intelligence_officer",
       lifecycleState: report.status === "failed" ? "failed" : "completed",
+      executionState: report.lifecycle_state ?? (report.status === "failed" ? "FAILED" : "COMPLETED"),
       lastTaskId: missionId,
       lastError: report.failed_or_incomplete_tasks[0]?.error_message ?? null,
       updatedAt: report.completed_at,
@@ -675,7 +850,12 @@ export class IntelligenceDepartmentService {
   getMissionReport(
     ctx: IntelligenceContext,
     missionId: string,
-  ): IntelligenceOutcome<{ report: CioConsolidatedReport }> {
+  ): IntelligenceOutcome<{
+    report: CioConsolidatedReport;
+    persisted_tasks: PersistedTaskRecord[];
+    logs: TaskLogRecord[];
+    artifacts: TaskArtifactRecord[];
+  }> {
     const auth = this.assertAuthorized(ctx, "governance:read");
     if (!auth.ok) return auth;
     const report = this.store.getMissionReport(ctx.owner_id, missionId);
@@ -687,15 +867,35 @@ export class IntelligenceDepartmentService {
         http_status: 404,
       };
     }
-    return { ok: true, data: { report } };
+    return {
+      ok: true,
+      data: {
+        report,
+        persisted_tasks: this.store.listMissionTasks(ctx.owner_id, missionId),
+        logs: this.store.listTaskLogs(ctx.owner_id, missionId),
+        artifacts: this.store.listMissionArtifacts(ctx.owner_id, missionId),
+      },
+    };
   }
 
   listKnowledge(
     ctx: IntelligenceContext,
-    filters: { category?: KnowledgeCategory; limit?: number } = {},
+    filters: { category?: KnowledgeCategory; query?: string; limit?: number } = {},
   ): IntelligenceOutcome<{ entries: KnowledgeEntryRecord[] }> {
     const auth = this.assertAuthorized(ctx, "governance:read");
     if (!auth.ok) return auth;
+    if (filters.query && filters.query.trim().length > 0) {
+      return {
+        ok: true,
+        data: {
+          entries: this.store.queryKnowledge(ctx.owner_id, {
+            query: filters.query,
+            category: filters.category,
+            limit: filters.limit,
+          }),
+        },
+      };
+    }
     return {
       ok: true,
       data: { entries: this.store.listKnowledge(ctx.owner_id, filters) },

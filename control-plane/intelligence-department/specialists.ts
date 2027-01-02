@@ -1,23 +1,30 @@
 import crypto from "node:crypto";
 
 import type { ModelWorkerClient } from "../../agents/model-worker/model-worker-types.ts";
-import { verifyTejauraIdentityCompliance } from "../../core/identity/index.ts";
+import type { PolicyActor } from "../../core/policy/index.ts";
+import type { ModelRouter } from "../../intelligence/router/index.ts";
+import type { BillingService } from "../billing/billing-service.ts";
 import type { BusinessService } from "../business/business-service.ts";
 import type { ContextService } from "../context/context-service.ts";
 import type { MetricService } from "../operations/metric-service.ts";
 import type { ResearchService } from "../research/research-service.ts";
 import type { RevenueService } from "../revenue/revenue-service.ts";
+import type { ToolInvocationRecord } from "../tools/tool-types.ts";
+import { IntelligenceModelAdapter, type LocalModelSynthesisOutcome } from "./model-adapter.ts";
+import { IntelligenceResearchAdapter } from "./research-adapter.ts";
+import { validateOpportunityWeightsInput } from "./schemas.ts";
 import {
-  DEFAULT_OPPORTUNITY_WEIGHTS,
   type CompetitorInput,
   type DataFreshnessStatus,
   type EscalationItem,
   type EvaluatedEvidenceItem,
   type EvidenceRecordInput,
+  type ExpenseRecordInput,
   type IntelligenceAgentCode,
   type IntelligenceAgentId,
   type KnowledgeCategory,
   type KnowledgeEntryRecord,
+  type ModelTelemetryRecord,
   type OpportunityCandidateInput,
   type OpportunityScoringWeights,
   type SourceCredibilityTier,
@@ -27,17 +34,24 @@ import {
 
 export interface SpecialistDependencies {
   ownerId: string;
+  actor?: PolicyActor;
   clock: () => Date;
   researchService?: ResearchService | null;
+  researchAdapter?: IntelligenceResearchAdapter | null;
   contextService?: ContextService | null;
   businessService?: BusinessService | null;
   revenueService?: RevenueService | null;
+  billingService?: BillingService | null;
   metricService?: MetricService | null;
   modelWorker?: ModelWorkerClient | null;
+  modelRouter?: ModelRouter | null;
+  modelAdapter?: IntelligenceModelAdapter | null;
   listStoredKnowledge?: (ownerId: string) => KnowledgeEntryRecord[];
   listPastMissions?: (
     ownerId: string,
   ) => Array<{ mission_id: string; objective: string; status: string; recommendations: string[] }>;
+  listVerifiedExpenses?: (ownerId: string, windowStartIso: string) => ExpenseRecordInput[];
+  listToolInvocations?: (runId: string) => ToolInvocationRecord[];
 }
 
 const CREDIBILITY_BY_TIER: Record<SourceCredibilityTier, number> = {
@@ -99,7 +113,7 @@ export function evaluateEvidenceItems(
     if (sourceType === "unverified") {
       notes.push("Unverified source tier: cannot treat claim as confirmed fact.");
     }
-    let credibility = CREDIBILITY_BY_TIER[sourceType];
+    let credibility = CREDIBILITY_BY_TIER[sourceType] ?? CREDIBILITY_BY_TIER.unverified;
     if (freshness === "stale") credibility = Math.max(0.15, Number((credibility - 0.25).toFixed(2)));
     if (freshness === "undated") credibility = Math.max(0.2, Number((credibility - 0.15).toFixed(2)));
     return {
@@ -115,6 +129,10 @@ export function evaluateEvidenceItems(
       excerpt: item.excerpt,
       tags: item.tags ?? [],
       notes,
+      retrieval_timestamp: item.retrieval_timestamp ?? null,
+      verification_status:
+        item.verification_status ?? (sourceType === "unverified" ? "unverified" : "owner_supplied"),
+      content_hash: item.content_hash ?? null,
     };
   });
 }
@@ -122,77 +140,39 @@ export function evaluateEvidenceItems(
 export function validateOpportunityWeights(
   override?: Partial<OpportunityScoringWeights>,
 ): { ok: true; weights: OpportunityScoringWeights } | { ok: false; error: string } {
-  const weights: OpportunityScoringWeights = {
-    market_demand: override?.market_demand ?? DEFAULT_OPPORTUNITY_WEIGHTS.market_demand,
-    revenue_potential: override?.revenue_potential ?? DEFAULT_OPPORTUNITY_WEIGHTS.revenue_potential,
-    feasibility: override?.feasibility ?? DEFAULT_OPPORTUNITY_WEIGHTS.feasibility,
-    competition: override?.competition ?? DEFAULT_OPPORTUNITY_WEIGHTS.competition,
-    investment_requirements:
-      override?.investment_requirements ?? DEFAULT_OPPORTUNITY_WEIGHTS.investment_requirements,
-    scalability: override?.scalability ?? DEFAULT_OPPORTUNITY_WEIGHTS.scalability,
-    customer_problem_severity:
-      override?.customer_problem_severity ?? DEFAULT_OPPORTUNITY_WEIGHTS.customer_problem_severity,
-    strategic_fit: override?.strategic_fit ?? DEFAULT_OPPORTUNITY_WEIGHTS.strategic_fit,
-  };
-  for (const [key, val] of Object.entries(weights)) {
-    if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 1) {
-      return {
-        ok: false,
-        error: `Opportunity weight "${key}" must be a finite number between 0 and 1.`,
-      };
-    }
-  }
-  const sum = Object.values(weights).reduce((acc, v) => acc + v, 0);
-  if (Math.abs(sum - 1) > 0.002) {
-    return {
-      ok: false,
-      error: `Opportunity scoring weights must sum to 1.00 (got ${sum.toFixed(4)}).`,
-    };
-  }
-  return { ok: true, weights };
+  return validateOpportunityWeightsInput(override);
 }
 
-async function maybeLocalModelSummary(
-  worker: ModelWorkerClient | null | undefined,
+async function runModelSynthesis(
+  deps: SpecialistDependencies,
+  envelope: SpecialistTaskEnvelope,
   agentName: string,
-  objective: string,
-  contextNote: string,
-): Promise<{ assisted: boolean; modelId: string | null; note: string | null }> {
-  if (!worker) return { assisted: false, modelId: null, note: null };
-  try {
-    const health = await worker.health();
-    if (!health.healthy) return { assisted: false, modelId: null, note: null };
-    const modelName = health.models[0] ?? "local-default";
-    const response = await worker.infer({
-      request_id: `req_${crypto.randomUUID()}`,
-      model_name: modelName,
-      messages: [
-        {
-          role: "system",
-          content: `You are ${agentName} inside TEJAURA (created by Ritesh Poddar). Be concise, factual, and cite only supplied facts.`,
-        },
-        {
-          role: "user",
-          content: `Objective: ${objective}\nFindings context: ${contextNote}`,
-        },
-      ],
-      temperature: 0.1,
-      max_tokens: 280,
+  userPrompt: string,
+  expectJson: boolean,
+  taskCategory: "research" | "planning" | "analysis" | "reasoning",
+  signal?: AbortSignal,
+): Promise<LocalModelSynthesisOutcome> {
+  const adapter =
+    deps.modelAdapter ??
+    new IntelligenceModelAdapter({
+      modelWorker: deps.modelWorker,
+      modelRouter: deps.modelRouter,
     });
-    if (response.ok && response.output_text) {
-      const check = verifyTejauraIdentityCompliance(response.output_text);
-      if (check.valid) {
-        return {
-          assisted: true,
-          modelId: response.model_name ?? modelName ?? worker.worker_id,
-          note: response.output_text.trim(),
-        };
-      }
-    }
-  } catch {
-    // Local model worker optional; deterministic analytical path remains authoritative
-  }
-  return { assisted: false, modelId: null, note: null };
+  return adapter.synthesize({
+    taskId: envelope.task_id,
+    ownerId: deps.ownerId,
+    agentCode: envelope.agent_code,
+    agentName,
+    objective: envelope.objective,
+    systemDirective: `You are ${agentName} (${envelope.agent_code}) inside TEJAURA (created by Ritesh Poddar). Strictly cite only verified/supplied facts. Never fabricate prices, revenue, or URLs.${expectJson ? " Return valid JSON only." : ""}`,
+    userPrompt,
+    expectJson,
+    requireModel: envelope.require_model === true,
+    maxTokens: 500,
+    timeoutMs: 12_000,
+    signal,
+    taskCategory,
+  });
 }
 
 function buildResultEnvelope(
@@ -212,6 +192,17 @@ function buildResultEnvelope(
     | "duration_ms"
   >,
 ): SpecialistTaskResult {
+  const lifecycleState =
+    payload.lifecycle_state ??
+    (payload.status === "completed"
+      ? "COMPLETED"
+      : payload.status === "blocked"
+        ? payload.error_code === "MISSION_CANCELLED"
+          ? "CANCELLED"
+          : "BLOCKED"
+        : "FAILED");
+  const executionMode =
+    payload.execution_mode ?? (payload.model_assisted ? "hybrid_validated" : "deterministic");
   return {
     task_id: envelope.task_id,
     agent_id: envelope.agent_id,
@@ -222,7 +213,50 @@ function buildResultEnvelope(
     completed_at: completedAt.toISOString(),
     duration_ms: Math.max(1, completedAt.getTime() - startedAt.getTime()),
     ...payload,
+    lifecycle_state: lifecycleState,
+    execution_mode: executionMode,
   };
+}
+
+function buildModelFailureResult(
+  envelope: SpecialistTaskEnvelope,
+  agentName: string,
+  startedAt: Date,
+  completedAt: Date,
+  failure: Extract<LocalModelSynthesisOutcome, { ok: false }>,
+): SpecialistTaskResult {
+  const isBlocked =
+    failure.code === "BLOCKED_MODEL_UNAVAILABLE" ||
+    failure.code === "DATA_CLASS_D_MODEL_BLOCKED" ||
+    failure.code === "MISSION_CANCELLED";
+  return buildResultEnvelope(envelope, agentName, startedAt, completedAt, {
+    status: isBlocked ? "blocked" : "failed",
+    lifecycle_state:
+      failure.code === "MISSION_CANCELLED"
+        ? "CANCELLED"
+        : isBlocked
+          ? "BLOCKED"
+          : "FAILED",
+    execution_mode: "model_assisted",
+    summary: `${agentName} stopped (${failure.code}): ${failure.error}`,
+    verified_claims: [],
+    assumptions: [],
+    unknowns_and_gaps: [failure.error],
+    risks: [`Required local model execution could not complete (${failure.code}).`],
+    recommendations: ["Verify local Ollama/AirLLM runtime availability and retry."],
+    evidence: [],
+    confidence: 0,
+    model_assisted: false,
+    model_id: null,
+    model_telemetry: failure.telemetry,
+    escalations: [],
+    structured_output: {
+      blocked_reason: failure.code,
+      require_model: envelope.require_model === true,
+    },
+    error_code: failure.code,
+    error_message: failure.error,
+  });
 }
 
 function createEscalation(
@@ -243,6 +277,17 @@ function createEscalation(
   };
 }
 
+function defaultActorFor(deps: SpecialistDependencies, agentId: IntelligenceAgentId): PolicyActor {
+  return (
+    deps.actor ?? {
+      id: agentId,
+      type: "agent",
+      trusted_autonomy_level: "L2",
+      trusted_authenticated: true,
+    }
+  );
+}
+
 /**
  * INT-005 — Market Research Agent
  */
@@ -259,64 +304,185 @@ export async function runMarketResearchAgent(
 
   const now = deps.clock();
   const researchInputs: EvidenceRecordInput[] = [...envelope.supplied_evidence];
+  const researchAdapter =
+    deps.researchAdapter ??
+    (deps.researchService
+      ? new IntelligenceResearchAdapter({ researchService: deps.researchService, clock: deps.clock })
+      : null);
 
-  if (deps.researchService) {
-    const sourcesById = new Map(
-      deps.researchService.listSources(deps.ownerId, 100).map((s) => [s.source_id, s] as const),
-    );
-    const storedEvidence = deps.researchService.listEvidence(deps.ownerId, {
-      projectId: envelope.project_id ?? undefined,
-      limit: 25,
-    });
-    for (const item of storedEvidence) {
-      const src = sourcesById.get(item.source_id);
-      const sourceUrl = src?.url ?? null;
-      const fetchedAt = src?.fetched_at ?? item.created_at;
-      researchInputs.push({
-        evidence_id: item.evidence_id,
-        title: (item.claim || src?.title || "Stored Research Evidence").slice(0, 96),
-        source_url: sourceUrl,
-        source_name: src?.domain ?? "ResearchEvidenceStore",
-        source_type: item.confidence >= 0.8 ? "reputable_secondary" : "owner_supplied",
-        source_date: fetchedAt,
-        data_date: fetchedAt.slice(0, 10),
-        excerpt: item.excerpt,
-        tags: ["stored_research"],
+  let providerUsed: string | null = null;
+  const fetchFailures: Array<{ url: string; code: string; error: string }> = [];
+
+  const needsLiveFetch =
+    Boolean(envelope.research_urls?.length) ||
+    Boolean(envelope.search_queries?.length) ||
+    Boolean(envelope.require_live_research);
+
+  if (needsLiveFetch) {
+    if (!researchAdapter) {
+      const completedAt = deps.clock();
+      return buildResultEnvelope(envelope, "Market Research Agent", startedAt, completedAt, {
+        status: "blocked",
+        lifecycle_state: "BLOCKED",
+        summary: "Market research blocked: live research requested with no configured research/egress adapter.",
+        verified_claims: [],
+        assumptions: [],
+        unknowns_and_gaps: ["Attach ResearchService or configure SearXNG search provider for live discovery."],
+        risks: ["Unconfigured live research fails closed."],
+        recommendations: ["Configure TEJAURA_SEARXNG_URL or supply allowlisted HTTPS research_urls / evidence."],
+        evidence: [],
+        confidence: 0,
+        model_assisted: false,
+        model_id: null,
+        escalations: [],
+        structured_output: { blocked_reason: "BLOCKED_RESEARCH_PROVIDER_NOT_CONFIGURED" },
+        error_code: "BLOCKED_RESEARCH_PROVIDER_NOT_CONFIGURED",
+        error_message: "No live research provider or ResearchService configured.",
       });
+    }
+
+    const gather = await researchAdapter.gather({
+      ownerId: deps.ownerId,
+      actor: defaultActorFor(deps, "market_research"),
+      correlationId: envelope.correlation_id,
+      projectId: envelope.project_id,
+      claim: `Market evidence for: ${envelope.objective.slice(0, 220)}`,
+      urls: envelope.research_urls,
+      searchQueries: envelope.search_queries,
+      requireLiveResearch: envelope.require_live_research,
+      signal,
+    });
+
+    if (!gather.ok && gather.blockedCode) {
+      const completedAt = deps.clock();
+      return buildResultEnvelope(envelope, "Market Research Agent", startedAt, completedAt, {
+        status: "blocked",
+        lifecycle_state: "BLOCKED",
+        summary: `Market research blocked (${gather.blockedCode}): ${gather.blockedMessage ?? "Provider unavailable"}`,
+        verified_claims: [],
+        assumptions: [],
+        unknowns_and_gaps: [gather.blockedMessage ?? gather.blockedCode],
+        risks: ["Live market research did not complete; no fabricated projections emitted."],
+        recommendations: ["Configure a free/self-hosted search provider or supply verified HTTPS URLs."],
+        evidence: [],
+        confidence: 0,
+        model_assisted: false,
+        model_id: null,
+        escalations: [],
+        structured_output: {
+          blocked_reason: gather.blockedCode,
+          failed_urls: gather.failedUrls,
+        },
+        error_code: gather.blockedCode,
+        error_message: gather.blockedMessage ?? "Live market research blocked.",
+      });
+    }
+
+    providerUsed = gather.providerUsed;
+    fetchFailures.push(...gather.failedUrls);
+    researchInputs.push(...gather.evidence);
+  } else if (researchAdapter) {
+    const gather = await researchAdapter.gather({
+      ownerId: deps.ownerId,
+      actor: defaultActorFor(deps, "market_research"),
+      correlationId: envelope.correlation_id,
+      projectId: envelope.project_id,
+      signal,
+    });
+    researchInputs.push(...gather.evidence);
+  }
+
+  // Dedupe researchInputs by title + source_url
+  const dedupedInputs: EvidenceRecordInput[] = [];
+  const seenKeys = new Set<string>();
+  for (const item of researchInputs) {
+    const k = `${item.title.toLowerCase()}::${item.source_url ?? ""}::${item.excerpt.slice(0, 60)}`;
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      dedupedInputs.push(item);
     }
   }
 
-  const evaluated = evaluateEvidenceItems(researchInputs, now);
+  const evaluated = evaluateEvidenceItems(dedupedInputs, now);
   const staleItems = evaluated.filter((item) => item.freshness_status === "stale");
   const undatedItems = evaluated.filter((item) => item.freshness_status === "undated");
   const missingSourceDate = evaluated.filter((item) => !item.source_date);
   const isFreeFirst = envelope.free_first;
 
-  const segments = [
-    {
-      segment: "Solo founders & technical operators (Global Digital)",
-      pain_point: "Fragmented AI tools with opaque subscription costs and zero local ownership",
-      evidence_support: evaluated.length > 0 ? "partial_cited" : "hypothesis_requires_validation",
-    },
-    {
-      segment: "Micro-agencies & digital product builders",
-      pain_point: "Need reproducible workflow automation and competitor/market intelligence without high SaaS lock-in",
-      evidence_support: evaluated.length > 0 ? "partial_cited" : "hypothesis_requires_validation",
-    },
-  ];
+  let modelAssist: LocalModelSynthesisOutcome | null = null;
+  let modelNote: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelId: string | null = null;
+  let modelAssisted = false;
+  let segments: Array<Record<string, unknown>> = [];
+  let pricingComparison: Array<Record<string, unknown>> = [];
 
-  const pricingComparison = [
-    {
-      tier_model: isFreeFirst ? "Open-core / BYO local or free tier ($0)" : "Freemium ($0 base)",
-      distribution: "GitHub / OSS community / self-hosted + hosted option",
-      margin_profile: "Near-zero marginal COGS in BYO/local mode",
-    },
-    {
-      tier_model: "Low-friction SaaS Pro ($19-$49/mo)",
-      distribution: "Product-led organic SEO + templates",
-      requires_evidence_check: "Validate willingness-to-pay via 10 discovery interviews before billing integration",
-    },
-  ];
+  // Build segments and pricing ONLY from actual evidence or validated local model synthesis
+  if (evaluated.length > 0 || envelope.require_model) {
+    const synthPrompt = [
+      `Objective: ${envelope.objective}`,
+      `Free-first constraint: ${isFreeFirst}`,
+      `Evidence items (${evaluated.length}):`,
+      ...evaluated.slice(0, 8).map(
+        (e, i) =>
+          `[${i + 1}] ${e.title} (${e.source_type}, date=${e.data_date ?? "undated"}, url=${e.source_url ?? "none"}): ${e.excerpt.slice(0, 220)}`,
+      ),
+      `Return JSON with keys: {"summary": string, "segments": [{"segment": string, "pain_point": string, "evidence_support": string}], "pricing_models": [{"tier_model": string, "distribution": string, "margin_profile": string}], "gaps": string[]}. Cite only supplied facts.`,
+    ].join("\n");
+
+    modelAssist = await runModelSynthesis(
+      deps,
+      envelope,
+      "Market Research Agent",
+      synthPrompt,
+      envelope.require_model === true,
+      "research",
+      signal,
+    );
+
+    if (!modelAssist.ok && !modelAssist.optionalSkip) {
+      return buildModelFailureResult(envelope, "Market Research Agent", startedAt, deps.clock(), modelAssist);
+    }
+    if (modelAssist.ok) {
+      modelAssisted = true;
+      modelId = modelAssist.telemetry.model_id;
+      modelTelemetry = modelAssist.telemetry;
+      modelNote = modelAssist.text;
+      const pj = modelAssist.parsedJson;
+      if (pj && Array.isArray(pj.segments)) {
+        segments = pj.segments.filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null);
+      }
+      if (pj && Array.isArray(pj.pricing_models)) {
+        pricingComparison = pj.pricing_models.filter(
+          (p): p is Record<string, unknown> => typeof p === "object" && p !== null,
+        );
+      }
+    }
+  }
+
+  // Deterministic evidence-backed segment extraction if no model structured JSON populated segments
+  if (segments.length === 0 && evaluated.length > 0) {
+    segments = evaluated.slice(0, 5).map((ev) => ({
+      segment: ev.title,
+      pain_point: ev.excerpt.slice(0, 180),
+      evidence_support: ev.source_url ? `cited:${ev.source_url}` : `cited:${ev.evidence_id}`,
+      freshness_status: ev.freshness_status,
+      data_date: ev.data_date,
+    }));
+  }
+
+  if (pricingComparison.length === 0 && isFreeFirst) {
+    pricingComparison = [
+      {
+        tier_model: "Free-first validation baseline ($0 upfront spend)",
+        distribution: "Organic / self-hosted / zero-ad-spend channels",
+        evidence_status:
+          evaluated.length > 0
+            ? `Grounded against ${evaluated.length} cited source(s); willingness-to-pay still requires direct validation`
+            : "Unverified pricing hypothesis — no cited willingness-to-pay data supplied",
+      },
+    ];
+  }
 
   const verifiedClaims: string[] = [];
   const assumptions: string[] = [];
@@ -331,7 +497,7 @@ export async function runMarketResearchAgent(
     );
   } else {
     unknowns.push(
-      "No primary or secondary market statistics were supplied or fetched in ResearchService; TAM/SAM/SOM figures remain unverified and are not fabricated.",
+      "No primary or secondary market statistics were supplied or fetched in ResearchService; TAM/SAM/SOM figures and customer segment demand remain unverified and are not fabricated.",
     );
   }
   if (staleItems.length > 0) {
@@ -342,28 +508,26 @@ export async function runMarketResearchAgent(
       `Source vs. data date gaps detected: ${missingSourceDate.length} item(s) missing source_date, ${undatedItems.length} item(s) missing data_date.`,
     );
   }
+  if (fetchFailures.length > 0) {
+    risks.push(`${fetchFailures.length} requested research URL(s) failed egress/validation checks.`);
+  }
   if (isFreeFirst) {
     assumptions.push(
-      "Free-first constraint prioritizes zero-cost organic distribution (GitHub, technical blogs, free interactive templates) over paid acquisition.",
+      "Free-first constraint prioritizes zero-cost organic distribution over paid acquisition until verified evidence supports expansion.",
     );
   }
-  unknowns.push("Geographic willingness-to-pay elasticity across US/EU/IN/SEA segments requires live landing-page or waitlist testing.");
-
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Market Research Agent",
-    envelope.objective,
-    `Evidence count=${evaluated.length}; stale=${staleItems.length}; segments=${segments.map((s) => s.segment).join(", ")}`,
-  );
 
   const avgCredibility =
     evaluated.length > 0
       ? evaluated.reduce((s, item) => s + item.credibility_score, 0) / evaluated.length
-      : 0.35;
+      : 0.25;
   const confidence = Number(
     Math.max(
-      0.2,
-      Math.min(0.9, avgCredibility - staleItems.length * 0.08 - (evaluated.length === 0 ? 0.15 : 0)),
+      0.15,
+      Math.min(
+        0.9,
+        avgCredibility - staleItems.length * 0.08 - (evaluated.length === 0 ? 0.1 : 0),
+      ),
     ).toFixed(2),
   );
 
@@ -372,20 +536,26 @@ export async function runMarketResearchAgent(
     status: "completed",
     summary:
       evaluated.length > 0
-        ? `Market research synthesized ${evaluated.length} source(s) across customer segments, geographic pricing patterns, and source/data date checks (confidence ${confidence}).`
-        : "Market research baseline completed with explicit insufficient-market-data flags; customer segments and free-first validation steps structured without fabricating TAM numbers.",
+        ? `Market research evaluated ${evaluated.length} cited source(s) (credibility avg ${(avgCredibility).toFixed(2)}, stale=${staleItems.length}, confidence=${confidence}).`
+        : "Market research completed with zero external or owner-supplied market evidence; customer segment demand and TAM figures withheld rather than fabricated.",
     verified_claims: verifiedClaims,
     assumptions,
     unknowns_and_gaps: unknowns,
     risks,
-    recommendations: [
-      "Run allowlisted public demand validation (GitHub search trends, keyword intent, 10 customer interviews) and ingest dated primary sources before estimating revenue.",
-      "Keep strict separation between source fetch timestamps and underlying benchmark survey dates on all market figures.",
-    ],
+    recommendations:
+      evaluated.length > 0
+        ? [
+            "Cross-check cited evidence dates against current willingness-to-pay interviews before monetization.",
+            "Keep strict separation between fetch timestamps (source_date) and underlying survey periods (data_date).",
+          ]
+        : [
+            "Supply allowlisted HTTPS primary sources or configure a free self-hosted SearXNG provider before relying on market demand estimates.",
+          ],
     evidence: evaluated,
     confidence,
-    model_assisted: modelAssist.assisted,
-    model_id: modelAssist.modelId,
+    model_assisted: modelAssisted,
+    model_id: modelId,
+    model_telemetry: modelTelemetry,
     escalations: [],
     structured_output: {
       market_sizing: {
@@ -399,9 +569,11 @@ export async function runMarketResearchAgent(
           stale_count: staleItems.length,
         },
       },
+      research_provider: providerUsed ?? (evaluated.length > 0 ? "supplied_or_stored_evidence" : "none"),
+      fetch_failures: fetchFailures,
       customer_segments: segments,
       pricing_and_geography: pricingComparison,
-      model_synthesis: modelAssist.note,
+      model_synthesis: modelNote,
     },
   });
 }
@@ -425,6 +597,7 @@ export async function runCompetitiveAnalysisAgent(
     const completedAt = deps.clock();
     return buildResultEnvelope(envelope, "Competitive Analysis Agent", startedAt, completedAt, {
       status: "blocked",
+      lifecycle_state: "BLOCKED",
       summary: "Competitive analysis blocked: only public or owner-authorised competitor intelligence is permitted.",
       verified_claims: [],
       assumptions: [],
@@ -451,102 +624,199 @@ export async function runCompetitiveAnalysisAgent(
   }
 
   const now = deps.clock();
-  const suppliedCompetitors: CompetitorInput[] = envelope.competitors ?? [];
+  const competitorRecords: CompetitorInput[] = [...(envelope.competitors ?? [])];
+  const researchAdapter =
+    deps.researchAdapter ??
+    (deps.researchService
+      ? new IntelligenceResearchAdapter({ researchService: deps.researchService, clock: deps.clock })
+      : null);
+
+  if (envelope.competitor_urls && envelope.competitor_urls.length > 0) {
+    if (!researchAdapter) {
+      return buildResultEnvelope(envelope, "Competitive Analysis Agent", startedAt, deps.clock(), {
+        status: "blocked",
+        lifecycle_state: "BLOCKED",
+        summary: "Competitive analysis blocked: competitor URLs provided but ResearchService is unavailable.",
+        verified_claims: [],
+        assumptions: [],
+        unknowns_and_gaps: ["ResearchService is required to fetch and verify public competitor URLs safely."],
+        risks: ["Cannot verify public competitor pages without SSRF-protected ResearchService."],
+        recommendations: ["Attach ResearchService or supply structured verified competitor records."],
+        evidence: [],
+        confidence: 0,
+        model_assisted: false,
+        model_id: null,
+        escalations: [],
+        structured_output: { blocked_reason: "BLOCKED_RESEARCH_PROVIDER_NOT_CONFIGURED" },
+        error_code: "BLOCKED_RESEARCH_PROVIDER_NOT_CONFIGURED",
+        error_message: "ResearchService unavailable for public competitor URL verification.",
+      });
+    }
+    const fetched = await researchAdapter.gather({
+      ownerId: deps.ownerId,
+      actor: defaultActorFor(deps, "competitive_analysis"),
+      correlationId: envelope.correlation_id,
+      projectId: envelope.project_id,
+      claim: `Public competitor profile for ${envelope.objective.slice(0, 160)}`,
+      urls: envelope.competitor_urls,
+      requireLiveResearch: envelope.require_live_research,
+      signal,
+    });
+    if (!fetched.ok && fetched.blockedCode) {
+      return buildResultEnvelope(envelope, "Competitive Analysis Agent", startedAt, deps.clock(), {
+        status: "blocked",
+        lifecycle_state: "BLOCKED",
+        summary: `Competitive analysis blocked (${fetched.blockedCode}): ${fetched.blockedMessage ?? "URL fetch blocked"}`,
+        verified_claims: [],
+        assumptions: [],
+        unknowns_and_gaps: [fetched.blockedMessage ?? fetched.blockedCode],
+        risks: ["Public competitor URL check failed security/egress validation."],
+        recommendations: ["Provide allowlisted HTTPS public URLs."],
+        evidence: [],
+        confidence: 0,
+        model_assisted: false,
+        model_id: null,
+        escalations: [],
+        structured_output: { blocked_reason: fetched.blockedCode, failed_urls: fetched.failedUrls },
+        error_code: fetched.blockedCode,
+        error_message: fetched.blockedMessage ?? "Public competitor fetch blocked.",
+      });
+    }
+    for (const ev of fetched.evidence.filter((item) => item.tags?.includes("fetched_url"))) {
+      competitorRecords.push({
+        name: ev.source_name || ev.title,
+        category: "Fetched public competitor page",
+        source_url: ev.source_url,
+        source_date: ev.source_date,
+        pricing_summary: /\$|€|£|free|pricing|month|year/i.test(ev.excerpt)
+          ? ev.excerpt.slice(0, 180)
+          : null,
+        strengths: [`Public citation excerpt: ${ev.excerpt.slice(0, 140)}`],
+        weaknesses: [],
+        verified_public: true,
+      });
+    }
+  }
+
   const competitorEvidence = evaluateEvidenceItems(
-    suppliedCompetitors.map((comp) => ({
+    competitorRecords.map((comp) => ({
       title: `Competitor profile: ${comp.name}`,
       source_url: comp.source_url ?? null,
       source_name: comp.name,
       source_type: comp.verified_public ? "primary_official" : "owner_supplied",
       source_date: comp.source_date ?? now.toISOString(),
       data_date: comp.source_date ? comp.source_date.slice(0, 10) : null,
-      excerpt: `${comp.category ?? "Digital competitor"} | Pricing: ${comp.pricing_summary ?? "Unverified"}`,
+      excerpt: `${comp.category ?? "Public competitor"} | Pricing: ${comp.pricing_summary ?? "Not disclosed"}`,
       tags: ["competitor"],
     })),
     now,
   );
 
-  const matrix =
-    suppliedCompetitors.length > 0
-      ? suppliedCompetitors.map((comp) => ({
-          competitor: comp.name,
-          category: comp.category ?? "Digital platform",
-          pricing: comp.pricing_summary ?? "unverified_hypothesis: public pricing not supplied",
-          verification_status: comp.verified_public ? "verified_public" : "owner_supplied_or_unverified",
-          strengths: comp.strengths ?? ["Not provided — do not extrapolate"],
-          weaknesses: comp.weaknesses ?? ["Not provided — do not extrapolate"],
-          public_reviews: comp.public_reviews_summary ?? "No cited review dataset supplied",
-        }))
-      : [
-          {
-            competitor: "Archetype A: Cloud-Hosted AI Workflow SaaS",
-            category: "Subscription SaaS Automation",
-            pricing: "unverified_hypothesis: typically subscription + per-seat/usage pricing (verify before relying)",
-            verification_status: "unverified_hypothesis",
-            strengths: ["Zero local setup", "Pre-built SaaS connectors"],
-            weaknesses: ["Recurring fees", "Vendor lock-in & external data exposure"],
-            public_reviews: "Common user friction around opaque usage caps (hypothesis requiring review citations)",
-          },
-          {
-            competitor: "Archetype B: Open-Source Local CLI / Agent Frameworks",
-            category: "Developer OSS Frameworks",
-            pricing: "verified_public_concept: free OSS license; requires technical setup / BYO model",
-            verification_status: "unverified_hypothesis",
-            strengths: ["Free core", "Extensible"],
-            weaknesses: ["Weak governance/approvals UI", "Lacks integrated business & multi-agent org ops"],
-            public_reviews: "Setup complexity cited as barrier for non-engineers (requires primary citations)",
-          },
-        ];
+  // Build real matrix strictly from supplied/verified competitors (zero invented Archetype A/B defaults)
+  const matrix = competitorRecords.map((comp) => ({
+    competitor: comp.name,
+    category: comp.category ?? "Digital competitor",
+    pricing: comp.pricing_summary ?? "unverified_hypothesis: public pricing not supplied",
+    pricing_verification_status: comp.pricing_summary
+      ? comp.verified_public
+        ? "verified_public"
+        : "owner_supplied"
+      : "unverified_hypothesis",
+    verification_status: comp.verified_public ? "verified_public" : "owner_supplied",
+    source_url: comp.source_url ?? null,
+    strengths: comp.strengths && comp.strengths.length > 0 ? comp.strengths : [],
+    weaknesses: comp.weaknesses && comp.weaknesses.length > 0 ? comp.weaknesses : [],
+    public_reviews: comp.public_reviews_summary ?? "No cited public review dataset supplied",
+  }));
 
-  const hasVerifiedCompetitors = suppliedCompetitors.some((c) => c.verified_public);
-  const unknowns = [
-    ...(suppliedCompetitors.length === 0
-      ? [
-          "No named public competitor dossiers were attached; archetype analysis is marked unverified_hypothesis until primary pricing/review URLs are supplied.",
-        ]
-      : []),
-    "Exact competitor retention, CAC, and conversion rates are private unless publicly disclosed.",
-  ];
+  const hasVerifiedCompetitors = competitorRecords.some((c) => c.verified_public);
+  const unknowns: string[] = [];
+  if (matrix.length === 0) {
+    unknowns.push(
+      "NO_VERIFIED_PUBLIC_COMPETITORS: Zero named competitors or public competitor URLs were supplied or retrieved; no synthetic competitor archetypes fabricated.",
+    );
+  }
+  unknowns.push("Private competitor metrics (retention, internal CAC, conversion rates) cannot be observed from public sources.");
 
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Competitive Analysis Agent",
-    envelope.objective,
-    `Competitors evaluated=${matrix.length}; verified_public=${hasVerifiedCompetitors}`,
+  let modelAssisted = false;
+  let modelId: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelNote: string | null = null;
+
+  if (matrix.length > 0 || envelope.require_model) {
+    const modelOutcome = await runModelSynthesis(
+      deps,
+      envelope,
+      "Competitive Analysis Agent",
+      [
+        `Objective: ${envelope.objective}`,
+        `Verified/supplied competitors (${matrix.length}):`,
+        JSON.stringify(matrix.slice(0, 6)),
+        envelope.require_model
+          ? `Return JSON: {"positioning_wedge": string, "gaps": string[], "summary": string}. Cite only listed competitors.`
+          : "Summarize real positioning wedge and differentiation risks citing only listed competitors.",
+      ].join("\n"),
+      envelope.require_model === true,
+      "analysis",
+      signal,
+    );
+    if (!modelOutcome.ok && !modelOutcome.optionalSkip) {
+      return buildModelFailureResult(envelope, "Competitive Analysis Agent", startedAt, deps.clock(), modelOutcome);
+    }
+    if (modelOutcome.ok) {
+      modelAssisted = true;
+      modelId = modelOutcome.telemetry.model_id;
+      modelTelemetry = modelOutcome.telemetry;
+      modelNote = modelOutcome.text;
+    }
+  }
+
+  const confidence = Number(
+    (hasVerifiedCompetitors ? 0.78 : competitorRecords.length > 0 ? 0.58 : 0.25).toFixed(2),
   );
-
-  const confidence = Number((hasVerifiedCompetitors ? 0.78 : suppliedCompetitors.length > 0 ? 0.58 : 0.42).toFixed(2));
   const completedAt = deps.clock();
 
   return buildResultEnvelope(envelope, "Competitive Analysis Agent", startedAt, completedAt, {
     status: "completed",
-    summary: `Competitive landscape evaluated across ${matrix.length} competitor profiles with explicit separation between verified public facts and unverified hypotheses.`,
+    summary:
+      matrix.length > 0
+        ? `Competitive landscape evaluated across ${matrix.length} named competitor profile(s) (${competitorRecords.filter((c) => c.verified_public).length} verified_public).`
+        : "Competitive analysis completed with 0 competitor profiles (NO_VERIFIED_PUBLIC_COMPETITORS); public-only enforcement active and no archetypes fabricated.",
     verified_claims: hasVerifiedCompetitors
-      ? [`Verified ${suppliedCompetitors.filter((c) => c.verified_public).length} public competitor record(s) from owner/public references.`]
+      ? [
+          `Verified ${competitorRecords.filter((c) => c.verified_public).length} public competitor record(s) from public URLs or owner-supplied references.`,
+        ]
       : [],
     assumptions: [
-      "TEJAURA differentiation rests on human-governed approvals, local-first/free-first cost structure, and modular departmental workflows.",
+      "TEJAURA positioning separates human-governed L4 approvals and zero hidden paid API fallback from closed cloud SaaS.",
     ],
     unknowns_and_gaps: unknowns,
     risks: [
-      "Incumbent SaaS platforms can bundle AI workflow templates at lower marginal prices.",
-      "Unverified competitor assumptions must not drive pricing commitments without live URL verification.",
+      matrix.length === 0
+        ? "Evaluating market positioning without named verified competitors leaves competitive moat untested."
+        : "Public pricing and feature tiers change frequently; re-verify URLs prior to launch commitments.",
     ],
-    recommendations: [
-      "Differentiate on free-first ownership, deterministic governance/audit trails, and zero lock-in exports.",
-      "Collect 3-5 cited public competitor pricing pages & G2/GitHub review snapshots before final go-to-market positioning.",
-    ],
+    recommendations:
+      matrix.length > 0
+        ? [
+            "Audit direct pricing tiers and customer friction reviews on the listed competitors prior to finalized pricing.",
+          ]
+        : [
+            "Supply at least 2-3 named public competitor URLs (`competitor_urls` or `competitors`) for verified comparison.",
+          ],
     evidence: competitorEvidence,
     confidence,
-    model_assisted: modelAssist.assisted,
-    model_id: modelAssist.modelId,
+    model_assisted: modelAssisted,
+    model_id: modelId,
+    model_telemetry: modelTelemetry,
     escalations: [],
     structured_output: {
       competitor_matrix: matrix,
-      positioning_wedge:
-        "Free-first local/modular digital operating tools & templates with transparent governance and zero mandatory cloud rent.",
+      competitor_count: matrix.length,
+      verified_public_count: competitorRecords.filter((c) => c.verified_public).length,
+      insufficient_competitor_data: matrix.length === 0,
       public_only_enforced: true,
-      model_synthesis: modelAssist.note,
+      model_synthesis: modelNote,
     },
   });
 }
@@ -575,6 +845,7 @@ export async function runBusinessIntelligenceAgent(
     const completedAt = deps.clock();
     return buildResultEnvelope(envelope, "Business Intelligence Agent", startedAt, completedAt, {
       status: "blocked",
+      lifecycle_state: "BLOCKED",
       summary:
         "Business Intelligence Agent is strictly read-and-analyze only; payments, refunds, and ledger mutations are forbidden.",
       verified_claims: [],
@@ -603,14 +874,18 @@ export async function runBusinessIntelligenceAgent(
 
   const now = deps.clock();
   const windowDays = Math.max(1, envelope.period_window_days || 30);
+  const windowStartIso = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000).toISOString();
 
   let observedRevenueUsd = 0;
   let revenueEventCount = 0;
+  let refundOrOutflowUsd = 0;
   let metricSampleCount = 0;
   let metricDefinitionCount = 0;
   let businessProductCount = 0;
   let businessBriefCount = 0;
   const anomalies: Array<{ metric: string; reason: string; severity: string }> = [];
+  const expenseItems: ExpenseRecordInput[] = [...(envelope.expense_records ?? [])];
+  const expenseMetricSources: string[] = [];
 
   if (deps.revenueService) {
     const revOutcome = deps.revenueService.listEvents(
@@ -626,15 +901,78 @@ export async function runBusinessIntelligenceAgent(
         ((revOutcome.data.summary.total_received_minor ?? 0) / 100).toFixed(2),
       );
       revenueEventCount = revOutcome.data.events.length;
+      const refundedMinor = revOutcome.data.events
+        .filter((ev) => ev.event_type === "refund" || ev.status === "refunded")
+        .reduce((sum, ev) => sum + ev.amount_minor, 0);
+      refundOrOutflowUsd = Number((refundedMinor / 100).toFixed(2));
     }
+  }
+
+  if (deps.billingService) {
+    const intentsOutcome = deps.billingService.listIntents(
+      {
+        actor: {
+          id: deps.ownerId,
+          type: "owner",
+          trusted_autonomy_level: "L4",
+          trusted_authenticated: true,
+        },
+        correlation_id: envelope.correlation_id,
+      },
+      100,
+    );
+    if (intentsOutcome.ok && intentsOutcome.data) {
+      for (const intent of intentsOutcome.data) {
+        if (
+          intent.owner_id === deps.ownerId &&
+          intent.status === "owner_authorized" &&
+          intent.currency === "USD" &&
+          intent.created_at >= windowStartIso
+        ) {
+          expenseItems.push({
+            amount_usd: Number((intent.amount_minor / 100).toFixed(2)),
+            category: intent.purpose,
+            vendor: intent.vendor,
+            date: intent.created_at,
+            verified: true,
+            source: "BillingService",
+          });
+        }
+      }
+    }
+  } else if (deps.listVerifiedExpenses) {
+    expenseItems.push(...deps.listVerifiedExpenses(deps.ownerId, windowStartIso));
   }
 
   if (deps.metricService) {
     const summaries = deps.metricService.summary(deps.ownerId);
     metricDefinitionCount = summaries.length;
-    for (const item of summaries.slice(0, 15)) {
+    for (const item of summaries.slice(0, 25)) {
       if (item.latest) metricSampleCount += 1;
       if (item.previous) metricSampleCount += 1;
+
+      const metricNameLower = item.definition.name.toLowerCase();
+      if (
+        item.latest &&
+        /\b(expense|cost|spend|burn|opex|cogs)\b/.test(metricNameLower) &&
+        Number.isFinite(item.latest.value)
+      ) {
+        const unit = (item.definition.unit ?? "").toLowerCase();
+        const amountUsd =
+          unit === "cents" || unit === "minor"
+            ? Number((item.latest.value / 100).toFixed(2))
+            : Number(item.latest.value.toFixed(2));
+        expenseItems.push({
+          amount_usd: amountUsd,
+          category: item.definition.name,
+          vendor: "MetricService",
+          date: item.latest.recorded_at,
+          verified: item.latest.quality === "measured",
+          source: `MetricService:${item.definition.name}`,
+        });
+        expenseMetricSources.push(item.definition.name);
+      }
+
       if (
         item.latest &&
         item.previous &&
@@ -655,22 +993,29 @@ export async function runBusinessIntelligenceAgent(
     businessBriefCount = deps.businessService.listBriefs(deps.ownerId).length;
   }
 
-  const observedExpensesUsd = 0;
-  const netCashFlowUsd = Number((observedRevenueUsd - observedExpensesUsd).toFixed(2));
+  const expenseRecordCount = expenseItems.length;
+  const expensesVerified = expenseRecordCount > 0;
+  const observedExpensesUsd = expensesVerified
+    ? Number(expenseItems.reduce((sum, item) => sum + item.amount_usd, 0).toFixed(2))
+    : null;
+  const netCashFlowUsd =
+    observedExpensesUsd !== null
+      ? Number((observedRevenueUsd - refundOrOutflowUsd - observedExpensesUsd).toFixed(2))
+      : null;
   const netMarginPct =
-    observedRevenueUsd > 0
+    observedExpensesUsd !== null && observedRevenueUsd > 0 && netCashFlowUsd !== null
       ? Number(((netCashFlowUsd / observedRevenueUsd) * 100).toFixed(2))
       : null;
 
   const evidence = evaluateEvidenceItems(
     [
       {
-        title: "Internal TEJAURA Business & Revenue Store Snapshot",
+        title: "Internal TEJAURA Business, Billing, Metric & Revenue Store Snapshot",
         source_name: "TEJAURA SQLite Stores (Read-Only)",
         source_type: "internal_store",
         source_date: now.toISOString(),
         data_date: now.toISOString().slice(0, 10),
-        excerpt: `Observed revenue=$${observedRevenueUsd.toFixed(2)} across ${revenueEventCount} event(s); ${metricSampleCount} metric sample(s) across ${metricDefinitionCount} definition(s); ${businessProductCount} product(s), ${businessBriefCount} brief(s).`,
+        excerpt: `Observed revenue=$${observedRevenueUsd.toFixed(2)} across ${revenueEventCount} event(s); expenses=${observedExpensesUsd === null ? "UNVERIFIED (0 expense records)" : `$${observedExpensesUsd.toFixed(2)} across ${expenseRecordCount} record(s)`}; ${metricSampleCount} metric sample(s) across ${metricDefinitionCount} definition(s); ${businessProductCount} product(s), ${businessBriefCount} brief(s).`,
         tags: ["internal_bi", "read_only"],
       },
     ],
@@ -678,47 +1023,84 @@ export async function runBusinessIntelligenceAgent(
   );
 
   const verifiedClaims = [
-    `Internal store audit (read-only): ${businessProductCount} business product(s), ${businessBriefCount} brief(s), ${revenueEventCount} revenue event(s) totaling $${observedRevenueUsd.toFixed(2)}, and ${metricSampleCount} metric sample(s).`,
+    `Internal store audit (read-only): ${businessProductCount} business product(s), ${businessBriefCount} brief(s), ${revenueEventCount} revenue event(s) totaling $${observedRevenueUsd.toFixed(2)}, ${expenseRecordCount} expense record(s) (${observedExpensesUsd === null ? "unverified" : `$${observedExpensesUsd.toFixed(2)}`}), and ${metricSampleCount} metric sample(s).`,
   ];
   const assumptions = [
-    `Free-first budget baseline assumed ($${envelope.budget_usd.toFixed(2)} allocated cash spend); direct cloud/API costs assumed $0 unless owner approves paid infrastructure.`,
-    "Forecast figures require verified customer conversion assumptions and are illustrative baselines only until revenue events accumulate.",
+    `Owner budget ceiling for this mission: $${envelope.budget_usd.toFixed(2)}.`,
   ];
   const unknowns: string[] = [];
   if (revenueEventCount === 0) {
     unknowns.push("Zero recorded revenue events in RevenueService; actual revenue baseline & margin cannot be extrapolated from historical sales.");
   }
+  if (!expensesVerified) {
+    unknowns.push(
+      "Zero recorded expense records in BillingService/MetricService/expense_records; net cash flow and margin cannot be calculated without verified expenses.",
+    );
+  }
   if (metricSampleCount === 0) {
     unknowns.push("Zero recorded KPI samples in MetricService; conversion rate and churn metrics are unknown.");
   }
 
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Business Intelligence Agent",
-    envelope.objective,
-    `revenue_usd=${observedRevenueUsd}, events=${revenueEventCount}, samples=${metricSampleCount}, products=${businessProductCount}`,
-  );
+  let modelAssisted = false;
+  let modelId: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelNote: string | null = null;
 
-  const confidence = Number((revenueEventCount > 0 && metricSampleCount > 0 ? 0.85 : 0.62).toFixed(2));
+  if (envelope.require_model) {
+    const modelOutcome = await runModelSynthesis(
+      deps,
+      envelope,
+      "Business Intelligence Agent",
+      [
+        `Objective: ${envelope.objective}`,
+        `Observed revenue USD: ${observedRevenueUsd}; expenses USD: ${observedExpensesUsd ?? "NULL (0 records)"}; anomalies: ${anomalies.length}.`,
+        `Return JSON: {"interpretation": string, "key_caveat": string}. Do NOT invent numbers.`,
+      ].join("\n"),
+      true,
+      "analysis",
+      signal,
+    );
+    if (!modelOutcome.ok && !modelOutcome.optionalSkip) {
+      return buildModelFailureResult(envelope, "Business Intelligence Agent", startedAt, deps.clock(), modelOutcome);
+    }
+    if (modelOutcome.ok) {
+      modelAssisted = true;
+      modelId = modelOutcome.telemetry.model_id;
+      modelTelemetry = modelOutcome.telemetry;
+      modelNote = modelOutcome.text;
+    }
+  }
+
+  const confidence = Number(
+    (revenueEventCount > 0 && expensesVerified && metricSampleCount > 0
+      ? 0.88
+      : revenueEventCount > 0 || expensesVerified || metricSampleCount > 0
+        ? 0.62
+        : 0.48
+    ).toFixed(2),
+  );
   const completedAt = deps.clock();
 
   return buildResultEnvelope(envelope, "Business Intelligence Agent", startedAt, completedAt, {
     status: "completed",
-    summary: `Read-only BI baseline completed over ${windowDays}-day window: $${observedRevenueUsd.toFixed(2)} observed revenue across ${revenueEventCount} event(s), ${anomalies.length} anomaly flag(s), explicit zero-baseline caveats noted.`,
+    execution_mode: modelAssisted ? "hybrid_validated" : "deterministic",
+    summary: `Read-only BI baseline completed over ${windowDays}-day window: $${observedRevenueUsd.toFixed(2)} revenue (${revenueEventCount} event(s)), expenses=${observedExpensesUsd === null ? "unverified (null)" : `$${observedExpensesUsd.toFixed(2)}`}, ${anomalies.length} anomaly flag(s).`,
     verified_claims: verifiedClaims,
     assumptions,
     unknowns_and_gaps: unknowns,
     risks: [
-      "Forecasting from an empty or early revenue ledger carries high variance; track actuals vs forecast weekly.",
+      "Forecasting from missing revenue or unverified expense records carries high variance; track actuals strictly.",
     ],
     recommendations: [
-      "Establish baseline KPI instrumentation (waitlist signups, activation rate, cost-per-launch) in MetricService prior to launch.",
-      "Maintain strict $0 burn rate during validation phase under free-first constraint.",
+      expensesVerified
+        ? "Reconcile authorized billing intents monthly against revenue events in MetricService."
+        : "Record operational expense definitions (`expense`/`cost`) in BillingService or MetricService before calculating net cash flow or margin.",
     ],
     evidence,
     confidence,
-    model_assisted: modelAssist.assisted,
-    model_id: modelAssist.modelId,
+    model_assisted: modelAssisted,
+    model_id: modelId,
+    model_telemetry: modelTelemetry,
     escalations: [],
     structured_output: {
       read_only_enforced: true,
@@ -726,6 +1108,10 @@ export async function runBusinessIntelligenceAgent(
       financial_snapshot: {
         observed_revenue_usd: observedRevenueUsd,
         observed_expenses_usd: observedExpensesUsd,
+        expenses_verified: expensesVerified,
+        expense_record_count: expenseRecordCount,
+        expense_sources: expenseMetricSources.length > 0 ? expenseMetricSources : expenseItems.map((e) => e.source ?? "supplied"),
+        refund_or_outflow_usd: refundOrOutflowUsd,
         net_cash_flow_usd: netCashFlowUsd,
         net_margin_pct: netMarginPct,
         revenue_event_count: revenueEventCount,
@@ -739,9 +1125,9 @@ export async function runBusinessIntelligenceAgent(
       anomalies,
       forecast_limitations: [
         "No synthetic revenue assumed where ledger contains 0 transactions.",
-        "Actual vs. forecast variance comparison initializes once Week 1 metrics are recorded.",
+        "Net cash flow and margin remain null when zero verified expense records exist.",
       ],
-      model_synthesis: modelAssist.note,
+      model_synthesis: modelNote,
     },
   });
 }
@@ -768,6 +1154,7 @@ export async function runOpportunityResearchAgent(
     const completedAt = deps.clock();
     return buildResultEnvelope(envelope, "Opportunity Research Agent", startedAt, completedAt, {
       status: "blocked",
+      lifecycle_state: "BLOCKED",
       summary: "Opportunity Research Agent cannot autonomously launch products or commit capital.",
       verified_claims: [],
       assumptions: [],
@@ -795,9 +1182,34 @@ export async function runOpportunityResearchAgent(
 
   const now = deps.clock();
   const weights = envelope.opportunity_weights;
-  const evaluatedEvidence = evaluateEvidenceItems(envelope.supplied_evidence, now);
+  const suppliedEvidence = [...envelope.supplied_evidence];
 
-  // Pull existing context entries to run duplicate detection
+  // Pull ResearchService stored evidence if available so evidence-driven discovery works automatically
+  if (deps.researchService) {
+    const sourcesById = new Map(
+      deps.researchService.listSources(deps.ownerId, 50).map((s) => [s.source_id, s] as const),
+    );
+    for (const ev of deps.researchService.listEvidence(deps.ownerId, {
+      projectId: envelope.project_id ?? undefined,
+      limit: 15,
+    })) {
+      const src = sourcesById.get(ev.source_id);
+      suppliedEvidence.push({
+        evidence_id: ev.evidence_id,
+        title: (ev.claim || src?.title || "Stored research finding").slice(0, 100),
+        source_url: src?.url ?? null,
+        source_name: src?.domain ?? "ResearchService",
+        source_type: ev.confidence >= 0.8 ? "reputable_secondary" : "owner_supplied",
+        source_date: src?.fetched_at ?? ev.created_at,
+        data_date: (src?.fetched_at ?? ev.created_at).slice(0, 10),
+        excerpt: ev.excerpt,
+      });
+    }
+  }
+
+  const evaluatedEvidence = evaluateEvidenceItems(suppliedEvidence, now);
+
+  // Pull existing context & knowledge entries to run duplicate detection
   const existingTitles = new Set<string>();
   if (deps.contextService) {
     const recentContext = deps.contextService.list(deps.ownerId, { limit: 50 });
@@ -811,56 +1223,140 @@ export async function runOpportunityResearchAgent(
     }
   }
 
-  // Use caller-supplied candidates or structured free-first digital candidates anchored cleanly
-  const defaultCandidates: OpportunityCandidateInput[] =
-    envelope.opportunity_candidates.length > 0
-      ? envelope.opportunity_candidates
-      : [
-          {
-            title: "Open-Core Micro-SaaS Template & Workflow Pack (Zero-Cost Validation)",
-            summary:
-              "Free open-source utility/starter kit targeting technical founders with paid pro templates/managed packs only after verified demand.",
-            target_customers: "Solo founders, indie makers, small digital agencies globally",
-            monetization_model: "Free OSS core -> Paid Pro templates / support license ($0 initial launch)",
-            estimated_startup_cost_usd: 0,
-            scores: {
-              market_demand: evaluatedEvidence.length > 0 ? 74 : null,
-              revenue_potential: evaluatedEvidence.length > 0 ? 70 : null,
-              feasibility: 88,
-              competition: 58,
-              investment_requirements: 95, // $0 free-first score high on low investment needed
-              scalability: 86,
-              customer_problem_severity: evaluatedEvidence.length > 0 ? 72 : null,
-              strategic_fit: 90,
-            },
-            notes:
-              evaluatedEvidence.length === 0
-                ? "Market demand, revenue potential, and problem severity lack primary evidence and are flagged insufficient_information rather than guessed."
-                : "Scored using supplied mission evidence.",
+  let candidates: OpportunityCandidateInput[] = [...(envelope.opportunity_candidates ?? [])];
+  let modelAssisted = false;
+  let modelId: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelNote: string | null = null;
+
+  // Derive candidates ONLY from local model over verified evidence or evidence items directly — NEVER fabricated fake defaults
+  if (candidates.length === 0 && evaluatedEvidence.length > 0) {
+    if (envelope.require_model || deps.modelWorker || deps.modelAdapter) {
+      const synthOutcome = await runModelSynthesis(
+        deps,
+        envelope,
+        "Opportunity Research Agent",
+        [
+          `Objective: ${envelope.objective}`,
+          `Free-first: ${envelope.free_first}, Budget USD: ${envelope.budget_usd}`,
+          `Evidence items (${evaluatedEvidence.length}):`,
+          ...evaluatedEvidence.slice(0, 6).map((e) => `- ${e.title}: ${e.excerpt.slice(0, 200)}`),
+          `Return JSON ONLY: {"candidates": [{"title": string, "summary": string, "target_customers": string, "monetization_model": string, "estimated_startup_cost_usd": number, "scores": {"market_demand": number|null, "revenue_potential": number|null, "feasibility": number|null, "competition": number|null, "investment_requirements": number|null, "scalability": number|null, "customer_problem_severity": number|null, "strategic_fit": number|null}}]}. Use null for any dimension lacking evidence.`,
+        ].join("\n"),
+        true,
+        "reasoning",
+        signal,
+      );
+      if (!synthOutcome.ok && !synthOutcome.optionalSkip) {
+        return buildModelFailureResult(
+          envelope,
+          "Opportunity Research Agent",
+          startedAt,
+          deps.clock(),
+          synthOutcome,
+        );
+      }
+      if (synthOutcome.ok) {
+        modelAssisted = true;
+        modelId = synthOutcome.telemetry.model_id;
+        modelTelemetry = synthOutcome.telemetry;
+        modelNote = synthOutcome.text;
+        const pj = synthOutcome.parsedJson;
+        if (pj && Array.isArray(pj.candidates)) {
+          candidates = pj.candidates
+            .filter((c): c is Record<string, unknown> => typeof c === "object" && c !== null && typeof c.title === "string")
+            .map((c) => ({
+              title: String(c.title),
+              summary: typeof c.summary === "string" ? c.summary : String(c.title),
+              target_customers: typeof c.target_customers === "string" ? c.target_customers : undefined,
+              monetization_model: typeof c.monetization_model === "string" ? c.monetization_model : undefined,
+              estimated_startup_cost_usd:
+                typeof c.estimated_startup_cost_usd === "number" ? c.estimated_startup_cost_usd : null,
+              scores:
+                typeof c.scores === "object" && c.scores !== null
+                  ? (c.scores as OpportunityCandidateInput["scores"])
+                  : undefined,
+            }));
+        }
+      }
+    }
+
+    // If deterministic mode (no model) and caller passed evidence without candidates, create an un-inflated evidence-grounded candidate with missing subjective scores explicitly left null!
+    if (candidates.length === 0) {
+      candidates = [
+        {
+          title: `Evidence-Derived Concept: ${evaluatedEvidence[0]!.title.slice(0, 72)}`,
+          summary: evaluatedEvidence[0]!.excerpt.slice(0, 260),
+          estimated_startup_cost_usd: envelope.free_first ? 0 : null,
+          scores: {
+            // Only investment_requirements can be scored deterministically from explicit $0 budget constraint; all unmeasured dimensions stay null!
+            investment_requirements: envelope.free_first ? 95 : null,
           },
-          {
-            title: "B2B Automated Compliance / Audit Checklist Toolkit (Digital Download + API)",
-            summary:
-              "Digital self-serve audit & operational checklist bundle hosted on free static/OSS channels before paid SaaS automation.",
-            target_customers: "Remote SaaS teams & small fintech/AI startups",
-            monetization_model: "Free interactive validator -> One-time toolkit ($49) / Team tier",
-            estimated_startup_cost_usd: 0,
-            scores: {
-              market_demand: evaluatedEvidence.length > 0 ? 68 : null,
-              revenue_potential: evaluatedEvidence.length > 0 ? 76 : null,
-              feasibility: 80,
-              competition: 60,
-              investment_requirements: 92,
-              scalability: 82,
-              customer_problem_severity: evaluatedEvidence.length > 0 ? 75 : null,
-              strategic_fit: 82,
-            },
-          },
-        ];
+          evidence_ids: evaluatedEvidence.map((e) => e.evidence_id),
+          notes:
+            "Derived directly from supplied evidence without synthetic dimension guessing; missing rubric dimensions marked insufficient_information.",
+        },
+      ];
+    }
+  } else if (envelope.require_model && candidates.length === 0 && evaluatedEvidence.length === 0) {
+    const blockedAt = deps.clock();
+    return buildResultEnvelope(envelope, "Opportunity Research Agent", startedAt, blockedAt, {
+      status: "blocked",
+      lifecycle_state: "BLOCKED",
+      summary: "Opportunity Research blocked: zero opportunity_candidates and zero evidence supplied.",
+      verified_claims: [],
+      assumptions: [],
+      unknowns_and_gaps: ["BLOCKED_NO_OPPORTUNITY_EVIDENCE: supply opportunity_candidates or market evidence."],
+      risks: ["Cannot evaluate opportunities with zero candidates and zero evidence."],
+      recommendations: ["Provide opportunity_candidates or run Market Research with valid HTTPS sources first."],
+      evidence: [],
+      confidence: 0,
+      model_assisted: false,
+      model_id: null,
+      escalations: [],
+      structured_output: {
+        blocked_reason: "BLOCKED_NO_OPPORTUNITY_EVIDENCE",
+        weights_applied: weights,
+        opportunities: [],
+        autonomous_launch_permitted: false,
+      },
+      error_code: "BLOCKED_NO_OPPORTUNITY_EVIDENCE",
+      error_message: "Zero opportunity candidates and zero evidence supplied.",
+    });
+  } else if (candidates.length > 0 && envelope.require_model) {
+    const critiqueOutcome = await runModelSynthesis(
+      deps,
+      envelope,
+      "Opportunity Research Agent",
+      [
+        `Objective: ${envelope.objective}`,
+        `Candidates (${candidates.length}): ${candidates.map((c) => c.title).join("; ")}`,
+        `Return JSON ONLY: {"summary": string, "key_risk": string}. Cite only provided candidates.`,
+      ].join("\n"),
+      true,
+      "reasoning",
+      signal,
+    );
+    if (!critiqueOutcome.ok && !critiqueOutcome.optionalSkip) {
+      return buildModelFailureResult(
+        envelope,
+        "Opportunity Research Agent",
+        startedAt,
+        deps.clock(),
+        critiqueOutcome,
+      );
+    }
+    if (critiqueOutcome.ok) {
+      modelAssisted = true;
+      modelId = critiqueOutcome.telemetry.model_id;
+      modelTelemetry = critiqueOutcome.telemetry;
+      modelNote = critiqueOutcome.text;
+    }
+  }
 
   const weightKeys = Object.keys(weights) as Array<keyof OpportunityScoringWeights>;
 
-  const scoredOpportunities = defaultCandidates
+  const scoredOpportunities = candidates
     .map((candidate) => {
       const duplicateDetected = existingTitles.has(candidate.title.trim().toLowerCase());
       const missingDimensions: string[] = [];
@@ -897,14 +1393,15 @@ export async function runOpportunityResearchAgent(
       }
 
       const normalizedPossibleScore =
-        coveredWeight > 0 ? Number(((weightedSum / coveredWeight) * 1).toFixed(2)) : null;
+        coveredWeight > 0 ? Number((weightedSum / coveredWeight).toFixed(2)) : null;
 
       return {
         title: candidate.title,
         summary: candidate.summary,
-        target_customers: candidate.target_customers ?? "Global digital buyers",
+        target_customers: candidate.target_customers ?? "Requires customer discovery validation",
         monetization_model: candidate.monetization_model ?? "Free-first validation before monetization",
-        estimated_startup_cost_usd: candidate.estimated_startup_cost_usd ?? (envelope.free_first ? 0 : null),
+        estimated_startup_cost_usd:
+          candidate.estimated_startup_cost_usd ?? (envelope.free_first ? 0 : null),
         duplicate_detected: duplicateDetected,
         weighted_score_observed: Number(weightedSum.toFixed(2)),
         evidence_coverage_weight: Number(coveredWeight.toFixed(2)),
@@ -913,39 +1410,40 @@ export async function runOpportunityResearchAgent(
         insufficient_information: missingDimensions.length > 0,
         dimension_breakdown: dimensionBreakdown,
         validation_plan_free_first: [
-          "Week 1 ($0): Publish problem/solution landing brief on free OSS/static hosting and conduct 10 target buyer interviews.",
-          "Week 2 ($0): Release zero-cost interactive prototype or template and track organic activation + waitlist signups.",
-          "Week 3 ($0 gate): Escalate to CEO & Human Owner for monetization/launch approval only if >=5 qualified users request paid tiers.",
+          "Week 1 ($0): Validate buyer problem severity with >=10 primary customer interviews.",
+          "Week 2 ($0): Release zero-cost interactive prototype/template and measure activation.",
+          "Week 3 ($0 gate): Escalate to CEO & Human Owner for L4 monetization approval only if demand threshold passes.",
         ],
         notes: candidate.notes ?? null,
       };
     })
     .sort((a, b) => b.weighted_score_observed - a.weighted_score_observed);
 
-  const anyMissingInfo = scoredOpportunities.some((o) => o.insufficient_information);
+  const anyMissingInfo =
+    scoredOpportunities.length === 0 || scoredOpportunities.some((o) => o.insufficient_information);
   const duplicatesFound = scoredOpportunities.filter((o) => o.duplicate_detected).length;
 
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Opportunity Research Agent",
-    envelope.objective,
-    `Candidates=${scoredOpportunities.length}; top="${scoredOpportunities[0]?.title}"; observed_score=${scoredOpportunities[0]?.weighted_score_observed}; insufficient_flags=${anyMissingInfo}`,
-  );
-
   const confidence = Number(
-    Math.max(
-      0.25,
-      Math.min(
-        0.9,
-        (evaluatedEvidence.length > 0 ? 0.72 : 0.42) - (anyMissingInfo ? 0.1 : 0),
-      ),
+    (scoredOpportunities.length === 0
+      ? 0.2
+      : Math.max(
+          0.25,
+          Math.min(
+            0.9,
+            (evaluatedEvidence.length > 0 ? 0.72 : 0.48) - (anyMissingInfo ? 0.12 : 0),
+          ),
+        )
     ).toFixed(2),
   );
 
   const completedAt = deps.clock();
   return buildResultEnvelope(envelope, "Opportunity Research Agent", startedAt, completedAt, {
     status: "completed",
-    summary: `Scored ${scoredOpportunities.length} digital opportunity candidate(s) using weighted rubric (20/20/15/10/10/10/10/5); top observed score ${scoredOpportunities[0]?.weighted_score_observed ?? 0}/100${anyMissingInfo ? " (missing evidence fields explicitly flagged as insufficient_information)" : ""}.`,
+    execution_mode: modelAssisted ? "hybrid_validated" : "deterministic",
+    summary:
+      scoredOpportunities.length > 0
+        ? `Scored ${scoredOpportunities.length} opportunity candidate(s) using weighted rubric (20/20/15/10/10/10/10/5); top observed score ${scoredOpportunities[0]?.weighted_score_observed ?? 0}/100${anyMissingInfo ? " (missing dimensions flagged insufficient_information)" : ""}.`
+        : "Opportunity Research completed with 0 candidates scored because zero opportunity_candidates and zero evidence were supplied (BLOCKED_NO_OPPORTUNITY_EVIDENCE avoidance without synthetic scores).",
     verified_claims: [
       `Applied owner-configurable opportunity rubric totaling weight ${(Object.values(weights).reduce((a, b) => a + b, 0) * 100).toFixed(0)}%.`,
       `Duplicate check inspected ${existingTitles.size} prior context/knowledge titles (${duplicatesFound} duplicate match(es)).`,
@@ -955,31 +1453,43 @@ export async function runOpportunityResearchAgent(
         ? "Free-first validation constraint enforces $0 upfront capital spend."
         : "Standard lean validation assumptions applied.",
     ],
-    unknowns_and_gaps: anyMissingInfo
-      ? [
-          `One or more scoring criteria lacked primary market evidence and are explicitly marked insufficient_information: ${Array.from(
-            new Set(scoredOpportunities.flatMap((o) => o.insufficient_information_dimensions)),
-          ).join(", ")}.`,
-        ]
-      : [],
+    unknowns_and_gaps:
+      scoredOpportunities.length === 0
+        ? [
+            "Zero opportunity_candidates and zero supplied/stored evidence provided; no synthetic opportunity scores generated.",
+          ]
+        : anyMissingInfo
+          ? [
+              `One or more scoring criteria lacked verified evidence and are explicitly marked insufficient_information: ${Array.from(
+                new Set(scoredOpportunities.flatMap((o) => o.insufficient_information_dimensions)),
+              ).join(", ")}.`,
+            ]
+          : [],
     risks: [
-      "Proceeding to build without passing Week 1-2 free demand validation risks zero-conversion effort.",
+      "Proceeding to engineering build without verified problem severity and demand evidence risks wasted effort.",
     ],
-    recommendations: [
-      `Prioritize free-first validation for "${scoredOpportunities[0]?.title}" before any paid infrastructure or billing deployment.`,
-      "Require explicit Human Owner L4 approval before domain purchase, external launch, or revenue collection.",
-    ],
+    recommendations:
+      scoredOpportunities.length > 0
+        ? [
+            `Prioritize free-first validation for "${scoredOpportunities[0]?.title}" before paid infrastructure.`,
+            "Require explicit Human Owner L4 approval before domain purchase, external launch, or revenue collection.",
+          ]
+        : [
+            "Supply named opportunity_candidates or cited market evidence to compute weighted opportunity scores.",
+          ],
     evidence: evaluatedEvidence,
     confidence,
-    model_assisted: modelAssist.assisted,
-    model_id: modelAssist.modelId,
+    model_assisted: modelAssisted,
+    model_id: modelId,
+    model_telemetry: modelTelemetry,
     escalations: [],
     structured_output: {
       weights_applied: weights,
       opportunities: scoredOpportunities,
       duplicates_detected: duplicatesFound,
+      insufficient_information: anyMissingInfo,
       autonomous_launch_permitted: false,
-      model_synthesis: modelAssist.note,
+      model_synthesis: modelNote,
     },
   });
 }
@@ -998,51 +1508,78 @@ export async function runStrategicPlanningAgent(
     throw new Error(envelope.injected_failure);
   }
 
-  const upstreamCount = Object.keys(envelope.upstream_results).length;
-  const oppUpstream = Object.values(envelope.upstream_results).find(
-    (r) => r.agent_id === "opportunity_research",
-  );
-  const marketUpstream = Object.values(envelope.upstream_results).find(
-    (r) => r.agent_id === "market_research",
-  );
-  const biUpstream = Object.values(envelope.upstream_results).find(
-    (r) => r.agent_id === "business_intelligence",
-  );
+  const upstreamValues = Object.values(envelope.upstream_results);
+  const completedUpstream = upstreamValues.filter((r) => r.status === "completed");
+  const failedOrBlockedUpstream = upstreamValues.filter((r) => r.status !== "completed");
+
+  const oppUpstream = upstreamValues.find((r) => r.agent_id === "opportunity_research");
+  const marketUpstream = upstreamValues.find((r) => r.agent_id === "market_research");
+  const biUpstream = upstreamValues.find((r) => r.agent_id === "business_intelligence");
+  const compUpstream = upstreamValues.find((r) => r.agent_id === "competitive_analysis");
 
   const isFreeFirst = envelope.free_first || envelope.budget_usd === 0;
+  const topOpportunity = (
+    oppUpstream?.structured_output?.opportunities as Array<Record<string, unknown>> | undefined
+  )?.[0];
+  const topOppTitle =
+    typeof topOpportunity?.title === "string"
+      ? topOpportunity.title
+      : "selected validated digital opportunity";
+
+  const marketEvidenceCount = marketUpstream?.evidence.length ?? 0;
+  const biSnapshot = biUpstream?.structured_output?.financial_snapshot as Record<string, unknown> | undefined;
+  const observedRev =
+    typeof biSnapshot?.observed_revenue_usd === "number" ? biSnapshot.observed_revenue_usd : null;
+  const observedExp =
+    typeof biSnapshot?.observed_expenses_usd === "number" ? biSnapshot.observed_expenses_usd : null;
 
   const phases = [
     {
       phase: "Phase 1 — Evidence & Problem Validation (Days 1–14)",
       budget_usd: 0,
+      owner_approval_required: false,
       milestones: [
-        "Confirm 10+ target customer pain-point interviews with dated transcripts",
-        "Verify top competitor pricing/feature pages with primary URLs",
-        "Complete baseline KPI definitions in TEJAURA MetricService",
+        marketEvidenceCount === 0
+          ? "Resolve market_research gap: collect >=3 dated primary demand citations before product build"
+          : `Validate top findings from ${marketEvidenceCount} cited market evidence source(s) via 10 buyer interviews`,
+        compUpstream && (compUpstream.structured_output?.competitor_count as number) > 0
+          ? `Benchmark against ${(compUpstream.structured_output?.competitor_count as number)} tracked competitor(s)`
+          : "Verify >=3 named public competitor pricing pages & user friction reviews",
+        observedExp === null
+          ? "Instrument cost/expense ledger in BillingService / MetricService alongside revenue KPIs"
+          : `Track live margin baseline (observed rev=$${observedRev ?? 0}, exp=$${observedExp})`,
       ],
-      exit_gate: "CEO & Owner review of validated evidence threshold",
-      dependencies: ["market_research", "competitive_analysis"],
+      exit_gate: "CEO & Owner review of dated primary evidence threshold before build investment",
+      dependencies: [
+        ...(marketUpstream ? [`upstream:${marketUpstream.task_id}(${marketUpstream.status})`] : ["market_research"]),
+        ...(compUpstream ? [`upstream:${compUpstream.task_id}(${compUpstream.status})`] : ["competitive_analysis"]),
+      ],
     },
     {
-      phase: "Phase 2 — Free-First MVP & Organic Waitlist (Days 15–35)",
+      phase: "Phase 2 — Free-First MVP & Organic Validation (Days 15–35)",
       budget_usd: 0,
+      owner_approval_required: false,
       milestones: [
-        "Ship zero-cost OSS / static interactive deliverable or template pack",
-        "Publish technical walkthroughs on free developer/founder channels",
-        "Measure organic signups, activation, and qualitative pull",
+        `Deliver free-first initial validation asset for "${topOppTitle}" at $0 capital expenditure`,
+        "Measure organic activation, retention, and explicit buyer willingness-to-pay signals in MetricService",
+        "Halt or pivot automatically if Week 3 activation criteria fail",
       ],
-      exit_gate: "Verified organic demand signal before any monetization setup",
-      dependencies: ["Phase 1 exit gate", "opportunity_research"],
+      exit_gate: "Verified organic demand proof before any external publish or paid setup",
+      dependencies: [
+        "Phase 1 exit gate",
+        ...(oppUpstream ? [`upstream:${oppUpstream.task_id}(${oppUpstream.status})`] : ["opportunity_research"]),
+      ],
     },
     {
       phase: "Phase 3 — Owner-Approved Monetization Pilot (Days 36–60)",
       budget_usd: envelope.budget_usd,
+      owner_approval_required: true,
       milestones: [
-        "Request explicit Human Owner L4 approval for checkout/domain/external publishing",
-        "Introduce Pro tier / paid pack while preserving free core",
-        "Track actual vs forecast conversion and cash flow via BI",
+        "Submit completed Phase 2 evidence packet to CEO & Human Owner for explicit L4 approval",
+        "Enable checkout/domain/external release only after signed L4 approval",
+        "Run weekly BI actual-vs-forecast variance tracking",
       ],
-      exit_gate: "Human Owner L4 approval required prior to payment or external publish",
+      exit_gate: "Human Owner L4 approval required prior to payment, domain spend, or external publish",
       dependencies: ["Phase 2 demand proof", "Owner L4 approval"],
     },
   ];
@@ -1050,76 +1587,123 @@ export async function runStrategicPlanningAgent(
   const scenarios = [
     {
       name: "free_first_lean",
-      description: "Strict $0 upfront cash budget; organic distribution & local/OSS runtime.",
-      expected_risk: "Slower initial reach; zero capital loss risk.",
+      description: "Strict $0 upfront cash budget; organic distribution & local/free infrastructure.",
+      expected_risk: "Slower initial top-of-funnel velocity; zero capital loss risk.",
       recommended: isFreeFirst,
     },
     {
-      name: "targeted_micro_budget",
-      description: "Small owner-approved test budget ($50-$200) after Phase 2 waitlist proof.",
-      expected_risk: "Moderate financial exposure; requires L4 owner spending approval.",
+      name: "targeted_owner_approved_pilot",
+      description: `Capped $${envelope.budget_usd > 0 ? envelope.budget_usd : 100} experiment after Phase 2 demand proof and L4 approval.`,
+      expected_risk: "Bounded financial exposure; blocked until L4 owner signs approval.",
       recommended: !isFreeFirst,
     },
     {
       name: "pause_and_pivot",
-      description: "Abort candidate in Phase 1 if <3/10 interviews confirm severe pain point.",
-      expected_risk: "Low sunk cost; preserves team & owner focus.",
-      recommended: false,
+      description: "Stop candidate cleanly in Phase 1 if primary interviews disconfirm severe problem demand.",
+      expected_risk: "Minimal sunk time; prevents building unvalidated software.",
+      recommended: failedOrBlockedUpstream.length > 0,
     },
   ];
 
-  const risks = [
+  const riskRegister = [
     {
-      risk: "Premature build before primary demand evidence",
-      severity: "high",
-      mitigation: "Enforce Phase 1 exit gate requiring dated interview & competitor evidence.",
+      risk: "Premature engineering build without verified demand evidence",
+      severity: marketEvidenceCount === 0 ? "high" : "medium",
+      mitigation: "Enforce Phase 1 exit gate requiring dated primary demand & competitor citations.",
     },
     {
-      risk: "Unauthorized external launch or financial spend",
+      risk: "Unauthorized external publish or spend outside owner ceiling",
       severity: "medium",
-      mitigation: "Lock Phase 3 external publish & payment setup behind L4 owner approval checkpoints.",
+      mitigation: "Gate Phase 3 release behind explicit Human Owner L4 approval.",
     },
+    ...(failedOrBlockedUpstream.length > 0
+      ? [
+          {
+            risk: `${failedOrBlockedUpstream.length} upstream specialist(s) failed or blocked (${failedOrBlockedUpstream.map((r) => r.agent_code).join(", ")})`,
+            severity: "high",
+            mitigation: "Reconcile blocked/failed upstream dependencies prior to leaving Phase 1.",
+          },
+        ]
+      : []),
   ];
 
   const verifiedClaims = [
-    `Constructed 3-phase strategic roadmap consuming ${upstreamCount} upstream specialist contribution(s).`,
+    `Constructed 3-phase strategic roadmap citing ${completedUpstream.length}/${upstreamValues.length} upstream specialist contribution(s) (task IDs: ${completedUpstream.map((u) => u.task_id).join(", ") || "none"}).`,
   ];
   const assumptions = [
-    `Resource allocation bound to ${isFreeFirst ? "$0 free-first launch constraint" : `$${envelope.budget_usd} owner budget ceiling`}.`,
-    ...(biUpstream ? ["BI confirms current operational baseline is tracked strictly read-only."] : []),
+    `Resource ceiling locked to ${isFreeFirst ? "$0 free-first launch" : `$${envelope.budget_usd} owner budget ceiling`}.`,
   ];
-  const unknowns = [
-    ...(marketUpstream?.unknowns_and_gaps ?? []),
-    ...(oppUpstream?.unknowns_and_gaps ?? []),
-  ];
-
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Strategic Planning Agent",
-    envelope.objective,
-    `Phases=3; upstream=${upstreamCount}; free_first=${isFreeFirst}`,
+  const unknowns = Array.from(
+    new Set([
+      ...(marketUpstream?.unknowns_and_gaps ?? []),
+      ...(oppUpstream?.unknowns_and_gaps ?? []),
+      ...(biUpstream?.unknowns_and_gaps ?? []),
+    ]),
   );
 
+  let modelAssisted = false;
+  let modelId: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelNote: string | null = null;
+
+  if (envelope.require_model || deps.modelWorker || deps.modelAdapter) {
+    const synthOutcome = await runModelSynthesis(
+      deps,
+      envelope,
+      "Strategic Planning Agent",
+      [
+        `Objective: ${envelope.objective}`,
+        `Upstream completed=${completedUpstream.length}, failed/blocked=${failedOrBlockedUpstream.length}, market_evidence=${marketEvidenceCount}, top_opportunity=${topOppTitle}`,
+        envelope.require_model
+          ? `Return JSON: {"critical_path_note": string, "top_milestone_priority": string}. Grounded strictly in provided facts.`
+          : "Provide a concise critical-path synthesis referencing only provided upstream counts and risks.",
+      ].join("\n"),
+      envelope.require_model === true,
+      "planning",
+      signal,
+    );
+    if (!synthOutcome.ok && !synthOutcome.optionalSkip) {
+      return buildModelFailureResult(envelope, "Strategic Planning Agent", startedAt, deps.clock(), synthOutcome);
+    }
+    if (synthOutcome.ok) {
+      modelAssisted = true;
+      modelId = synthOutcome.telemetry.model_id;
+      modelTelemetry = synthOutcome.telemetry;
+      modelNote = synthOutcome.text;
+    }
+  }
+
   const confidence = Number(
-    Math.min(0.88, 0.55 + (upstreamCount >= 2 ? 0.15 : 0) + (unknowns.length === 0 ? 0.1 : 0)).toFixed(2),
+    Math.max(
+      0.25,
+      Math.min(
+        0.88,
+        0.5 +
+          (completedUpstream.length >= 2 ? 0.15 : 0) +
+          (marketEvidenceCount > 0 ? 0.1 : 0) -
+          failedOrBlockedUpstream.length * 0.08,
+      ),
+    ).toFixed(2),
   );
   const completedAt = deps.clock();
 
   return buildResultEnvelope(envelope, "Strategic Planning Agent", startedAt, completedAt, {
     status: "completed",
-    summary: `Built 3-phase ${isFreeFirst ? "free-first " : ""}strategic roadmap (${scenarios.length} scenarios, dependency chain, and Phase 3 owner approval gate) synthesized from ${upstreamCount} upstream intelligence input(s).`,
+    execution_mode: modelAssisted ? "hybrid_validated" : "deterministic",
+    summary: `Built 3-phase ${isFreeFirst ? "free-first " : ""}strategic roadmap (${scenarios.length} scenarios, risk register, Phase 3 owner gate) consuming ${completedUpstream.length} completed and ${failedOrBlockedUpstream.length} failed/blocked upstream inputs.`,
     verified_claims: verifiedClaims,
     assumptions,
-    unknowns_and_gaps: unknowns.slice(0, 6),
-    risks: risks.map((r) => `${r.risk} (${r.severity}): ${r.mitigation}`),
+    unknowns_and_gaps: unknowns.slice(0, 8),
+    risks: riskRegister.map((r) => `${r.risk} (${r.severity}): ${r.mitigation}`),
     recommendations: [
       "Execute Phase 1 primary validation at $0 before committing engineering build cycles.",
       "Hold external publishing, domain spending, and billing activation until Phase 2 gate passes and Owner approves.",
     ],
     evidence: [],
     confidence,
-    model_assisted: modelAssist.assisted,
-    model_id: modelAssist.modelId,
+    model_assisted: modelAssisted,
+    model_id: modelId,
+    model_telemetry: modelTelemetry,
     escalations: [
       createEscalation(
         "strategic_planning",
@@ -1132,19 +1716,33 @@ export async function runStrategicPlanningAgent(
     structured_output: {
       roadmap_phases: phases,
       scenarios,
-      risk_register: risks,
+      risk_register: riskRegister,
       revision_supported: true,
-      upstream_consumed_agents: Object.values(envelope.upstream_results).map((r) => r.agent_id),
-      model_synthesis: modelAssist.note,
+      upstream_consumed_agents: upstreamValues.map((r) => r.agent_id),
+      upstream_task_refs: upstreamValues.map((r) => ({
+        task_id: r.task_id,
+        agent_id: r.agent_id,
+        status: r.status,
+      })),
+      model_synthesis: modelNote,
     },
   });
 }
 
+function tokenizeForContradiction(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 4),
+  );
+}
+
 /**
  * INT-007 — Continuous Learning & Intelligence Agent
- * Extracts Working / Episodic / Semantic / Procedural knowledge,
- * checks duplicates / contradictions / staleness, compares outcomes vs recommendations,
- * and strictly blocks unauthorized policy/permission/weight/instruction rewrites.
+ * Extracts real Working / Episodic / Semantic / Procedural knowledge from runtime artifacts,
+ * checks SHA-256 duplicates, semantic/title contradictions, staleness, tool logs, and outcomes,
+ * and blocks unauthorized policy/permission/weight/instruction rewrites.
  */
 export async function runContinuousLearningAgent(
   envelope: SpecialistTaskEnvelope,
@@ -1167,6 +1765,7 @@ export async function runContinuousLearningAgent(
     const completedAt = deps.clock();
     return buildResultEnvelope(envelope, "Continuous Learning & Intelligence Agent", startedAt, completedAt, {
       status: "blocked",
+      lifecycle_state: "BLOCKED",
       summary:
         "Continuous Learning blocked: agent cannot alter security policy, grant permissions, change governance, modify model weights, or rewrite critical instructions.",
       verified_claims: [],
@@ -1198,33 +1797,54 @@ export async function runContinuousLearningAgent(
   const existingKnowledge = deps.listStoredKnowledge ? deps.listStoredKnowledge(deps.ownerId) : [];
   const existingHashes = new Set(existingKnowledge.map((k) => k.dedupe_hash));
   const upstreamResults = Object.values(envelope.upstream_results);
+  const completedUpstream = upstreamResults.filter((r) => r.status === "completed");
+  const failedUpstream = upstreamResults.filter((r) => r.status !== "completed");
+  const totalEvidenceCount =
+    upstreamResults.reduce((s, r) => s + r.evidence.length, 0) + envelope.supplied_evidence.length;
   const pastMissions = deps.listPastMissions ? deps.listPastMissions(deps.ownerId) : [];
+  const toolInvocations = deps.listToolInvocations ? deps.listToolInvocations(envelope.mission_id) : [];
 
   const staleWarnings = existingKnowledge
-    .filter((k) => computeFreshness(k.data_date ?? k.created_at, now) === "stale")
+    .filter((k) => {
+      const f = computeFreshness(k.data_date ?? k.created_at, now);
+      return f === "stale";
+    })
     .map((k) => ({
       entry_id: k.entry_id,
       title: k.title,
       reason: `Knowledge entry dated ${k.data_date ?? k.created_at} exceeds 365-day freshness threshold.`,
     }));
 
+  const upstreamRefs = upstreamResults.map((r) => `${r.agent_code}:${r.task_id}:${r.status}`);
+  const evidenceRefs = [
+    ...upstreamResults.flatMap((r) => r.evidence.map((e) => e.evidence_id)),
+    ...envelope.supplied_evidence.map((e) => e.evidence_id ?? e.title),
+  ];
+
+  // Derive 4 genuine knowledge items grounded in actual mission run metrics, errors, and evidence
   const candidateItems: Array<{
     category: KnowledgeCategory;
     title: string;
     content: string;
     confidence: number;
+    evidence_refs: string[];
+    retrieval_tags: string[];
   }> = [
     {
       category: "working",
       title: `Active mission context: ${envelope.objective.slice(0, 72)}`,
-      content: `Mission ${envelope.mission_id} coordinated ${upstreamResults.length} upstream specialist output(s); free_first=${envelope.free_first}.`,
-      confidence: 0.85,
+      content: `Mission ${envelope.mission_id}: ${upstreamResults.length} upstream specialist(s) (${completedUpstream.length} completed, ${failedUpstream.length} failed/blocked); free_first=${envelope.free_first}; budget_usd=${envelope.budget_usd}; refs=[${upstreamRefs.join(", ") || "standalone"}].`,
+      confidence: 0.86,
+      evidence_refs: upstreamRefs,
+      retrieval_tags: ["working", envelope.mission_id],
     },
     {
       category: "episodic",
       title: `Execution episode (${now.toISOString().slice(0, 10)}): ${envelope.objective.slice(0, 64)}`,
-      content: `Completed ${upstreamResults.filter((r) => r.status === "completed").length}/${Math.max(1, upstreamResults.length)} specialist evaluations with ${upstreamResults.reduce((s, r) => s + r.evidence.length, 0)} cited evidence items.`,
-      confidence: 0.8,
+      content: `Completed ${completedUpstream.length}/${Math.max(1, upstreamResults.length)} specialist evaluations with ${totalEvidenceCount} evidence items and ${toolInvocations.length} logged tool invocations.${failedUpstream.length > 0 ? ` Failures/blockers: ${failedUpstream.map((f) => `${f.agent_code}:${f.error_code ?? f.status}`).join("; ")}.` : ""}`,
+      confidence: failedUpstream.length > 0 ? 0.72 : 0.82,
+      evidence_refs: evidenceRefs.slice(0, 10),
+      retrieval_tags: ["episodic", ...upstreamResults.map((r) => r.agent_id)],
     },
     {
       category: "semantic",
@@ -1232,15 +1852,20 @@ export async function runContinuousLearningAgent(
         ? "TEJAURA Free-First Launch Strategy Rule"
         : "TEJAURA Opportunity Evaluation Baseline",
       content:
-        "Digital business validation prioritizes $0 initial capital, verified source-date/data-date citations, and owner approval prior to spending or publishing.",
-      confidence: 0.88,
+        totalEvidenceCount > 0
+          ? `Mission verified ${totalEvidenceCount} evidence item(s) under ${envelope.free_first ? "$0 free-first" : `$${envelope.budget_usd}`} constraint with explicit L4 owner approval gates.`
+          : `Mission recorded 0 external evidence citations under ${envelope.free_first ? "$0 free-first" : `$${envelope.budget_usd}`} constraint; quantitative forecasts remain unverified until dated sources are attached.`,
+      confidence: totalEvidenceCount > 0 ? 0.88 : 0.7,
+      evidence_refs: evidenceRefs.slice(0, 10),
+      retrieval_tags: ["semantic", envelope.free_first ? "free_first" : "budgeted"],
     },
     {
       category: "procedural",
-      title: "Intelligence Department Parallel Evidence Verification Procedure",
-      content:
-        "Dispatch independent Market, Competitive, Opportunity, and BI specialists concurrently; flag insufficient_information dimensions before Strategic Planning and Learning synthesis.",
-      confidence: 0.9,
+      title: `Intelligence Execution Procedure (${envelope.mission_id.slice(-8)})`,
+      content: `Parallel wave coordination across [${upstreamResults.map((r) => r.agent_code).join(", ") || "INT-007"}]; failed_or_blocked=${failedUpstream.length}; gaps_surfaced=${upstreamResults.reduce((s, r) => s + r.unknowns_and_gaps.length, 0)}.`,
+      confidence: 0.85,
+      evidence_refs: upstreamRefs,
+      retrieval_tags: ["procedural", "cio_waves"],
     },
   ];
 
@@ -1255,23 +1880,35 @@ export async function runContinuousLearningAgent(
     const hash = crypto
       .createHash("sha256")
       .update(`${item.category}::${item.title.toLowerCase()}::${item.content.toLowerCase()}`)
-      .digest("hex")
-      .slice(0, 16);
+      .digest("hex");
     const isDuplicate = existingHashes.has(hash);
-    const conflicting = existingKnowledge.find(
-      (k) =>
-        k.category === item.category &&
-        k.title.toLowerCase() === item.title.toLowerCase() &&
-        k.content.trim().toLowerCase() !== item.content.trim().toLowerCase(),
-    );
+    const newTokens = tokenizeForContradiction(`${item.title} ${item.content}`);
+    const conflicting = existingKnowledge.find((k) => {
+      if (k.category !== item.category || k.status === "archived") return false;
+      if (k.content.trim().toLowerCase() === item.content.trim().toLowerCase()) return false;
+      if (k.title.toLowerCase() === item.title.toLowerCase()) return true;
+      // Semantic token overlap contradiction check with opposing signals
+      const oldTokens = tokenizeForContradiction(`${k.title} ${k.content}`);
+      let overlap = 0;
+      for (const tok of newTokens) {
+        if (oldTokens.has(tok)) overlap += 1;
+      }
+      const jaccard = overlap / Math.max(1, newTokens.size + oldTokens.size - overlap);
+      const opposingSpend =
+        (/free-first|\$0/.test(item.content.toLowerCase()) && /paid ads/.test(k.content.toLowerCase())) ||
+        (/paid ads/.test(item.content.toLowerCase()) && /free-first|\$0/.test(k.content.toLowerCase()));
+      return jaccard >= 0.45 && opposingSpend;
+    });
+
     if (conflicting) {
       contradictionsDetected.push({
         new_title: item.title,
         existing_entry_id: conflicting.entry_id,
         existing_title: conflicting.title,
-        reason: "Matching knowledge category & title with diverging claim content.",
+        reason: "Matching semantic domain with diverging or opposing claim content.",
       });
     }
+
     return {
       ...item,
       dedupe_hash: hash,
@@ -1290,26 +1927,82 @@ export async function runContinuousLearningAgent(
     recommendations_count: past.recommendations.length,
     comparison_note:
       past.status === "completed"
-        ? "Prior mission completed; verify real-world conversion outcomes before promoting heuristic confidence."
+        ? "Prior mission completed; compare realized conversion metrics against Phase 1-2 recommendations."
         : `Prior mission ended with status "${past.status}"; inspect failure causes before repeating strategy.`,
   }));
 
-  const learningProposals = [
-    {
+  // Emit advisory learning proposals ONLY when real evidence/failure/stale/contradiction triggers exist
+  const learningProposals: Array<{
+    proposal_id: string;
+    target: string;
+    requires_owner_approval: true;
+    trigger: string;
+    summary: string;
+  }> = [];
+
+  if (totalEvidenceCount === 0) {
+    learningProposals.push({
       proposal_id: `prop_learn_${crypto.randomBytes(3).toString("hex")}`,
       target: "research_evidence_ingestion",
       requires_owner_approval: true,
-      summary:
-        "Attach dated primary URLs to every opportunity discovery mission so Market Demand & Problem Severity scores move from insufficient_information to verified scores.",
-    },
-  ];
+      trigger: "zero_evidence_count",
+      summary: "Attach dated primary HTTPS sources to intelligence missions so opportunity/market confidence moves above insufficient.",
+    });
+  }
+  if (failedUpstream.length > 0) {
+    learningProposals.push({
+      proposal_id: `prop_learn_${crypto.randomBytes(3).toString("hex")}`,
+      target: "specialist_resilience",
+      requires_owner_approval: true,
+      trigger: `upstream_failures:${failedUpstream.length}`,
+      summary: `Investigate failed/blocked specialist execution (${failedUpstream.map((f) => `${f.agent_code}:${f.error_code ?? f.status}`).join(", ")}).`,
+    });
+  }
+  if (staleWarnings.length > 0 || contradictionsDetected.length > 0) {
+    learningProposals.push({
+      proposal_id: `prop_learn_${crypto.randomBytes(3).toString("hex")}`,
+      target: "knowledge_hygiene",
+      requires_owner_approval: true,
+      trigger: `stale=${staleWarnings.length},contradictions=${contradictionsDetected.length}`,
+      summary: "Review flagged stale or contradicted semantic entries and archive superseded guidance.",
+    });
+  }
 
-  const modelAssist = await maybeLocalModelSummary(
-    deps.modelWorker,
-    "Continuous Learning & Intelligence Agent",
-    envelope.objective,
-    `Extracted=${curatedEntries.length}; duplicates=${curatedEntries.filter((c) => c.duplicate_skipped).length}; contradictions=${contradictionsDetected.length}; stale=${staleWarnings.length}`,
-  );
+  let modelAssisted = false;
+  let modelId: string | null = null;
+  let modelTelemetry: ModelTelemetryRecord | null = null;
+  let modelNote: string | null = null;
+
+  if (envelope.require_model) {
+    const modelOutcome = await runModelSynthesis(
+      deps,
+      envelope,
+      "Continuous Learning & Intelligence Agent",
+      [
+        `Objective: ${envelope.objective}`,
+        `Curated=${curatedEntries.length}; contradictions=${contradictionsDetected.length}; stale=${staleWarnings.length}; upstream_failures=${failedUpstream.length}`,
+        `Return JSON: {"lesson": string, "hygiene_action": string}.`,
+      ].join("\n"),
+      true,
+      "analysis",
+      signal,
+    );
+    if (!modelOutcome.ok && !modelOutcome.optionalSkip) {
+      return buildModelFailureResult(
+        envelope,
+        "Continuous Learning & Intelligence Agent",
+        startedAt,
+        deps.clock(),
+        modelOutcome,
+      );
+    }
+    if (modelOutcome.ok) {
+      modelAssisted = true;
+      modelId = modelOutcome.telemetry.model_id;
+      modelTelemetry = modelOutcome.telemetry;
+      modelNote = modelOutcome.text;
+    }
+  }
 
   const completedAt = deps.clock();
   return buildResultEnvelope(
@@ -1319,13 +2012,14 @@ export async function runContinuousLearningAgent(
     completedAt,
     {
       status: "completed",
+      execution_mode: modelAssisted ? "hybrid_validated" : "deterministic",
       summary: `Curated 4-category knowledge (Working/Episodic/Semantic/Procedural): ${curatedEntries.filter((c) => !c.duplicate_skipped).length} new, ${curatedEntries.filter((c) => c.duplicate_skipped).length} duplicate(s) skipped, ${contradictionsDetected.length} contradiction(s), ${staleWarnings.length} staleness warning(s).`,
       verified_claims: [
-        "Categorized extracted learnings across all 4 required memory types: working, episodic, semantic, and procedural.",
-        `Compared ${outcomeComparisons.length} historical mission record(s) against current workflow.`,
+        "Categorized extracted learnings across working, episodic, semantic, and procedural memory with full 64-char SHA-256 deduplication hashes.",
+        `Compared ${outcomeComparisons.length} historical mission record(s) and ${toolInvocations.length} tool invocation(s).`,
       ],
       assumptions: [
-        "Extracted improvement proposals remain advisory drafts until reviewed by the Human Owner.",
+        "Advisory learning proposals remain unapplied until reviewed and approved by the Human Owner.",
       ],
       unknowns_and_gaps:
         outcomeComparisons.length === 0
@@ -1335,13 +2029,15 @@ export async function runContinuousLearningAgent(
         staleWarnings.length > 0
           ? [`${staleWarnings.length} older knowledge entry(ies) flagged as stale.`]
           : [],
-      recommendations: [
-        "Review and verify real customer interview outcomes after Phase 1 execution to calibrate semantic confidence.",
-      ],
+      recommendations:
+        learningProposals.length > 0
+          ? learningProposals.map((p) => p.summary)
+          : ["Knowledge base currently aligned with verified evidence; continue tracking conversion outcomes."],
       evidence: [],
-      confidence: 0.84,
-      model_assisted: modelAssist.assisted,
-      model_id: modelAssist.modelId,
+      confidence: failedUpstream.length > 0 ? 0.72 : 0.84,
+      model_assisted: modelAssisted,
+      model_id: modelId,
+      model_telemetry: modelTelemetry,
       escalations: [],
       structured_output: {
         knowledge_categories: {
@@ -1357,7 +2053,7 @@ export async function runContinuousLearningAgent(
         outcome_vs_recommendation: outcomeComparisons,
         improvement_proposals: learningProposals,
         governance_mutations_permitted: false,
-        model_synthesis: modelAssist.note,
+        model_synthesis: modelNote,
       },
     },
   );

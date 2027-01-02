@@ -1,4 +1,25 @@
 import { buildTejauraIdentityDirective } from "../core/identity/index.ts";
+import { ChiefIntelligenceOfficerOrchestrator } from "../control-plane/intelligence-department/cio-orchestrator.ts";
+import {
+  AGENT_CODE_MAP,
+  runBusinessIntelligenceAgent,
+  runCompetitiveAnalysisAgent,
+  runContinuousLearningAgent,
+  runMarketResearchAgent,
+  runOpportunityResearchAgent,
+  runStrategicPlanningAgent,
+  validateOpportunityWeights,
+} from "../control-plane/intelligence-department/specialists.ts";
+import { validateSpecialistDeliverable } from "../control-plane/intelligence-department/schemas.ts";
+import {
+  DEFAULT_OPPORTUNITY_WEIGHTS,
+  type CompetitorInput,
+  type EvidenceRecordInput,
+  type ExpenseRecordInput,
+  type IntelligenceAgentId,
+  type OpportunityCandidateInput,
+  type SpecialistTaskEnvelope,
+} from "../control-plane/intelligence-department/types.ts";
 import type {
   DelegationTaskRecord,
   DepartmentAgentResult,
@@ -1074,5 +1095,184 @@ export function applySpecialistExecution(params: {
     summary: `[${profile.domain}] ${deptResult.summary}`,
     deliverables,
     metadata: enrichedMetadata,
+  };
+}
+
+export async function executeDepartment01SpecialistDelegation(params: {
+  task: DelegationTaskRecord;
+  input: Record<string, unknown>;
+  result: DepartmentAgentResult | ReviewAgentResult | WatchdogResult;
+  signal?: AbortSignal;
+}): Promise<DepartmentAgentResult | ReviewAgentResult | WatchdogResult> {
+  const canonicalId = extractCanonicalAgentId(params.input);
+  const profile = canonicalId ? getSpecialistProfile(canonicalId) : null;
+  if (!profile || profile.department_id !== "intelligence_strategy") {
+    return params.result;
+  }
+
+  const baseResult = params.result;
+  if (baseResult.status === "blocked" || baseResult.status === "failed") {
+    return baseResult;
+  }
+  if ("verdict" in baseResult || "alerts" in baseResult) {
+    return baseResult;
+  }
+
+  const agentId = profile.agent_id as IntelligenceAgentId;
+  const objective =
+    typeof params.input.objective === "string" && params.input.objective.trim().length > 0
+      ? params.input.objective.trim()
+      : params.task.description;
+
+  const now = () => new Date();
+  const weightsCheck = validateOpportunityWeights(
+    isPlainObject(params.input.opportunity_weights)
+      ? (params.input.opportunity_weights as Record<string, number>)
+      : undefined,
+  );
+  const weights = weightsCheck.ok ? weightsCheck.weights : { ...DEFAULT_OPPORTUNITY_WEIGHTS };
+  const freeFirst = params.input.free_first !== false;
+  const budgetUsd =
+    typeof params.input.budget_usd === "number" && Number.isFinite(params.input.budget_usd)
+      ? Math.max(0, params.input.budget_usd)
+      : 0;
+
+  if (agentId === "chief_intelligence_officer") {
+    const cio = new ChiefIntelligenceOfficerOrchestrator();
+    const requestPayload = {
+      objective,
+      free_first: freeFirst,
+      budget_usd: budgetUsd,
+      constraints: Array.isArray(params.input.constraints)
+        ? params.input.constraints.map(String)
+        : [],
+    };
+    const intent = cio.analyzeIntent(requestPayload);
+    const selected = cio.selectAgents(requestPayload, intent);
+    const { round1, round2 } = cio.decomposeMission({
+      missionId: params.task.project_id || params.task.task_id,
+      request: requestPayload,
+      selectedAgents: selected,
+      intent,
+      correlationId: params.task.task_id,
+    });
+    const planPayload = {
+      agent_id: agentId,
+      agent_code: AGENT_CODE_MAP[agentId],
+      authority_config: cio.authorityConfig,
+      intent_classification: intent,
+      selected_agents: selected,
+      round1_tasks: round1.map((t) => ({ task_id: t.task_id, agent_id: t.agent_id })),
+      round2_tasks: round2.map((t) => ({
+        task_id: t.task_id,
+        agent_id: t.agent_id,
+        depends_on: t.depends_on_task_ids,
+      })),
+    };
+    return {
+      ...baseResult,
+      summary: `CIO (${AGENT_CODE_MAP[agentId]}) analyzed intent (${intent.primary_intent}) and decomposed ${selected.length} specialist(s) into parallel Waves 1-2.`,
+      deliverables: [
+        {
+          name: profile.deliverable_title,
+          kind: "report",
+          content: JSON.stringify(planPayload, null, 2),
+        },
+      ],
+      metadata: {
+        ...(isPlainObject(baseResult.metadata) ? baseResult.metadata : {}),
+        intelligence_specialist_executed: true,
+        agent_code: AGENT_CODE_MAP[agentId],
+      },
+    };
+  }
+
+  const envelope: SpecialistTaskEnvelope = {
+    task_id: params.task.task_id,
+    mission_id: params.task.project_id || params.task.task_id,
+    agent_id: agentId,
+    agent_code: AGENT_CODE_MAP[agentId],
+    round: agentId === "strategic_planning" || agentId === "continuous_learning" ? 2 : 1,
+    depends_on_task_ids: [],
+    objective,
+    constraints: Array.isArray(params.input.constraints)
+      ? params.input.constraints.map(String)
+      : [],
+    free_first: freeFirst,
+    budget_usd: budgetUsd,
+    project_id: params.task.project_id || null,
+    correlation_id: params.task.task_id,
+    opportunity_weights: weights,
+    supplied_evidence: Array.isArray(params.input.supplied_evidence)
+      ? (params.input.supplied_evidence as EvidenceRecordInput[])
+      : [],
+    opportunity_candidates: Array.isArray(params.input.opportunity_candidates)
+      ? (params.input.opportunity_candidates as OpportunityCandidateInput[])
+      : [],
+    competitors: Array.isArray(params.input.competitors)
+      ? (params.input.competitors as CompetitorInput[])
+      : [],
+    expense_records: Array.isArray(params.input.expense_records)
+      ? (params.input.expense_records as ExpenseRecordInput[])
+      : undefined,
+    proposed_action:
+      typeof params.input.proposed_action === "string" ? params.input.proposed_action : null,
+    period_window_days:
+      typeof params.input.period_window_days === "number" ? params.input.period_window_days : 30,
+    upstream_results: {},
+  };
+
+  const deps = { ownerId: "delegation_owner", clock: now };
+  const runnerMap = {
+    strategic_planning: runStrategicPlanningAgent,
+    business_intelligence: runBusinessIntelligenceAgent,
+    opportunity_research: runOpportunityResearchAgent,
+    market_research: runMarketResearchAgent,
+    competitive_analysis: runCompetitiveAnalysisAgent,
+    continuous_learning: runContinuousLearningAgent,
+  };
+  const specialistResult = await runnerMap[agentId](envelope, deps, params.signal);
+  const validation = validateSpecialistDeliverable(specialistResult);
+  const mappedStatus: DepartmentAgentResult["status"] =
+    specialistResult.status === "completed" && validation.valid
+      ? "completed"
+      : specialistResult.status === "blocked"
+        ? "blocked"
+        : "failed";
+
+  return {
+    ...baseResult,
+    status: mappedStatus,
+    summary: specialistResult.summary,
+    deliverables: [
+      {
+        name: profile.deliverable_title,
+        kind: profile.deliverable_kind,
+        content: JSON.stringify(
+          {
+            agent_id: specialistResult.agent_id,
+            agent_code: specialistResult.agent_code,
+            status: specialistResult.status,
+            execution_mode: specialistResult.execution_mode,
+            confidence: specialistResult.confidence,
+            verified_claims: specialistResult.verified_claims,
+            unknowns_and_gaps: specialistResult.unknowns_and_gaps,
+            recommendations: specialistResult.recommendations,
+            structured_output: specialistResult.structured_output,
+            validation,
+          },
+          null,
+          2,
+        ),
+      },
+    ],
+    metadata: {
+      ...(isPlainObject(baseResult.metadata) ? baseResult.metadata : {}),
+      intelligence_specialist_executed: true,
+      agent_code: specialistResult.agent_code,
+      execution_mode: specialistResult.execution_mode,
+      validation_passed: validation.valid,
+      blocker_code: specialistResult.error_code ?? null,
+    },
   };
 }

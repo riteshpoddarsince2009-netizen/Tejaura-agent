@@ -154,6 +154,7 @@ export interface RegisterStudioRoutesOptions {
   stateDir: string;
   requireOwnerAuth: (permission: 'governance:read' | 'governance:write') => RequestHandler;
   auditLogger?: AuditLogger;
+  authRequired?: boolean;
 }
 
 const AttachmentInputSchema = z.object({
@@ -381,7 +382,7 @@ function extractSourcesFromSteps(
 }
 
 export function registerStudioRoutes(options: RegisterStudioRoutesOptions): StudioStore {
-  const { app, stateDir, requireOwnerAuth, auditLogger } = options;
+  const { app, stateDir, requireOwnerAuth, auditLogger, authRequired = true } = options;
   const store = new StudioStore(stateDir);
   const router = express.Router();
   const generalLimiter = createSlidingWindowLimiter(120, 60_000);
@@ -393,7 +394,7 @@ export function registerStudioRoutes(options: RegisterStudioRoutesOptions): Stud
   router.get('/status', (_req: Request, res: Response) => {
     res.json({
       ok: true,
-      auth_required: true,
+      auth_required: authRequired,
       identity: {
         product_name: TEJAURA_IDENTITY.productName,
         creator: TEJAURA_IDENTITY.creator,

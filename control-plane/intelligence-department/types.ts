@@ -37,6 +37,40 @@ export type DepartmentAgentLifecycleState =
   | "failed"
   | "disabled";
 
+export type DepartmentExecutionState =
+  | "IDLE"
+  | "QUEUED"
+  | "RUNNING"
+  | "WAITING_FOR_APPROVAL"
+  | "REVIEW"
+  | "COMPLETED"
+  | "FAILED"
+  | "BLOCKED"
+  | "CANCELLED";
+
+export type ExecutionMode = "deterministic" | "model_assisted" | "hybrid_validated";
+
+export type IntelligenceBlockerCode =
+  | "BLOCKED_MODEL_UNAVAILABLE"
+  | "MODEL_INFERENCE_FAILED"
+  | "MODEL_STRUCTURED_OUTPUT_INVALID"
+  | "DATA_CLASS_D_MODEL_BLOCKED"
+  | "BLOCKED_RESEARCH_PROVIDER_NOT_CONFIGURED"
+  | "BLOCKED_RESEARCH_EGRESS_DENIED"
+  | "BLOCKED_RESEARCH_RATE_LIMITED"
+  | "BLOCKED_NO_OPPORTUNITY_EVIDENCE"
+  | "NO_VERIFIED_PUBLIC_COMPETITORS"
+  | "DELIVERABLE_SCHEMA_INVALID"
+  | "TASK_INTERRUPTED_ON_RESTART"
+  | "BI_MUTATION_FORBIDDEN"
+  | "COMPETITIVE_NON_PUBLIC_FORBIDDEN"
+  | "OPPORTUNITY_AUTONOMOUS_LAUNCH_FORBIDDEN"
+  | "CONTINUOUS_LEARNING_GOVERNANCE_FORBIDDEN"
+  | "AGENT_DISABLED"
+  | "MISSION_CANCELLED"
+  | "SPECIALIST_TIMEOUT"
+  | "SPECIALIST_FAILED";
+
 export type KnowledgeCategory = "working" | "episodic" | "semantic" | "procedural";
 
 export type SourceCredibilityTier =
@@ -93,6 +127,9 @@ export interface EvidenceRecordInput {
   metric_value?: number | null;
   metric_unit?: string | null;
   tags?: string[];
+  retrieval_timestamp?: string | null;
+  verification_status?: "verified" | "owner_supplied" | "unverified";
+  content_hash?: string | null;
 }
 
 export interface EvaluatedEvidenceItem {
@@ -108,6 +145,18 @@ export interface EvaluatedEvidenceItem {
   excerpt: string;
   tags: string[];
   notes: string[];
+  retrieval_timestamp?: string | null;
+  verification_status?: "verified" | "owner_supplied" | "unverified";
+  content_hash?: string | null;
+}
+
+export interface ExpenseRecordInput {
+  amount_usd: number;
+  category?: string;
+  vendor?: string;
+  date?: string;
+  verified?: boolean;
+  source?: string;
 }
 
 export interface OpportunityCandidateInput {
@@ -133,6 +182,75 @@ export interface CompetitorInput {
   verified_public?: boolean;
 }
 
+export interface ModelTelemetryRecord {
+  request_id: string;
+  model_id: string;
+  runtime_type: string;
+  provider_scope: "local";
+  latency_ms: number;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  total_tokens: number | null;
+  attempts: number;
+  structured_valid: boolean;
+  routing_reason?: string | null;
+}
+
+export interface TaskLogRecord {
+  log_id: string;
+  task_id: string;
+  mission_id: string;
+  owner_id: string;
+  level: "info" | "warn" | "error";
+  event_type: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TaskArtifactRecord {
+  artifact_id: string;
+  mission_id: string;
+  task_id: string;
+  owner_id: string;
+  agent_id: IntelligenceAgentId;
+  artifact_type: string;
+  schema_version: string;
+  validated: boolean;
+  validation_errors: string[];
+  content: Record<string, unknown>;
+  sha256: string;
+  created_at: string;
+}
+
+export interface PersistedTaskRecord {
+  task_id: string;
+  mission_id: string;
+  owner_id: string;
+  agent_id: IntelligenceAgentId;
+  agent_code: IntelligenceAgentCode;
+  round: number;
+  status: string;
+  lifecycle_state: DepartmentExecutionState;
+  attempt_count: number;
+  max_retries: number;
+  timeout_ms: number;
+  heartbeat_at: string | null;
+  lease_owner: string | null;
+  approval_id: string | null;
+  blocker_code: string | null;
+  model_request_id: string | null;
+  model_id: string | null;
+  execution_mode: ExecutionMode;
+  duration_ms: number;
+  confidence: number;
+  error_code: string | null;
+  error_message: string | null;
+  queued_at: string | null;
+  started_at: string;
+  completed_at: string;
+}
+
 export interface IntelligenceMissionRequest {
   objective: string;
   project_id?: string | null;
@@ -144,6 +262,12 @@ export interface IntelligenceMissionRequest {
   supplied_evidence?: EvidenceRecordInput[];
   opportunity_candidates?: OpportunityCandidateInput[];
   competitors?: CompetitorInput[];
+  expense_records?: ExpenseRecordInput[];
+  research_urls?: string[];
+  competitor_urls?: string[];
+  search_queries?: string[];
+  require_live_research?: boolean;
+  require_model?: boolean;
   proposed_action?: string | null;
   period_window_days?: number;
   max_concurrency?: number;
@@ -170,6 +294,12 @@ export interface SpecialistTaskEnvelope {
   supplied_evidence: EvidenceRecordInput[];
   opportunity_candidates: OpportunityCandidateInput[];
   competitors: CompetitorInput[];
+  expense_records?: ExpenseRecordInput[];
+  research_urls?: string[];
+  competitor_urls?: string[];
+  search_queries?: string[];
+  require_live_research?: boolean;
+  require_model?: boolean;
   proposed_action: string | null;
   period_window_days: number;
   upstream_results: Record<string, SpecialistTaskResult>;
@@ -183,6 +313,8 @@ export interface SpecialistTaskResult {
   agent_code: IntelligenceAgentCode;
   agent_name: string;
   status: "completed" | "failed" | "blocked";
+  lifecycle_state?: DepartmentExecutionState;
+  execution_mode?: ExecutionMode;
   round: number;
   started_at: string;
   completed_at: string;
@@ -197,6 +329,10 @@ export interface SpecialistTaskResult {
   confidence: number;
   model_assisted: boolean;
   model_id: string | null;
+  model_telemetry?: ModelTelemetryRecord | null;
+  validation_passed?: boolean;
+  validation_errors?: string[];
+  artifact_id?: string | null;
   escalations: EscalationItem[];
   structured_output: Record<string, unknown>;
   error_code?: string | null;
@@ -235,6 +371,9 @@ export interface KnowledgeEntryRecord {
   data_date: string | null;
   freshness_status: DataFreshnessStatus;
   contradicts_entry_id: string | null;
+  superseded_by?: string | null;
+  evidence_refs?: string[];
+  retrieval_tags?: string[];
   confidence: number;
   status: "active" | "stale" | "contradicted" | "archived";
   created_at: string;
@@ -268,6 +407,7 @@ export interface CioConsolidatedReport {
   };
   objective: string;
   status: "completed" | "completed_with_warnings" | "blocked" | "failed";
+  lifecycle_state?: DepartmentExecutionState;
   intent_classification: {
     primary_intent: string;
     free_first: boolean;
@@ -325,6 +465,7 @@ export interface AgentPerformanceMetricRecord {
   avg_confidence: number;
   last_run_at: string | null;
   last_status: DepartmentAgentLifecycleState;
+  execution_state?: DepartmentExecutionState;
 }
 
 export interface DepartmentMissionSummary {

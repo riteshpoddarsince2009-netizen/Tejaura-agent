@@ -17,4 +17,12 @@ export {
   createIntelligenceDepartmentToolExecutors,
 } from "./tools.ts";
 export { IntelligenceDepartmentService } from "./service.ts";
+export { IntelligenceModelAdapter } from "./model-adapter.ts";
+export { IntelligenceResearchAdapter, extractRssOrAtomItems } from "./research-adapter.ts";
+export {
+  parseRecoveredJsonObject,
+  validateMissionRequestInput,
+  validateOpportunityWeightsInput,
+  validateSpecialistDeliverable,
+} from "./schemas.ts";
 export { GeminiDepartmentModelWorker } from "./gemini-model-worker.ts";

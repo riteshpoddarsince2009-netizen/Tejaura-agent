@@ -29,7 +29,13 @@ import { InstinctService, INSTINCT_REVIEW_STATUSES, INSTINCT_SCOPES } from "../i
 import { VoiceService } from "../voice/index.ts";
 import { OperationalKillSwitch } from "../../core/operations/index.ts";
 import { POLICY_ACTION_CATALOG } from "../../core/policy/index.ts";
-import { ROLE_PERMISSIONS, authorizeRbac, type RbacPrincipal } from "../../core/rbac/index.ts";
+import {
+  ROLE_PERMISSIONS,
+  authorizeRbac,
+  principalToPolicyActor,
+  principalToTrustedReviewerContext,
+  type RbacPrincipal,
+} from "../../core/rbac/index.ts";
 import {
   EnvSecretProvider,
   FileEncryptedVaultBackend,
@@ -128,7 +134,6 @@ import { registerIntelligenceDepartmentRoutes } from "./intelligence-department-
 import { registerStudioRoutes } from "../studio/studio-routes.ts";
 import {
   createIntelligenceDepartmentToolExecutors,
-  GeminiDepartmentModelWorker,
   IntelligenceDepartmentService,
   seedIntelligenceDepartmentTools,
   SqliteIntelligenceDepartmentStore,
@@ -331,6 +336,7 @@ export interface ControlPlaneServerOptions {
   missionMaxTasksPerTick?: number;
   maxConcurrentMissions?: number;
   liveTest?: boolean;
+  disableLoginGate?: boolean;
 }
 
 export interface ControlPlaneShutdownReport {
@@ -1990,10 +1996,9 @@ export function createControlPlaneApp(
     dbPath: resolvedDbPath,
   });
   const dept01ModelWorker: ModelWorkerClient | null =
-    modelWorker ??
-    (process.env.TEJAURA_DISABLE_REMOTE_GEMINI !== "1" && isGeminiConfigured()
-      ? new GeminiDepartmentModelWorker()
-      : null);
+    modelWorker && !modelWorker.runtime_type.toLowerCase().includes("external")
+      ? modelWorker
+      : null;
   const intelligenceDepartment = new IntelligenceDepartmentService({
     store: intelligenceDepartmentStore,
     organisation,
@@ -2004,11 +2009,14 @@ export function createControlPlaneApp(
     contextService,
     businessService,
     revenueService: revenue,
+    billingService,
     metricService: metrics,
     modelWorker: dept01ModelWorker,
+    modelRouter: router,
     toolStore,
     clock,
   });
+  intelligenceDepartment.recoverInterruptedMissions();
   seedIntelligenceDepartmentTools(toolStore, clock().toISOString());
   const intelToolExecutors = createIntelligenceDepartmentToolExecutors(
     (owner) => ({
@@ -2018,9 +2026,14 @@ export function createControlPlaneApp(
       contextService,
       businessService,
       revenueService: revenue,
+      billingService,
       metricService: metrics,
-      modelWorker,
+      modelWorker: dept01ModelWorker,
+      modelRouter: router,
       listStoredKnowledge: (id) => intelligenceDepartmentStore.listKnowledge(id, { limit: 150 }),
+      listVerifiedExpenses: (id, windowStartIso) =>
+        intelligenceDepartmentStore.listVerifiedBillingExpenses(id, windowStartIso),
+      listToolInvocations: (runId) => toolStore.listInvocations({ runId }),
       listPastMissions: (id) =>
         intelligenceDepartmentStore.listMissions(id, 10).map((m) => {
           const full = intelligenceDepartmentStore.getMissionReport(id, m.mission_id);
@@ -2682,13 +2695,48 @@ export function createControlPlaneApp(
     };
   }
 
+  const disableLoginGate = options.disableLoginGate === true;
+
+  function buildDirectOwnerSession(): AuthenticatedSessionContext {
+    const snap = identityStore.load();
+    const ownerId = snap.owner?.owner_id ?? "owner_primary";
+    const username = snap.owner?.username ?? "owner";
+    const sessionId = "sess_direct_owner";
+    const nowMs = clock().getTime();
+    const expiresAt = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
+    const toPrincipal = (): RbacPrincipal => ({
+      actor_id: ownerId,
+      actor_type: "owner",
+      role: "owner",
+      authenticated: true,
+      auth_source: "tejaura-owner-session",
+      session_id: sessionId,
+    });
+    return {
+      session_id: sessionId,
+      owner_id: ownerId,
+      username,
+      role: "owner",
+      expires_at: expiresAt,
+      idle_expires_at: expiresAt,
+      toPrincipal,
+      toPolicyActor: () => principalToPolicyActor(toPrincipal()),
+      toTrustedReviewerContext: () => principalToTrustedReviewerContext(toPrincipal()),
+    };
+  }
+
   function requireOwnerAuth(permission: Parameters<typeof authorizeRbac>[0]["permission"]) {
     return (req: AuthedRequest, res: Response, next: NextFunction): void => {
       const authRes = auth.authenticateSessionFromCookieHeader(
         req.headers.cookie,
         buildAuthContext(req),
       );
-      if (!authRes.ok) {
+      let activeSession: AuthenticatedSessionContext;
+      if (authRes.ok) {
+        activeSession = authRes.session;
+      } else if (disableLoginGate) {
+        activeSession = buildDirectOwnerSession();
+      } else {
         const status = authRes.code === "HTTPS_REQUIRED" ? 426 : 401;
         res.status(status).json({
           ok: false,
@@ -2699,7 +2747,7 @@ export function createControlPlaneApp(
       }
 
       const authz = authorizeRbac({
-        principal: authRes.session.toPrincipal(),
+        principal: activeSession.toPrincipal(),
         permission,
         resource_id: req.path,
         correlation_id: req.tejauraCorrelationId ?? "corr_rbac",
@@ -2715,7 +2763,7 @@ export function createControlPlaneApp(
         return;
       }
 
-      req.tejauraSession = authRes.session;
+      req.tejauraSession = activeSession;
       next();
     };
   }
@@ -2757,6 +2805,24 @@ export function createControlPlaneApp(
       buildAuthContext(req),
     );
     if (!authRes.ok) {
+      if (disableLoginGate) {
+        const direct = buildDirectOwnerSession();
+        res.json({
+          ok: true,
+          initialized: true,
+          authenticated: true,
+          embedded_frame: embeddedFrame,
+          owner: {
+            owner_id: direct.owner_id,
+            username: direct.username,
+            role: direct.role,
+            session_id: direct.session_id,
+            expires_at: direct.expires_at,
+            idle_expires_at: direct.idle_expires_at,
+          },
+        });
+        return;
+      }
       res.json({
         ok: true,
         initialized,
@@ -6206,6 +6272,7 @@ export function createControlPlaneApp(
     stateDir,
     requireOwnerAuth,
     auditLogger,
+    authRequired: !disableLoginGate,
   });
 
   registerSecurityDivisionRoutes({

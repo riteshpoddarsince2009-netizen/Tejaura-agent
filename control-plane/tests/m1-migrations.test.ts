@@ -22,7 +22,7 @@ after(() => {
 });
 
 describe("M1 — persistence migrations and record versioning", () => {
-  it("applies migrations 1 through 66 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, file/media-ingestion, grounded-file-analysis, workforce-clarification-gate, provider-circuit-state, autonomous-core, conversation-message-attachments, and intelligence-department tables", () => {
+  it("applies migrations 1 through 67 and creates conversation, M2, execution-origin, task-lease, fencing, retry-backoff, mission-idempotency, canonical-project, budget, semantic-memory, business, operations, billing, revenue, evolution, improvement-governance, computer-use, security-engagement, self-build, connection, device, settings, domain-pack, operating-mode, decision, phone-agent, workforce, security-asset, security-retest, desktop-companion, production-assurance, owner-personalisation, benchmark-harness, organisation-registry, organisation-dispatch, hybrid-memory-provenance, skill-capability-ecosystem, agent-interoperability, operational-intelligence, canonical-project-integration, instinct-engine, identity/self-knowledge, file/media-ingestion, grounded-file-analysis, workforce-clarification-gate, provider-circuit-state, autonomous-core, conversation-message-attachments, and intelligence-department lifecycle tables", () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
@@ -30,7 +30,7 @@ describe("M1 — persistence migrations and record versioning", () => {
       const versions = applied.map((entry) => entry.version);
       assert.deepEqual(
         versions,
-        Array.from({ length: 66 }, (_, index) => index + 1),
+        Array.from({ length: 67 }, (_, index) => index + 1),
       );
       assert.ok(applied.some((entry) => entry.name.includes("instinct_engine")));
       assert.ok(applied.some((entry) => entry.name.includes("conversations_and_messages")));
@@ -248,6 +248,8 @@ describe("M1 — persistence migrations and record versioning", () => {
           "intelligence_dept_knowledge",
           "intelligence_dept_agent_states",
           "intelligence_dept_settings",
+          "intelligence_dept_task_logs",
+          "intelligence_dept_artifacts",
         ]) {
           assert.ok(tables.includes(table), `migration must create ${table}`);
         }

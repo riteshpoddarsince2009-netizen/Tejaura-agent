@@ -27,6 +27,7 @@ async function startServer(): Promise<void> {
   const bundle = createControlPlaneApp({
     stateDir,
     environment: IS_PRODUCTION ? 'production' : 'development',
+    disableLoginGate: process.env.TEJAURA_REQUIRE_LOGIN !== '1',
   });
 
   // Recover abandoned worker leases from prior crash/restart and start worker loop.

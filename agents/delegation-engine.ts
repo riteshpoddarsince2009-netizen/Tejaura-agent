@@ -15,7 +15,10 @@ import { inspectSensitiveData } from "../core/privacy/sensitive-data-guard.ts";
 import { fenceUntrustedSources } from "../core/security/untrusted-content.ts";
 import { redactSensitiveText, redactSensitiveValue } from "../execution/secret-redactor.ts";
 import { DEPARTMENT_AGENT_DEFINITIONS } from "./agent-definitions.ts";
-import { applySpecialistExecution } from "./specialist-executors.ts";
+import {
+  applySpecialistExecution,
+  executeDepartment01SpecialistDelegation,
+} from "./specialist-executors.ts";
 import type {
   DepartmentAgentDefinition,
   DepartmentAgentDefinition as AgentDefinition,
@@ -1414,7 +1417,13 @@ export class DelegationEngine {
     signal: AbortSignal,
   ): Promise<DepartmentAgentResult | ReviewAgentResult | WatchdogResult> {
     const rawResult = await this.executeAgentAction(task, definition, input, signal);
-    const result = applySpecialistExecution({ task, input, result: rawResult });
+    const dept01Enriched = await executeDepartment01SpecialistDelegation({
+      task,
+      input,
+      result: rawResult,
+      signal,
+    });
+    const result = applySpecialistExecution({ task, input, result: dept01Enriched });
     return this.withRoleContractMetadata(this.withRepositoryContextMetadata(result, input), input);
   }
 

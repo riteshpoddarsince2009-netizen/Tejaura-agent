@@ -24,7 +24,7 @@ interface SecuritySettingsViewProps {
   overview: SystemOverviewResponse | null;
   loading: boolean;
   onRefresh: () => Promise<void>;
-  onSignedOut: (notice?: string) => void;
+  onSignedOut?: (notice?: string) => void;
 }
 
 export function SecuritySettingsView({
@@ -69,23 +69,23 @@ export function SecuritySettingsView({
 
   const loadAccountDetails = useCallback(async () => {
     if (!overview?.owner) return;
-    try {
-      const [profileRes, sessionsRes, mfaRes] = await Promise.all([
-        controlPlaneApi.getProfile(),
-        controlPlaneApi.listSessions(),
-        controlPlaneApi.listMfaFactors(),
-      ]);
-      setProfile(profileRes.profile);
-      setDisplayName(profileRes.profile.display_name ?? '');
-      setEmail(profileRes.profile.email);
-      setTimezone(profileRes.profile.timezone || 'UTC');
-      setSessions(sessionsRes.sessions);
-      setFactors(mfaRes.factors);
-      setRecoveryRemaining(mfaRes.recovery_codes_remaining);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to load owner profile and sessions.',
-      );
+    const [profileRes, sessionsRes, mfaRes] = await Promise.allSettled([
+      controlPlaneApi.getProfile(),
+      controlPlaneApi.listSessions(),
+      controlPlaneApi.listMfaFactors(),
+    ]);
+    if (profileRes.status === 'fulfilled') {
+      setProfile(profileRes.value.profile);
+      setDisplayName(profileRes.value.profile.display_name ?? '');
+      setEmail(profileRes.value.profile.email);
+      setTimezone(profileRes.value.profile.timezone || 'UTC');
+    }
+    if (sessionsRes.status === 'fulfilled') {
+      setSessions(sessionsRes.value.sessions);
+    }
+    if (mfaRes.status === 'fulfilled') {
+      setFactors(mfaRes.value.factors);
+      setRecoveryRemaining(mfaRes.value.recovery_codes_remaining);
     }
   }, [overview?.owner]);
 
@@ -253,6 +253,7 @@ export function SecuritySettingsView({
   }
 
   async function handleLogout() {
+    if (!onSignedOut) return;
     setBusy(true);
     setError(null);
     try {
@@ -271,7 +272,7 @@ export function SecuritySettingsView({
     setStatusMessage(null);
     try {
       const res = await controlPlaneApi.revokeSession(sessionId);
-      if (res.revoked_current) {
+      if (res.revoked_current && onSignedOut) {
         onSignedOut('Current session revoked. Please sign in again.');
         return;
       }
@@ -307,7 +308,7 @@ export function SecuritySettingsView({
     try {
       const res = await controlPlaneApi.revokeAllSessions();
       setConfirmRevokeAll(false);
-      onSignedOut(`Revoked ${res.revoked_count} active session(s). Please sign in again.`);
+      onSignedOut?.(`Revoked ${res.revoked_count} active session(s). Please sign in again.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to revoke active sessions.');
     } finally {
@@ -584,15 +585,17 @@ export function SecuritySettingsView({
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleLogout()}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm border border-line-strong bg-ink px-4 text-xs font-medium text-ivory hover:bg-surface-2 disabled:opacity-50"
-            >
-              <LogOut className="h-4 w-4 text-muted" aria-hidden="true" />
-              <span>Sign Out Current Session</span>
-            </button>
+            {onSignedOut && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleLogout()}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm border border-line-strong bg-ink px-4 text-xs font-medium text-ivory hover:bg-surface-2 disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4 text-muted" aria-hidden="true" />
+                <span>Sign Out Current Session</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}

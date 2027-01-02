@@ -69,7 +69,6 @@ function guessAttachmentKind(file: File): ComposerAttachment['kind'] {
 
 export function IntelligenceView({
   authenticated = true,
-  onRequireSignIn,
   pendingApprovals = 0,
   onOpenApprovals,
   onOpenMissions,
@@ -80,7 +79,6 @@ export function IntelligenceView({
   onClearPendingAttachment,
 }: {
   authenticated?: boolean;
-  onRequireSignIn?: () => void;
   pendingApprovals?: number;
   onOpenApprovals?: () => void;
   onOpenMissions?: () => void;
@@ -145,14 +143,6 @@ export function IntelligenceView({
 
   const handleAddFiles = useCallback(
     (files: File[]) => {
-      if (!authenticated) {
-        if (onRequireSignIn) {
-          onRequireSignIn();
-        } else {
-          setError('Please sign in to upload files and media.');
-        }
-        return;
-      }
       const remainingSlots = Math.max(0, 10 - attachments.length);
       if (remainingSlots === 0) {
         setError('You can attach up to 10 files per message.');
@@ -179,7 +169,7 @@ export function IntelligenceView({
         void uploadSingleAttachment(nextEntries[index]!.localId, file);
       });
     },
-    [attachments.length, authenticated, onRequireSignIn, uploadSingleAttachment],
+    [attachments.length, uploadSingleAttachment],
   );
 
   const handleRemoveAttachment = useCallback((localId: string) => {
@@ -407,14 +397,6 @@ export function IntelligenceView({
   }
 
   async function sendMessage() {
-    if (!authenticated) {
-      if (onRequireSignIn) {
-        onRequireSignIn();
-      } else {
-        setError('Please sign in to send messages to TEJAURA.');
-      }
-      return;
-    }
     const rawContent = draft.trim();
     const readyAttachments = attachments.filter((item) => item.status === 'ready' && item.fileId);
     const hasUploading = attachments.some((item) => item.status === 'uploading');
@@ -716,22 +698,7 @@ export function IntelligenceView({
                   Business activity and payment alerts
                 </summary>
                 <div className="pt-4">
-                  {authenticated ? (
-                    <RevenueSignals onOpenActivity={onOpenActivity} />
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-                      <span>Sign in to view live business activity and payment alerts.</span>
-                      {onRequireSignIn && (
-                        <button
-                          type="button"
-                          onClick={onRequireSignIn}
-                          className="rounded-sm border border-jade/45 bg-jade/15 px-3 py-1.5 font-medium text-ivory transition-colors hover:bg-jade/25"
-                        >
-                          Sign In
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <RevenueSignals onOpenActivity={onOpenActivity} />
                 </div>
               </details>
 

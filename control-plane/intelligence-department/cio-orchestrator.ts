@@ -5,6 +5,10 @@ import {
   verifyTejauraIdentityCompliance,
 } from "../../core/identity/index.ts";
 import {
+  validateMissionRequestInput,
+  validateSpecialistDeliverable,
+} from "./schemas.ts";
+import {
   AGENT_CODE_MAP,
   evaluateEvidenceItems,
   runBusinessIntelligenceAgent,
@@ -21,6 +25,7 @@ import {
   INTELLIGENCE_DEPARTMENT_ID,
   type CioConsolidatedReport,
   type ConflictFinding,
+  type DepartmentExecutionState,
   type EscalationItem,
   type EvaluatedEvidenceItem,
   type IntelligenceAgentId,
@@ -36,12 +41,31 @@ export interface CioOrchestratorHooks {
     state: "assigned" | "running" | "waiting" | "completed" | "failed" | "available",
   ) => void;
   isAgentDisabled?: (agentId: IntelligenceAgentId) => boolean;
+  onTaskEnqueued?: (envelope: SpecialistTaskEnvelope, maxRetries: number, timeoutMs: number) => void;
+  onTaskClaimed?: (envelope: SpecialistTaskEnvelope, leaseOwner: string) => { claimed: boolean; attemptCount: number };
+  onTaskHeartbeat?: (taskId: string, leaseOwner: string) => void;
+  onTaskReview?: (taskId: string) => void;
+  onTaskFinalized?: (result: SpecialistTaskResult) => void;
+  onTaskLog?: (params: {
+    taskId: string;
+    missionId: string;
+    level: "info" | "warn" | "error";
+    eventType: string;
+    message: string;
+    metadata?: Record<string, unknown>;
+  }) => void;
+  onTaskArtifact?: (params: {
+    result: SpecialistTaskResult;
+    validated: boolean;
+    validationErrors: string[];
+  }) => string | null;
   onSpecialistCompleted?: (result: SpecialistTaskResult) => void;
 }
 
 const DEFAULT_CONCURRENCY = 6;
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_TRANSIENT_RETRIES = 1;
+const HEARTBEAT_INTERVAL_MS = 2_000;
 
 async function runWithConcurrency<T>(
   items: T[],
@@ -93,22 +117,29 @@ export class ChiefIntelligenceOfficerOrchestrator {
       (request.opportunity_candidates?.length ?? 0) > 0;
     const requiresMarket =
       /\b(market|demand|customer|segment|pricing|global|tam|sam|som|industry)\b/.test(combined) ||
-      requiresOpportunity;
+      requiresOpportunity ||
+      (request.research_urls?.length ?? 0) > 0 ||
+      (request.search_queries?.length ?? 0) > 0;
     const requiresCompetitive =
       /\b(competitor|competition|competitive|moat|positioning|alternative|differentiation|review)\b/.test(
         combined,
-      ) || requiresOpportunity;
+      ) ||
+      requiresOpportunity ||
+      (request.competitor_urls?.length ?? 0) > 0 ||
+      (request.competitors?.length ?? 0) > 0;
     const requiresBi =
       /\b(bi|metric|revenue|margin|cash flow|kpi|forecast|expense|viability|feasibility|financial)\b/.test(
         combined,
-      ) || requiresOpportunity;
+      ) ||
+      requiresOpportunity ||
+      (request.expense_records?.length ?? 0) > 0;
     const requiresStrategy =
       /\b(strategy|roadmap|plan|approach|risk|milestone|scenario|launch|recommend)\b/.test(
         combined,
       ) || requiresOpportunity;
     const hasDomainSignal =
       requiresOpportunity || requiresMarket || requiresCompetitive || requiresBi || requiresStrategy;
-    const requiresLearning = true; // Continuous learning curates mission knowledge in Round 2
+    const requiresLearning = true;
 
     return {
       primary_intent: requiresOpportunity
@@ -154,8 +185,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
     if (intent.requires_internal_bi) selected.push("business_intelligence");
     if (intent.requires_opportunity_scoring) selected.push("opportunity_research");
     if (intent.requires_strategic_roadmap) selected.push("strategic_planning");
-    // Ensure a fallback discovery trio is selected BEFORE unconditionally adding continuous_learning
-    // so broad/ambiguous objectives do not run only INT-007 alone.
     if (selected.length === 0) {
       selected.push("market_research", "strategic_planning");
     }
@@ -167,8 +196,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
 
   /**
    * 2. Mission Decomposer into parallel dependency waves
-   * Round 1: independent research & analytics specialists run concurrently via Promise.all
-   * Round 2: strategic_planning & continuous_learning consume Round 1 results concurrently
    */
   decomposeMission(params: {
     missionId: string;
@@ -182,7 +209,12 @@ export class ChiefIntelligenceOfficerOrchestrator {
       throw new Error(weightsResult.error);
     }
 
-    const round1Agents: IntelligenceAgentId[] = ["market_research", "competitive_analysis", "business_intelligence", "opportunity_research"];
+    const round1Agents: IntelligenceAgentId[] = [
+      "market_research",
+      "competitive_analysis",
+      "business_intelligence",
+      "opportunity_research",
+    ];
     const round2Agents: IntelligenceAgentId[] = ["strategic_planning", "continuous_learning"];
 
     const mkEnvelope = (
@@ -206,6 +238,12 @@ export class ChiefIntelligenceOfficerOrchestrator {
       supplied_evidence: params.request.supplied_evidence ?? [],
       opportunity_candidates: params.request.opportunity_candidates ?? [],
       competitors: params.request.competitors ?? [],
+      expense_records: params.request.expense_records,
+      research_urls: params.request.research_urls,
+      competitor_urls: params.request.competitor_urls,
+      search_queries: params.request.search_queries,
+      require_live_research: params.request.require_live_research,
+      require_model: params.request.require_model,
       proposed_action: params.request.proposed_action ?? null,
       period_window_days: params.request.period_window_days ?? 30,
       upstream_results: {},
@@ -226,7 +264,7 @@ export class ChiefIntelligenceOfficerOrchestrator {
   }
 
   /**
-   * 5. Resource Coordinator (department-plus resource bounds check)
+   * 5. Resource Coordinator
    */
   coordinateResources(
     request: IntelligenceMissionRequest,
@@ -257,6 +295,55 @@ export class ChiefIntelligenceOfficerOrchestrator {
     return { maxConcurrency, taskTimeoutMs, escalations };
   }
 
+  private finalizeDeliverable(
+    result: SpecialistTaskResult,
+    hooks?: CioOrchestratorHooks,
+  ): SpecialistTaskResult {
+    hooks?.onTaskReview?.(result.task_id);
+    const validation = validateSpecialistDeliverable(result);
+    let finalResult: SpecialistTaskResult = {
+      ...result,
+      validation_passed: validation.valid,
+      validation_errors: validation.errors,
+    };
+
+    if (result.status === "completed" && !validation.valid) {
+      finalResult = {
+        ...finalResult,
+        status: "failed",
+        lifecycle_state: "FAILED",
+        error_code: "DELIVERABLE_SCHEMA_INVALID",
+        error_message: `Specialist deliverable failed validation: ${validation.errors.join("; ")}`,
+        risks: [
+          ...finalResult.risks,
+          `Deliverable rejected at REVIEW gate (${validation.errors.join("; ")}).`,
+        ],
+      };
+    } else if (!finalResult.lifecycle_state) {
+      const derivedState: DepartmentExecutionState =
+        finalResult.status === "completed"
+          ? "COMPLETED"
+          : finalResult.status === "blocked"
+            ? finalResult.error_code === "MISSION_CANCELLED"
+              ? "CANCELLED"
+              : "BLOCKED"
+            : "FAILED";
+      finalResult.lifecycle_state = derivedState;
+    }
+
+    const artifactId = hooks?.onTaskArtifact?.({
+      result: finalResult,
+      validated: validation.valid,
+      validationErrors: validation.errors,
+    });
+    if (artifactId) {
+      finalResult.artifact_id = artifactId;
+    }
+    hooks?.onTaskFinalized?.(finalResult);
+    hooks?.onSpecialistCompleted?.(finalResult);
+    return finalResult;
+  }
+
   private async executeSpecialist(
     envelope: SpecialistTaskEnvelope,
     deps: SpecialistDependencies,
@@ -264,66 +351,133 @@ export class ChiefIntelligenceOfficerOrchestrator {
     hooks?: CioOrchestratorHooks,
     parentSignal?: AbortSignal,
   ): Promise<SpecialistTaskResult> {
+    const maxAttempts = envelope.injected_failure ? 1 : 1 + MAX_TRANSIENT_RETRIES;
+    const leaseOwner = `cio_worker_${envelope.mission_id.slice(-6)}_${envelope.agent_code}`;
+    hooks?.onTaskEnqueued?.(envelope, maxAttempts - 1, timeoutMs);
+    hooks?.onTaskLog?.({
+      taskId: envelope.task_id,
+      missionId: envelope.mission_id,
+      level: "info",
+      eventType: "task.queued",
+      message: `Enqueued ${envelope.agent_code} (${envelope.agent_id}) in Round ${envelope.round}.`,
+      metadata: { round: envelope.round, depends_on: envelope.depends_on_task_ids },
+    });
+
     if (parentSignal?.aborted) {
       const nowIso = deps.clock().toISOString();
-      const cancelledResult: SpecialistTaskResult = {
-        task_id: envelope.task_id,
-        agent_id: envelope.agent_id,
-        agent_code: envelope.agent_code,
-        agent_name: envelope.agent_id,
-        status: "blocked",
-        round: envelope.round,
-        started_at: nowIso,
-        completed_at: nowIso,
-        duration_ms: 1,
-        summary: `Task cancelled before ${envelope.agent_code} execution.`,
-        verified_claims: [],
-        assumptions: [],
-        unknowns_and_gaps: [`${envelope.agent_id} skipped because mission was cancelled.`],
-        risks: [],
-        recommendations: [],
-        evidence: [],
-        confidence: 0,
-        model_assisted: false,
-        model_id: null,
-        escalations: [],
-        structured_output: { execution_attempts: 0, cancelled: true },
-        error_code: "MISSION_CANCELLED",
-        error_message: "Mission cancelled by owner.",
-      };
-      hooks?.onSpecialistCompleted?.(cancelledResult);
-      return cancelledResult;
+      hooks?.onTaskLog?.({
+        taskId: envelope.task_id,
+        missionId: envelope.mission_id,
+        level: "warn",
+        eventType: "task.cancelled",
+        message: `Task cancelled before execution started.`,
+      });
+      return this.finalizeDeliverable(
+        {
+          task_id: envelope.task_id,
+          agent_id: envelope.agent_id,
+          agent_code: envelope.agent_code,
+          agent_name: envelope.agent_id,
+          status: "blocked",
+          lifecycle_state: "CANCELLED",
+          execution_mode: "deterministic",
+          round: envelope.round,
+          started_at: nowIso,
+          completed_at: nowIso,
+          duration_ms: 1,
+          summary: `Task cancelled before ${envelope.agent_code} execution.`,
+          verified_claims: [],
+          assumptions: [],
+          unknowns_and_gaps: [`${envelope.agent_id} skipped because mission was cancelled.`],
+          risks: [],
+          recommendations: [],
+          evidence: [],
+          confidence: 0,
+          model_assisted: false,
+          model_id: null,
+          escalations: [],
+          structured_output: { execution_attempts: 0, cancelled: true },
+          error_code: "MISSION_CANCELLED",
+          error_message: "Mission cancelled by owner.",
+        },
+        hooks,
+      );
     }
 
     if (hooks?.isAgentDisabled?.(envelope.agent_id)) {
       const nowIso = deps.clock().toISOString();
-      const disabledResult: SpecialistTaskResult = {
-        task_id: envelope.task_id,
-        agent_id: envelope.agent_id,
-        agent_code: envelope.agent_code,
-        agent_name: envelope.agent_id,
-        status: "blocked",
-        round: envelope.round,
-        started_at: nowIso,
-        completed_at: nowIso,
-        duration_ms: 1,
-        summary: `Agent ${envelope.agent_code} (${envelope.agent_id}) is disabled by owner governance.`,
-        verified_claims: [],
-        assumptions: [],
-        unknowns_and_gaps: [`${envelope.agent_id} disabled; task skipped.`],
-        risks: [],
-        recommendations: [],
-        evidence: [],
-        confidence: 0,
-        model_assisted: false,
-        model_id: null,
-        escalations: [],
-        structured_output: { execution_attempts: 0 },
-        error_code: "AGENT_DISABLED",
-        error_message: `Agent ${envelope.agent_id} is currently disabled.`,
-      };
-      hooks?.onSpecialistCompleted?.(disabledResult);
-      return disabledResult;
+      hooks?.onTaskLog?.({
+        taskId: envelope.task_id,
+        missionId: envelope.mission_id,
+        level: "warn",
+        eventType: "task.blocked_disabled",
+        message: `Agent ${envelope.agent_code} is disabled by owner governance.`,
+      });
+      return this.finalizeDeliverable(
+        {
+          task_id: envelope.task_id,
+          agent_id: envelope.agent_id,
+          agent_code: envelope.agent_code,
+          agent_name: envelope.agent_id,
+          status: "blocked",
+          lifecycle_state: "BLOCKED",
+          execution_mode: "deterministic",
+          round: envelope.round,
+          started_at: nowIso,
+          completed_at: nowIso,
+          duration_ms: 1,
+          summary: `Agent ${envelope.agent_code} (${envelope.agent_id}) is disabled by owner governance.`,
+          verified_claims: [],
+          assumptions: [],
+          unknowns_and_gaps: [`${envelope.agent_id} disabled; task skipped.`],
+          risks: [],
+          recommendations: [],
+          evidence: [],
+          confidence: 0,
+          model_assisted: false,
+          model_id: null,
+          escalations: [],
+          structured_output: { execution_attempts: 0 },
+          error_code: "AGENT_DISABLED",
+          error_message: `Agent ${envelope.agent_id} is currently disabled.`,
+        },
+        hooks,
+      );
+    }
+
+    const claimCheck = hooks?.onTaskClaimed?.(envelope, leaseOwner);
+    if (claimCheck && !claimCheck.claimed) {
+      const nowIso = deps.clock().toISOString();
+      return this.finalizeDeliverable(
+        {
+          task_id: envelope.task_id,
+          agent_id: envelope.agent_id,
+          agent_code: envelope.agent_code,
+          agent_name: envelope.agent_id,
+          status: "failed",
+          lifecycle_state: "FAILED",
+          execution_mode: "deterministic",
+          round: envelope.round,
+          started_at: nowIso,
+          completed_at: nowIso,
+          duration_ms: 1,
+          summary: `Worker claim rejected for ${envelope.task_id}.`,
+          verified_claims: [],
+          assumptions: [],
+          unknowns_and_gaps: ["Task lease already claimed or retry budget exhausted."],
+          risks: ["Duplicate or stale worker lease rejected."],
+          recommendations: [],
+          evidence: [],
+          confidence: 0,
+          model_assisted: false,
+          model_id: null,
+          escalations: [],
+          structured_output: { execution_attempts: claimCheck.attemptCount },
+          error_code: "TASK_LEASE_REJECTED",
+          error_message: "Unable to acquire task lease.",
+        },
+        hooks,
+      );
     }
 
     const runnerMap: Record<
@@ -341,86 +495,130 @@ export class ChiefIntelligenceOfficerOrchestrator {
       competitive_analysis: runCompetitiveAnalysisAgent,
       continuous_learning: runContinuousLearningAgent,
     };
-    const runner = runnerMap[envelope.agent_id as Exclude<IntelligenceAgentId, "chief_intelligence_officer">];
+    const runner =
+      runnerMap[envelope.agent_id as Exclude<IntelligenceAgentId, "chief_intelligence_officer">];
 
     hooks?.onAgentLifecycle?.(envelope.agent_id, "running");
+    const heartbeatTimer = hooks?.onTaskHeartbeat
+      ? setInterval(() => {
+          try {
+            hooks.onTaskHeartbeat?.(envelope.task_id, leaseOwner);
+          } catch {
+            // Heartbeat errors must not throw unhandled rejections
+          }
+        }, HEARTBEAT_INTERVAL_MS)
+      : null;
+
     const startedAt = deps.clock();
-    const maxAttempts = envelope.injected_failure ? 1 : 1 + MAX_TRANSIENT_RETRIES;
     let lastError: unknown = null;
     let timedOut = false;
     let cancelled = false;
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      const controller = new AbortController();
-      const onParentAbort = () => controller.abort();
-      parentSignal?.addEventListener("abort", onParentAbort, { once: true });
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        const controller = new AbortController();
+        const onParentAbort = () => controller.abort();
+        parentSignal?.addEventListener("abort", onParentAbort, { once: true });
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-      try {
-        const result = await runner(envelope, deps, controller.signal);
-        const enriched: SpecialistTaskResult = {
-          ...result,
-          structured_output: {
-            ...result.structured_output,
-            execution_attempts: attempt,
-          },
-        };
-        hooks?.onAgentLifecycle?.(
-          envelope.agent_id,
-          enriched.status === "completed" ? "completed" : "failed",
-        );
-        hooks?.onSpecialistCompleted?.(enriched);
-        return enriched;
-      } catch (err) {
-        lastError = err;
-        cancelled = Boolean(parentSignal?.aborted);
-        timedOut = !cancelled && controller.signal.aborted;
-        if (cancelled || timedOut || attempt === maxAttempts) {
-          break;
+        try {
+          hooks?.onTaskLog?.({
+            taskId: envelope.task_id,
+            missionId: envelope.mission_id,
+            level: "info",
+            eventType: "task.attempt_started",
+            message: `Attempt ${attempt}/${maxAttempts} started for ${envelope.agent_code}.`,
+          });
+          const result = await runner(envelope, deps, controller.signal);
+          const enriched: SpecialistTaskResult = {
+            ...result,
+            structured_output: {
+              ...result.structured_output,
+              execution_attempts: attempt,
+            },
+          };
+          const finalized = this.finalizeDeliverable(enriched, hooks);
+          hooks?.onAgentLifecycle?.(
+            envelope.agent_id,
+            finalized.status === "completed" ? "completed" : "failed",
+          );
+          hooks?.onTaskLog?.({
+            taskId: envelope.task_id,
+            missionId: envelope.mission_id,
+            level: finalized.status === "completed" ? "info" : "warn",
+            eventType: `task.${finalized.lifecycle_state?.toLowerCase() ?? finalized.status}`,
+            message: `Task finished with status=${finalized.status}, state=${finalized.lifecycle_state}, confidence=${finalized.confidence}, mode=${finalized.execution_mode}.`,
+            metadata: {
+              error_code: finalized.error_code ?? null,
+              validation_passed: finalized.validation_passed,
+              model_id: finalized.model_id,
+            },
+          });
+          return finalized;
+        } catch (err) {
+          lastError = err;
+          cancelled = Boolean(parentSignal?.aborted);
+          timedOut = !cancelled && controller.signal.aborted;
+          hooks?.onTaskLog?.({
+            taskId: envelope.task_id,
+            missionId: envelope.mission_id,
+            level: "error",
+            eventType: "task.attempt_error",
+            message: err instanceof Error ? err.message : "Specialist execution threw error.",
+            metadata: { attempt, cancelled, timedOut },
+          });
+          if (cancelled || timedOut || attempt === maxAttempts) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 60 * attempt));
+        } finally {
+          clearTimeout(timer);
+          parentSignal?.removeEventListener("abort", onParentAbort);
         }
-        await new Promise((resolve) => setTimeout(resolve, 60 * attempt));
-      } finally {
-        clearTimeout(timer);
-        parentSignal?.removeEventListener("abort", onParentAbort);
       }
+    } finally {
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
     }
 
     const completedAt = deps.clock();
     hooks?.onAgentLifecycle?.(envelope.agent_id, "failed");
     const message = lastError instanceof Error ? lastError.message : "Specialist execution failed.";
-    const failedResult: SpecialistTaskResult = {
-      task_id: envelope.task_id,
-      agent_id: envelope.agent_id,
-      agent_code: envelope.agent_code,
-      agent_name: envelope.agent_id,
-      status: cancelled ? "blocked" : "failed",
-      round: envelope.round,
-      started_at: startedAt.toISOString(),
-      completed_at: completedAt.toISOString(),
-      duration_ms: Math.max(1, completedAt.getTime() - startedAt.getTime()),
-      summary: cancelled
-        ? `Specialist ${envelope.agent_code} cancelled by owner.`
-        : `Specialist ${envelope.agent_code} failed cleanly with isolated failure handling: ${message}`,
-      verified_claims: [],
-      assumptions: [],
-      unknowns_and_gaps: [`Specialist ${envelope.agent_code} (${envelope.agent_id}) failed: ${message}`],
-      risks: [`Missing contribution from ${envelope.agent_code} reduces report completeness.`],
-      recommendations: [],
-      evidence: [],
-      confidence: 0,
-      model_assisted: false,
-      model_id: null,
-      escalations: [],
-      structured_output: { execution_attempts: maxAttempts, cancelled, timed_out: timedOut },
-      error_code: cancelled
-        ? "MISSION_CANCELLED"
-        : timedOut
-          ? "SPECIALIST_TIMEOUT"
-          : "SPECIALIST_FAILED",
-      error_message: message,
-    };
-    hooks?.onSpecialistCompleted?.(failedResult);
-    return failedResult;
+    return this.finalizeDeliverable(
+      {
+        task_id: envelope.task_id,
+        agent_id: envelope.agent_id,
+        agent_code: envelope.agent_code,
+        agent_name: envelope.agent_id,
+        status: cancelled ? "blocked" : "failed",
+        lifecycle_state: cancelled ? "CANCELLED" : "FAILED",
+        execution_mode: "deterministic",
+        round: envelope.round,
+        started_at: startedAt.toISOString(),
+        completed_at: completedAt.toISOString(),
+        duration_ms: Math.max(1, completedAt.getTime() - startedAt.getTime()),
+        summary: cancelled
+          ? `Specialist ${envelope.agent_code} cancelled by owner.`
+          : `Specialist ${envelope.agent_code} failed cleanly with isolated failure handling: ${message}`,
+        verified_claims: [],
+        assumptions: [],
+        unknowns_and_gaps: [`Specialist ${envelope.agent_code} (${envelope.agent_id}) failed: ${message}`],
+        risks: [`Missing contribution from ${envelope.agent_code} reduces report completeness.`],
+        recommendations: [],
+        evidence: [],
+        confidence: 0,
+        model_assisted: false,
+        model_id: null,
+        escalations: [],
+        structured_output: { execution_attempts: maxAttempts, cancelled, timed_out: timedOut },
+        error_code: cancelled
+          ? "MISSION_CANCELLED"
+          : timedOut
+            ? "SPECIALIST_TIMEOUT"
+            : "SPECIALIST_FAILED",
+        error_message: message,
+      },
+      hooks,
+    );
   }
 
   /**
@@ -531,7 +729,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
     const comp = results.find((r) => r.agent_id === "competitive_analysis" && r.status === "completed");
     const learn = results.find((r) => r.agent_id === "continuous_learning" && r.status === "completed");
 
-    // Check high opportunity score vs empty market evidence
     if (opp && market) {
       const topScore = Number(
         ((opp.structured_output.opportunities as Array<Record<string, unknown>> | undefined)?.[0]
@@ -550,31 +747,29 @@ export class ChiefIntelligenceOfficerOrchestrator {
       }
     }
 
-    // Check BI zero revenue vs bullish opportunity claims
     if (bi && opp) {
-      const rev = Number(
-        ((bi.structured_output.financial_snapshot as Record<string, unknown> | undefined)
-          ?.observed_revenue_usd as number) ?? 0,
-      );
+      const biSnap = bi.structured_output.financial_snapshot as Record<string, unknown> | undefined;
+      const rev = Number(biSnap?.observed_revenue_usd ?? 0);
+      const expensesUnverified = biSnap?.observed_expenses_usd === null;
       const topScore = Number(
         ((opp.structured_output.opportunities as Array<Record<string, unknown>> | undefined)?.[0]
           ?.weighted_score_observed as number) ?? 0,
       );
-      if (rev === 0 && topScore >= 70) {
+      if ((rev === 0 || expensesUnverified) && topScore >= 70) {
         conflicts.push({
           conflict_id: `conf_${crypto.randomBytes(3).toString("hex")}`,
           severity: "medium",
           topic: "forecast_optimism_vs_zero_historical_revenue",
           agents_involved: ["business_intelligence", "opportunity_research"],
-          description:
-            "Internal BI reports $0.00 observed historical revenue while opportunity rubric estimates strong commercial viability.",
+          description: expensesUnverified
+            ? `Internal BI reports $${rev.toFixed(2)} revenue and unverified expenses while opportunity rubric estimates ${topScore}/100 commercial viability.`
+            : `Internal BI reports $${rev.toFixed(2)} observed historical revenue while opportunity rubric estimates ${topScore}/100 commercial viability.`,
           resolution_note:
             "Treat revenue potential as an untested hypothesis validated only via Phase 1-2 free-first experiments.",
         });
       }
     }
 
-    // Check stale market data vs competitive assumptions
     if (market && comp) {
       const staleCount = market.evidence.filter((e) => e.freshness_status === "stale").length;
       if (staleCount > 0) {
@@ -589,7 +784,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
       }
     }
 
-    // Surface Continuous Learning contradictions
     if (learn) {
       const learningConflicts =
         (learn.structured_output.contradictions_detected as Array<Record<string, unknown>> | undefined) ??
@@ -610,7 +804,7 @@ export class ChiefIntelligenceOfficerOrchestrator {
   }
 
   /**
-   * 8-12. Orchestrate Mission End-to-End (Aggregate, Assess Confidence, Compose CEO Report, Manage Escalations)
+   * 8-12. Orchestrate Mission End-to-End
    */
   async executeMission(params: {
     missionId: string;
@@ -623,6 +817,11 @@ export class ChiefIntelligenceOfficerOrchestrator {
   }): Promise<CioConsolidatedReport> {
     const startWallMs = Date.now();
     const createdAt = params.deps.clock().toISOString();
+
+    const inputCheck = validateMissionRequestInput(params.request);
+    if (!inputCheck.valid) {
+      throw new Error(inputCheck.errors.join("; "));
+    }
 
     const intent = this.analyzeIntent(params.request);
     const selectedAgents = this.selectAgents(params.request, intent);
@@ -672,19 +871,13 @@ export class ChiefIntelligenceOfficerOrchestrator {
       for (const r of w2.results) upstreamMap[r.task_id] = r;
     }
 
-    // 6. Evidence Evaluator
     let evidenceSummary = this.evaluateEvidence(
       allResults,
       params.request.supplied_evidence ?? [],
       params.deps.clock(),
     );
-
-    // 7. Conflict Detector
     let conflicts = this.detectConflicts(allResults);
 
-    // Adaptive Wave 3: if high/medium conflicts or zero primary evidence exist after Waves 1-2,
-    // trigger one bounded targeted follow-up synthesis round for strategic_planning (unless caller
-    // pinned a custom subset of agents or cancelled the mission).
     const shouldRunAdaptiveRound =
       !params.signal?.aborted &&
       !params.request.requested_agents?.length &&
@@ -719,6 +912,12 @@ export class ChiefIntelligenceOfficerOrchestrator {
           supplied_evidence: params.request.supplied_evidence ?? [],
           opportunity_candidates: params.request.opportunity_candidates ?? [],
           competitors: params.request.competitors ?? [],
+          expense_records: params.request.expense_records,
+          research_urls: params.request.research_urls,
+          competitor_urls: params.request.competitor_urls,
+          search_queries: params.request.search_queries,
+          require_live_research: params.request.require_live_research,
+          require_model: params.request.require_model,
           proposed_action: params.request.proposed_action ?? null,
           period_window_days: params.request.period_window_days ?? 30,
           upstream_results: { ...upstreamMap },
@@ -743,7 +942,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
       }
     }
 
-    // 11. Escalation Manager
     const escalations: EscalationItem[] = [...resources.escalations];
     for (const actionCode of intent.out_of_authority_actions_detected) {
       escalations.push({
@@ -760,7 +958,6 @@ export class ChiefIntelligenceOfficerOrchestrator {
       escalations.push(...res.escalations);
     }
 
-    // 8. Result Aggregator
     const failedTasks = allResults.filter((r) => r.status !== "completed");
     const completedTasks = allResults.filter((r) => r.status === "completed");
 
@@ -770,13 +967,13 @@ export class ChiefIntelligenceOfficerOrchestrator {
     const risks = Array.from(new Set(allResults.flatMap((r) => r.risks)));
     const recommendations = Array.from(new Set(completedTasks.flatMap((r) => r.recommendations)));
 
-    // 9. Confidence Assessor
     const avgSpecialistConfidence =
       completedTasks.length > 0
         ? completedTasks.reduce((sum, r) => sum + r.confidence, 0) / completedTasks.length
         : 0;
     const failurePenalty = failedTasks.length * 0.12;
-    const conflictPenalty = conflicts.filter((c) => c.severity === "high").length * 0.12 +
+    const conflictPenalty =
+      conflicts.filter((c) => c.severity === "high").length * 0.12 +
       conflicts.filter((c) => c.severity === "medium").length * 0.05;
     const overallConfidence = Number(
       Math.max(0, Math.min(0.95, avgSpecialistConfidence - failurePenalty - conflictPenalty)).toFixed(2),
@@ -801,7 +998,15 @@ export class ChiefIntelligenceOfficerOrchestrator {
             ? "completed_with_warnings"
             : "completed";
 
-    // 10. Report Composer (anchored to central TEJAURA identity)
+    const lifecycleState: DepartmentExecutionState =
+      params.signal?.aborted
+        ? "CANCELLED"
+        : status === "blocked"
+          ? "BLOCKED"
+          : status === "failed"
+            ? "FAILED"
+            : "COMPLETED";
+
     const executiveSummary = [
       `${TEJAURA_IDENTITY.productName} Intelligence & Strategy (INT-001 Chief Intelligence Officer, reporting to CEO; created by ${TEJAURA_IDENTITY.creator})`,
       `coordinated ${completedTasks.length}/${allResults.length} specialist agent(s) across ${waves.length} parallel wave(s) for "${params.request.objective}".`,
@@ -834,6 +1039,7 @@ export class ChiefIntelligenceOfficerOrchestrator {
       },
       objective: params.request.objective,
       status,
+      lifecycle_state: lifecycleState,
       intent_classification: intent,
       selected_agents: selectedAgents,
       waves,

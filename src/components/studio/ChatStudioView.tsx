@@ -29,7 +29,6 @@ import {
 import {
   prepareStudioAttachment,
   studioApi,
-  StudioAuthError,
   type StudioAttachmentMeta,
   type StudioAttachmentPayload,
   type StudioMessage,
@@ -175,15 +174,10 @@ function AttachmentLightbox({
 
 export function ChatStudioView({
   onOpenConsole,
-  onSignIn,
-  isAuthenticated = false,
 }: {
   onOpenConsole: () => void;
-  onSignIn?: () => void;
-  isAuthenticated?: boolean;
 }) {
   const [status, setStatus] = useState<StudioStatus | null>(null);
-  const [authRequired, setAuthRequired] = useState(!isAuthenticated);
   const [threads, setThreads] = useState<StudioThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
@@ -236,9 +230,8 @@ export function ChatStudioView({
     try {
       const list = await studioApi.listThreads(q);
       setThreads(list);
-      setAuthRequired(false);
-    } catch (err) {
-      if (err instanceof StudioAuthError) setAuthRequired(true);
+    } catch {
+      // ignore transient thread list errors
     }
   }, []);
 
@@ -246,15 +239,10 @@ export function ChatStudioView({
     try {
       const list = await studioApi.listSkills();
       setSkills(list);
-      setAuthRequired(false);
-    } catch (err) {
-      if (err instanceof StudioAuthError) setAuthRequired(true);
+    } catch {
+      // ignore transient skill list errors
     }
   }, []);
-
-  useEffect(() => {
-    setAuthRequired(!isAuthenticated);
-  }, [isAuthenticated]);
 
   useEffect(() => {
     void studioApi
@@ -263,13 +251,12 @@ export function ChatStudioView({
       .catch(() => setStatus(null));
     void loadThreads('');
     void loadSkills();
-  }, [loadThreads, loadSkills, isAuthenticated]);
+  }, [loadThreads, loadSkills]);
 
   useEffect(() => {
-    if (authRequired) return;
     const timer = window.setTimeout(() => void loadThreads(searchQuery), 180);
     return () => window.clearTimeout(timer);
-  }, [searchQuery, loadThreads, authRequired]);
+  }, [searchQuery, loadThreads]);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -790,15 +777,6 @@ export function ChatStudioView({
             >
               <SquarePen className="h-4 w-4" aria-hidden="true" />
             </button>
-            {authRequired && onSignIn && (
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-jade px-3 text-xs font-semibold text-void transition-colors hover:bg-jade-bright"
-              >
-                <span>Sign in</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={onOpenConsole}
@@ -809,22 +787,6 @@ export function ChatStudioView({
             </button>
           </div>
         </header>
-
-        {/* Owner sign-in required note */}
-        {authRequired && (
-          <div className="flex flex-wrap items-center justify-center gap-3 border-b border-jade/25 bg-jade/10 px-4 py-2 text-center text-xs text-ivory">
-            <span>Owner authentication is required to read private threads, memories, or send messages.</span>
-            {onSignIn && (
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="rounded-md bg-jade px-2.5 py-1 text-xs font-semibold text-void hover:bg-jade-bright"
-              >
-                Owner Sign In
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Key missing gentle note */}
         {status && !status.configured && (

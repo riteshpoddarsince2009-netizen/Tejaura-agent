@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
   ArrowLeft,
-  LogIn,
-  LogOut,
   Menu,
   ShieldAlert,
   Sparkles,
@@ -14,7 +12,6 @@ import { AgentsManagementView } from './components/AgentsManagementView.tsx';
 import { AIWorkforceView } from './components/AIWorkforceView.tsx';
 import { ApprovalInboxView } from './components/ApprovalInboxView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
-import { AuthScreen } from './components/AuthScreen.tsx';
 import { BusinessOpsView } from './components/BusinessOpsView.tsx';
 import {
   buildNavGroups,
@@ -68,13 +65,9 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Authentication State (only needed for protected OS Console routes)
-  const [authLoading, setAuthLoading] = useState(true);
+  // Owner session metadata (loaded directly without a login screen)
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [owner, setOwner] = useState<OwnerSessionInfo | null>(null);
-  const [transportError, setTransportError] = useState<string | undefined>(undefined);
-  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
-  const [showSignIn, setShowSignIn] = useState(false);
 
   // Navigation & UI State
   const [activeTab, setActiveTab] = useState<MainTab>('overview');
@@ -104,10 +97,9 @@ export default function App() {
   const [killSwitch, setKillSwitch] = useState<KillSwitchState | null>(null);
   const [aiStatus, setAiStatus] = useState<AiProviderStatusItem | null>(null);
 
-  // Check auth status
+  // Sync owner metadata on mount
   const checkAuth = useCallback(async () => {
     try {
-      setTransportError(undefined);
       const status = await controlPlaneApi.getAuthStatus();
       setAuthStatus(status);
       if (status.authenticated && status.owner) {
@@ -115,14 +107,9 @@ export default function App() {
       } else {
         setOwner(null);
       }
-    } catch (err: unknown) {
-      setTransportError(
-        err instanceof Error ? err.message : 'Unable to reach TEJAURA Control Plane.',
-      );
+    } catch {
       setAuthStatus(null);
       setOwner(null);
-    } finally {
-      setAuthLoading(false);
     }
   }, []);
 
@@ -238,16 +225,6 @@ export default function App() {
   }, [authStatus?.authenticated, loadPlatformData]);
 
   // Actions
-  const handleLogout = async () => {
-    try {
-      await controlPlaneApi.logout();
-      setOwner(null);
-      setAuthStatus({ ok: true, initialized: true, authenticated: false });
-      setSessionNotice('Signed out cleanly from owner session.');
-    } catch (err) {
-      setGlobalError(err);
-    }
-  };
 
   const handleRunWorkerTick = async () => {
     setTickBusy(true);
@@ -377,68 +354,13 @@ export default function App() {
     [navGroups, activeTab],
   );
 
-  const isAuthenticated = authStatus?.authenticated === true;
-
   if (workspaceSurface === 'studio') {
     return (
       <ChatStudioView
-        isAuthenticated={isAuthenticated}
-        onSignIn={() => {
-          setShowSignIn(true);
-          setWorkspaceSurface('console');
-        }}
         onOpenConsole={() => {
           setWorkspaceSurface('console');
         }}
       />
-    );
-  }
-
-  // On-demand Sign In screen (only shown when user clicks Sign In inside Console)
-  if (showSignIn && !isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <div className="border-b border-line bg-surface px-4 py-3 sm:px-6 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowSignIn(false)}
-            className="inline-flex items-center gap-2 rounded-sm border border-line-strong bg-surface-elev px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-jade/50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to console
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowSignIn(false);
-              setWorkspaceSurface('studio');
-            }}
-            className="inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:text-ivory"
-          >
-            Back to chat
-          </button>
-        </div>
-        <div className="flex-1">
-          <AuthScreen
-            initialized={authStatus?.initialized ?? false}
-            transportError={transportError}
-            sessionNotice={sessionNotice}
-            onAuthenticated={(sess) => {
-              setOwner(sess);
-              setAuthStatus({
-                ok: true,
-                initialized: true,
-                authenticated: true,
-                owner: sess,
-              });
-              setShowSignIn(false);
-            }}
-            onSetupCompleted={() => {
-              void checkAuth();
-            }}
-          />
-        </div>
-      </div>
     );
   }
 
@@ -555,33 +477,11 @@ export default function App() {
               <span className="font-semibold">{pendingApprovalsCount}</span>
             </button>
 
-            {/* Owner Identity / On-Demand Sign In */}
-            <div className="flex shrink-0 items-center gap-2 border-l border-line pl-2">
-              {isAuthenticated ? (
-                <>
-                  <span className="hidden font-mono text-xs text-ink-soft lg:inline">
-                    {owner?.username || 'Owner'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleLogout()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-ink-soft transition-colors hover:bg-muted hover:text-rust"
-                    title="Sign Out"
-                    aria-label="Sign Out"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowSignIn(true)}
-                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-sm border border-jade/45 bg-jade/15 px-3 text-xs font-medium text-ivory transition-colors hover:bg-jade/25"
-                >
-                  <LogIn className="h-3.5 w-3.5 text-jade" aria-hidden="true" />
-                  <span>{authLoading ? 'Loading…' : 'Sign In'}</span>
-                </button>
-              )}
+            {/* Owner Identity */}
+            <div className="hidden items-center border-l border-line pl-2 lg:flex">
+              <span className="font-mono text-xs text-ink-soft">
+                {owner?.username || 'Owner'}
+              </span>
             </div>
           </div>
         </header>
@@ -601,8 +501,7 @@ export default function App() {
         <main className="flex-1 flex flex-col min-w-0 p-4 sm:p-6 overflow-y-auto">
           {activeTab === 'intelligence' && (
             <IntelligenceView
-              authenticated={isAuthenticated}
-              onRequireSignIn={() => setShowSignIn(true)}
+              authenticated
               pendingApprovals={pendingApprovalsCount}
               onOpenApprovals={() => setActiveTab('approvals')}
               onOpenMissions={() => setActiveTab('owner-hq')}
@@ -730,7 +629,6 @@ export default function App() {
                 const res = await controlPlaneApi.getOverview();
                 setOverview(res);
               }}
-              onSignedOut={() => void handleLogout()}
             />
           )}
 
