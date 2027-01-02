@@ -102,7 +102,16 @@ export class IntelligenceDepartmentService {
   private readonly modelAdapter: IntelligenceModelAdapter;
   private readonly toolStore: ToolStore | null;
   private readonly clock: () => Date;
-  private readonly activeMissionControllers = new Map<string, { ownerId: string; controller: AbortController }>();
+  private readonly activeMissionControllers = new Map<
+    string,
+    {
+      ownerId: string;
+      controller: AbortController;
+      pauseRequested: boolean;
+      objective: string;
+      startedAt: string;
+    }
+  >();
   readonly cio = new ChiefIntelligenceOfficerOrchestrator();
 
   constructor(options: IntelligenceDepartmentServiceOptions) {
@@ -265,6 +274,12 @@ export class IntelligenceDepartmentService {
       metrics: AgentPerformanceMetricRecord;
       last_task_id: string | null;
       last_error: string | null;
+      last_heartbeat_at: string | null;
+      last_execution_mode: string | null;
+      last_model_id: string | null;
+      last_blocker_code: string | null;
+      last_completed_at: string | null;
+      active_mission_id: string | null;
     }>;
     recent_missions: DepartmentMissionSummary[];
     knowledge_counts: Record<KnowledgeCategory, number>;
@@ -276,7 +291,32 @@ export class IntelligenceDepartmentService {
       model_worker_attached: boolean;
       model_worker_id: string | null;
       model_worker_scope: "local" | "external" | "none";
+      research_service_attached: boolean;
+      research_search_configured: boolean;
+      research_mode: "live_search_and_fetch" | "https_fetch_only" | "unconfigured";
       active_missions: number;
+    };
+    live_runtime: {
+      active_missions: Array<{
+        mission_id: string;
+        objective: string;
+        status: string;
+        pause_requested: boolean;
+        started_at: string;
+      }>;
+      latest_mission_id: string | null;
+      latest_mission_status: string | null;
+      latest_mission_tasks: PersistedTaskRecord[];
+      latest_logs: TaskLogRecord[];
+      latest_tool_invocations: Array<{
+        invocation_id: string;
+        run_id: string | null;
+        tool_name: string;
+        status: string;
+        duration_ms: number;
+        created_at: string;
+        error: { code?: string; message?: string } | null;
+      }>;
     };
   }> {
     const auth = this.assertAuthorized(ctx, "governance:read");
@@ -288,6 +328,54 @@ export class IntelligenceDepartmentService {
     const metrics = this.store.getPerformanceMetrics(ctx.owner_id);
     const metricMap = new Map(metrics.map((m) => [m.agent_id, m]));
     const knowledge = this.store.listKnowledge(ctx.owner_id, { limit: 250 });
+    const recentMissions = this.store.listMissions(ctx.owner_id, 20);
+
+    const activeControllers = Array.from(this.activeMissionControllers.entries())
+      .filter(([, meta]) => meta.ownerId === ctx.owner_id)
+      .map(([missionId, meta]) => ({
+        mission_id: missionId,
+        objective: meta.objective,
+        status: meta.pauseRequested ? "pausing" : "running",
+        pause_requested: meta.pauseRequested,
+        started_at: meta.startedAt,
+      }));
+
+    const pausedFromDb = recentMissions
+      .filter((m) => m.status === "paused" && !this.activeMissionControllers.has(m.mission_id))
+      .map((m) => ({
+        mission_id: m.mission_id,
+        objective: m.objective,
+        status: "paused",
+        pause_requested: false,
+        started_at: m.created_at,
+      }));
+
+    const activeMissionsList = [...activeControllers, ...pausedFromDb];
+    const latestMission =
+      activeControllers[0]?.mission_id ?? recentMissions[0]?.mission_id ?? null;
+    const latestMissionStatus = activeControllers[0]
+      ? activeControllers[0].status
+      : recentMissions[0]?.status ?? null;
+    const latestTasks = latestMission
+      ? this.store.listMissionTasks(ctx.owner_id, latestMission)
+      : [];
+    const latestLogs = latestMission
+      ? this.store.listTaskLogs(ctx.owner_id, latestMission).slice(-40)
+      : [];
+    const latestToolInvocations =
+      latestMission && this.toolStore
+        ? this.toolStore.listInvocations({ runId: latestMission }).slice(0, 25).map((inv) => ({
+            invocation_id: inv.invocation_id,
+            run_id: inv.run_id,
+            tool_name: inv.tool_name,
+            status: inv.status,
+            duration_ms: inv.duration_ms,
+            created_at: inv.created_at,
+            error: inv.error ? { code: inv.error.code, message: inv.error.message } : null,
+          }))
+        : [];
+
+    const taskByAgent = new Map(latestTasks.map((t) => [t.agent_id, t]));
 
     const knowledgeCounts: Record<KnowledgeCategory, number> = {
       working: 0,
@@ -312,6 +400,14 @@ export class IntelligenceDepartmentService {
         const executionState: DepartmentExecutionState = disabled
           ? "BLOCKED"
           : st?.execution_state ?? "IDLE";
+        const latestTask =
+          taskByAgent.get(a.agent_id) ??
+          (() => {
+            const prev = this.store.listAgentTasks(ctx.owner_id, a.agent_id, 1)[0];
+            return prev ?? null;
+          })();
+        const lastTaskFull = taskByAgent.get(a.agent_id) ?? null;
+
         return {
           agent_id: a.agent_id,
           agent_code: AGENT_CODE_MAP[a.agent_id],
@@ -329,8 +425,14 @@ export class IntelligenceDepartmentService {
           model_policy: a.model_policy,
           memory_access: a.memory_access,
           metrics: metricMap.get(a.agent_id)!,
-          last_task_id: st?.last_task_id ?? null,
-          last_error: st?.last_error ?? null,
+          last_task_id: st?.last_task_id ?? latestTask?.task_id ?? null,
+          last_error: st?.last_error ?? latestTask?.error_message ?? null,
+          last_heartbeat_at: lastTaskFull?.heartbeat_at ?? null,
+          last_execution_mode: latestTask?.execution_mode ?? null,
+          last_model_id: lastTaskFull?.model_id ?? null,
+          last_blocker_code: lastTaskFull?.blocker_code ?? latestTask?.error_code ?? null,
+          last_completed_at: latestTask?.completed_at ?? metricMap.get(a.agent_id)?.last_run_at ?? null,
+          active_mission_id: latestTask?.mission_id ?? (a.agent_id === "chief_intelligence_officer" ? latestMission : null),
         };
       })
       .sort((a, b) => a.agent_code.localeCompare(b.agent_code));
@@ -338,6 +440,14 @@ export class IntelligenceDepartmentService {
     const killActive = this.killSwitch?.isPaused() ?? false;
     const disabledCount = agents.filter((a) => a.disabled).length;
     const workerInfo = this.modelAdapter.getWorkerInfo();
+    const researchFetchAttached = Boolean(this.researchAdapter?.hasFetchCapability?.() || this.researchService);
+    const researchSearchConfigured = Boolean(this.researchAdapter?.hasLiveSearchProvider?.());
+    const researchMode =
+      researchFetchAttached && researchSearchConfigured
+        ? "live_search_and_fetch"
+        : researchFetchAttached
+          ? "https_fetch_only"
+          : "unconfigured";
 
     return {
       ok: true,
@@ -347,7 +457,7 @@ export class IntelligenceDepartmentService {
         cio_authority_config: CIO_AUTHORITY_CONFIG,
         opportunity_weights: this.store.getOpportunityWeights(ctx.owner_id),
         agents,
-        recent_missions: this.store.listMissions(ctx.owner_id, 20),
+        recent_missions: recentMissions,
         knowledge_counts: knowledgeCounts,
         health: {
           status: killActive ? "halted" : disabledCount > 2 ? "degraded" : "healthy",
@@ -357,7 +467,18 @@ export class IntelligenceDepartmentService {
           model_worker_attached: workerInfo.attached,
           model_worker_id: workerInfo.worker_id,
           model_worker_scope: workerInfo.scope === "local" ? "local" : "none",
-          active_missions: this.activeMissionControllers.size,
+          research_service_attached: researchFetchAttached,
+          research_search_configured: researchSearchConfigured,
+          research_mode: researchMode,
+          active_missions: activeControllers.length,
+        },
+        live_runtime: {
+          active_missions: activeMissionsList,
+          latest_mission_id: latestMission,
+          latest_mission_status: latestMissionStatus,
+          latest_mission_tasks: latestTasks,
+          latest_logs: latestLogs,
+          latest_tool_invocations: latestToolInvocations,
         },
       },
     };
@@ -499,10 +620,14 @@ export class IntelligenceDepartmentService {
     return { ok: true, data: { weights: saved } };
   }
 
-  async executeCioMission(
+  private prepareMissionLaunch(
     ctx: IntelligenceContext,
     request: IntelligenceMissionRequest,
-  ): Promise<IntelligenceOutcome<{ report: CioConsolidatedReport }>> {
+  ): IntelligenceOutcome<{
+    missionId: string;
+    normalizedRequest: IntelligenceMissionRequest;
+    selectedPreview: IntelligenceAgentId[];
+  }> {
     const auth = this.assertAuthorized(ctx, "agent:plan");
     if (!auth.ok) return auth;
 
@@ -538,11 +663,9 @@ export class IntelligenceDepartmentService {
     }
 
     const missionId = `imission_${crypto.randomBytes(5).toString("hex")}`;
-    const states = this.store.getAgentStates(ctx.owner_id);
     const intentPreview = this.cio.analyzeIntent(request);
     const selectedPreview = this.cio.selectAgents(request, intentPreview);
 
-    // Persist mission shell immediately so DB reflects active QUEUED/RUNNING work even before wave completion
     this.store.createMissionShell({
       missionId,
       ownerId: ctx.owner_id,
@@ -583,8 +706,36 @@ export class IntelligenceDepartmentService {
       };
     }
 
+    return {
+      ok: true,
+      data: {
+        missionId,
+        selectedPreview,
+        normalizedRequest: {
+          ...request,
+          opportunity_weights: mergedWeightsResult.weights,
+        },
+      },
+    };
+  }
+
+  private async runMissionLifecycle(params: {
+    ctx: IntelligenceContext;
+    missionId: string;
+    request: IntelligenceMissionRequest;
+    resumeState?: Parameters<ChiefIntelligenceOfficerOrchestrator["executeMission"]>[0]["resumeState"];
+  }): Promise<CioConsolidatedReport> {
+    const { ctx, missionId, request, resumeState } = params;
+    const states = this.store.getAgentStates(ctx.owner_id);
     const missionController = new AbortController();
-    this.activeMissionControllers.set(missionId, { ownerId: ctx.owner_id, controller: missionController });
+    const controllerEntry = {
+      ownerId: ctx.owner_id,
+      controller: missionController,
+      pauseRequested: false,
+      objective: request.objective,
+      startedAt: this.clock().toISOString(),
+    };
+    this.activeMissionControllers.set(missionId, controllerEntry);
 
     let report: CioConsolidatedReport;
     try {
@@ -593,13 +744,12 @@ export class IntelligenceDepartmentService {
         ownerId: ctx.owner_id,
         correlationId: ctx.correlation_id,
         signal: missionController.signal,
-        request: {
-          ...request,
-          opportunity_weights: mergedWeightsResult.weights,
-        },
+        request,
         deps: this.buildSpecialistDeps(ctx.owner_id, ctx.actor),
+        resumeState,
         hooks: {
           isAgentDisabled: (id) => Boolean(states[id]?.disabled),
+          isPauseRequested: () => controllerEntry.pauseRequested,
           onAgentLifecycle: (agentId, state) => {
             this.store.setAgentState({
               ownerId: ctx.owner_id,
@@ -746,8 +896,7 @@ export class IntelligenceDepartmentService {
         updatedAt: res.completed_at,
       });
 
-      // Persist curated 4-category knowledge from INT-007 Continuous Learning cleanly
-      if (res.agent_id === "continuous_learning" && res.status === "completed") {
+      if (report.status !== "paused" && res.agent_id === "continuous_learning" && res.status === "completed") {
         const curated =
           (res.structured_output.curated_entries as Array<Record<string, unknown>> | undefined) ??
           [];
@@ -789,8 +938,15 @@ export class IntelligenceDepartmentService {
     this.store.setAgentState({
       ownerId: ctx.owner_id,
       agentId: "chief_intelligence_officer",
-      lifecycleState: report.status === "failed" ? "failed" : "completed",
-      executionState: report.lifecycle_state ?? (report.status === "failed" ? "FAILED" : "COMPLETED"),
+      lifecycleState:
+        report.status === "paused"
+          ? "waiting"
+          : report.status === "failed"
+            ? "failed"
+            : "completed",
+      executionState:
+        report.lifecycle_state ??
+        (report.status === "paused" ? "PAUSED" : report.status === "failed" ? "FAILED" : "COMPLETED"),
       lastTaskId: missionId,
       lastError: report.failed_or_incomplete_tasks[0]?.error_message ?? null,
       updatedAt: report.completed_at,
@@ -799,7 +955,10 @@ export class IntelligenceDepartmentService {
     this.auditLogger.logEvent({
       actor_type: ctx.actor.type,
       actor_id: ctx.actor.id,
-      event_type: "intelligence_department.mission.completed",
+      event_type:
+        report.status === "paused"
+          ? "intelligence_department.mission.paused"
+          : "intelligence_department.mission.completed",
       resource_type: "mission",
       resource_id: missionId,
       action: "agent:plan",
@@ -814,6 +973,180 @@ export class IntelligenceDepartmentService {
       },
     });
 
+    return report;
+  }
+
+  async executeCioMission(
+    ctx: IntelligenceContext,
+    request: IntelligenceMissionRequest,
+  ): Promise<IntelligenceOutcome<{ report: CioConsolidatedReport }>> {
+    const prep = this.prepareMissionLaunch(ctx, request);
+    if (!prep.ok) return prep;
+
+    const report = await this.runMissionLifecycle({
+      ctx,
+      missionId: prep.data.missionId,
+      request: prep.data.normalizedRequest,
+    });
+
+    return { ok: true, data: { report } };
+  }
+
+  startCioMissionAsync(
+    ctx: IntelligenceContext,
+    request: IntelligenceMissionRequest,
+  ): IntelligenceOutcome<{ mission_id: string; status: "running"; created_at: string; async: true }> {
+    const prep = this.prepareMissionLaunch(ctx, request);
+    if (!prep.ok) return prep;
+    const createdAt = this.clock().toISOString();
+
+    void this.runMissionLifecycle({
+      ctx,
+      missionId: prep.data.missionId,
+      request: prep.data.normalizedRequest,
+    }).catch((err) => {
+      const nowIso = this.clock().toISOString();
+      this.store.updateMissionStatus(ctx.owner_id, prep.data.missionId, "failed", nowIso);
+      this.store.setAgentState({
+        ownerId: ctx.owner_id,
+        agentId: "chief_intelligence_officer",
+        lifecycleState: "failed",
+        executionState: "FAILED",
+        lastTaskId: prep.data.missionId,
+        lastError: err instanceof Error ? err.message : "Async CIO mission crashed.",
+        updatedAt: nowIso,
+      });
+    });
+
+    return {
+      ok: true,
+      data: {
+        mission_id: prep.data.missionId,
+        status: "running",
+        created_at: createdAt,
+        async: true,
+      },
+    };
+  }
+
+  pauseMission(
+    ctx: IntelligenceContext,
+    missionId: string,
+  ): IntelligenceOutcome<{ mission_id: string; pause_requested: boolean; note: string }> {
+    const auth = this.assertAuthorized(ctx, "governance:write");
+    if (!auth.ok) return auth;
+    const entry = this.activeMissionControllers.get(missionId);
+    if (!entry || entry.ownerId !== ctx.owner_id) {
+      return {
+        ok: false,
+        code: "INTELLIGENCE_MISSION_NOT_ACTIVE",
+        error: `Mission "${missionId}" is not currently running.`,
+        http_status: 404,
+      };
+    }
+    entry.pauseRequested = true;
+    this.store.setAgentState({
+      ownerId: ctx.owner_id,
+      agentId: "chief_intelligence_officer",
+      lifecycleState: "waiting",
+      executionState: "PAUSED",
+      lastTaskId: missionId,
+      updatedAt: this.clock().toISOString(),
+    });
+    this.auditLogger.logEvent({
+      actor_type: ctx.actor.type,
+      actor_id: ctx.actor.id,
+      event_type: "intelligence_department.mission.pause_requested",
+      resource_type: "mission",
+      resource_id: missionId,
+      action: "governance:write",
+      outcome: "success",
+      correlation_id: ctx.correlation_id,
+      metadata: { mission_id: missionId },
+    });
+    return {
+      ok: true,
+      data: {
+        mission_id: missionId,
+        pause_requested: true,
+        note: "Mission will pause safely after the current wave boundary completes.",
+      },
+    };
+  }
+
+  async resumeMission(
+    ctx: IntelligenceContext,
+    missionId: string,
+  ): Promise<IntelligenceOutcome<{ report: CioConsolidatedReport }>> {
+    const auth = this.assertAuthorized(ctx, "agent:plan");
+    if (!auth.ok) return auth;
+    if (this.killSwitch?.isPaused()) {
+      return {
+        ok: false,
+        code: "KILL_SWITCH_ACTIVE",
+        error: "TEJAURA kill switch is active; cannot resume mission.",
+        http_status: 409,
+      };
+    }
+    if (this.activeMissionControllers.has(missionId)) {
+      return {
+        ok: false,
+        code: "INTELLIGENCE_MISSION_ALREADY_RUNNING",
+        error: `Mission "${missionId}" is already executing.`,
+        http_status: 409,
+      };
+    }
+    const existing = this.store.getMissionReport(ctx.owner_id, missionId);
+    if (!existing) {
+      return {
+        ok: false,
+        code: "INTELLIGENCE_MISSION_NOT_FOUND",
+        error: `Intelligence mission "${missionId}" was not found.`,
+        http_status: 404,
+      };
+    }
+    if (existing.status !== "paused" || !existing.resume_checkpoint) {
+      return {
+        ok: false,
+        code: "INTELLIGENCE_MISSION_NOT_PAUSED",
+        error: `Mission "${missionId}" is in status "${existing.status}" and cannot be resumed.`,
+        http_status: 409,
+      };
+    }
+
+    const nowIso = this.clock().toISOString();
+    this.store.updateMissionStatus(ctx.owner_id, missionId, "running", nowIso);
+    this.store.setAgentState({
+      ownerId: ctx.owner_id,
+      agentId: "chief_intelligence_officer",
+      lifecycleState: "running",
+      executionState: "RUNNING",
+      lastTaskId: missionId,
+      updatedAt: nowIso,
+    });
+    this.auditLogger.logEvent({
+      actor_type: ctx.actor.type,
+      actor_id: ctx.actor.id,
+      event_type: "intelligence_department.mission.resumed",
+      resource_type: "mission",
+      resource_id: missionId,
+      action: "agent:plan",
+      outcome: "success",
+      correlation_id: ctx.correlation_id,
+      metadata: { next_round: existing.resume_checkpoint.next_round },
+    });
+
+    const report = await this.runMissionLifecycle({
+      ctx,
+      missionId,
+      request: existing.resume_checkpoint.request_snapshot,
+      resumeState: {
+        completedResults: existing.specialist_results,
+        completedWaves: existing.waves,
+        nextRound: existing.resume_checkpoint.next_round,
+        createdAt: existing.created_at,
+      },
+    });
     return { ok: true, data: { report } };
   }
 
@@ -825,6 +1158,28 @@ export class IntelligenceDepartmentService {
     if (!auth.ok) return auth;
     const entry = this.activeMissionControllers.get(missionId);
     if (!entry || entry.ownerId !== ctx.owner_id) {
+      const existing = this.store.getMissionReport(ctx.owner_id, missionId);
+      if (existing && existing.status === "paused") {
+        const nowIso = this.clock().toISOString();
+        const cancelledReport: CioConsolidatedReport = {
+          ...existing,
+          status: "blocked",
+          lifecycle_state: "CANCELLED",
+          resume_checkpoint: null,
+          executive_summary: `${existing.executive_summary} Cancelled cleanly while paused by owner.`,
+          completed_at: nowIso,
+        };
+        this.store.saveMissionReport(cancelledReport);
+        this.store.setAgentState({
+          ownerId: ctx.owner_id,
+          agentId: "chief_intelligence_officer",
+          lifecycleState: "available",
+          executionState: "CANCELLED",
+          lastTaskId: missionId,
+          updatedAt: nowIso,
+        });
+        return { ok: true, data: { mission_id: missionId, cancelled: true } };
+      }
       return {
         ok: false,
         code: "INTELLIGENCE_MISSION_NOT_ACTIVE",
@@ -851,7 +1206,9 @@ export class IntelligenceDepartmentService {
     ctx: IntelligenceContext,
     missionId: string,
   ): IntelligenceOutcome<{
-    report: CioConsolidatedReport;
+    report: CioConsolidatedReport | null;
+    active: boolean;
+    mission_summary: DepartmentMissionSummary | null;
     persisted_tasks: PersistedTaskRecord[];
     logs: TaskLogRecord[];
     artifacts: TaskArtifactRecord[];
@@ -859,7 +1216,10 @@ export class IntelligenceDepartmentService {
     const auth = this.assertAuthorized(ctx, "governance:read");
     if (!auth.ok) return auth;
     const report = this.store.getMissionReport(ctx.owner_id, missionId);
-    if (!report) {
+    const activeEntry = this.activeMissionControllers.get(missionId);
+    const summary =
+      this.store.listMissions(ctx.owner_id, 50).find((m) => m.mission_id === missionId) ?? null;
+    if (!report && !summary && (!activeEntry || activeEntry.ownerId !== ctx.owner_id)) {
       return {
         ok: false,
         code: "INTELLIGENCE_MISSION_NOT_FOUND",
@@ -871,6 +1231,8 @@ export class IntelligenceDepartmentService {
       ok: true,
       data: {
         report,
+        active: Boolean(activeEntry && activeEntry.ownerId === ctx.owner_id),
+        mission_summary: summary,
         persisted_tasks: this.store.listMissionTasks(ctx.owner_id, missionId),
         logs: this.store.listTaskLogs(ctx.owner_id, missionId),
         artifacts: this.store.listMissionArtifacts(ctx.owner_id, missionId),

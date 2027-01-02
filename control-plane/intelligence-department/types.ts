@@ -41,6 +41,7 @@ export type DepartmentExecutionState =
   | "IDLE"
   | "QUEUED"
   | "RUNNING"
+  | "PAUSED"
   | "WAITING_FOR_APPROVAL"
   | "REVIEW"
   | "COMPLETED"
@@ -67,6 +68,7 @@ export type IntelligenceBlockerCode =
   | "OPPORTUNITY_AUTONOMOUS_LAUNCH_FORBIDDEN"
   | "CONTINUOUS_LEARNING_GOVERNANCE_FORBIDDEN"
   | "AGENT_DISABLED"
+  | "MISSION_PAUSED"
   | "MISSION_CANCELLED"
   | "SPECIALIST_TIMEOUT"
   | "SPECIALIST_FAILED";
@@ -406,8 +408,15 @@ export interface CioConsolidatedReport {
     violations: string[];
   };
   objective: string;
-  status: "completed" | "completed_with_warnings" | "blocked" | "failed";
+  status: "completed" | "completed_with_warnings" | "blocked" | "failed" | "paused";
   lifecycle_state?: DepartmentExecutionState;
+  resume_checkpoint?: {
+    completed_round: number;
+    next_round: number;
+    completed_task_ids: string[];
+    paused_at: string;
+    request_snapshot: IntelligenceMissionRequest;
+  } | null;
   intent_classification: {
     primary_intent: string;
     free_first: boolean;

@@ -170,6 +170,14 @@ export function registerIntelligenceDepartmentRoutes(
         return;
       }
       try {
+        if (req.body.async_mode === true) {
+          const started = intelligenceDepartment.startCioMissionAsync(
+            buildContext(req),
+            req.body as unknown as IntelligenceMissionRequest,
+          );
+          sendOutcome(res, started, 202);
+          return;
+        }
         const outcome = await intelligenceDepartment.executeCioMission(
           buildContext(req),
           req.body as unknown as IntelligenceMissionRequest,
@@ -180,6 +188,37 @@ export function registerIntelligenceDepartmentRoutes(
           ok: false,
           code: "INTELLIGENCE_EXECUTION_ERROR",
           error: err instanceof Error ? err.message : "Failed to run CIO mission.",
+        });
+      }
+    },
+  );
+
+  app.post(
+    "/api/v1/intelligence-department/missions/:missionId/pause",
+    requireOwnerAuth("governance:write"),
+    (req: AuthedRequest, res: Response) => {
+      sendOutcome(
+        res,
+        intelligenceDepartment.pauseMission(buildContext(req), routeParam(req.params.missionId)),
+      );
+    },
+  );
+
+  app.post(
+    "/api/v1/intelligence-department/missions/:missionId/resume",
+    requireOwnerAuth("governance:write"),
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        const outcome = await intelligenceDepartment.resumeMission(
+          buildContext(req),
+          routeParam(req.params.missionId),
+        );
+        sendOutcome(res, outcome);
+      } catch (err) {
+        res.status(500).json({
+          ok: false,
+          code: "INTELLIGENCE_EXECUTION_ERROR",
+          error: err instanceof Error ? err.message : "Failed to resume CIO mission.",
         });
       }
     },

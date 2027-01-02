@@ -278,6 +278,8 @@ export function Composer({
                 ref={fileInputRef}
                 type="file"
                 multiple
+                tabIndex={-1}
+                aria-label="Upload attachment files"
                 accept={ACCEPTED_FILE_TYPES}
                 className="sr-only"
                 onChange={(event) => {

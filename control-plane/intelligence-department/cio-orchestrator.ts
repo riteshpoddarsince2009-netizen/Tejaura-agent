@@ -60,6 +60,7 @@ export interface CioOrchestratorHooks {
     validationErrors: string[];
   }) => string | null;
   onSpecialistCompleted?: (result: SpecialistTaskResult) => void;
+  isPauseRequested?: () => boolean;
 }
 
 const DEFAULT_CONCURRENCY = 6;
@@ -814,9 +815,15 @@ export class ChiefIntelligenceOfficerOrchestrator {
     deps: SpecialistDependencies;
     hooks?: CioOrchestratorHooks;
     signal?: AbortSignal;
+    resumeState?: {
+      completedResults: SpecialistTaskResult[];
+      completedWaves: ParallelDispatchWaveMetrics[];
+      nextRound: number;
+      createdAt?: string;
+    };
   }): Promise<CioConsolidatedReport> {
     const startWallMs = Date.now();
-    const createdAt = params.deps.clock().toISOString();
+    const createdAt = params.resumeState?.createdAt ?? params.deps.clock().toISOString();
 
     const inputCheck = validateMissionRequestInput(params.request);
     if (!inputCheck.valid) {
@@ -834,11 +841,15 @@ export class ChiefIntelligenceOfficerOrchestrator {
       correlationId: params.correlationId,
     });
 
-    const waves: ParallelDispatchWaveMetrics[] = [];
-    const allResults: SpecialistTaskResult[] = [];
+    const resumeRound = params.resumeState?.nextRound ?? 1;
+    const waves: ParallelDispatchWaveMetrics[] = [...(params.resumeState?.completedWaves ?? [])];
+    const allResults: SpecialistTaskResult[] = [...(params.resumeState?.completedResults ?? [])];
     const upstreamMap: Record<string, SpecialistTaskResult> = {};
+    for (const prev of allResults) {
+      upstreamMap[prev.task_id] = prev;
+    }
 
-    if (round1.length > 0 && !params.signal?.aborted) {
+    if (resumeRound <= 1 && round1.length > 0 && !params.signal?.aborted) {
       const w1 = await this.dispatchParallelWave({
         round: 1,
         tasks: round1,
@@ -851,10 +862,68 @@ export class ChiefIntelligenceOfficerOrchestrator {
       waves.push(w1.metrics);
       allResults.push(...w1.results);
       for (const r of w1.results) upstreamMap[r.task_id] = r;
+
+      if (params.hooks?.isPauseRequested?.() && round2.length > 0 && !params.signal?.aborted) {
+        const pausedAt = params.deps.clock().toISOString();
+        const evidenceSummaryPaused = this.evaluateEvidence(
+          allResults,
+          params.request.supplied_evidence ?? [],
+          params.deps.clock(),
+        );
+        const conflictsPaused = this.detectConflicts(allResults);
+        const pausedSummary = `${TEJAURA_IDENTITY.productName} Intelligence & Strategy paused safely after Wave 1 (${allResults.length} task(s) saved; awaiting owner resume for Wave 2 strategic planning & continuous learning).`;
+        return {
+          mission_id: params.missionId,
+          owner_id: params.ownerId,
+          department_id: INTELLIGENCE_DEPARTMENT_ID,
+          cio_agent_id: this.agentId,
+          cio_agent_code: this.agentCode,
+          authority_config: this.authorityConfig,
+          identity_verification: {
+            product_name: TEJAURA_IDENTITY.productName,
+            creator: TEJAURA_IDENTITY.creator,
+            identity_version: TEJAURA_IDENTITY.version,
+            compliant: true,
+            violations: [],
+          },
+          objective: params.request.objective,
+          status: "paused",
+          lifecycle_state: "PAUSED",
+          resume_checkpoint: {
+            completed_round: 1,
+            next_round: 2,
+            completed_task_ids: allResults.map((r) => r.task_id),
+            paused_at: pausedAt,
+            request_snapshot: params.request,
+          },
+          intent_classification: intent,
+          selected_agents: selectedAgents,
+          waves,
+          specialist_results: allResults,
+          failed_or_incomplete_tasks: [],
+          evidence_summary: evidenceSummaryPaused,
+          conflicts: conflictsPaused,
+          escalations: resources.escalations,
+          executive_summary: pausedSummary,
+          verified_findings: Array.from(new Set(allResults.flatMap((r) => r.verified_claims))),
+          assumptions: Array.from(new Set(allResults.flatMap((r) => r.assumptions))),
+          unknowns_and_gaps: Array.from(new Set(allResults.flatMap((r) => r.unknowns_and_gaps))),
+          risks: Array.from(new Set(allResults.flatMap((r) => r.risks))),
+          recommended_next_actions: ["Resume mission to complete Wave 2 (INT-002 Strategic Planning & INT-007 Continuous Learning) and final CIO synthesis."],
+          overall_confidence: 0,
+          confidence_label: "insufficient",
+          duration_ms: Math.max(1, Date.now() - startWallMs),
+          created_at: createdAt,
+          completed_at: pausedAt,
+        };
+      }
     }
 
-    if (round2.length > 0 && !params.signal?.aborted) {
+    if (resumeRound <= 2 && round2.length > 0 && !params.signal?.aborted) {
       for (const task of round2) {
+        task.depends_on_task_ids = allResults
+          .filter((r) => r.round === 1)
+          .map((r) => r.task_id);
         task.upstream_results = { ...upstreamMap };
       }
       const w2 = await this.dispatchParallelWave({
@@ -1062,6 +1131,7 @@ export class ChiefIntelligenceOfficerOrchestrator {
       recommended_next_actions: recommendations,
       overall_confidence: overallConfidence,
       confidence_label: confidenceLabel,
+      resume_checkpoint: null,
       duration_ms: durationMs,
       created_at: createdAt,
       completed_at: completedAt,

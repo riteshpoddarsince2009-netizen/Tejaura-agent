@@ -77,6 +77,16 @@ export class SqliteIntelligenceDepartmentStore {
       );
   }
 
+  updateMissionStatus(ownerId: string, missionId: string, status: string, updatedAt: string): void {
+    this.db
+      .prepare(
+        `UPDATE intelligence_dept_missions
+         SET status = ?, completed_at = ?
+         WHERE owner_id = ? AND mission_id = ?`,
+      )
+      .run(status, updatedAt, ownerId, missionId);
+  }
+
   enqueueTask(params: {
     taskId: string;
     missionId: string;

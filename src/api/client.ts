@@ -3644,14 +3644,44 @@ export const controlPlaneApi = {
     constraints?: string[];
     requested_agents?: string[];
     max_concurrency?: number;
+    async_mode?: boolean;
+    research_urls?: string[];
+    competitor_urls?: string[];
+    search_queries?: string[];
+    require_live_research?: boolean;
+    require_model?: boolean;
   }): Promise<{
     ok: true;
-    data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };
+    data: {
+      mission_id?: string;
+      status?: string;
+      report?: import('../types/controlPlane.ts').IntelligenceCioReportItem;
+    };
   }> {
     return apiRequest('/api/v1/intelligence-department/missions', {
       method: 'POST',
       body: input,
     });
+  },
+
+  pauseIntelligenceMission(missionId: string): Promise<{
+    ok: true;
+    data: { mission_id: string; pause_requested: boolean; status: string };
+  }> {
+    return apiRequest(
+      `/api/v1/intelligence-department/missions/${encodeURIComponent(missionId)}/pause`,
+      { method: 'POST', body: {} },
+    );
+  },
+
+  resumeIntelligenceMission(missionId: string): Promise<{
+    ok: true;
+    data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };
+  }> {
+    return apiRequest(
+      `/api/v1/intelligence-department/missions/${encodeURIComponent(missionId)}/resume`,
+      { method: 'POST', body: {} },
+    );
   },
 
   cancelIntelligenceMission(missionId: string): Promise<{
@@ -3666,7 +3696,14 @@ export const controlPlaneApi = {
 
   getIntelligenceMissionReport(missionId: string): Promise<{
     ok: true;
-    data: { report: import('../types/controlPlane.ts').IntelligenceCioReportItem };
+    data: {
+      report: import('../types/controlPlane.ts').IntelligenceCioReportItem | null;
+      active?: boolean;
+      mission_summary?: import('../types/controlPlane.ts').IntelligenceMissionSummaryItem | null;
+      persisted_tasks?: import('../types/controlPlane.ts').IntelligencePersistedTaskItem[];
+      logs?: import('../types/controlPlane.ts').IntelligenceExecutionLogItem[];
+      artifacts?: import('../types/controlPlane.ts').IntelligenceArtifactItem[];
+    };
   }> {
     return apiRequest(
       `/api/v1/intelligence-department/missions/${encodeURIComponent(missionId)}`,

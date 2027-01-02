@@ -1,22 +1,4 @@
 {
-  "status": "failed",
-  "failedTests": [
-    "ddd864604af8a6a0198f-95b84800edccc46c4283",
-    "ddd864604af8a6a0198f-c1f4adea449a91627c61",
-    "ddd864604af8a6a0198f-d3a5ba08aa7daf0dcf9d",
-    "ddd864604af8a6a0198f-5536720d1865b5322ca2",
-    "ddd864604af8a6a0198f-c3941999ed8da14f6ef1",
-    "ddd864604af8a6a0198f-99d0a3452dcefee49757",
-    "ddd864604af8a6a0198f-dcb34b4200323924608f",
-    "ddd864604af8a6a0198f-7533eac798c413b7d0c9",
-    "ddd864604af8a6a0198f-d258cbfbc13b1bf9a45f",
-    "ddd864604af8a6a0198f-4d8cd7d93ceb6b3540dd",
-    "ddd864604af8a6a0198f-adc87429f4f9dd6aab16",
-    "ddd864604af8a6a0198f-6dc521bf19d3beec0481",
-    "ddd864604af8a6a0198f-b5c8a03aa7863b1a9326",
-    "ddd864604af8a6a0198f-96fcd816a71ae4206e21",
-    "ddd864604af8a6a0198f-4dece603db296eccd66c",
-    "ddd864604af8a6a0198f-ace9e47622451e038267",
-    "ddd864604af8a6a0198f-25c1c59198de25f21669"
-  ]
+  "status": "passed",
+  "failedTests": []
 }

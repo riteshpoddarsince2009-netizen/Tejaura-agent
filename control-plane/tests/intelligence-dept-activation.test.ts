@@ -777,6 +777,117 @@ describe("3. INTEGRATION TESTS — Persistent Lifecycle, Restart Recovery, 12 To
     assert.equal(parsedContent.agent_code, "INT-005");
     assert.ok(typeof parsedContent.structured_output === "object");
   });
+
+  it("supports async launch, live_runtime telemetry, safe wave-boundary pause, and clean resume without duplicating Wave 1", async () => {
+    const slowFixtureWorker: ModelWorker = {
+      worker_id: "slow_local_fixture_worker",
+      runtime_type: "ollama",
+      model_name: "qwen2.5:7b",
+      provider_scope: "local",
+      async generate(req) {
+        await new Promise((r) => setTimeout(r, 45));
+        return {
+          text: JSON.stringify({
+            thesis: `Analyzed ${req.task_id}`,
+            key_finding: "Wave step complete cleanly.",
+            recommendation: "Verify checkpoint before execution.",
+            summary: "Free-first structured hypothesis validated.",
+            top_candidate: "Self-hosted workflow templates",
+            why_viable: "Zero API cost.",
+            next_validation_step: "Run pilot interviews",
+            headline_takeaway: "Verified demand exists.",
+            confidence_note: "Structured citation present.",
+            competitor_posture: "Paid incumbents charge $29+/mo.",
+            differentiation_angle: "Zero-spend local deployment.",
+            strategic_thesis: "Sequence discovery before shipping.",
+            critical_path_note: "Wave 2 synthesis completed cleanly.",
+            top_milestone_priority: "Owner validation",
+            interpretation: "Baseline verified.",
+            key_caveat: "Zero verified revenue yet.",
+            lesson: "Checkpoint resume avoided duplicate Wave 1 calls.",
+            hygiene_action: "Keep citations current",
+          }),
+          untrusted_model_output: true,
+          usage: { prompt_tokens: 90, completion_tokens: 60, total_tokens: 150 },
+          latency_ms: 45,
+          provider_scope: "local",
+        };
+      },
+    };
+
+    const { service } = makeActivatedHarness({ modelWorker: slowFixtureWorker });
+    const launch = service.startCioMissionAsync(ownerCtx, {
+      objective: "Evaluate paused resume workflow for free-first digital research",
+      free_first: true,
+      require_model: true,
+      supplied_evidence: [
+        {
+          evidence_id: "ev_pause_resume_1",
+          title: "Owner Field Note",
+          source_name: "Owner interview log",
+          source_type: "primary_official",
+          source_date: "2026-12-28T00:00:00.000Z",
+          excerpt: "Local-first tooling retains zero upfront API spend.",
+        },
+      ],
+    });
+    assert.equal(launch.ok, true);
+    if (!launch.ok) return;
+
+    const missionId = launch.data.mission_id;
+    const midOv = service.getDepartmentOverview(ownerCtx);
+    assert.equal(midOv.ok, true);
+    if (midOv.ok) {
+      assert.ok((midOv.data.health.active_missions ?? 0) >= 1);
+    }
+
+    const pauseRes = service.pauseMission(ownerCtx, missionId);
+    assert.equal(pauseRes.ok, true);
+    if (pauseRes.ok) {
+      assert.equal(pauseRes.data.pause_requested, true);
+    }
+
+    // Poll until background mission reaches paused state
+    let pausedReport = null as null | Record<string, unknown>;
+    for (let i = 0; i < 60; i += 1) {
+      await new Promise((r) => setTimeout(r, 30));
+      const detail = service.getMissionReport(ownerCtx, missionId);
+      if (detail.ok && detail.data.report?.status === "paused") {
+        pausedReport = detail.data.report as unknown as Record<string, unknown>;
+        break;
+      }
+    }
+    assert.ok(pausedReport, "Expected mission to pause safely after Wave 1");
+    const checkpoint = (pausedReport as { resume_checkpoint?: { completed_task_ids: string[]; next_round: number } }).resume_checkpoint;
+    assert.ok(checkpoint);
+    assert.equal(checkpoint?.next_round, 2);
+    const wave1TaskIds = [...(checkpoint?.completed_task_ids ?? [])];
+    assert.ok(wave1TaskIds.length >= 2);
+
+    // Clear pause via resumeMission -> runs Wave 2 + final synthesis without repeating Wave 1
+    const resumed = await service.resumeMission(ownerCtx, missionId);
+    assert.equal(resumed.ok, true);
+    if (!resumed.ok) return;
+    assert.notEqual(resumed.data.report.status, "paused");
+    assert.equal(resumed.data.report.resume_checkpoint, null);
+    assert.ok(resumed.data.report.specialist_results.some((r) => r.round === 2));
+
+    const finalDetail = service.getMissionReport(ownerCtx, missionId);
+    assert.equal(finalDetail.ok, true);
+    if (finalDetail.ok) {
+      const round1Persisted = finalDetail.data.persisted_tasks.filter((t) => t.round === 1);
+      assert.equal(round1Persisted.length, wave1TaskIds.length);
+      assert.ok(finalDetail.data.logs.length > 0);
+    }
+
+    const finalOv = service.getDepartmentOverview(ownerCtx);
+    assert.equal(finalOv.ok, true);
+    if (finalOv.ok) {
+      assert.equal(finalOv.data.live_runtime.latest_mission_id, missionId);
+      assert.ok(finalOv.data.live_runtime.latest_logs.length > 0);
+      assert.ok(finalOv.data.agents.some((a) => a.last_heartbeat_at !== null));
+    }
+  });
 });
 
 describe("4. GATED LIVE RUNTIME TESTS — Local Ollama Model & Live HTTPS Research", () => {

@@ -3513,6 +3513,7 @@ export type IntelligenceLifecycleStateItem =
   | "assigned"
   | "running"
   | "waiting"
+  | "paused"
   | "completed"
   | "failed"
   | "disabled";
@@ -3559,6 +3560,12 @@ export interface IntelligenceDepartmentAgentCardItem {
   metrics: IntelligenceAgentMetricsItem;
   last_task_id: string | null;
   last_error: string | null;
+  last_heartbeat_at?: string | null;
+  last_execution_mode?: "deterministic_rules" | "hybrid_validated" | null;
+  last_model_id?: string | null;
+  last_blocker_code?: string | null;
+  last_completed_at?: string | null;
+  active_mission_id?: string | null;
 }
 
 export interface IntelligenceMissionSummaryItem {
@@ -3575,6 +3582,69 @@ export interface IntelligenceMissionSummaryItem {
   duration_ms: number;
   created_at: string;
   completed_at: string;
+}
+
+export interface IntelligencePersistedTaskItem {
+  task_id: string;
+  mission_id: string;
+  owner_id: string;
+  agent_id: IntelligenceAgentIdItem;
+  agent_code: IntelligenceAgentCodeItem;
+  round: number;
+  lifecycle_state: string;
+  worker_id: string | null;
+  attempt: number;
+  max_retries: number;
+  execution_mode: "deterministic_rules" | "hybrid_validated" | null;
+  model_id: string | null;
+  model_request_id: string | null;
+  confidence: number;
+  duration_ms: number;
+  error_code: string | null;
+  error_message: string | null;
+  blocker_code: string | null;
+  heartbeat_at: string | null;
+  started_at: string;
+  completed_at: string;
+}
+
+export interface IntelligenceExecutionLogItem {
+  log_id: string;
+  mission_id: string;
+  task_id: string | null;
+  agent_id: IntelligenceAgentIdItem | null;
+  level: "info" | "warn" | "error";
+  event_type: string;
+  message: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface IntelligenceArtifactItem {
+  artifact_id: string;
+  mission_id: string;
+  task_id: string;
+  agent_id: IntelligenceAgentIdItem;
+  agent_code: IntelligenceAgentCodeItem;
+  sha256: string;
+  validated: boolean;
+  validation_errors: string[];
+  model_id: string | null;
+  model_request_id: string | null;
+  created_at: string;
+}
+
+export interface IntelligenceToolInvocationItem {
+  invocation_id: string;
+  run_id: string | null;
+  tool_name: string;
+  actor_id: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+  error_code: string | null;
+  approval_id: string | null;
 }
 
 export interface IntelligenceKnowledgeEntryItem {
@@ -3651,7 +3721,8 @@ export interface IntelligenceCioReportItem {
     violations: string[];
   };
   objective: string;
-  status: "completed" | "completed_with_warnings" | "blocked" | "failed";
+  status: "completed" | "completed_with_warnings" | "blocked" | "failed" | "paused";
+  lifecycle_state?: string;
   selected_agents: IntelligenceAgentIdItem[];
   waves: Array<{
     round: number;
@@ -3703,6 +3774,12 @@ export interface IntelligenceCioReportItem {
   recommended_next_actions: string[];
   overall_confidence: number;
   confidence_label: "high" | "moderate" | "low" | "insufficient";
+  resume_checkpoint?: {
+    completed_round: number;
+    next_round: number;
+    completed_task_ids: string[];
+    paused_at: string;
+  } | null;
   duration_ms: number;
   created_at: string;
   completed_at: string;
@@ -3743,6 +3820,22 @@ export interface IntelligenceDepartmentOverviewItem {
     model_worker_attached: boolean;
     model_worker_id?: string | null;
     model_worker_scope?: "local" | "external" | "none";
+    research_service_attached?: boolean;
+    research_search_configured?: boolean;
+    research_mode?: "live_search_and_fetch" | "https_fetch_only" | "unconfigured";
     active_missions?: number;
+  };
+  live_runtime?: {
+    active_missions: Array<{
+      mission_id: string;
+      objective: string;
+      started_at: string;
+      pause_requested: boolean;
+    }>;
+    latest_mission_id: string | null;
+    latest_mission_status: string | null;
+    latest_mission_tasks: IntelligencePersistedTaskItem[];
+    latest_logs: IntelligenceExecutionLogItem[];
+    latest_tool_invocations: IntelligenceToolInvocationItem[];
   };
 }

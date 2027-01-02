@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
-  ArrowLeft,
+  Brain,
+  Briefcase,
+  Building2,
+  Cpu,
+  Dna,
+  FolderKanban,
   Menu,
+  MessageSquare,
+  MoreHorizontal,
+  Settings,
   ShieldAlert,
   Sparkles,
+  Target,
+  Terminal,
+  UserCog,
+  X,
 } from 'lucide-react';
 
 import { controlPlaneApi } from './api/client.ts';
@@ -12,7 +24,9 @@ import { AgentsManagementView } from './components/AgentsManagementView.tsx';
 import { AIWorkforceView } from './components/AIWorkforceView.tsx';
 import { ApprovalInboxView } from './components/ApprovalInboxView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
-import { BusinessOpsView } from './components/BusinessOpsView.tsx';
+import { AutonomousCorePanel } from './components/AutonomousCorePanel.tsx';
+import { BusinessBriefView } from './components/BusinessBriefView.tsx';
+import { BusinessOpsView, OPS_TAB_IDS, type OpsTab } from './components/BusinessOpsView.tsx';
 import {
   buildNavGroups,
   findNavLocation,
@@ -26,15 +40,21 @@ import { FilesView } from './components/FilesView.tsx';
 import { IntelligenceView } from './components/intelligence/IntelligenceView.tsx';
 import { EcosystemDepartmentsView } from './components/intelligence-department/EcosystemDepartmentsView.tsx';
 import { IntelligenceDepartmentView } from './components/intelligence-department/IntelligenceDepartmentView.tsx';
-import { ChatStudioView } from './components/studio/ChatStudioView.tsx';
+import { MemoryView } from './components/MemoryView.tsx';
 import { ModelsRuntimesView } from './components/ModelsRuntimesView.tsx';
+import { OrganisationView } from './components/OrganisationView.tsx';
 import { OverviewView } from './components/OverviewView.tsx';
 import { OwnerHQView } from './components/OwnerHQView.tsx';
+import { PersonalizationView } from './components/PersonalizationView.tsx';
+import { PhoneAgentView } from './components/PhoneAgentView.tsx';
 import { PolicyInspectorView } from './components/PolicyInspectorView.tsx';
 import { ProjectsManagementView } from './components/ProjectsManagementView.tsx';
+import { RulesRegulationsView } from './components/RulesRegulationsView.tsx';
 import { SchedulesView } from './components/SchedulesView.tsx';
 import { SecurityDivisionView } from './components/SecurityDivisionView.tsx';
 import { SecuritySettingsView } from './components/SecuritySettingsView.tsx';
+import { SettingsIndexView } from './components/SettingsIndexView.tsx';
+import { ChatStudioView } from './components/studio/ChatStudioView.tsx';
 import { SystemAdminView } from './components/SystemAdminView.tsx';
 import { TaskCenterView } from './components/TaskCenterView.tsx';
 import { WorkbenchView } from './components/WorkbenchView.tsx';
@@ -52,6 +72,7 @@ import type {
   OperationalIntelligenceResponse,
   OrchestratedTask,
   OwnerSessionInfo,
+  PersonalizationProfile,
   ScheduleItem,
   SystemAdminOverview,
   SystemOverviewResponse,
@@ -60,17 +81,175 @@ import type {
 
 export type { MainTab };
 
+interface ParsedRoute {
+  surface: 'console' | 'studio';
+  tab: MainTab;
+  opsTab: OpsTab;
+  productId: string;
+}
+
+function parseHashRoute(rawHash: string): ParsedRoute | null {
+  const cleaned = rawHash.replace(/^#/, '');
+  if (cleaned === 'main-content') return null;
+
+  const path = cleaned === '' || cleaned === '/' ? '/intelligence' : cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
+  const parts = path.split('/').filter(Boolean);
+
+  if (parts[0] === 'studio') {
+    return { surface: 'studio', tab: 'intelligence', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'intelligence') {
+    if (parts[1] === 'hq') return { surface: 'console', tab: 'owner-hq', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'department') return { surface: 'console', tab: 'intelligence-department', opsTab: 'overview', productId: '' };
+    return { surface: 'console', tab: 'intelligence', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'intelligence-department') {
+    return { surface: 'console', tab: 'intelligence-department', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'ecosystem' && parts[1] === 'departments') {
+    return { surface: 'console', tab: 'ecosystem-departments', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'missions') {
+    if (parts[1] === 'organisation') return { surface: 'console', tab: 'organisation', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'agents') return { surface: 'console', tab: 'agents', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'schedules') return { surface: 'console', tab: 'schedules', opsTab: 'overview', productId: '' };
+    return { surface: 'console', tab: 'autonomous-core', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'forge') {
+    return { surface: 'console', tab: 'workbench', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'workspaces') {
+    if (parts[1] === 'operations') {
+      const sub = parts[2] as OpsTab | undefined;
+      const opsTab = sub && OPS_TAB_IDS.includes(sub) ? sub : 'overview';
+      return { surface: 'console', tab: 'business', opsTab, productId: '' };
+    }
+    return { surface: 'console', tab: 'projects', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'knowledge') {
+    return { surface: 'console', tab: 'knowledge', opsTab: 'overview', productId: parts[1] ? decodeURIComponent(parts[1]) : '' };
+  }
+  if (parts[0] === 'evolution') {
+    return { surface: 'console', tab: 'evolution', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'settings') {
+    if (parts[1] === 'personalization') return { surface: 'console', tab: 'personalization', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'memory') return { surface: 'console', tab: 'memory', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'rules') return { surface: 'console', tab: 'rules', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'security') return { surface: 'console', tab: 'security-settings', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'models') return { surface: 'console', tab: 'models', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'policy') return { surface: 'console', tab: 'policy', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'admin') return { surface: 'console', tab: 'admin', opsTab: 'overview', productId: '' };
+    return { surface: 'console', tab: 'settings', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'activity') {
+    if (parts[1] === 'audit') return { surface: 'console', tab: 'audit', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'phone') return { surface: 'console', tab: 'phone', opsTab: 'overview', productId: '' };
+    if (parts[1] === 'files') return { surface: 'console', tab: 'files', opsTab: 'overview', productId: '' };
+    return { surface: 'console', tab: 'approvals', opsTab: 'overview', productId: '' };
+  }
+  if (parts[0] === 'overview') return { surface: 'console', tab: 'overview', opsTab: 'overview', productId: '' };
+  if (parts[0] === 'workforce') return { surface: 'console', tab: 'workforce', opsTab: 'overview', productId: '' };
+  if (parts[0] === 'tasks') return { surface: 'console', tab: 'tasks', opsTab: 'overview', productId: '' };
+  if (parts[0] === 'security') return { surface: 'console', tab: 'security', opsTab: 'overview', productId: '' };
+  if (parts[0] === 'desktop') return { surface: 'console', tab: 'desktop', opsTab: 'overview', productId: '' };
+
+  return { surface: 'console', tab: 'intelligence', opsTab: 'overview', productId: '' };
+}
+
+function buildHashForTab(tab: MainTab, opsTab: OpsTab, productId: string): string {
+  switch (tab) {
+    case 'intelligence':
+      return '#/intelligence';
+    case 'owner-hq':
+      return '#/intelligence/hq';
+    case 'intelligence-department':
+      return '#/intelligence/department';
+    case 'ecosystem-departments':
+      return '#/ecosystem/departments';
+    case 'autonomous-core':
+      return '#/missions';
+    case 'organisation':
+      return '#/missions/organisation';
+    case 'agents':
+      return '#/missions/agents';
+    case 'schedules':
+      return '#/missions/schedules';
+    case 'workbench':
+      return '#/forge';
+    case 'projects':
+      return '#/workspaces';
+    case 'business':
+      return opsTab && opsTab !== 'overview' ? `#/workspaces/operations/${opsTab}` : '#/workspaces/operations';
+    case 'knowledge':
+      return productId ? `#/knowledge/${encodeURIComponent(productId)}` : '#/knowledge';
+    case 'evolution':
+      return '#/evolution';
+    case 'settings':
+      return '#/settings';
+    case 'personalization':
+      return '#/settings/personalization';
+    case 'memory':
+      return '#/settings/memory';
+    case 'rules':
+      return '#/settings/rules';
+    case 'security-settings':
+      return '#/settings/security';
+    case 'models':
+      return '#/settings/models';
+    case 'policy':
+      return '#/settings/policy';
+    case 'admin':
+      return '#/settings/admin';
+    case 'approvals':
+      return '#/activity/approvals';
+    case 'audit':
+      return '#/activity/audit';
+    case 'phone':
+      return '#/activity/phone';
+    case 'files':
+      return '#/activity/files';
+    case 'overview':
+      return '#/overview';
+    case 'workforce':
+      return '#/workforce';
+    case 'tasks':
+      return '#/tasks';
+    case 'security':
+      return '#/security';
+    case 'desktop':
+      return '#/desktop';
+  }
+}
+
 export default function App() {
-  const [workspaceSurface, setWorkspaceSurface] = useState<'studio' | 'console'>('studio');
+  const initialRoute = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { surface: 'console' as const, tab: 'intelligence' as MainTab, opsTab: 'overview' as OpsTab, productId: '' };
+    }
+    return parseHashRoute(window.location.hash) ?? {
+      surface: 'console' as const,
+      tab: 'intelligence' as MainTab,
+      opsTab: 'overview' as OpsTab,
+      productId: '',
+    };
+  }, []);
+
+  const [workspaceSurface, setWorkspaceSurface] = useState<'studio' | 'console'>(initialRoute.surface);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreDestinationsOpen, setMoreDestinationsOpen] = useState(false);
 
   // Owner session metadata (loaded directly without a login screen)
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [owner, setOwner] = useState<OwnerSessionInfo | null>(null);
+  const [profile, setProfile] = useState<PersonalizationProfile | null>(null);
+  const [historyRequest, setHistoryRequest] = useState(0);
 
   // Navigation & UI State
-  const [activeTab, setActiveTab] = useState<MainTab>('overview');
+  const [activeTab, setActiveTab] = useState<MainTab>(initialRoute.tab);
+  const [opsTab, setOpsTab] = useState<OpsTab>(initialRoute.opsTab);
+  const [knowledgeProductId, setKnowledgeProductId] = useState<string>(initialRoute.productId);
   const [globalError, setGlobalError] = useState<unknown | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
@@ -96,6 +275,52 @@ export default function App() {
   const [operations, setOperations] = useState<OperationalIntelligenceResponse | null>(null);
   const [killSwitch, setKillSwitch] = useState<KillSwitchState | null>(null);
   const [aiStatus, setAiStatus] = useState<AiProviderStatusItem | null>(null);
+
+  const navigateTab = useCallback(
+    (tab: MainTab, opts?: { opsTab?: OpsTab; productId?: string }) => {
+      const nextOps = opts?.opsTab ?? opsTab;
+      const nextProd = opts?.productId ?? knowledgeProductId;
+      setWorkspaceSurface('console');
+      setActiveTab(tab);
+      if (opts?.opsTab !== undefined) setOpsTab(opts.opsTab);
+      if (opts?.productId !== undefined) setKnowledgeProductId(opts.productId);
+      setMoreDestinationsOpen(false);
+      setMobileMenuOpen(false);
+      const nextHash = buildHashForTab(tab, nextOps, nextProd);
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    },
+    [knowledgeProductId, opsTab],
+  );
+
+  // Listen for external hashchanges (including page.goto('/#/...') and browser back/forward)
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute(window.location.hash);
+      if (!parsed) return;
+      setWorkspaceSurface(parsed.surface);
+      setActiveTab(parsed.tab);
+      setOpsTab(parsed.opsTab);
+      setKnowledgeProductId(parsed.productId);
+      setMoreDestinationsOpen(false);
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Close More Destinations dialog on Escape
+  useEffect(() => {
+    if (!moreDestinationsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMoreDestinationsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreDestinationsOpen]);
 
   // Sync owner metadata on mount
   const checkAuth = useCallback(async () => {
@@ -148,6 +373,7 @@ export default function App() {
         opsRes,
         killRes,
         aiRes,
+        personalizationRes,
       ] = await Promise.allSettled([
         controlPlaneApi.getOverview(),
         controlPlaneApi.listTasks(),
@@ -162,6 +388,7 @@ export default function App() {
         controlPlaneApi.getOperationalIntelligence(),
         controlPlaneApi.getKillSwitch(),
         controlPlaneApi.getAiStatus(),
+        controlPlaneApi.getPersonalizationOverview(),
       ]);
 
       if (overviewRes.status === 'fulfilled') setOverview(overviewRes.value);
@@ -187,6 +414,9 @@ export default function App() {
           active_provider: aiRes.value.active_provider,
           gemini: aiRes.value.gemini,
         });
+      }
+      if (personalizationRes.status === 'fulfilled' && personalizationRes.value.ok) {
+        setProfile(personalizationRes.value.data.profile);
       }
     } catch (err) {
       setGlobalError(err);
@@ -225,7 +455,6 @@ export default function App() {
   }, [authStatus?.authenticated, loadPlatformData]);
 
   // Actions
-
   const handleRunWorkerTick = async () => {
     setTickBusy(true);
     try {
@@ -358,22 +587,34 @@ export default function App() {
     return (
       <ChatStudioView
         onOpenConsole={() => {
-          setWorkspaceSurface('console');
+          navigateTab(activeTab);
         }}
       />
     );
   }
 
-  const geminiReady = aiStatus?.gemini.configured === true;
+  const geminiReady = aiStatus?.gemini?.configured === true;
 
   return (
     <div className="min-h-screen bg-background text-foreground flex font-sans">
+      <a
+        href="#main-content"
+        onClick={() => {
+          window.requestAnimationFrame(() => {
+            document.getElementById('main-content')?.focus();
+          });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:border focus:border-jade focus:bg-ink focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-ivory"
+      >
+        Skip to content
+      </a>
+
       <WorkspaceSidebar
         groups={navGroups}
         activeTab={activeTab}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
-        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectTab={(tab) => navigateTab(tab)}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -385,7 +626,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line text-ink-soft hover:bg-muted hover:text-ivory md:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line text-ink-soft hover:bg-muted/20 hover:text-ivory md:hidden"
               aria-label="Open navigation menu"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
@@ -393,15 +634,18 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setWorkspaceSurface('studio')}
+              onClick={() => {
+                setWorkspaceSurface('studio');
+                window.history.replaceState(null, '', '#/studio');
+              }}
               className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-jade/40 bg-jade/10 px-2.5 text-xs font-medium text-ivory transition-colors hover:bg-jade/20"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-jade" aria-hidden="true" />
-              <span>Chat</span>
+              <Sparkles className="h-3.5 w-3.5 text-jade" aria-hidden="true" />
+              <span>Studio</span>
             </button>
 
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="hidden truncate text-quiet sm:inline">{location.groupLabel}</span>
+              <span className="hidden truncate text-ink-soft sm:inline">{location.groupLabel}</span>
               <span aria-hidden="true" className="hidden text-line-strong sm:inline">
                 /
               </span>
@@ -411,14 +655,13 @@ export default function App() {
 
           {/* Right Global Controls */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            {/* Active AI Provider Badge */}
             <button
               type="button"
-              onClick={() => setActiveTab('models')}
+              onClick={() => navigateTab('models')}
               title={
                 geminiReady
                   ? `Connected to Gemini (${aiStatus?.gemini.default_model ?? 'gemini-2.5-flash'})`
-                  : 'Using local runtime — add GEMINI_API_KEY in Settings > Secrets to enable Gemini'
+                  : 'Using local runtime'
               }
               className={`hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 font-mono text-[11px] transition-colors ${
                 geminiReady
@@ -430,15 +673,14 @@ export default function App() {
               <span>{geminiReady ? 'Gemini Ready' : 'Local Mode'}</span>
             </button>
 
-            {/* Kill Switch two-click inline toggle */}
             <button
               type="button"
               onClick={() => void handleToggleKillSwitch()}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 font-mono text-[11px] transition-colors ${
                 killSwitchArmed
-                  ? 'border-rust bg-rust/25 text-rust'
+                  ? 'border-rust bg-rust/25 text-ivory'
                   : killSwitch?.paused
-                    ? 'border-rust/70 bg-rust/15 text-rust hover:bg-rust/25'
+                    ? 'border-rust/70 bg-rust/15 text-ivory hover:bg-rust/25'
                     : 'border-line bg-surface-elev text-ink-soft hover:border-line-strong hover:text-ivory'
               }`}
               title={
@@ -462,10 +704,10 @@ export default function App() {
               </span>
             </button>
 
-            {/* Pending Approvals Counter */}
             <button
               type="button"
-              onClick={() => setActiveTab('approvals')}
+              onClick={() => navigateTab('approvals')}
+              title={`Pending approvals: ${pendingApprovalsCount}`}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 font-mono text-[11px] tabular-nums transition-colors ${
                 pendingApprovalsCount > 0
                   ? 'border-amber/60 bg-amber/15 text-amber hover:bg-amber/20'
@@ -473,11 +715,10 @@ export default function App() {
               }`}
             >
               <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden lg:inline">Approvals</span>
+              <span className="hidden lg:inline">Pending</span>
               <span className="font-semibold">{pendingApprovalsCount}</span>
             </button>
 
-            {/* Owner Identity */}
             <div className="hidden items-center border-l border-line pl-2 lg:flex">
               <span className="font-mono text-xs text-ink-soft">
                 {owner?.username || 'Owner'}
@@ -498,13 +739,20 @@ export default function App() {
         )}
 
         {/* Main View Container */}
-        <main className="flex-1 flex flex-col min-w-0 p-4 sm:p-6 overflow-y-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 flex flex-col min-w-0 p-4 pb-20 sm:p-6 md:pb-6 overflow-y-auto focus:outline-none"
+        >
           {activeTab === 'intelligence' && (
             <IntelligenceView
               authenticated
               pendingApprovals={pendingApprovalsCount}
-              onOpenApprovals={() => setActiveTab('approvals')}
-              onOpenMissions={() => setActiveTab('owner-hq')}
+              onOpenApprovals={() => navigateTab('approvals')}
+              onOpenMissions={() => navigateTab('owner-hq')}
+              onOpenActivity={() => navigateTab('business', { opsTab: 'overview' })}
+              profile={profile}
+              historyRequest={historyRequest}
               pendingAttachment={pendingChatFile}
               onClearPendingAttachment={() => setPendingChatFile(null)}
             />
@@ -519,6 +767,12 @@ export default function App() {
                 const res = await controlPlaneApi.listApprovals();
                 setApprovals(res.approvals);
               }}
+              onOpenMissions={() => navigateTab('owner-hq')}
+              onOpenRules={() => navigateTab('rules')}
+              onOpenHistory={() => {
+                setHistoryRequest((n) => n + 1);
+                navigateTab('intelligence');
+              }}
             />
           )}
 
@@ -532,29 +786,36 @@ export default function App() {
               }}
               onSelectTask={(taskId) => {
                 setSelectedTaskId(taskId);
-                setActiveTab('tasks');
+                navigateTab('tasks');
               }}
             />
           )}
 
           {activeTab === 'ecosystem-departments' && (
             <EcosystemDepartmentsView
-              onOpenIntelligenceDepartment={() => setActiveTab('intelligence-department')}
+              onOpenIntelligenceDepartment={() => navigateTab('intelligence-department')}
             />
           )}
 
           {activeTab === 'intelligence-department' && <IntelligenceDepartmentView />}
 
+          {activeTab === 'autonomous-core' && <AutonomousCorePanel />}
+
+          {activeTab === 'organisation' && <OrganisationView />}
+
           {activeTab === 'workforce' && (
-            <AIWorkforceView onOpenApprovals={() => setActiveTab('approvals')} />
+            <AIWorkforceView onOpenApprovals={() => navigateTab('approvals')} />
           )}
 
           {activeTab === 'agents' && (
-            <AgentsManagementView models={models} initialAgents={agents} />
+            <AgentsManagementView models={models} />
           )}
 
           {activeTab === 'projects' && (
-            <ProjectsManagementView agents={agents} initialProjects={projects} />
+            <ProjectsManagementView
+              agents={agents}
+              onOpenApprovals={() => navigateTab('approvals')}
+            />
           )}
 
           {activeTab === 'tasks' && (
@@ -594,23 +855,27 @@ export default function App() {
               onRunRecovery={(kind) => void handleRunRecovery(kind)}
               onRunWorkerTick={() => void handleRunWorkerTick()}
               onOpenNewTask={() => {
-                setActiveTab('tasks');
+                navigateTab('tasks');
                 setShowNewTaskModal(true);
               }}
               onSelectTask={(taskId) => {
                 setSelectedTaskId(taskId);
-                setActiveTab('tasks');
+                navigateTab('tasks');
               }}
               onNavigateTab={(dest) => {
-                if (dest === 'security') setActiveTab('security-settings');
-                else setActiveTab(dest as MainTab);
+                if (dest === 'security') navigateTab('security-settings');
+                else navigateTab(dest as MainTab);
               }}
             />
           )}
 
           {activeTab === 'models' && (
             <ModelsRuntimesView
-              primaryRuntime={geminiReady ? `gemini (${aiStatus?.gemini.default_model ?? 'gemini-2.5-flash'})` : primaryRuntime}
+              primaryRuntime={
+                geminiReady
+                  ? `gemini (${aiStatus?.gemini.default_model ?? 'gemini-2.5-flash'})`
+                  : primaryRuntime
+              }
               models={models}
               computeNodes={computeNodes}
               trustedEndpoints={overview?.trusted_endpoints ?? []}
@@ -633,6 +898,46 @@ export default function App() {
           )}
 
           {activeTab === 'policy' && <PolicyInspectorView overview={overview} />}
+
+          {activeTab === 'settings' && (
+            <SettingsIndexView
+              overview={overview}
+              loading={dataLoading}
+              onOpenTab={(section) => {
+                if (section === 'personalization') navigateTab('personalization');
+                else if (section === 'memory') navigateTab('memory');
+                else if (section === 'rules') navigateTab('rules');
+                else if (section === 'models') navigateTab('models');
+                else if (section === 'policy') navigateTab('policy');
+                else if (section === 'security') navigateTab('security-settings');
+                else if (section === 'admin') navigateTab('admin');
+              }}
+            />
+          )}
+
+          {activeTab === 'personalization' && (
+            <PersonalizationView
+              onOpenMemory={() => navigateTab('memory')}
+              onOpenRules={() => navigateTab('rules')}
+              onOpenHistory={() => {
+                setHistoryRequest((n) => n + 1);
+                navigateTab('intelligence');
+              }}
+              onProfileSaved={(saved) => setProfile(saved)}
+            />
+          )}
+
+          {activeTab === 'memory' && (
+            <MemoryView
+              onOpenRules={() => navigateTab('rules')}
+              onOpenHistory={() => {
+                setHistoryRequest((n) => n + 1);
+                navigateTab('intelligence');
+              }}
+            />
+          )}
+
+          {activeTab === 'rules' && <RulesRegulationsView />}
 
           {activeTab === 'audit' && (
             <AuditCenterView
@@ -665,13 +970,27 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'business' && <BusinessOpsView />}
+          {activeTab === 'business' && (
+            <BusinessOpsView
+              initialTab={opsTab}
+              onTabChange={(nextOps) => navigateTab('business', { opsTab: nextOps })}
+            />
+          )}
+
+          {activeTab === 'knowledge' && (
+            <BusinessBriefView
+              initialProductId={knowledgeProductId}
+              onProductChange={(nextProd) => navigateTab('knowledge', { productId: nextProd })}
+            />
+          )}
+
+          {activeTab === 'phone' && <PhoneAgentView />}
 
           {activeTab === 'files' && (
             <FilesView
               onAskInChat={(file) => {
                 setPendingChatFile(file);
-                setActiveTab('intelligence');
+                navigateTab('intelligence');
               }}
             />
           )}
@@ -683,6 +1002,115 @@ export default function App() {
           {activeTab === 'evolution' && <EvolutionView />}
         </main>
       </div>
+
+      {/* Mobile Primary Bottom Navigation */}
+      <nav
+        aria-label="Primary mobile navigation"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-surface/95 backdrop-blur-md"
+      >
+        <button
+          type="button"
+          onClick={() => navigateTab('intelligence')}
+          aria-current={activeTab === 'intelligence' ? 'page' : undefined}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'intelligence' ? 'text-jade' : 'text-ink-soft hover:text-ivory'
+          }`}
+        >
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <span>Chat</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateTab('agents')}
+          aria-current={activeTab === 'agents' ? 'page' : undefined}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'agents' ? 'text-jade' : 'text-ink-soft hover:text-ivory'
+          }`}
+        >
+          <UserCog className="h-4 w-4" aria-hidden="true" />
+          <span>Agents</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateTab('approvals')}
+          aria-current={activeTab === 'approvals' ? 'page' : undefined}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'approvals' ? 'text-jade' : 'text-ink-soft hover:text-ivory'
+          }`}
+        >
+          <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+          <span>Activity</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMoreDestinationsOpen((open) => !open)}
+          aria-expanded={moreDestinationsOpen}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            moreDestinationsOpen ? 'text-jade' : 'text-ink-soft hover:text-ivory'
+          }`}
+        >
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* Mobile More Destinations Sheet */}
+      {moreDestinationsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="More destinations"
+          className="md:hidden fixed inset-0 z-50 flex items-end bg-black/70"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreDestinationsOpen(false);
+          }}
+        >
+          <div className="w-full max-h-[82vh] overflow-y-auto border-t border-line bg-surface p-4 pb-8 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <span className="font-mono text-xs uppercase tracking-[0.14em] text-ivory">
+                All Destinations
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreDestinationsOpen(false)}
+                aria-label="Close destinations"
+                className="inline-flex h-8 w-8 items-center justify-center border border-line text-ink-soft hover:text-ivory"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'projects', label: 'Projects', icon: FolderKanban },
+                  { id: 'workbench', label: 'Workbench', icon: Terminal },
+                  { id: 'models', label: 'Models', icon: Cpu },
+                  { id: 'memory', label: 'Memory', icon: Brain },
+                  { id: 'settings', label: 'Settings', icon: Settings },
+                  { id: 'ecosystem-departments', label: 'Departments', icon: Building2 },
+                  { id: 'intelligence-department', label: 'Intelligence & Strategy', icon: Target },
+                  { id: 'owner-hq', label: 'Owner HQ', icon: Target },
+                  { id: 'business', label: 'Business Ops', icon: Briefcase },
+                  { id: 'evolution', label: 'Evolution Engine', icon: Dna },
+                ] as const
+              ).map((dest) => {
+                const Icon = dest.icon;
+                return (
+                  <button
+                    key={dest.id}
+                    type="button"
+                    onClick={() => navigateTab(dest.id)}
+                    className="flex min-h-[44px] items-center gap-2.5 border border-line bg-surface-elev px-3 py-2 text-left text-xs font-medium text-ivory hover:border-jade/50"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-jade" aria-hidden="true" />
+                    <span className="truncate">{dest.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
